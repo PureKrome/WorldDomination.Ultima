@@ -1,0 +1,24 @@
+name: PR gate signal
+
+# Unprivileged no-op. Its completion starts the trusted Technical PR gate through workflow_run, so
+# late reviews and review-label changes are re-evaluated without rerunning CI or sleeping a runner.
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  pull_request:
+    branches: [main]
+    types: [labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: Gate signal
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event_name == 'pull_request_review' || startsWith(github.event.label.name, 'review:'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Request re-evaluation
+        run: echo "Re-evaluate the gate for this PR head."
