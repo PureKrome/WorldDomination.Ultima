@@ -11,7 +11,9 @@ internal sealed class PlayerSlotMutex : IDisposable
     internal PlayerSlotMutex(string directoryIdentity)
     {
         string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(directoryIdentity.ToUpperInvariant())));
-        _mutex = new Mutex(false, $"WorldDomination.Ultima.One.Saves.{key}");
+        // Without Global\, Windows gives each login session a different name table.
+        string scope = OperatingSystem.IsWindows() ? @"Global\" : "";
+        _mutex = Open($"{scope}WorldDomination.Ultima.One.Saves.{key}");
         try
         {
             if (!_mutex.WaitOne(0))
@@ -25,6 +27,18 @@ internal sealed class PlayerSlotMutex : IDisposable
         {
             _mutex.Dispose();
             throw;
+        }
+    }
+
+    private static Mutex Open(string name)
+    {
+        try
+        {
+            return new Mutex(false, name);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
+        {
+            throw new IOException("Cannot access the save directory lock. No save was written.", ex);
         }
     }
 

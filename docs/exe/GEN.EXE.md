@@ -73,8 +73,10 @@ offers Esc rather than claiming the roster is empty. Continue never writes a sav
   and reports failure without trying another location. If the final rename
   fails after backup publication, the active slot stays intact but the
   `.bak` may already have been refreshed. Cooperating port writers serialize
-  writes and recheck the approved contents before backup publication and the
-  final rename. This is not a guarantee against external concurrent swaps.
+  writes with a per-directory lock (machine-wide on Windows) and recheck
+  the approved contents before backup publication and the final rename.
+  If the lock is busy or inaccessible, the save fails without using another
+  lock. This is not a guarantee against external concurrent swaps.
 
 Two disposable DOS runs with the same Human Male Fighter, 15 points allocated
 to each of Strength and Agility, and the name `Parity` produced 820-byte
