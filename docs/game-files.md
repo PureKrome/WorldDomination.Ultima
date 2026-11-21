@@ -40,5 +40,5 @@ So all five share a runtime, and runtime functions identified in one apply to al
 | `*FIGHT.BIN` | 3,192 each | SPACE | Combat-frame sprite bank; exact packing open | 🔶 [renderer trace](exe/SPACE.EXE.md#entry-and-data) |
 | `*SPACE.BIN` | 7,296 each | SPACE | Flight sprite bank; exact packing open | 🔶 [renderer trace](exe/SPACE.EXE.md#entry-and-data) |
 | `*MOND.BIN` | 1,216 / 2,432 / 2,432 | MONDAIN | Mondain encounter graphics | 🔶 |
-| `PLAYER1.U1` | 820 | GEN, OUT, SPACE, MONDAIN | Save slot 1 of 4 (`player1-4.u1`). OUT builds the name by patching `playerx.u1`. Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |
-| `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | The live character record, written before every exec between OUT/SPACE/MONDAIN | ✅ |
+| `PLAYER1.U1`–`PLAYER4.U1` | 820 each | GEN, OUT | GEN reads roster names (`1000:13b2`) and writes the initialized record (`1000:12d2`); OUT loads the selected slot from GEN (`1000:03e9`) and Q writes it outdoors (`1000:5b0e`). Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |
+| `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | DOS transfer record, not a roster slot. OUT writes it before launching SPACE or MONDAIN (`1000:1135`) and reads it on an alternate load (`1000:03e9`). SPACE reads it on entry and writes it on landing or death; MONDAIN reads it on entry and writes it on death, not victory. See [handoff call sites](program-flow.md#call-sites-evidence). The port carries this payload in memory. | ✅ |
