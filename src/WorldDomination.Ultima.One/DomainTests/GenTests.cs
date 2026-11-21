@@ -49,7 +49,8 @@ public sealed class GenTests
 
         Assert.False(session.HasCharacters);
         Assert.True(session.PressKey('\r'));
-        Assert.Equal(GenScreen.CreationUnavailable, session.Screen);
+        Assert.Equal(GenScreen.Creation, session.Screen);
+        Assert.Equal(1, session.Creation.Slot);
         Assert.Null(session.Handoff);
         session.PressKey('\u001b');
         Assert.Equal(GenScreen.MainMenu, session.Screen);

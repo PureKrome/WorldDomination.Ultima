@@ -3,9 +3,11 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
+using System.Text;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -13,7 +15,13 @@ internal sealed class LauncherWindow : Form
 {
     private readonly LauncherSession _session;
     private readonly string _gameDirectory;
-    private readonly SaveDirectory _files;
+    private readonly PlayerSlotStorage _storage;
+    private readonly OutAssetReader _outAssets;
+    private readonly Label _savePath;
+    private readonly ToolTip _savePathTip = new();
+    private static readonly Encoding DosEncoding = CodePagesEncodingProvider.Instance.GetEncoding(
+        437, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback)
+        ?? throw new InvalidOperationException("Code page 437 is unavailable.");
     private readonly Stopwatch _clock = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Bitmap _frame = new(LauncherSession.Width, LauncherSession.Height, PixelFormat.Format32bppRgb);
@@ -32,11 +40,23 @@ internal sealed class LauncherWindow : Form
     private readonly byte[] _outPixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
     private string _outCommand = "Arrow keys to move";
 
-    public LauncherWindow(LauncherSession session, string gameDirectory)
+    public LauncherWindow(LauncherSession session, string gameDirectory, PlayerSlotStorage storage)
     {
         _session = session;
         _gameDirectory = gameDirectory;
-        _files = new SaveDirectory(gameDirectory);
+        _storage = storage;
+        _outAssets = new OutAssetReader(gameDirectory);
+        _savePath = new Label
+        {
+            Text = $"Saves: {storage.ActiveDirectory}",
+            Dock = DockStyle.Bottom,
+            Height = 24,
+            TextAlign = ContentAlignment.MiddleLeft,
+            UseMnemonic = false,
+            AutoEllipsis = true
+        };
+        Controls.Add(_savePath);
+        _savePathTip.SetToolTip(_savePath, _savePath.Text);
         Text = "Ultima I";
         ClientSize = new Size(640, 480);
         MinimumSize = new Size(336, 280);
@@ -66,16 +86,44 @@ internal sealed class LauncherWindow : Form
                 DrawFrame();
             }
         }
-        else if (_gen is not { } gen)
+        else if (_gen is null)
             _session.PressKey();
-        else if (gen.PressKey(ToGenKey(keyData)))
-        {
-            if (gen.Handoff is { } handoff)
-                StartOut(gen, handoff);
-            UpdateGenTitle(gen);
-            DrawFrame();
-        }
+        else if (ToGenControl(keyData) is { } control)
+            PressGenKey(control);
+        else
+            return base.ProcessCmdKey(ref msg, keyData);
         return true;
+    }
+
+    protected override void OnKeyPress(KeyPressEventArgs e)
+    {
+        base.OnKeyPress(e);
+        if (_gen is null || _out is not null)
+            return;
+        e.Handled = true;
+        if (char.IsControl(e.KeyChar) || char.IsSurrogate(e.KeyChar))
+            return;
+        Span<char> character = [e.KeyChar];
+        Span<byte> bytes = stackalloc byte[1];
+        try
+        {
+            if (DosEncoding.GetBytes(character, bytes) == 1)
+                PressGenKey((char)bytes[0]);
+        }
+        catch (EncoderFallbackException)
+        {
+            // There is no DOS key byte for this character.
+        }
+    }
+
+    private void PressGenKey(char key)
+    {
+        if (_gen is not { } gen || !gen.PressKey(key))
+            return;
+        if (gen.Handoff is { } handoff)
+            StartOut(gen, handoff);
+        UpdateGenTitle(gen);
+        DrawFrame();
     }
 
     private static OutDirection? ToOutDirection(Keys keys) => keys switch
@@ -100,24 +148,26 @@ internal sealed class LauncherWindow : Form
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 
-    private static char ToGenKey(Keys keyData) => keyData switch
+    private static char? ToGenControl(Keys keyData) => keyData switch
     {
-        Keys.A or (Keys.Shift | Keys.A) => 'a',
-        Keys.B or (Keys.Shift | Keys.B) => 'b',
+        Keys.Left => GenCreation.Left,
+        Keys.Right => GenCreation.Right,
+        Keys.Up => GenCreation.Up,
+        Keys.Down => GenCreation.Down,
         Keys.Enter => '\r',
         Keys.Escape => '\u001b',
-        >= Keys.D1 and <= Keys.D4 => (char)keyData,
-        >= Keys.NumPad1 and <= Keys.NumPad4 => (char)('1' + (keyData - Keys.NumPad1)),
-        _ => '\0'
+        Keys.Back => '\b',
+        _ => null
     };
 
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
         // The original 320x200 pixels fill a 4:3 display.
-        int width = Math.Min(ClientSize.Width, ClientSize.Height * 4 / 3);
+        int viewportHeight = Math.Max(0, ClientSize.Height - _savePath.Height);
+        int width = Math.Min(ClientSize.Width, viewportHeight * 4 / 3);
         int height = width * 3 / 4;
-        var destination = new Rectangle((ClientSize.Width - width) / 2, (ClientSize.Height - height) / 2, width, height);
+        var destination = new Rectangle((ClientSize.Width - width) / 2, (viewportHeight - height) / 2, width, height);
         e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
         e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
         e.Graphics.DrawImage(_frame, destination);
@@ -161,7 +211,7 @@ internal sealed class LauncherWindow : Form
     {
         _timer.Stop();
         _genText = new GenText(File.ReadAllBytes(Path.Combine(_gameDirectory, "GEN.EXE")), handoff.Adapter);
-        _gen = new GenSession(handoff, _files.ReadSlot);
+        _gen = new GenSession(handoff, _storage.ReadSlot, _storage.WriteSlot);
         UpdateGenTitle(_gen);
     }
 
@@ -171,7 +221,7 @@ internal sealed class LauncherWindow : Form
         Refresh();
         try
         {
-            _out = OutSession.Start(handoff, _files.ReadFile);
+            _out = OutSession.Start(handoff, _storage, _outAssets.ReadFile);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -186,7 +236,9 @@ internal sealed class LauncherWindow : Form
         Text = gen.Screen switch
         {
             GenScreen.CharacterSelection => $"Ultima I - Character Selection ({gen.Adapter})",
-            GenScreen.CreationUnavailable => "Ultima I - Character creation not yet ported",
+            GenScreen.Creation => $"Ultima I - Character Generation ({gen.Creation.Step}, slot {gen.Creation.Slot})",
+            GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation => "Ultima I - Character Replacement",
+            GenScreen.SaveError => "Ultima I - Save Error",
             GenScreen.OutHandoff when gen.Handoff is { } handoff =>
                 $"Ultima I - Overworld ({handoff.Adapter}, slot {handoff.Slot})",
             _ => $"Ultima I - GEN ({gen.Adapter})"
@@ -253,7 +305,8 @@ internal sealed class LauncherWindow : Form
             }
             else
             {
-                if (gen.Screen == GenScreen.CharacterSelection)
+                if (gen.Screen is GenScreen.CharacterSelection or GenScreen.Creation
+                    or GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation)
                     graphics.FillRectangle(border, 72, 7, 184, 1);
                 foreach (var line in genText.Lines(gen))
                     DrawText(graphics, line, palette[line.Color]);
@@ -290,6 +343,7 @@ internal sealed class LauncherWindow : Form
             _frame.Dispose();
             _font.Dispose();
             _glyphFormat.Dispose();
+            _savePathTip.Dispose();
         }
         base.Dispose(disposing);
     }

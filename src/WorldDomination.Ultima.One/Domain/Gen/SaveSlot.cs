@@ -1,11 +1,12 @@
 using System.Text;
+using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Domain.Gen;
 
 public readonly record struct SaveSlot(string? Name, string? Problem = null)
 {
     // See docs/formats.md and docs/exe/GEN.EXE.md (DOS roster reads 15 bytes).
-    public const int RecordSize = 820;
+    public const int RecordSize = PlayerRecord.Size;
     private const int RosterNameSize = 15;
     private static readonly Encoding DosEncoding = CodePagesEncodingProvider.Instance.GetEncoding(437)
         ?? throw new InvalidOperationException("Code page 437 is unavailable.");
@@ -13,7 +14,7 @@ public readonly record struct SaveSlot(string? Name, string? Problem = null)
     public static string FileName(int slot)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(slot, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(slot, 4);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(slot, PlayerSlotStorage.SlotCount);
         return $"PLAYER{(char)('0' + slot)}.U1";
     }
 

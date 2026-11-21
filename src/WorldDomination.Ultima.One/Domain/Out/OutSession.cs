@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
@@ -40,10 +41,28 @@ public sealed class OutSession
     {
         ArgumentNullException.ThrowIfNull(readFile);
         string playerFile = SaveSlot.FileName(handoff.Slot);
-        string tileFile = OutTileSet.FileName(handoff.Adapter);
         var record = new OutRecord(readFile(playerFile, SaveSlot.RecordSize), playerFile);
-        var tiles = new OutTileSet(handoff.Adapter, readFile(tileFile, OutTileSet.FileSize(handoff.Adapter)));
-        var map = new OutMap(readFile(OutMap.FileName, OutMap.FileSize));
+        return StartOverworld(handoff, record, readFile);
+    }
+
+    /// <summary>Loads the selected active save separately from read-only game assets.</summary>
+    public static OutSession Start(
+        OutHandoff handoff, PlayerSlotStorage storage, Func<string, int, byte[]> readAsset)
+    {
+        ArgumentNullException.ThrowIfNull(storage);
+        ArgumentNullException.ThrowIfNull(readAsset);
+        var slot = storage.ReadSlot(handoff.Slot, out var record);
+        string playerFile = SaveSlot.FileName(handoff.Slot);
+        if (record is null)
+            throw new IOException($"{playerFile}: {slot.Problem ?? "Save slot no longer exists"}.");
+        return StartOverworld(handoff, new OutRecord(record.Bytes, playerFile), readAsset);
+    }
+
+    private static OutSession StartOverworld(OutHandoff handoff, OutRecord record, Func<string, int, byte[]> readAsset)
+    {
+        string tileFile = OutTileSet.FileName(handoff.Adapter);
+        var tiles = new OutTileSet(handoff.Adapter, readAsset(tileFile, OutTileSet.FileSize(handoff.Adapter)));
+        var map = new OutMap(readAsset(OutMap.FileName, OutMap.FileSize));
         return new(record, map, tiles);
     }
 
