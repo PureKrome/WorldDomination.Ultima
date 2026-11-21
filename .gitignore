@@ -3,7 +3,7 @@ obj/
 TestResults/
 ghidra/
 work/
-/original-attempt/
+/.temp/
 /analysis/ghidra-out/
 *.rep/
 *.gpr
