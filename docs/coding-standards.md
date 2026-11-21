@@ -50,13 +50,29 @@ src\
 - Prefer `record` / `readonly struct` for immutable data; `sealed` by default; `internal` by default.
 - `async` methods end in `Async`, take a `CancellationToken`, never `.Result` / `.Wait()`.
 - No `static` mutable state. Inject time (`TimeProvider`), randomness (`Random` abstraction seeded for determinism), and file access.
+- Always brace control-flow bodies: every `if` / `else` / `for` / `foreach` / `while` body uses `{ }`, even for a single statement (enforced by `csharp_prefer_braces` in `.editorconfig`).
+
+```csharp
+// bad
+if (problem is not null)
+    something;
+
+// good
+if (problem is not null)
+{
+    something;
+}
+```
+
 - Original-game faithfulness: byte layouts, tables and magic numbers get named constants with a doc reference to the relevant file in `docs\` (e.g. `docs\formats.md`).
 
 ## 5. Testing
 
 - **xunit v3** (`xunit.v3` package, 4.x) on **Microsoft.Testing.Platform v2** (`OutputType=Exe`, MTP runner; no VSTest adapter).
 - Test project naming and placement per section 2.
-- Test names: `Method_Scenario_ExpectedResult`. Arrange / Act / Assert, one logical assertion per test.
+- Test names: `Method_Scenario_ExpectedResult`.
+- Every test body has `// Arrange.`, `// Act.` and `// Assert.` comments marking the three sections.
+- Assert with **Shouldly** (`actual.ShouldBe(expected)`, `Should.Throw<T>(...)`), not `Xunit.Assert`. Use `Record.Exception` when the Act step must capture an exception.
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.
 - Tests must **not** need the copyrighted original game files. Use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
 - **Code coverage for all projects** via `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output). Minimum **90%** line coverage per project, enforced in CI.

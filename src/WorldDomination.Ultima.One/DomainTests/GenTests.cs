@@ -12,20 +12,26 @@ public sealed class GenTests
     public void PressKey_ChoosesOccupiedSlot_PreservesAdapterAndOneBasedSlot(
         VideoAdapter adapter, string? argument, char number)
     {
+        // Arrange.
         int slot = number - '0';
         var session = new GenSession(new(adapter, argument), n => n == slot ? new("Avatar") : default);
 
-        Assert.True(session.PressKey('B'));
-        Assert.Equal("Avatar", session.Slots[slot - 1].Name);
-        Assert.True(session.PressKey(number));
+        // Act.
+        bool menuHandled = session.PressKey('B');
+        bool slotHandled = session.PressKey(number);
 
-        Assert.Equal(GenScreen.OutPlaceholder, session.Screen);
-        Assert.Equal(new OutHandoff(adapter, slot), session.Handoff);
+        // Assert.
+        menuHandled.ShouldBeTrue();
+        slotHandled.ShouldBeTrue();
+        session.Slots[slot - 1].Name.ShouldBe("Avatar");
+        session.Screen.ShouldBe(GenScreen.OutPlaceholder);
+        session.Handoff.ShouldBe(new OutHandoff(adapter, slot));
     }
 
     [Fact]
     public void PressKey_SelectionWithGaps_IgnoresMissingAndInvalidSlotsUntilEscape()
     {
+        // Arrange.
         var session = new GenSession(new(VideoAdapter.Ega, null), n => n switch
         {
             2 => new(null, "Invalid save size"),
@@ -34,40 +40,60 @@ public sealed class GenTests
         });
         session.PressKey('b');
 
-        foreach (char key in "01235\r")
-            Assert.False(session.PressKey(key));
-        Assert.Null(session.Handoff);
-        Assert.True(session.PressKey('\u001b'));
-        Assert.Equal(GenScreen.MainMenu, session.Screen);
+        // Act.
+        var ignored = "01235\r".Select(session.PressKey).ToList();
+        var handoffAfterKeys = session.Handoff;
+        bool escapeHandled = session.PressKey('\u001b');
+
+        // Assert.
+        ignored.ShouldAllBe(handled => !handled);
+        handoffAfterKeys.ShouldBeNull();
+        escapeHandled.ShouldBeTrue();
+        session.Screen.ShouldBe(GenScreen.MainMenu);
     }
 
     [Fact]
     public void PressKey_EmptyRoster_OffersCreationWithoutWritingOrHandingOff()
     {
+        // Arrange.
         var session = new GenSession(new(VideoAdapter.Ega, null), _ => default);
         session.PressKey('b');
 
-        Assert.False(session.HasCharacters);
-        Assert.True(session.PressKey('\r'));
-        Assert.Equal(GenScreen.CreationUnavailable, session.Screen);
-        Assert.Null(session.Handoff);
+        // Act.
+        bool hasCharacters = session.HasCharacters;
+        bool enterHandled = session.PressKey('\r');
+        var creationScreen = session.Screen;
+        var handoff = session.Handoff;
         session.PressKey('\u001b');
-        Assert.Equal(GenScreen.MainMenu, session.Screen);
-        Assert.True(session.PressKey('a'));
+        var screenAfterEscape = session.Screen;
+        bool menuHandled = session.PressKey('a');
         session.PressKey('\u001b');
-        Assert.Equal(GenScreen.MainMenu, session.Screen);
+
+        // Assert.
+        hasCharacters.ShouldBeFalse();
+        enterHandled.ShouldBeTrue();
+        creationScreen.ShouldBe(GenScreen.CreationUnavailable);
+        handoff.ShouldBeNull();
+        screenAfterEscape.ShouldBe(GenScreen.MainMenu);
+        menuHandled.ShouldBeTrue();
+        session.Screen.ShouldBe(GenScreen.MainMenu);
     }
 
     [Fact]
     public void Read_ValidRecord_DecodesDosNameWithoutUsingOtherFields()
     {
+        // Arrange.
         var record = new byte[SaveSlot.RecordSize];
         record[0] = (byte)'A';
         record[1] = 0x82;
         record[3] = (byte)'X';
         Array.Fill(record, (byte)0xff, 16, record.Length - 16);
 
-        Assert.Equal(new SaveSlot("A\u00e9"), SaveSlot.Read(record));
+        // Act.
+        var slot = SaveSlot.Read(record);
+
+        // Assert.
+        slot.ShouldBe(new SaveSlot("Aé"));
     }
 
     [Theory]
@@ -78,24 +104,32 @@ public sealed class GenTests
     [InlineData(820, (byte)10)]
     public void Read_MalformedSave_ReturnsAnUnselectableSlot(int size, byte firstByte)
     {
+        // Arrange.
         var record = new byte[size];
         record[0] = firstByte;
 
+        // Act.
         var slot = SaveSlot.Read(record);
 
-        Assert.Null(slot.Name);
-        Assert.NotNull(slot.Problem);
+        // Assert.
+        slot.Name.ShouldBeNull();
+        slot.Problem.ShouldNotBeNull();
     }
 
     [Fact]
     public void Read_MaximumName_RequiresTerminatorInLastNameByte()
     {
+        // Arrange.
         var record = new byte[SaveSlot.RecordSize];
         "ABCDEFGHIJKLMNO"u8.CopyTo(record);
-        Assert.Equal("ABCDEFGHIJKLMNO", SaveSlot.Read(record).Name);
 
+        // Act.
+        string? terminatedName = SaveSlot.Read(record).Name;
         record[15] = (byte)'P';
+        string? unterminatedName = SaveSlot.Read(record).Name;
 
-        Assert.Null(SaveSlot.Read(record).Name);
+        // Assert.
+        terminatedName.ShouldBe("ABCDEFGHIJKLMNO");
+        unterminatedName.ShouldBeNull();
     }
 }

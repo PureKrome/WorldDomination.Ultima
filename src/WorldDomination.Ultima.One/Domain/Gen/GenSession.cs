@@ -39,7 +39,10 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
                 return ShowCreationUnavailable();
             case GenScreen.CharacterSelection when key is >= '1' and <= '4':
                 if (_slots[key - '1'].Name is null)
+                {
                     return false;
+                }
+
                 Handoff = new OutHandoff(Adapter, key - '0');
                 Screen = GenScreen.OutPlaceholder;
                 return true;

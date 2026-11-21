@@ -27,7 +27,7 @@ try
         case "diff" when args.Length >= 3: Diff(Load(args[1]), Load(args[2]), Names.For(args[2])); break;
         case "watch" when args.Length >= 2: Watch(args[1], int.Parse(Opt("--interval", "500"))); break;
         case "set" when args.Length >= 4: Set(args[1], args[2], args[3], Opt("--out", "")); break;
-        case "fields": foreach (var f in Layout.All) Console.WriteLine($"  0x{f.Off:x3}  {f.Name,-22} {f.Desc}"); break;
+        case "fields": foreach (var f in Layout.All) { Console.WriteLine($"  0x{f.Off:x3}  {f.Name,-22} {f.Desc}"); } break;
         default: Usage(); return 1;
     }
 }
@@ -50,7 +50,11 @@ static byte[] Load(string path)
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var d = new byte[fs.Length];
             fs.ReadExactly(d);
-            if (d.Length != RecordSize) throw new ArgumentException($"{path}: {d.Length} bytes, expected {RecordSize}");
+            if (d.Length != RecordSize)
+            {
+                throw new ArgumentException($"{path}: {d.Length} bytes, expected {RecordSize}");
+            }
+
             return d;
         }
         catch (IOException) when (attempt < 5) { Thread.Sleep(100); }
@@ -65,9 +69,17 @@ static void Show(string path)
     string? group = null;
     foreach (var f in Layout.All)
     {
-        if (f.Group == "objects") continue;
+        if (f.Group == "objects")
+        {
+            continue;
+        }
+
         if (f.Group != group) { group = f.Group; Console.WriteLine($"-- {group}"); }
-        if (f.Group is "inventory" or "quests" or "gems" && f.Get(d) == 0) continue;   // hide empty slots
+        if (f.Group is "inventory" or "quests" or "gems" && f.Get(d) == 0)
+        {
+            continue;   // hide empty slots
+        }
+
         Console.WriteLine($"  0x{f.Off:x3}  {f.Name,-18} {f.Format(d, n)}");
     }
 
@@ -82,7 +94,10 @@ static void Show(string path)
 
     var unknown = Layout.UnknownRanges().Where(r => r.Start < 0xb4).ToList();
     Console.WriteLine("-- unknown bytes (not yet identified)");
-    foreach (var (s, len) in unknown) Console.WriteLine($"  0x{s:x3}  {Hex(d, s, len)}");
+    foreach (var (s, len) in unknown)
+    {
+        Console.WriteLine($"  0x{s:x3}  {Hex(d, s, len)}");
+    }
 }
 
 static void Diff(byte[] a, byte[] b, Names n)
@@ -97,7 +112,11 @@ static void Diff(byte[] a, byte[] b, Names n)
     for (int off = 0x10; off < RecordSize; off += 2)
     {
         int va = Layout.Word(a, off), vb = Layout.Word(b, off);
-        if (va == vb) continue;
+        if (va == vb)
+        {
+            continue;
+        }
+
         any = true;
         var f = Layout.At(off);
         string label = f?.Name ?? (off >= 0xb4 ? $"objects[{(off - 0xb4) / 16}]+{(off - 0xb4) % 16}" : "?");
@@ -109,7 +128,10 @@ static void Diff(byte[] a, byte[] b, Names n)
         };
         Console.WriteLine($"  0x{off:x3}  {label,-20} {va,6} -> {vb,-6} ({(vb - va >= 0 ? "+" : "")}{vb - va}){extra}");
     }
-    if (!any) Console.WriteLine("  (no differences)");
+    if (!any)
+    {
+        Console.WriteLine("  (no differences)");
+    }
 }
 
 static void Watch(string path, int intervalMs)
@@ -122,7 +144,11 @@ static void Watch(string path, int intervalMs)
         Thread.Sleep(intervalMs);
         byte[] now;
         try { now = Load(path); } catch (Exception e) when (e is IOException or ArgumentException) { continue; }   // mid-write
-        if (now.AsSpan().SequenceEqual(last)) continue;
+        if (now.AsSpan().SequenceEqual(last))
+        {
+            continue;
+        }
+
         Console.WriteLine($"\n[{DateTime.Now:HH:mm:ss}] changed:");
         Diff(last, now, n);
         last = now;
@@ -135,7 +161,11 @@ static void Set(string path, string field, string value, string outPath)
     if (field.Equals("name", StringComparison.OrdinalIgnoreCase))
     {
         var bytes = Encoding.ASCII.GetBytes(value);
-        if (bytes.Length > 15) throw new ArgumentException("name: at most 15 characters");
+        if (bytes.Length > 15)
+        {
+            throw new ArgumentException("name: at most 15 characters");
+        }
+
         Array.Clear(d, 0, 16);
         bytes.CopyTo(d, 0);
     }
@@ -144,8 +174,14 @@ static void Set(string path, string field, string value, string outPath)
         var (off, size) = Layout.Resolve(field);
         long v = value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? Convert.ToInt64(value[2..], 16) : long.Parse(value);
         Console.WriteLine($"0x{off:x3} {field}: {(size == 4 ? Layout.DWord(d, off) : Layout.Word(d, off))} -> {v}");
-        if (size == 4) BitConverter.TryWriteBytes(d.AsSpan(off), (uint)v);
-        else BitConverter.TryWriteBytes(d.AsSpan(off), (short)v);
+        if (size == 4)
+        {
+            BitConverter.TryWriteBytes(d.AsSpan(off), (uint)v);
+        }
+        else
+        {
+            BitConverter.TryWriteBytes(d.AsSpan(off), (short)v);
+        }
     }
 
     string target = outPath == "" ? path : outPath;
@@ -169,7 +205,11 @@ record Field(int Off, int Size, string Name, string Group, string Desc, string? 
 
     public string Format(byte[] d, Names n)
     {
-        if (Size == 16) return $"\"{Layout.Text(d, Off, 16)}\"";
+        if (Size == 16)
+        {
+            return $"\"{Layout.Text(d, Off, 16)}\"";
+        }
+
         int v = Get(d);
         string s = Name switch
         {
@@ -179,9 +219,21 @@ record Field(int Off, int Size, string Name, string Group, string Desc, string? 
             "sound" => v == 0 ? "0 (off)" : $"{v} (on)",
             _ => v.ToString(),
         };
-        if (Table != null) s += $"  {n.Lookup(Table, v)}";
-        if (Group is "inventory" && v == -1) s += "  (always available)";
-        if (Group is "quests") s += v switch { -1 => "  (in progress)", 1 => "  (done)", _ => "" };
+        if (Table != null)
+        {
+            s += $"  {n.Lookup(Table, v)}";
+        }
+
+        if (Group is "inventory" && v == -1)
+        {
+            s += "  (always available)";
+        }
+
+        if (Group is "quests")
+        {
+            s += v switch { -1 => "  (in progress)", 1 => "  (done)", _ => "" };
+        }
+
         return s;
     }
 }
@@ -224,16 +276,29 @@ static class Layout
         };
         f.Add(new(0x3a, 2, "quests[0]", "quests", "Unused quest slot 0 (castles are numbered 1-8)"));
         string[] castles = ["Lord British", "the Lost King", "Barataria", "Rondorin", "Olympus", "the Black Dragon", "the White Dragon", "Shamino"];
-        for (int i = 1; i <= 8; i++) f.Add(new(0x3a + 2 * i, 2, $"quests[{i}]", "quests", $"Quest from the king of {castles[i - 1]}: -1 in progress, 1 done (report back), 0 none"));
-        for (int i = 0; i < 4; i++) f.Add(new(0x4c + 2 * i, 2, $"gems[{i}]", "gems", "Gem count", "gem"));
+        for (int i = 1; i <= 8; i++)
+        {
+            f.Add(new(0x3a + 2 * i, 2, $"quests[{i}]", "quests", $"Quest from the king of {castles[i - 1]}: -1 in progress, 1 done (report back), 0 none"));
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            f.Add(new(0x4c + 2 * i, 2, $"gems[{i}]", "gems", "Gem count", "gem"));
+        }
+
         AddArray(f, 0x54, 6, "armours", "armour");
         AddArray(f, 0x60, 16, "weapons", "weapon");
         AddArray(f, 0x80, 11, "spells", "spell");
         AddArray(f, 0x96, 8, "vehicles", "vehicle");
         string[] objFields = ["tile", "terrain", "x", "y", "hp"];
         for (int i = 0; i < 40; i++)
+        {
             for (int k = 0; k < objFields.Length; k++)
+            {
                 f.Add(new(0xb4 + 16 * i + 2 * k, 2, $"objects[{i}].{objFields[k]}", "objects", "Object table entry"));
+            }
+        }
+
         return f.OrderBy(x => x.Off).ToList();
     }
 
@@ -241,14 +306,20 @@ static class Layout
     {
         // Table "weapon#6" makes Names.Lookup show element 6's name, whatever the count is.
         for (int i = 0; i < n; i++)
+        {
             f.Add(new(off + 2 * i, 2, $"{name}[{i}]", "inventory", $"Count owned of {table} {i} (-1 = always)", $"{table}#{i}"));
+        }
     }
 
     public static Field? At(int off) => All.FirstOrDefault(f => off >= f.Off && off < f.Off + f.Size);
 
     public static (int Off, int Size) Resolve(string field)
     {
-        if (field.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) return (Convert.ToInt32(field[2..], 16), 2);
+        if (field.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+        {
+            return (Convert.ToInt32(field[2..], 16), 2);
+        }
+
         var f = All.FirstOrDefault(x => x.Name.Equals(field, StringComparison.OrdinalIgnoreCase))
                 ?? throw new KeyNotFoundException($"unknown field '{field}' (see: U1Save fields)");
         return (f.Off, f.Size);
@@ -260,7 +331,11 @@ static class Layout
         for (int o = 0; o <= RecordSize; o++)
         {
             bool known = o == RecordSize || At(o) != null || o >= 0xb4;
-            if (!known && start < 0) start = o;
+            if (!known && start < 0)
+            {
+                start = o;
+            }
+
             if (known && start >= 0) { yield return (start, o - start); start = -1; }
         }
     }
@@ -286,16 +361,23 @@ class Names
     {
         var n = new Names();
         string exe = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(savePath)) ?? ".", "OUT.EXE");
-        if (!File.Exists(exe)) return n;
+        if (!File.Exists(exe))
+        {
+            return n;
+        }
+
         var d = File.ReadAllBytes(exe);
         int ds = 0x200 + BitConverter.ToUInt16(d, 0x201) * 16;   // startup does MOV AX,<DS segment>
         foreach (var (key, ptr, count) in Tables)
+        {
             n._tables[key] = Enumerable.Range(0, count).Select(i =>
             {
                 int s = ds + BitConverter.ToUInt16(d, ds + ptr + 2 * i);
                 int e = Array.IndexOf(d, (byte)0, s);
                 return Encoding.ASCII.GetString(d, s, e - s).Trim();
             }).ToArray();
+        }
+
         return n;
     }
 

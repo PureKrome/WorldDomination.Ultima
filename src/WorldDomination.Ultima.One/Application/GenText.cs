@@ -22,7 +22,9 @@ internal sealed class GenText
     {
         if (executable.Length <= DataOffset || !executable.StartsWith("MZ"u8) ||
             BinaryPrimitives.ReadUInt16LittleEndian(executable[8..]) * 16 != HeaderSize)
+        {
             throw new InvalidDataException("Unrecognized GEN.EXE MZ or data segment layout.");
+        }
 
         var data = executable[DataOffset..];
         _normal = adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
@@ -75,9 +77,14 @@ internal sealed class GenText
                     lines.Add(new(15, 6 + i, $"{(char)('1' + i)}{_separator}{slot.Name ?? slot.Problem}", _normal));
                 }
                 if (session.HasCharacters)
+                {
                     lines.AddRange(_selection);
+                }
                 else
+                {
                     lines.Add(new(4, 14, "No usable saves. Press ESCAPE.", _normal));
+                }
+
                 return lines;
             case GenScreen.CreationUnavailable:
                 return [new(4, 9, "Character creation not yet ported.", _normal),
@@ -97,7 +104,9 @@ internal sealed class GenText
             var bytes = data[offset..];
             int length = bytes[..Math.Min(bytes.Length, maxLength + 1)].IndexOf((byte)0);
             if (length > 0 && !bytes[..length].ContainsAnyExceptInRange((byte)32, (byte)126))
+            {
                 return Encoding.ASCII.GetString(bytes[..length]);
+            }
         }
         throw new InvalidDataException($"Unrecognized GEN.EXE text at DS:{offset:x4}.");
     }

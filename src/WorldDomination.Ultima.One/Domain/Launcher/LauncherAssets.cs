@@ -29,7 +29,9 @@ public sealed class LauncherAssets
         _castlePalette = ReadPalette(data, 0x49bc);
         InitialRandomSeed = Word(data, 0x4992);
         if (Word(data, 0x43b4) != 0xCA0)
+        {
             throw BadExecutable("unexpected logo dissolve taps");
+        }
 
         Loading = ReadLines(data, (16, 8, 0x26e), (8, 11, 0x277), (0, 21, 0x291));
         LogoCaption = ReadLines(data, (14, 13, 0x453e));
@@ -43,11 +45,16 @@ public sealed class LauncherAssets
         // The supported Steam DOS layout starts with MOV AX, 03EDh / MOV DS, AX.
         if (!executable.StartsWith("MZ"u8) || Word(executable, 8) != 0x20 ||
             !Slice(executable, 0x200, 5).SequenceEqual(new byte[] { 0xB8, 0xED, 0x03, 0x8E, 0xD8 }))
+        {
             throw BadExecutable("unrecognized MZ or data segment layout");
+        }
 
         const int dataStart = 0x40d0;
         if (executable.Length < dataStart)
+        {
             throw BadExecutable("truncated launcher data");
+        }
+
         return new LauncherAssets(executable[dataStart..]);
     }
 
@@ -58,16 +65,20 @@ public sealed class LauncherAssets
         bool cga = adapter == VideoAdapter.Cga;
         int expected = cga ? 16_384 : 32_000;
         if (file.Length != expected)
+        {
             throw new InvalidDataException($"{CastleFileName(adapter)} must contain {expected} bytes (found {file.Length}).");
+        }
 
         var pixels = new byte[LauncherSession.Width * LauncherSession.Height];
         for (int y = 0; y < LauncherSession.Height; y++)
         {
             int row = cga ? (y & 1) * 0x2000 + y / 2 * 80 : y * 160;
             for (int x = 0; x < LauncherSession.Width; x++)
+            {
                 pixels[y * LauncherSession.Width + x] = cga
                     ? (byte)((file[row + x / 4] >> (6 - 2 * (x % 4))) & 3)
                     : (byte)((file[row + x / 2] >> (4 - 4 * (x % 2))) & 15);
+            }
         }
         return pixels;
     }
@@ -93,7 +104,10 @@ public sealed class LauncherAssets
         {
             var row = Slice(data, Word(data, table + y * 2), width + 1);
             if (row.IndexOf((byte)0) != width)
+            {
                 throw BadExecutable("unexpected logo row length");
+            }
+
             row[..width].CopyTo(rows.AsSpan(y * stride));
         }
         return rows;
@@ -107,7 +121,10 @@ public sealed class LauncherAssets
         {
             int value = registers[i];
             if (value > 0x3f)
+            {
                 throw BadExecutable("invalid EGA palette register");
+            }
+
             int Channel(int high, int low) => ((value >> high) & 1) * 0xAA + ((value >> low) & 1) * 0x55;
             palette[i] = Channel(2, 5) << 16 | Channel(1, 4) << 8 | Channel(0, 3);
         }
@@ -123,7 +140,10 @@ public sealed class LauncherAssets
             var bytes = Slice(data, offset, 41 - column);
             int length = bytes.IndexOf((byte)0);
             if (length <= 0 || bytes[..length].IndexOfAnyExceptInRange((byte)32, (byte)126) >= 0)
+            {
                 throw BadExecutable($"invalid screen text at DS:{offset:x4}");
+            }
+
             lines[i] = new(column, row, Encoding.ASCII.GetString(bytes[..length]));
         }
         return lines;

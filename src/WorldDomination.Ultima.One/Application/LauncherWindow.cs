@@ -51,9 +51,14 @@ internal sealed class LauncherWindow : Form
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (keyData == (Keys.Alt | Keys.F4))
+        {
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         if (_gen is not { } gen)
+        {
             _session.PressKey();
+        }
         else if (gen.PressKey(ToGenKey(keyData)))
         {
             UpdateGenTitle(gen);
@@ -116,7 +121,9 @@ internal sealed class LauncherWindow : Form
         }
 
         if (redraw)
+        {
             DrawFrame();
+        }
     }
 
     private void StartGen(GenHandoff handoff)
@@ -146,7 +153,9 @@ internal sealed class LauncherWindow : Form
         if (_gen is null)
         {
             for (int i = 0; i < indices.Length; i++)
+            {
                 _rgb[i] = palette[indices[i]];
+            }
         }
         else
         {
@@ -176,14 +185,21 @@ internal sealed class LauncherWindow : Form
             graphics.FillRectangle(border, 0, 193, 320, 7);
             graphics.DrawRectangle(edge, 7, 7, 305, 185);
             if (gen.Screen == GenScreen.CharacterSelection)
+            {
                 graphics.FillRectangle(border, 72, 7, 184, 1);
+            }
+
             foreach (var line in genText.Lines(gen))
+            {
                 DrawText(graphics, line, palette[line.Color]);
+            }
         }
         else
         {
             foreach (var line in _session.Text)
+            {
                 DrawText(graphics, line, palette[line.Color]);
+            }
         }
 
         Invalidate();
@@ -195,7 +211,10 @@ internal sealed class LauncherWindow : Form
         for (int i = 0; i < line.Value.Length; i++)
         {
             if (line.Value[i] == ' ')
+            {
                 continue;
+            }
+
             var cell = new RectangleF((line.Column + i) * 8, line.Row * 8, 8, 8);
             graphics.DrawString(line.Value[i].ToString(), _font, brush, cell, _glyphFormat);
         }

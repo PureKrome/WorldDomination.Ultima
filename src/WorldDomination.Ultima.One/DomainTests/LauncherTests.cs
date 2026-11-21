@@ -6,144 +6,200 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public class LauncherTests
 {
     [Fact]
-    public void RejectsWrongLayoutTruncatedDataAndInvalidRowPointers()
+    public void Read_WrongLayoutTruncatedOrInvalidRowPointers_ThrowsInvalidDataException()
     {
+        // Arrange.
         var valid = TestExecutable();
-        Assert.Throws<InvalidDataException>(() => LauncherAssets.Read("not an executable"u8));
-        Assert.Throws<InvalidDataException>(() => LauncherAssets.Read(valid.AsSpan(0, 0x4000)));
-        Assert.Throws<InvalidDataException>(() => LauncherAssets.Read(valid.AsSpan(0, 0x8000)));
+        var invalidRowPointers = TestExecutable();
+        WriteWord(invalidRowPointers, 0x40d0 + 0x4320, 0xffff);
 
-        WriteWord(valid, 0x40d0 + 0x4320, 0xffff);
-        Assert.Throws<InvalidDataException>(() => LauncherAssets.Read(valid));
+        // Act.
+        var notExecutable = Record.Exception(() => LauncherAssets.Read("not an executable"u8));
+        var truncatedEarly = Record.Exception(() => LauncherAssets.Read(valid.AsSpan(0, 0x4000)));
+        var truncatedLate = Record.Exception(() => LauncherAssets.Read(valid.AsSpan(0, 0x8000)));
+        var badRows = Record.Exception(() => LauncherAssets.Read(invalidRowPointers));
+
+        // Assert.
+        notExecutable.ShouldBeOfType<InvalidDataException>();
+        truncatedEarly.ShouldBeOfType<InvalidDataException>();
+        truncatedLate.ShouldBeOfType<InvalidDataException>();
+        badRows.ShouldBeOfType<InvalidDataException>();
     }
 
     [Fact]
-    public void FizzleUsesOriginalSplitAndFixupAndTitleUsesCurtainSplit()
+    public void Tick_FizzleAndCurtain_UseOriginalSplitAndFixup()
     {
+        // Arrange.
         var session = Start();
         NextPhase(session, LauncherPhase.LogoPause);
 
-        Assert.Equal(9, Pixel(session, 89, 51));
-        Assert.Equal(9, Pixel(session, 218, 20)); // Last pixel of the left table.
-        Assert.Equal(9, Pixel(session, 219, 20)); // First pixel of the right table.
-        Assert.Equal(0, Pixel(session, 218, 83)); // Fizzle only covers 62 rows.
-
+        // Act.
+        var fizzle = new[] { Pixel(session, 89, 51), Pixel(session, 218, 20), Pixel(session, 219, 20), Pixel(session, 218, 83) };
         NextPhase(session, LauncherPhase.Presents);
         NextPhase(session, LauncherPhase.FirstIntro);
         session.PressKey();
         session.Tick();
-        Assert.Equal(LauncherPhase.Curtain, session.Phase);
+        var phaseAfterKey = session.Phase;
         session.Tick();
-        Assert.Equal(9, Pixel(session, 218, 20));
-        Assert.Equal(0, Pixel(session, 219, 20));
-        Assert.Equal(9, Pixel(session, 218, 83)); // Curtain paints both ends before the middle.
+        var curtain = new[] { Pixel(session, 218, 20), Pixel(session, 219, 20), Pixel(session, 218, 83) };
+
+        // Assert.
+        fizzle[0].ShouldBe((byte)9);
+        fizzle[1].ShouldBe((byte)9); // Last pixel of the left table.
+        fizzle[2].ShouldBe((byte)9); // First pixel of the right table.
+        fizzle[3].ShouldBe((byte)0); // Fizzle only covers 62 rows.
+        phaseAfterKey.ShouldBe(LauncherPhase.Curtain);
+        curtain[0].ShouldBe((byte)9);
+        curtain[1].ShouldBe((byte)0);
+        curtain[2].ShouldBe((byte)9); // Curtain paints both ends before the middle.
     }
 
     [Fact]
-    public void PressDuringCaptionWaitIsConsumedAtFirstTextPoll()
+    public void PressKey_DuringCaptionWait_IsConsumedAtFirstTextPoll()
     {
+        // Arrange.
         var session = Start();
         NextPhase(session, LauncherPhase.LogoPause);
+
+        // Act.
         session.PressKey();
         Advance(session, 4);
-        Assert.Empty(session.Text);
+        int textDuringWait = session.Text.Count;
         session.Tick();
-        Assert.Single(session.Text);
+        int textAtFirstPoll = session.Text.Count;
         Advance(session, 44);
-        Assert.Equal(LauncherPhase.Presents, session.Phase);
+        var phaseAfterWait = session.Phase;
         session.Tick();
-        Assert.Equal(LauncherPhase.FirstIntro, session.Phase);
-        Assert.Equal(3, session.Text.Count);
+        var firstIntroPhase = session.Phase;
+        int firstIntroText = session.Text.Count;
         session.Tick();
-        Assert.Equal(LauncherPhase.Curtain, session.Phase);
+
+        // Assert.
+        textDuringWait.ShouldBe(0);
+        textAtFirstPoll.ShouldBe(1);
+        phaseAfterWait.ShouldBe(LauncherPhase.Presents);
+        firstIntroPhase.ShouldBe(LauncherPhase.FirstIntro);
+        firstIntroText.ShouldBe(3);
+        session.Phase.ShouldBe(LauncherPhase.Curtain);
     }
 
     [Fact]
-    public void CreditsWaitSixtyTicksAndTheHandoffPreservesTheOriginalArgument()
+    public void Tick_CreditsAfterSixtyTicks_HandsOffWithOriginalArgument()
     {
+        // Arrange.
         var session = Start(originalArgument: "c-custom");
         session.PressKey();
         NextPhase(session, LauncherPhase.Curtain);
         NextPhase(session, LauncherPhase.Credits);
-        Assert.Equal(4, session.Text.Count);
-        Assert.All(session.Text, line => Assert.Equal(3, line.Color));
+        var creditLines = session.Text.ToList();
 
+        // Act.
         session.PressKey();
         Advance(session, 59);
-        Assert.Null(session.Handoff);
+        var handoffBeforeLastTick = session.Handoff;
         session.Tick();
-        Assert.Equal(new GenHandoff(VideoAdapter.Cga, "c-custom"), session.Handoff);
-        Assert.False(session.Tick());
+        bool changedAfterHandoff = session.Tick();
+
+        // Assert.
+        creditLines.Count.ShouldBe(4);
+        creditLines.ShouldAllBe(line => line.Color == 3);
+        handoffBeforeLastTick.ShouldBeNull();
+        session.Handoff.ShouldBe(new GenHandoff(VideoAdapter.Cga, "c-custom"));
+        changedAfterHandoff.ShouldBeFalse();
     }
 
     [Fact]
-    public void CgaCastleDecodesInterleavedRowsAndPollsAfterTheFlagDelay()
+    public void Tick_CgaCastle_DecodesInterleavedRowsAndPollsAfterFlagDelay()
     {
+        // Arrange.
         var bytes = new byte[16_384];
         bytes[0] = 0b_01_10_11_00;
         bytes[0x2000] = 0b_11_00_10_01;
         var session = Start(VideoAdapter.Cga, castle: bytes);
-        NextPhase(session, LauncherPhase.Castle);
-        Assert.Equal(new byte[] { 1, 2, 3, 0 }, session.Pixels[..4].ToArray());
-        Assert.Equal(new byte[] { 3, 0, 2, 1 }, session.Pixels.Slice(320, 4).ToArray());
 
+        // Act.
+        NextPhase(session, LauncherPhase.Castle);
+        byte[] firstRow = session.Pixels[..4].ToArray();
+        byte[] interleavedRow = session.Pixels.Slice(320, 4).ToArray();
         session.PressKey();
         Advance(session, 2);
-        Assert.Equal(LauncherPhase.Castle, session.Phase);
+        var phaseDuringDelay = session.Phase;
         session.Tick();
-        Assert.Equal(LauncherPhase.Curtain, session.Phase);
+
+        // Assert.
+        firstRow.ShouldBe(new byte[] { 1, 2, 3, 0 });
+        interleavedRow.ShouldBe(new byte[] { 3, 0, 2, 1 });
+        phaseDuringDelay.ShouldBe(LauncherPhase.Castle);
+        session.Phase.ShouldBe(LauncherPhase.Curtain);
     }
 
     [Theory]
     [InlineData(VideoAdapter.Ega)]
     [InlineData(VideoAdapter.Tandy)]
-    public void PackedCastleAnimatesFlagsAndRestoresPaletteAfterOneHundredFrames(VideoAdapter adapter)
+    public void Tick_PackedCastle_AnimatesFlagsAndRestoresPaletteAfterOneHundredFrames(VideoAdapter adapter)
     {
+        // Arrange.
         var bytes = new byte[32_000];
         bytes[160] = 0xab;
         var session = Start(adapter, castle: bytes);
         int normalBlue = session.Palette[1];
         NextPhase(session, LauncherPhase.FirstIntro);
-        Advance(session, 74);
-        Assert.Equal(LauncherPhase.FirstIntro, session.Phase);
-        session.Tick();
-        Assert.Equal(LauncherPhase.SecondIntro, session.Phase);
-        Advance(session, 74);
-        Assert.Equal(LauncherPhase.SecondIntro, session.Phase);
-        session.Tick();
-        Assert.Equal(LauncherPhase.Castle, session.Phase);
-        Assert.Equal(0xFFFFFF, session.Palette[1]);
-        Assert.Equal(10, Pixel(session, 0, 1));
-        Assert.Equal(11, Pixel(session, 1, 1));
 
+        // Act.
+        Advance(session, 74);
+        var phaseBeforeFirstIntroEnds = session.Phase;
+        session.Tick();
+        var secondIntroPhase = session.Phase;
+        Advance(session, 74);
+        var phaseBeforeSecondIntroEnds = session.Phase;
+        session.Tick();
+        var castlePhase = session.Phase;
+        int castleBlue = session.Palette[1];
+        var firstFlagPixels = new[] { Pixel(session, 0, 1), Pixel(session, 1, 1) };
         Advance(session, 3);
         // Seed zero starts with sprite indices 1, 1, 2, 1.
-        Assert.Equal(10, Pixel(session, 124, 55));
-        Assert.Equal(10, Pixel(session, 197, 55));
+        var firstFrame = new[] { Pixel(session, 124, 55), Pixel(session, 197, 55) };
         Advance(session, 3);
-        Assert.Equal(11, Pixel(session, 124, 55));
-        Assert.Equal(10, Pixel(session, 125, 55));
-        Assert.Equal(10, Pixel(session, 197, 55));
+        var secondFrame = new[] { Pixel(session, 124, 55), Pixel(session, 125, 55), Pixel(session, 197, 55) };
         Advance(session, 293);
-        Assert.Equal(LauncherPhase.Castle, session.Phase);
+        var phaseBeforeFizzle = session.Phase;
         session.Tick();
-        Assert.Equal(LauncherPhase.Fizzle, session.Phase);
-        Assert.Equal(normalBlue, session.Palette[1]);
-        Assert.Equal(0, Pixel(session, 125, 55));
+
+        // Assert.
+        phaseBeforeFirstIntroEnds.ShouldBe(LauncherPhase.FirstIntro);
+        secondIntroPhase.ShouldBe(LauncherPhase.SecondIntro);
+        phaseBeforeSecondIntroEnds.ShouldBe(LauncherPhase.SecondIntro);
+        castlePhase.ShouldBe(LauncherPhase.Castle);
+        castleBlue.ShouldBe(0xFFFFFF);
+        firstFlagPixels.ShouldBe(new byte[] { 10, 11 });
+        firstFrame.ShouldBe(new byte[] { 10, 10 });
+        secondFrame.ShouldBe(new byte[] { 11, 10, 10 });
+        phaseBeforeFizzle.ShouldBe(LauncherPhase.Castle);
+        session.Phase.ShouldBe(LauncherPhase.Fizzle);
+        session.Palette[1].ShouldBe(normalBlue);
+        Pixel(session, 125, 55).ShouldBe((byte)0);
     }
 
     [Fact]
-    public void LoadingRemainsOnScreenUntilTheSelectedCastleCanBeDecoded()
+    public void Start_CastleCannotBeDecoded_RemainsLoading()
     {
+        // Arrange.
         var session = new LauncherSession(LauncherAssets.Read(TestExecutable()), VideoAdapter.Ega, "C");
-        Assert.Equal(3, session.Text.Count);
-        Assert.Equal(2, Pixel(session, 112, 58));
-        var ex = Assert.Throws<InvalidDataException>(() => session.Start(new byte[32_000]));
-        Assert.Contains("CASTLE.4", ex.Message);
-        Assert.Equal(LauncherPhase.Loading, session.Phase);
+        int loadingText = session.Text.Count;
+        byte loadingPixel = Pixel(session, 112, 58);
+
+        // Act.
+        var ex = Should.Throw<InvalidDataException>(() => session.Start(new byte[32_000]));
+        var phaseAfterFailure = session.Phase;
         session.Start(new byte[16_384]);
-        Assert.Equal(LauncherPhase.Fizzle, session.Phase);
-        Assert.Empty(session.Text);
+
+        // Assert.
+        loadingText.ShouldBe(3);
+        loadingPixel.ShouldBe((byte)2);
+        ex.Message.ShouldContain("CASTLE.4");
+        phaseAfterFailure.ShouldBe(LauncherPhase.Loading);
+        session.Phase.ShouldBe(LauncherPhase.Fizzle);
+        session.Text.ShouldBeEmpty();
     }
 
     private static byte[] TestExecutable()
@@ -164,12 +220,18 @@ public class LauncherTests
         bytes[ds + 0x1100] = (byte)'*';
 
         for (int frame = 0; frame < 3; frame++)
+        {
             bytes[ds + 0x124 + 0x40 * frame + frame] = 1;
+        }
+
         WriteWord(bytes, ds + 0x43b4, 0xCA0);
         bytes[ds + 0x49aa + 1] = 1;
         bytes[ds + 0x49bc + 1] = 0x3f;
         foreach (int offset in new[] { 0x26e, 0x277, 0x291, 0x453e, 0x44b2, 0x44cf, 0x44ec, 0x4509, 0x4524, 0x43c0, 0x43e7, 0x440a, 0x441f })
+        {
             "Fixture"u8.CopyTo(bytes.AsSpan(ds + offset));
+        }
+
         return bytes;
     }
 
@@ -188,13 +250,18 @@ public class LauncherTests
     private static void Advance(LauncherSession session, int ticks)
     {
         for (int i = 0; i < ticks; i++)
+        {
             session.Tick();
+        }
     }
 
     private static void NextPhase(LauncherSession session, LauncherPhase expected)
     {
         for (int i = 0; i < 500 && session.Phase != expected; i++)
+        {
             session.Tick();
-        Assert.Equal(expected, session.Phase);
+        }
+
+        session.Phase.ShouldBe(expected);
     }
 }
