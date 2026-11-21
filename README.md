@@ -87,7 +87,7 @@ clients; there is no networking in this milestone.
   dotnet run tools/U1Save.cs -- watch "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\PLAYER1.U1"
   dotnet run tools/U1Save.cs -- set <save> coins 5000
   ```
-- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to `work/ghidra-out/`.
+- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to the ignored `analysis/ghidra-out/` folder.
   ```
   ./tools/ghidra-export.ps1
   ```
