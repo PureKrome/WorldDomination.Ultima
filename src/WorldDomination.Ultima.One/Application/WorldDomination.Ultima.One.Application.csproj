@@ -5,6 +5,6 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Ultima.Core\Ultima.Core.csproj" />
+    <ProjectReference Include="..\Domain\WorldDomination.Ultima.One.Domain.csproj" />
   </ItemGroup>
 </Project>

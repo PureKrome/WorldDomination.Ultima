@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Ultima.Core.Gen;
+namespace WorldDomination.Ultima.One.Domain.Gen;
 
 public readonly record struct SaveSlot(string? Name, string? Problem = null)
 {

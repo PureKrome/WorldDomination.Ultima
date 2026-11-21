@@ -1,7 +1,7 @@
-using Ultima.Core.Gen;
-using Ultima.Core.Launcher;
+using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace Ultima.Core.Tests;
+namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class GenTests
 {

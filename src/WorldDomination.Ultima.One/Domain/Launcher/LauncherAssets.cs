@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace Ultima.Core.Launcher;
+namespace WorldDomination.Ultima.One.Domain.Launcher;
 
 public sealed class LauncherAssets
 {

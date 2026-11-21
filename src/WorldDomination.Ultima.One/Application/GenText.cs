@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
 using System.Text;
-using Ultima.Core.Gen;
-using Ultima.Core.Launcher;
+using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace Ultima.App;
+namespace WorldDomination.Ultima.One.Application;
 
 internal sealed class GenText
 {

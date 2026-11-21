@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace Ultima.Core.Launcher;
+namespace WorldDomination.Ultima.One.Domain.Launcher;
 
 public enum VideoAdapter { Cga, Ega, Tandy }
 

@@ -2,18 +2,16 @@
 
 These rules are **strict**. Deviations require an explicit note in the PR.
 
-**Ultima I M1 exception:** Keep the copied solution, project names, test
-placement, and WinForms host. The M1 release is a Windows x64 single file;
-cross-platform verification applies to the core, not the WinForms executable.
-The multi-game layout, portable host and packaging rules below describe future
-work, not prerequisites for the playable campaign. See the
-[decision register](decisions.md).
+**Ultima I M1:** Use the layout in section 2 and keep the WinForms host. The M1
+release is a Windows x64 single file; cross-platform verification applies to
+Domain and its tests, not the WinForms executable. The multi-game launcher and
+portable packaging rules describe future work. See the [decision register](decisions.md).
 
 ## 1. Workspace and naming
 
 - Workspace / solution: `WorldDomination.Ultima`.
 - Each game is a port with its own namespace root: `WorldDomination.Ultima.One`, later `.Two`, `.Three`, ...
-- Shared code (engine, rendering, asset readers, launcher contracts) lives in `WorldDomination.Ultima.Shared`. Game assemblies may depend on Shared; **Shared never depends on a game**; games never depend on each other.
+- When a second consumer needs shared code (engine, rendering, asset readers, launcher contracts), it belongs in `WorldDomination.Ultima.Shared`. Game assemblies may depend on Shared; **Shared never depends on a game**; games never depend on each other.
 - A future launcher (`WorldDomination.Ultima.Launcher`) shows a game-selection menu (1, 2, 3 ...) and loads games through a Shared `IGame` contract.
 
 ## 2. Folder structure
@@ -24,22 +22,19 @@ Short folder names; **full names on csproj files**. Tests sit beside the code th
 global.json
 Directory.Build.props
 Directory.Packages.props
-WorldDomination.Ultima.slnx
 src\
-  WorldDomination.Ultima.Shared\
-    Core\        WorldDomination.Ultima.Shared.Core.csproj
-    CoreTests\   WorldDomination.Ultima.Shared.CoreTests.csproj
+  WorldDomination.Ultima.slnx
   WorldDomination.Ultima.One\
     Application\       WorldDomination.Ultima.One.Application.csproj
-    ApplicationTests\  WorldDomination.Ultima.One.ApplicationTests.csproj
     Domain\            WorldDomination.Ultima.One.Domain.csproj
     DomainTests\       WorldDomination.Ultima.One.DomainTests.csproj
-  WorldDomination.Ultima.Two\   (later)
 ```
 
+- Application is the host; Domain is the portable core and does not reference Application.
+- Add a sibling `ApplicationTests` project only when there are Application tests.
 - Test project folder = `<Folder>Tests`; csproj/assembly = `<Assembly>Tests`.
-- `AssemblyName` and `RootNamespace` default to the csproj file name (set once in `Directory.Build.props`). Never hand-set them per project.
-- Namespace matches folder path under the game root, prefixed by the full assembly name.
+- Use the SDK defaults for `AssemblyName` and `RootNamespace`, derived from the csproj file name. Do not set either explicitly.
+- The project root namespace matches the full project name. Append any subfolders within the project as namespace segments (e.g. `WorldDomination.Ultima.One.Domain.Gen`).
 
 ## 3. Toolchain
 

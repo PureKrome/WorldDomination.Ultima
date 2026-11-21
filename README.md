@@ -12,7 +12,7 @@ C:\Program Files (x86)\Steam\steamapps\common\Ultima I
 
 ## Run the port
 
-The copied solution lives at [original-attempt/Ultima.slnx](original-attempt/Ultima.slnx).
+The solution lives at [src/WorldDomination.Ultima.slnx](src/WorldDomination.Ultima.slnx).
 The Windows build covers the [ULTIMA.EXE launcher](docs/exe/ULTIMA.EXE.md):
 the loading screen, Origin logo dissolve, two attract-mode text screens,
 animated castle, and title with credits. Press a key during the intro to go to
@@ -24,9 +24,9 @@ be selected. Selection stops at an in-process OUT placeholder. Character creatio
 is labeled unfinished, including when **Enter** is pressed on an empty roster.
 
 ```powershell
-Set-Location .\original-attempt
-dotnet run --project .\src\Ultima.App
-dotnet run --project .\src\Ultima.App -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
+Set-Location .\src
+dotnet run --project .\WorldDomination.Ultima.One\Application
+dotnet run --project .\WorldDomination.Ultima.One\Application -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
 dotnet test
 ```
 
@@ -37,11 +37,11 @@ EGA/Tandy. GEN reads its menu strings from `GEN.EXE` and reads `PLAYER1.U1`
 through `PLAYER4.U1` from the same `--game-dir` (the Steam install by default).
 The app does not execute DOS code or write to the game directory.
 
-To publish one self-contained Windows x64 executable (the original game data
-stays separate):
+From `src`, publish one self-contained Windows x64 executable (the original game
+data stays separate):
 
 ```powershell
-dotnet publish .\src\Ultima.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
+dotnet publish .\WorldDomination.Ultima.One\Application -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
 ```
 
 The faithful port will keep each DOS module in one application. The Windows
@@ -54,9 +54,9 @@ clients; there is no networking in this milestone.
 
 | Path | Contents |
 |---|---|
-| [Ultima.Core](original-attempt/src/Ultima.Core/) | Platform-neutral launcher and GEN state, graphics, and handoffs |
-| [Ultima.App](original-attempt/src/Ultima.App/) | Windows host for the faithful port |
-| [Ultima.Core.Tests](original-attempt/tests/Ultima.Core.Tests/) | xUnit v3 / MTP v2 tests with synthetic fixtures |
+| [Domain](src/WorldDomination.Ultima.One/Domain/) | Platform-neutral launcher and GEN state, graphics, and handoffs |
+| [Application](src/WorldDomination.Ultima.One/Application/) | Windows host for the faithful port |
+| [DomainTests](src/WorldDomination.Ultima.One/DomainTests/) | xUnit v3 / MTP v2 tests with synthetic fixtures |
 | [Decision register](docs/decisions.md) | Accepted choices, open proposals, and GitHub issue workflow |
 | [docs/roadmap.md](docs/roadmap.md) | What's left to reverse-engineer, with leads |
 | [docs/how-the-docs-link.md](docs/how-the-docs-link.md) | How the docs trace back to `functions.csv`, `decompiled.c`, `listing.asm` and the raw EXE bytes |

@@ -1,16 +1,16 @@
-using Ultima.Core.Launcher;
+using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace Ultima.App;
+namespace WorldDomination.Ultima.One.Application;
 
 internal static class Program
 {
-    private const string Usage = "Usage: Ultima.App [--game-dir <path>] [--video cga|ega|tandy] [original argument]";
+    private const string Usage = "Usage: WorldDomination.Ultima.One.Application [--game-dir <path>] [--video cga|ega|tandy] [original argument]";
 
     [STAThread]
     private static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
 
         if (args is ["--help"])
         {
@@ -24,7 +24,7 @@ internal static class Program
             var assets = LauncherAssets.Read(File.ReadAllBytes(Path.Combine(directory, "ULTIMA.EXE")));
             var session = new LauncherSession(assets, adapter, originalArgument);
             using var window = new LauncherWindow(session, directory);
-            Application.Run(window);
+            System.Windows.Forms.Application.Run(window);
             return 0;
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)

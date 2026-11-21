@@ -1,6 +1,6 @@
-using Ultima.Core.Gen;
+using WorldDomination.Ultima.One.Domain.Gen;
 
-namespace Ultima.App;
+namespace WorldDomination.Ultima.One.Application;
 
 internal sealed class SaveDirectory(string path)
 {

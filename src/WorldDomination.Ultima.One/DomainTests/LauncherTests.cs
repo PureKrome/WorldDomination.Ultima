@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
-using Ultima.Core.Launcher;
+using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace Ultima.Core.Tests;
+namespace WorldDomination.Ultima.One.DomainTests;
 
 public class LauncherTests
 {

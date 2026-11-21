@@ -3,10 +3,10 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
-using Ultima.Core.Gen;
-using Ultima.Core.Launcher;
+using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace Ultima.App;
+namespace WorldDomination.Ultima.One.Application;
 
 internal sealed class LauncherWindow : Form
 {
