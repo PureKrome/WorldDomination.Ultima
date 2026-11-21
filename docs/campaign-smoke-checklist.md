@@ -47,26 +47,31 @@ or the finale.
   strings. The castle background is separate: copy `CASTLE.4` for CGA or
   `CASTLE.16` for EGA/Tandy. When checking an OUT build, also copy the required
   map/tile inputs listed in [program flow](program-flow.md#what-each-program-loads). Do not bulk-copy
-  saves. For Continue, use only a deliberately prepared, disposable QA
-  character, for example as `PLAYER4.U1`; keep the other slots absent.
+  saves. Create a separate disposable save directory alongside the asset
+  copy, not inside it. Always pass it with `--save-dir`; never use the port
+  default or the install. For read-only Continue, seed only that disposable
+  directory with a deliberately prepared QA character as `PLAYER4.U1`;
+  keep the other slots absent. For creation, use a fresh empty save directory.
   If safe inputs are unavailable, mark the run **blocked**.
-- [ ] Take a filename and SHA-256 inventory before and after a read-only run.
-  Added or removed files or changed hashes (including any `PLAYER*.U1` or
-  `inuse.u1`) fail this check. Run from the repository root with an explicit
-  `--game-dir`, for example:
+- [ ] Take a filename and SHA-256 inventory of both directories before and
+  after a read-only run. Added or removed files or changed hashes fail this
+  check. A creation run should change only its expected slot (plus one `.bak`
+  if replacing); the asset inventory must still match. Run from the
+  repository root, for example:
 
   ```powershell
-  $copy = 'C:\QA\UltimaI-smoke'
+  $copy = 'C:\QA\UltimaI-smoke\Assets'
+  $saves = 'C:\QA\UltimaI-smoke\DisposableSaves'
   function Get-SmokeInventory($path) {
       Get-ChildItem -LiteralPath $path -File -Recurse -Force | ForEach-Object {
           '{0} {1}' -f [IO.Path]::GetRelativePath($path, $_.FullName),
               (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
       } | Sort-Object
   }
-  $before = Get-SmokeInventory $copy
-  dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --game-dir $copy --video ega
-  $after = Get-SmokeInventory $copy
-  Compare-Object -ReferenceObject $before -DifferenceObject $after
+  $before = Get-SmokeInventory 'C:\QA\UltimaI-smoke'
+  dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --game-dir $copy --save-dir $saves --video ega
+  $after = Get-SmokeInventory 'C:\QA\UltimaI-smoke'
+  Compare-Object -ReferenceObject @($before) -DifferenceObject @($after)
   ```
 
   An empty comparison after a successful run means no file changes were
@@ -79,9 +84,10 @@ or the finale.
 | Check | Input and expected observable state | Current gate / evidence |
 |---|---|---|
 | [ ] Launcher → GEN | Press a key during the intro; wait for the title and credits to finish. GEN opens in the selected adapter. | Available. [ULTIMA notes](exe/ULTIMA.EXE.md) and [handoff](program-flow.md#call-sites-evidence), ULTIMA `1000:0a27`. The port uses one window instead of executing DOS modules. |
-| [ ] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. The base port stops at the OUT placeholder, preserving adapter and slot. | Available. [GEN notes](exe/GEN.EXE.md) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
-| [ ] GEN creation / writes | `A`, or `B` then Enter on a truly empty roster, shows creation unavailable. Esc returns; there is no new save. Do not try to validate character creation, slot replacement or `Q` save/reload yet. | Unavailable screen is observable now; writers are pending. [GEN writer](exe/GEN.EXE.md#creation-and-replacement-partly-traced-not-ported) and OUT `cmd_quit` (`1000:5b54`) are DOS evidence, not permission to port or exercise writing. |
-| [ ] OUT first step | On a build with #3, Continue from a disposable character on foot with a known clear grass neighbor. Note the starting coordinates and direction, then press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit. | Pending #3 at this baseline. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. Town, castle, dungeon and further turn behavior are not covered by this slice. |
+| [ ] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. Read-only OUT opens with the selected adapter and slot. | Available. [GEN notes](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
+| [ ] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) is added. `B`, `1` continues that slot. | Available. [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). OUT `Q` save/reload is not part of this slice. |
+| [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions.md#u1-07-m1-save-storage). |
+| [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit. | Available for the read-only overworld. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. Town, castle, dungeon and further turn behavior are not covered by this slice. |
 | [ ] OUT → SPACE → OUT | Checkpoint for later: `B` at shuttle tile 17. The documented DOS boundary carries video and slot with `inuse.u1`, and OUT reads `inuse.u1` on return with `S`. | Pending #15 and a port; no flight, combat or return-trigger expectations yet. [Program flow](program-flow.md#call-sites-evidence), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
 | [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
 

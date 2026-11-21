@@ -81,6 +81,56 @@ public sealed class GenStorageIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void PressKey_AnotherStorageReplacesApprovedOccupant_RejectsWithoutTouchingActiveOrBackup()
+    {
+        var (gen, first) = Start();
+        var second = new PlayerSlotStorage(first.ActiveDirectory, Path.Combine(ResolveTestPath(_scratch), "Install"));
+        Directory.CreateDirectory(first.ActiveDirectory);
+        foreach (int slot in Enumerable.Range(1, 4))
+            File.WriteAllBytes(Path.Combine(first.ActiveDirectory, SaveSlot.FileName(slot)), [(byte)slot]);
+        string path = Path.Combine(first.ActiveDirectory, "PLAYER3.U1");
+
+        foreach (char key in "A3Y")
+            Assert.True(gen.PressKey(key));
+        Assert.Equal(GenCreationStep.Allocation, gen.Creation.Step);
+        byte[] arrived = new byte[820];
+        "Other"u8.CopyTo(arrived);
+        second.WriteSlot(3, new PlayerRecord(arrived), SlotWriteDisposition.ReplaceConfirmed, second.CaptureReplacement(3));
+
+        FinishCreation(gen, "Stale");
+
+        Assert.Equal(GenScreen.SaveError, gen.Screen);
+        Assert.Contains("confirmed save slot changed", gen.SaveProblem);
+        Assert.Equal(arrived, File.ReadAllBytes(path));
+        Assert.Equal(new byte[] { 3 }, File.ReadAllBytes(path + ".bak"));
+        Assert.Equal(5, Directory.GetFileSystemEntries(first.ActiveDirectory).Length);
+    }
+
+    [Fact]
+    public void PressKey_MalformedOccupantChangesBeyondRosterRead_RejectsEarlierApproval()
+    {
+        var (gen, storage) = Start();
+        Directory.CreateDirectory(storage.ActiveDirectory);
+        var oversized = new byte[1000];
+        for (int slot = 1; slot <= 4; slot++)
+            File.WriteAllBytes(Path.Combine(storage.ActiveDirectory, SaveSlot.FileName(slot)), oversized);
+        string path = Path.Combine(storage.ActiveDirectory, "PLAYER3.U1");
+
+        foreach (char key in "A3")
+            Assert.True(gen.PressKey(key));
+        Assert.Equal(GenScreen.ReplacementConfirmation, gen.Screen);
+        oversized[^1] = 1;
+        File.WriteAllBytes(path, oversized);
+        Assert.True(gen.PressKey('Y'));
+        FinishCreation(gen, "Stale");
+
+        Assert.Equal(GenScreen.SaveError, gen.Screen);
+        Assert.Equal(oversized, File.ReadAllBytes(path));
+        Assert.False(File.Exists(path + ".bak"));
+        Assert.Equal(4, Directory.GetFileSystemEntries(storage.ActiveDirectory).Length);
+    }
+
+    [Fact]
     public void PressKey_EmptyContinueThenSlotBecomesOccupied_ReportsFailureAndPreservesArrival()
     {
         var (gen, storage) = Start();
@@ -127,7 +177,7 @@ public sealed class GenStorageIntegrationTests : IDisposable
         string root = ResolveTestPath(_scratch);
         string install = Directory.CreateDirectory(Path.Combine(root, "Install")).FullName;
         var storage = new PlayerSlotStorage(Path.Combine(root, "Saves"), install);
-        return (new GenSession(new(VideoAdapter.Ega, null), storage.ReadSlot, storage.WriteSlot, new FixedClock()), storage);
+        return (new GenSession(new(VideoAdapter.Ega, null), storage, new FixedClock()), storage);
     }
 
     private static string ResolveTestPath(DirectoryInfo info)

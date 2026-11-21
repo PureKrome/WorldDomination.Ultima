@@ -110,9 +110,9 @@ public sealed class PlayerSlotStorageTests : IDisposable
         File.WriteAllBytes(backup, Bytes('Z'));
         File.WriteAllBytes(other, Bytes('X'));
 
-        storage.WriteSlot(1, new PlayerRecord(Bytes('B')), SlotWriteDisposition.ReplaceConfirmed);
+        Replace(storage, 'B');
         Assert.Equal(Bytes('A'), File.ReadAllBytes(backup));
-        storage.WriteSlot(1, new PlayerRecord(Bytes('C')), SlotWriteDisposition.ReplaceConfirmed);
+        Replace(storage, 'C');
 
         Assert.Equal(Bytes('C'), File.ReadAllBytes(slot));
         Assert.Equal(Bytes('B'), File.ReadAllBytes(backup));
@@ -129,8 +129,7 @@ public sealed class PlayerSlotStorageTests : IDisposable
         Directory.CreateDirectory(blocked);
         File.WriteAllBytes(slot, Bytes('A'));
 
-        Assert.Throws<IOException>(() =>
-            storage.WriteSlot(1, new PlayerRecord(Bytes('B')), SlotWriteDisposition.ReplaceConfirmed));
+        Assert.Throws<IOException>(() => Replace(storage, 'B'));
         Assert.Equal(Bytes('A'), File.ReadAllBytes(slot));
         Assert.Empty(Directory.GetFileSystemEntries(blocked));
         Assert.Equal(2, Directory.GetFileSystemEntries(Active).Length);
@@ -146,8 +145,7 @@ public sealed class PlayerSlotStorageTests : IDisposable
 
         using (File.Open(slot, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            var problem = Record.Exception(() =>
-                storage.WriteSlot(1, new PlayerRecord(Bytes('B')), SlotWriteDisposition.ReplaceConfirmed));
+            var problem = Record.Exception(() => Replace(storage, 'B'));
             Assert.True(problem is IOException or UnauthorizedAccessException);
         }
 
@@ -201,8 +199,7 @@ public sealed class PlayerSlotStorageTests : IDisposable
         else
             Assert.Contains("Ambiguous", storage.ReadSlot(1).Problem);
 
-        Assert.Throws<IOException>(() =>
-            storage.WriteSlot(1, new PlayerRecord(Bytes('X')), SlotWriteDisposition.ReplaceConfirmed));
+        Assert.Throws<IOException>(() => Replace(storage, 'X'));
         Assert.Equal(Bytes('A'), File.ReadAllBytes(first));
         Assert.Equal(Bytes('B'), File.ReadAllBytes(second));
         if (backup)
@@ -238,8 +235,7 @@ public sealed class PlayerSlotStorageTests : IDisposable
         else
             Assert.NotNull(storage.ReadSlot(1).Problem);
 
-        Assert.Throws<IOException>(() =>
-            storage.WriteSlot(1, new PlayerRecord(Bytes('B')), SlotWriteDisposition.ReplaceConfirmed));
+        Assert.Throws<IOException>(() => Replace(storage, 'B'));
         Assert.Equal(Bytes('I'), File.ReadAllBytes(original));
         if (backup)
             Assert.Equal(Bytes('A'), File.ReadAllBytes(slot));
@@ -247,6 +243,10 @@ public sealed class PlayerSlotStorageTests : IDisposable
     }
 
     public void Dispose() => _root.Delete(recursive: true);
+
+    private static void Replace(PlayerSlotStorage storage, char name) =>
+        storage.WriteSlot(1, new PlayerRecord(Bytes(name)), SlotWriteDisposition.ReplaceConfirmed,
+            storage.CaptureReplacement(1));
 
     private PlayerSlotStorage Open()
     {

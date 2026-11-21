@@ -47,7 +47,7 @@ retain one previous version.
 shows `1000:13b2` scanning four numbered slots and marking a slot occupied if the
 file opens, without record-length or name validation. The port refreshes the
 roster on Continue and rejects unreadable, wrong-size, and malformed-name slots
-without treating an all-unusable roster as empty. The [GEN creation trace](exe/GEN.EXE.md#creation-and-replacement-partly-traced-not-ported)
+without treating an all-unusable roster as empty. The [GEN creation trace](exe/GEN.EXE.md#creation-and-replacement)
 shows first-unused-slot selection at `1000:1423` and a replacement choice when
 full at `1000:14bb`, followed by a direct `wb` write of the 820-byte record at
 `12d2..131c`. Keep the fixed slot numbers and explicit replacement choice.

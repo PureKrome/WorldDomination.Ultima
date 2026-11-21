@@ -1,9 +1,10 @@
+using System.Security.Cryptography;
 using WorldDomination.Ultima.One.Domain.Gen;
 
 namespace WorldDomination.Ultima.One.Domain.Saves;
 
 /// <summary>U1-07 numbered save slots in one launcher-selected, local directory.</summary>
-/// <remarks>Share one instance in the host. Do not concurrently reconfigure or externally edit its directory.</remarks>
+/// <remarks>Writers cooperate through a named mutex. Do not concurrently reconfigure or externally edit the directory.</remarks>
 public sealed class PlayerSlotStorage(string activeDirectory, string installDirectory)
 {
     public const int SlotCount = 4;
@@ -42,30 +43,55 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
         }
     }
 
+    /// <summary>Reads the exact occupant to show in the confirmation prompt. Unsafe and unreadable files throw.</summary>
+    public SlotReplacementSnapshot CaptureReplacement(int slot)
+    {
+        string name = SaveSlot.FileName(slot);
+        lock (_gate)
+        {
+            if (!_directory.CheckActive(out string identity))
+                throw new IOException("The selected save slot no longer exists.");
+            using var lease = new PlayerSlotMutex(identity);
+            CheckIdentity(identity);
+            string path = FindFile(name) ?? throw new IOException("The selected save slot no longer exists.");
+            using var stream = File.OpenRead(path);
+            Span<byte> bytes = stackalloc byte[PlayerRecord.Size + 1];
+            int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
+            stream.Position = 0;
+            return new(slot, SaveSlot.Read(bytes[..count]), identity, Path.GetFileName(path), Fingerprint(stream));
+        }
+    }
+
     /// <summary>Commits the record or reports an error by throwing; never retries in another directory.</summary>
-    /// <remarks>Use ReplaceConfirmed only after the player has approved replacing this slot.</remarks>
-    public void WriteSlot(int slot, PlayerRecord record, SlotWriteDisposition disposition)
+    /// <remarks>ReplaceConfirmed requires the snapshot that was shown and approved by the player.</remarks>
+    public void WriteSlot(int slot, PlayerRecord record, SlotWriteDisposition disposition,
+        SlotReplacementSnapshot? approved = null)
     {
         string name = SaveSlot.FileName(slot);
         ArgumentNullException.ThrowIfNull(record);
         if (disposition is not (SlotWriteDisposition.CreateNew or SlotWriteDisposition.ReplaceConfirmed))
             throw new ArgumentOutOfRangeException(nameof(disposition));
+        if (disposition == SlotWriteDisposition.ReplaceConfirmed && (approved is null || approved.Slot != slot))
+            throw new IOException("Replacement requires confirmation of the current save slot.");
 
         lock (_gate)
         {
-            if (!_directory.CheckActive())
+            if (!_directory.CheckActive(out string identity))
             {
                 if (disposition == SlotWriteDisposition.ReplaceConfirmed)
                     throw new IOException("The confirmed save slot no longer exists.");
                 Directory.CreateDirectory(ActiveDirectory);
-                _ = _directory.CheckActive();
+                if (!_directory.CheckActive(out identity))
+                    throw new IOException("The active save directory disappeared.");
             }
 
+            using var lease = new PlayerSlotMutex(identity);
+            CheckIdentity(identity);
             string? existing = FindFile(name);
             if (disposition == SlotWriteDisposition.CreateNew && existing is not null)
                 throw new IOException("The save slot is occupied; replacement was not confirmed.");
-            if (disposition == SlotWriteDisposition.ReplaceConfirmed && existing is null)
-                throw new IOException("The confirmed save slot no longer exists.");
+            if (disposition == SlotWriteDisposition.ReplaceConfirmed)
+                VerifyOccupant(identity, existing, approved);
 
             string? stagedRecord = null;
             string? stagedBackup = null;
@@ -79,13 +105,13 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
 
                 if (existing is null)
                 {
-                    Recheck(name, expected: null);
+                    Recheck(identity, name, expected: null);
                     File.Move(stagedRecord, Path.Combine(ActiveDirectory, name), overwrite: false);
                 }
                 else
                 {
                     string backupName = name + BackupSuffix;
-                    Recheck(name, existing);
+                    Recheck(identity, name, existing);
                     string? backup = FindFile(backupName);
                     using (var source = File.OpenRead(existing))
                     using (var destination = CreateTemporary(out stagedBackup))
@@ -96,11 +122,13 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
 
                     // Stage the prior copy separately. A failed backup publication or final rename
                     // leaves the slot intact; don't use Windows ReplaceFile's partial-failure states.
-                    Recheck(name, existing);
-                    Recheck(backupName, backup);
+                    Recheck(identity, name, existing);
+                    VerifyOccupant(identity, existing, approved);
+                    Recheck(identity, backupName, backup);
                     File.Move(stagedBackup, backup ?? Path.Combine(ActiveDirectory, backupName), overwrite: backup is not null);
                     stagedBackup = null;
-                    Recheck(name, existing);
+                    Recheck(identity, name, existing);
+                    VerifyOccupant(identity, existing, approved);
                     File.Move(stagedRecord, existing, overwrite: true);
                 }
                 stagedRecord = null;
@@ -113,11 +141,30 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
         }
     }
 
-    private void Recheck(string name, string? expected)
+    private void Recheck(string identity, string name, string? expected)
     {
-        if (!_directory.CheckActive() || !string.Equals(FindFile(name), expected, StringComparison.Ordinal))
+        CheckIdentity(identity);
+        if (!string.Equals(FindFile(name), expected, StringComparison.Ordinal))
             throw new IOException("The save destination changed during the write.");
     }
+
+    private void CheckIdentity(string expected)
+    {
+        if (!_directory.CheckActive(out string actual) || !string.Equals(expected, actual, StringComparison.Ordinal))
+            throw new IOException("The active save directory changed during the operation.");
+    }
+
+    private static void VerifyOccupant(string identity, string? path, SlotReplacementSnapshot? approved)
+    {
+        const string changed = "The confirmed save slot changed. Select it again before replacing it.";
+        if (path is null || approved is null || identity != approved.Directory || Path.GetFileName(path) != approved.FileName)
+            throw new IOException(changed);
+        using var stream = File.OpenRead(path);
+        if (Fingerprint(stream) != approved.Fingerprint)
+            throw new IOException(changed);
+    }
+
+    private static string Fingerprint(Stream stream) => Convert.ToHexString(SHA256.HashData(stream));
 
     private FileStream CreateTemporary(out string path)
     {
@@ -162,5 +209,4 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
         }
         return result;
     }
-
 }

@@ -14,9 +14,11 @@ internal sealed class SaveDirectoryGuard
 
     internal string ActiveDirectory { get; }
 
-    internal bool CheckActive()
+    internal bool CheckActive() => CheckActive(out _);
+
+    internal bool CheckActive(out string activeIdentity)
     {
-        string activeIdentity = ResolveDirectory(ActiveDirectory, allowLinks: false, allowMissing: true);
+        activeIdentity = ResolveDirectory(ActiveDirectory, allowLinks: false, allowMissing: true);
         // Case-insensitive even on Unix: conservative on case-sensitive volumes and safe on case-folding ones.
         string installPrefix = Path.EndsInDirectorySeparator(_installIdentity)
             ? _installIdentity

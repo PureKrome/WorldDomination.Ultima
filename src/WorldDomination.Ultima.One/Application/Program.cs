@@ -5,7 +5,12 @@ namespace WorldDomination.Ultima.One.Application;
 
 internal static class Program
 {
-    private const string Usage = "Usage: WorldDomination.Ultima.One.Application [--game-dir <path>] [--save-dir <path>] [--video cga|ega|tandy] [original argument]";
+    private const string Usage = """
+        Usage: WorldDomination.Ultima.One.Application [--game-dir <path>] [--save-dir <path>] [--video cga|ega|tandy] [original argument]
+
+        --game-dir is for assets only. Saves default to %LOCALAPPDATA%\WorldDomination.Ultima\One\Saves.
+        The save path must be writable and local, outside the game install, without symlink or junction traversal. There is no fallback.
+        """;
 
     [STAThread]
     private static int Main(string[] args)

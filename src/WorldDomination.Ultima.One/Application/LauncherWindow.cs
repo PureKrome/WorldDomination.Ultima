@@ -211,7 +211,7 @@ internal sealed class LauncherWindow : Form
     {
         _timer.Stop();
         _genText = new GenText(File.ReadAllBytes(Path.Combine(_gameDirectory, "GEN.EXE")), handoff.Adapter);
-        _gen = new GenSession(handoff, _storage.ReadSlot, _storage.WriteSlot);
+        _gen = new GenSession(handoff, _storage);
         UpdateGenTitle(_gen);
     }
 

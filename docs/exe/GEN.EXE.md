@@ -36,7 +36,10 @@ offers Esc rather than claiming the roster is empty. Continue never writes a sav
   When full, `1000:14bb` draws the roster and replacement prompt. Keys `1`–`4`
   return `key - '1'`; Esc returns `-1` (`1580..15af`). The port treats
   unusable entries as occupied and asks for explicit Y/N approval after slot
-  selection, before beginning creation for that slot.
+  selection, before beginning creation for that slot. The prompt is bound
+  to a full-file fingerprint of the displayed occupant, even if the file
+  is malformed. If the contents change, the player must select and confirm
+  again. Files that cannot be safely read are not replaceable.
 - `1000:106a` initializes six attributes to 10 (`1051..1060`) and the
   allocation pool to 30 (`1082`). BIOS Left/Right/Up/Down scan codes
   `4b/4d/48/50` become `01/02/03/04` (`4180..4194`). Dispatch
@@ -66,8 +69,12 @@ offers Esc rather than claiming the roster is empty. Continue never writes a sav
   `184e` to the Continue caller at `191b`. `1843` (occupied-slot selection)
   is the only call to `launch_out`. Creation does not launch OUT. Per
   [U1-07](../decisions.md#u1-07-m1-save-storage), the port stages writes
-  in the active directory, keeps one `.bak` on replacement, and reports
-  failure without claiming success or trying another location.
+  in the active directory, keeps the previous slot as one `.bak` on success,
+  and reports failure without trying another location. If the final rename
+  fails after backup publication, the active slot stays intact but the
+  `.bak` may already have been refreshed. Cooperating port writers serialize
+  writes and recheck the approved contents before backup publication and the
+  final rename. This is not a guarantee against external concurrent swaps.
 
 Two disposable DOS runs with the same Human Male Fighter, 15 points allocated
 to each of Strength and Agility, and the name `Parity` produced 820-byte

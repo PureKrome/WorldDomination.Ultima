@@ -42,7 +42,11 @@ execute DOS code or write to the install. The active save directory is shown
 in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.
 Use `--save-dir` to override it. To import a DOS character, manually copy its
 save to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in that directory.
-Confirmed replacement keeps one `.bak`. See [U1-07](docs/decisions.md#u1-07-m1-save-storage).
+Use a writable local directory outside the game install, without symlink or
+junction traversal. There is no fallback to another directory.
+Successful replacement keeps the previous slot as one `.bak`. If the final
+rename fails after publishing the backup, the active slot remains intact but
+its `.bak` may already have been refreshed. See [U1-07](docs/decisions.md#u1-07-m1-save-storage).
 
 From the repository root, publish one self-contained Windows x64 executable (the original game
 data stays separate):
