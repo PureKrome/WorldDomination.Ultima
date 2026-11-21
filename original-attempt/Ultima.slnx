@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ultima.App/Ultima.App.csproj" />
+    <Project Path="src/Ultima.Core/Ultima.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ultima.Core.Tests/Ultima.Core.Tests.csproj" />
+  </Folder>
+</Solution>

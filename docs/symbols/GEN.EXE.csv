@@ -1,0 +1,14 @@
+# address,name[,comment]
+# --- program flow ---
+1000:1c75,c_main_wrapper,Runtime: sets up stdin/stdout/stderr flags then calls main(argc argv envp) and exit(0)
+1000:1853,main,main(argc argv). argv[1][0]=='C' sets CGA flag at [0xdae]. Draws menu and loops on A/B
+1000:06bb,main_menu,Prints title + 'a) Generate new character' / 'b) Continue previous game'; returns 'A' 'B' or 'Q'
+1000:1f8c,exit,C runtime exit()
+1000:1643,launch_out,launch_out(slot): sets video arg 'C'/'E'/'T' from [0x82c] and slot arg '0'+slot; execl(out out video slot NULL); retries with 'Insert Ultima I diskette' prompt
+1000:15b3,insert_disk_prompt,'Insert Ultima I diskette' / 'Hit space to continue...'
+1000:1948,execl,execl(path arg0 ... NULL)
+# --- screen and keyboard helpers (hand-written asm; RET n = callee pops args) ---
+1000:352c,set_cursor,set_cursor(col row): INT 10h AH=02h with DL=col DH=row
+1000:3599,print_string,print_string(char* s byte color): INT 10h AH=0Eh teletype per char with BL=color
+1000:35ca,fill_rect,fill_rect(x1 y1 x2 y2 color) in pixels; main calls fill_rect(0 0 319 199 0) = clear screen
+1000:3862,to_upper,to_upper(c): 'a'..'z' -> 'A'..'Z'

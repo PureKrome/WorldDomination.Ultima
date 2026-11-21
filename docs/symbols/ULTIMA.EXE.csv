@@ -1,0 +1,135 @@
+# address,name[,comment]
+# ============ program flow (game code) ============
+188f:0000,entry_stub,Sets SS:SP then RETFs to 1000:0000 (a computed jump, so analysis must be seeded at 1000:0000)
+1000:0000,start,C runtime startup (same sequence as GEN/OUT/SPACE/MONDAIN)
+1000:12b7,c_main_wrapper,Runtime: sets stdin/stdout/stderr flags then main(argc argv envp) then exit(0)
+1000:0df9,main,main(argc argv): saves argv[1] for GEN; 'C' forces CGA; checks video+memory; loading screen; loads castle picture; loops intro forever
+1000:04d0,detect_video_or_exit,detect_video(); -1 (mono EGA) -> 'requires a Color Graphics Adapter' + exit(1); reserves memory (16 KB extra on Tandy)
+1000:0516,check_memory_or_exit,Free memory < 0x1900 paragraphs (100 KB) -> 'Not enough memory' + exit(1)
+1000:0586,draw_loading_screen,init_graphics(set mode); 2x3 horizontal lines; title, subtitle and credit text. Visible while the castle picture loads
+1000:0af7,load_castle_picture,CGA: castle.4 (16384 bytes) else castle.16 (32000 bytes) into buffer DS:4a2c
+1000:0db3,intro_logo,Dissolves in the logo then a one-line caption; any key -> title_and_launch_gen
+1000:0d4c,dissolve_logo,Clears screen; fizzle-dissolves logo bitmap into box (21 20)-(297 83); returns key if pressed
+1000:08bf,dissolve_region,Computes cell grid for a box and calls fizzle_dissolve
+1000:0628,fizzle_dissolve,Random-order pixel reveal using a maximal-length LFSR (taps table DS:43a0) so every cell is visited once; stops early on key
+1000:0722,bit_length,Number of bits needed for n (picks LFSR width)
+1000:0744,dissolve_plot_cell,Plots the '*' pixels of one LFSR cell from the ASCII-art bitmap
+1000:0c08,intro_text_and_castle,Two text screens (~4 s each) then castle; any key -> title_and_launch_gen
+1000:0b65,show_castle_animated,Blits castle picture for the adapter; 100 frames of flickering flags at x=123 and x=196; returns key if pressed
+1000:0473,animate_castle_flag,Picks one of 3 7x7 frames (DS:124/164/1a4) at random and draws it at column x; returns key if pressed
+1000:03e9,draw_7x7_sprite,draw_7x7_sprite(pattern x): 7x7 two-colour sprite at rows 55-61
+1000:0a27,title_and_launch_gen,Curtain-reveals logo + trademark/credits; waits ~3.3 s; execl(gen.exe gen.exe argv[1] NULL); on failure prompts 'Insert ULTIMA I disk and press RETURN' and retries
+1000:0926,curtain_reveal_logo,Draws the 275x64 logo bitmap from top and bottom rows toward the middle
+# ============ hardware layer (hand-written assembly) ============
+1000:3478,detect_video,Sets [47f8]: 0=CGA 1=EGA 2=Tandy -1=mono EGA. Tandy = BIOS model byte FF + 'Tandy' in ROM; EGA = INT 10h AH=12h BL=10h
+1000:3af5,init_graphics,Sets colour globals per adapter; 'C' arg forces CGA; builds scanline table; optionally sets video mode
+1000:3a78,build_scanline_table,Fills DS:4802 with video-RAM offset of each of 200 rows (CGA interleave 2 / EGA linear 40 / Tandy interleave 4)
+1000:3500,set_mode_cga,INT 10h mode 4 (320x200x4); background 0; palette 1 (cyan/magenta/white)
+1000:3c45,set_mode_ega,INT 10h mode 0Dh (320x200x16 planar) + palette DS:49aa
+1000:3c1e,set_mode_tandy,INT 10h mode 09h (320x200x16 Tandy) + palette DS:49aa
+1000:3c6c,set_castle_palette,INT 10h AX=1002h palette DS:49bc (castle picture colours)
+1000:3c87,restore_palette,INT 10h AX=1002h palette DS:49aa
+1000:3bd5,reserve_memory,INT 21h AH=48h: largest free block -> [4996]; on Tandy also reserves 16 KB (Tandy video RAM is system RAM)
+1000:38f5,put_pixel,put_pixel(x y color) for CGA (2bpp) / Tandy (4bpp nibbles) / EGA (planar via ports 3CE/3C4)
+1000:3915,put_pixel_regs,Same as put_pixel with register arguments (SI=x DI=y DX=color); used by line drawing
+1000:381a,draw_line,draw_line(x1 y1 x2 y2 color)
+1000:383b,draw_line_impl,Bresenham line
+1000:3566,fill_rect,fill_rect(x1 y1 x2 y2 color) in pixels
+1000:34e5,set_cursor,set_cursor(col row): INT 10h AH=02h
+1000:3535,print_string,print_string(char* s color): INT 10h AH=0Eh teletype per char
+1000:37fe,to_upper,to_upper(c)
+1000:3ca2,blit_castle_tandy,Copies 200 rows x 160 bytes from DS:4a2c to Tandy video RAM
+1000:3ccd,blit_castle_cga,Copies 16384 bytes from DS:4a2c to B800:0000 (castle.4 is a raw CGA screen dump)
+1000:3d6a,blit_castle_ega,Copies 4 planes x 8000 bytes from DS:4a2c to A000:0000 via map mask
+1000:3ce9,convert_castle_to_ega,Converts the 4bpp packed castle.16 buffer into 4 EGA bit planes in place
+1000:3a12,delay_ticks,delay_ticks(n): waits n timer ticks (18.2 per second)
+1000:3a2b,delay_impl,Hooks INT 1Ch timer tick, waits for counter, restores vector
+1000:3b96,random_range,random_range(lo hi): 16-bit shift-register PRNG, seed DS:4992
+1000:3db0,poll_key,poll_key(show_cursor): non-blocking; 0=none; arrows 1-4 (L R U D); F1-F10 -> 0xC9-0xD2; else ASCII
+1000:3e49,toggle_cursor_block,XORs an 8x8 block at the text cursor (blinking cursor)
+1000:3ea8,flush_keyboard,Empties BIOS keyboard buffer (head=tail at 0040:001A) except on model-FF machines
+1000:053b,unused_insert_disk_prompt,NEVER CALLED: prints 'Please insert the ULTIMA I disk...' waits for a key then erases it
+# ============ C runtime: startup and exit ============
+1000:03ae,rt_parse_decimal,Startup: parses a decimal number from the command line (runtime stack-size option)
+1000:03dc,rt_fatal_error,Startup: prints a '$'-terminated message (INT 21h AH=09h) such as 'Incompatible DOS version' and exits
+1000:14b7,rt_init_memory,Startup: shrinks the program's DOS memory block (INT 21h AH=4Ah) to what it needs
+1000:141e,set_critical_error_handler,param 1: hook INT 24h -> critical_error_handler (no 'Abort Retry Fail'); 0: restore
+1000:1476,critical_error_handler,INT 24h handler: returns Fail (DOS 3+) or Ignore
+1000:0e82,exit,Flushes and closes all streams then _exit
+1000:24cb,_exit,INT 21h AH=4Ch: terminate with exit code
+# ============ C runtime: stdio ============
+1000:1009,fopen,fopen(name mode): finds a free FILE slot in table DS:c72c (14-byte entries)
+1000:1053,_openfile,Parses mode 'r' 'w' 'a' 'b' '+' and opens the file
+1000:11b4,fread,fread(buf size count fp)
+1000:0f96,fclose,fclose(fp)
+1000:1f5a,_filbuf,Refills a stream's buffer from the file
+1000:20f4,_flsbuf,Writes out a stream's buffer
+1000:2b8b,_getbuf,Allocates a stream buffer (guess)
+1000:126f,printf,printf-style output to stdout (used for the error messages)
+1000:1ae7,_doprnt,printf format engine
+1000:153d,_doprnt_convert,Handles one % conversion for _doprnt (guess)
+1000:26d5,_doprnt_number,Reads a decimal number (field width) from the format string (guess)
+1000:1222,_doprnt_putc,Output callback: appends a char to a 255-byte buffer and flushes it with fputs
+1000:1cd1,fputs,fputs(s fp)
+1000:253b,_fputs_impl,Writes a string to a stream through its buffer (guess)
+# ============ C runtime: low-level I/O (one DOS call each) ============
+1000:1d03,open,open(name flags perm): DOS open or create; sets up the fd table
+1000:1f35,creat,creat(name mode) = open(name create+truncate+write)
+1000:1c1a,close,close(fd): DOS close + frees the fd table entry
+1000:260e,read,read(fd buf n) with text-mode handling (Ctrl-Z = end of file) (guess)
+1000:28f8,write,write(fd buf n) with text-mode handling (LF -> CR LF) (guess)
+1000:2d66,_text_mode_helper,Shared by read/write: seeks and text-mode bookkeeping (guess)
+1000:24f2,_fd_lookup,Returns the fd table entry (DS:45a8 4 bytes each) for an fd; errno 9 if none
+1000:2437,dos_open,INT 21h AH=3Dh
+1000:2448,dos_close,INT 21h AH=3Eh
+1000:2456,dos_read,INT 21h AH=3Fh
+1000:248e,dos_write,INT 21h AH=40h
+1000:246a,dos_lseek,INT 21h AH=42h
+1000:24b7,dos_ioctl,INT 21h AH=44h (used to ask whether stdout is a device)
+1000:2be6,dos_ioctl2,INT 21h AH=44h (second variant)
+1000:2bf8,dos_create,INT 21h AH=3Ch
+1000:2c16,dos_create_unique,INT 21h AH=5Ah
+1000:2c09,dos_call,INT 21h with AH set by the caller then error check
+1000:331f,dos_get_attributes,INT 21h AH=43h (does a file exist?)
+1000:23cc,dos_error_to_errno,After a failed DOS call: INT 21h AH=59h extended error -> errno [0071]
+1000:2428,dos_check_result,Carry flag set -> dos_error_to_errno; else clear errno
+1000:241a,dos_clear_errno,
+1000:24e5,rt_set_4660,Sets global [4660] (unknown runtime setting; never called)
+# ============ C runtime: exec (run the next program) ============
+1000:0e4d,execl,execl(path arg0 ... NULL) -> execve(path args environ)
+1000:0e68,execv,execv(path argv) (never called)
+1000:1c62,execle,execle(path arg0 ... NULL envp) (never called)
+1000:1c93,execve,execve(path argv envp): finds the program then exec_loader
+1000:2595,exec_find_program,Builds the program path and checks it exists (dos_get_attributes) (guess)
+1000:2a1a,exec_loader,Builds the command tail and environment then load_and_run_exe; 'Exec loader error.  Exec aborted.'
+1000:30f4,load_and_run_exe,Loads the child EXE ITSELF over this program: SETBLOCK; parse FCBs (AH=29h); open/read/seek/close the file; relocate; jump. Not INT 21h AH=4Bh
+# ============ C runtime: memory ============
+1000:2ca4,malloc,malloc(n): free-list allocator; grows the heap with sbrk
+1000:1b71,_free_block,Adds a block (ptr size) to the free list at DS:459c
+1000:1bfe,free,free(ptr) (guess)
+1000:2d3b,_malloc_search,Free-list search (never called directly) (guess)
+1000:33da,sbrk,Grows the heap: INT 21h AH=4Ah on the program's block
+1000:33b2,sbrk_wrapper_1,
+1000:33c0,sbrk_wrapper_2,
+1000:33ce,sbrk_core,
+# ============ C runtime: strings, chars, numbers ============
+1000:2c8d,strlen,
+1000:3333,strcpy,
+1000:3367,strncpy_z,Copies at most n-1 chars and always NUL-terminates (never called)
+1000:2e3b,_str_helper_1,String helper used by exec_find_program (calls strlen) (guess)
+1000:2ebc,_str_helper_2,String helper used by exec_find_program (calls strcpy) (guess)
+1000:2c27,memmove,memmove(dst src n): copies backwards when overlapping
+1000:2c49,memset,memset(p c n)
+1000:2d47,isdigit,
+1000:3348,islower,
+1000:2f3c,toupper,C runtime toupper (the game uses its own to_upper)
+1000:28c9,strupr,Uppercases a string in place (never called)
+1000:2c5c,utoa_hex,Unsigned int to 4 hex digits (guess)
+1000:2755,ultoa,Unsigned long to decimal text (guess)
+1000:27b9,utoa,utoa(n buf) = ultoa(n buf 0)
+1000:27e0,ltoa,Signed long to decimal text (11-char buffer)
+1000:2846,itoa,itoa(n buf): sign-extends then ltoa
+1000:2865,ultoa_radix,Unsigned long to text using long division (never called) (guess)
+1000:134d,ulong_divmod,32-bit unsigned division/modulo (compiler helper; register args)
+1000:1373,long_divmod,32-bit signed division/modulo (compiler helper; never called)
+1000:3e98,flush_keyboard_wrapper,

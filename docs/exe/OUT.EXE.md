@@ -1,0 +1,393 @@
+# OUT.EXE: the main game
+
+**Status: core loop, overworld movement, monster spawning and dungeons mapped.** Every command has a named handler,
+and their internals are partly done. Names: [../symbols/OUT.EXE.csv](../symbols/OUT.EXE.csv).
+Data formats it uses: [../formats.md](../formats.md). **Dungeons: [OUT-dungeons.md](OUT-dungeons.md).**
+All the state it keeps: [../state-inventory.md](../state-inventory.md).
+
+## Startup: `main(argc, argv)` (`1000:8dae`)
+
+```c
+g_forceCga = to_upper(argv[1][0]) == 'C';
+g_argVideo = argv[1];  g_argSlot = argv[2];  g_argReturn = argv[3];   // [8b88] [8b8a] [8b8c]
+load_player(argv[2][0]);      // playerN.u1, or inuse.u1 if argv[3] given -> 820 bytes at DS:3a78
+load_tiles();                 // Cga/Ega/T1KTiles.Bin -> DS:70dc
+load_file("map.bin",  DS:3dac, 13104);
+load_file("tcd.bin",  DS:8bae, 6840);
+load_file(<cga|ega|t1k>town.bin, DS:a666, 1632);
+g_objectCount = record.objectCount;  g_turns = record.turns;
+seed RNG (record[0x32] + FUN_ad24() % 999; probably the clock);
+if (hits < 1 || food < 1) you_died(); else draw_world();       // guesses for the two calls
+```
+
+## The main loop
+
+```c
+for (;;) {
+    if (hits < 1 || food < 1) you_died();
+    // wait for a key, animating while idle; give up after 1500 polls
+    for (n = 0; (key = poll_command_key()) == 0 && n < 1500; n++)
+        if (location == OVERWORLD) idle_animate(n);           // FUN_af57 (to verify)
+    if (key == 0) key = ' ';                                   // too slow -> "Pass"
+    handler = command_table lookup (CS:8f13);
+    if (handler) handler(); else cmd_unknown();                // "Huh?"
+
+    // ---- after every command (code at 1000:9054) ----
+    if (location == OVERWORLD) {
+        animate_water();                                       // rotate tile 0's rows
+        if (g_monsterCount < 11) spawn_overworld_monster();
+    }
+    g_turns++;                                                 // 32-bit [8ba8..8baa]
+    monsters_act();                                            // per location type
+    consume_food();
+    if (location == DUNGEON) FUN_414a();
+    g_prevLocation = location;
+}
+```
+
+**Time passes whether or not you act**: if no key comes within 1,500 polls, the game passes your turn.
+
+### Location type: `[8b9a]`
+
+| Value | Location | `cmd_move` | `monsters_act` |
+|---|---|---|---|
+| 0 | Overworld | inline | `FUN_8600` |
+| 1 | Town | `FUN_2e22` | `town_monsters_act` (`2a73`) |
+| 2 | Castle (the castle entry code sets 2; G)et only works in 2) | `FUN_2e22` | `town_monsters_act` (`2a73`) |
+| 3 | Dungeon | `dungeon_move` (`4b73`) | `dungeon_monsters_act` (`8ac9`) |
+
+`cmd_enter` uses `location_at(x, y)` (`a3ba`) to turn the overworld position into a location number:
+1–32 towns, 33–40 castles, 41–48 landmarks, 49–84 dungeons (coordinate tables `DS:18c8` / `DS:191c`).
+
+## Commands (`CS:8f13`)
+
+30 entries of `{ word key; word stub }`, each stub = `CALL handler; JMP 9054`. Ghidra can't follow the
+indirect jump, so the stubs are seeded as `label:` entries in the names file.
+
+| Key | Handler | Address | | Key | Handler | Address |
+|---|---|---|---|---|---|---|
+| Arrows (1–4) | `cmd_move(dir)` | `066f` | | `K` | `cmd_klimb` | `581a` |
+| `8` `2` `6` `4` | `cmd_attack(3/4/2/1)` | `10c2` | | `N` | `cmd_noise` | `58bd` |
+| `A` | `cmd_attack(-1)` (ask) | `10c2` | | `O` | `cmd_open` | `59d7` |
+| `B` | `cmd_board` | `118d` | | `Q` | `cmd_quit` | `5b54` |
+| `C` | `cmd_cast` | `19ff` | | `R` | `cmd_ready` | `bc20` |
+| `D` | `cmd_drop` | `204d` | | `S` | `cmd_steal` | `5db1` |
+| `E` | `cmd_enter` | `52ab` | | `T` | `cmd_transact` | `7b17` |
+| `F` | `cmd_fire` | `53da` | | `U` | `cmd_unlock` | `7cf2` |
+| `G` | `cmd_get` | `5550` | | `V` | `cmd_view` | `7b4c` |
+| `H` | `cmd_hyperjump` | `559a` | | `X` | `cmd_xit` | `7d6b` |
+| `I` | `cmd_inform` | `564b` | | `Z` | `cmd_ztats` | `bfe6` |
+| Space | `cmd_pass` ("Pass") | `7e5b` | | ESC | sets `[182]=1`, then `cmd_unknown` | |
+
+Direction codes everywhere: **1 = West, 2 = East, 3 = North, 4 = South** (word table `DS:37d4`).
+
+## Overworld
+
+### View
+
+The outdoor view is **19 × 9 tiles** of 16×16 pixels (304 × 144) with an 8-pixel border. The player is always at
+view cell **(9, 4)**. `view_to_map_x(col)` = `(playerX − 9 + col) mod 168`, `view_to_map_y(row)` =
+`(playerY − 4 + row) mod 156`. `in_view(col,row)` checks 0–18 / 0–8.
+
+`tile_at(x, y)` returns the object at (x, y) if there is one (monster or vehicle), otherwise the map tile.
+
+### Moving: `cmd_move` → `can_move_overworld(dir)` (`1000:04af`)
+
+Looks at the tile in that direction, then:
+
+| Target tile | Vehicle | Result |
+|---|---|---|
+| 19–47 (monster) | any | blocked: "Blocked by a <monster>" |
+| 3 mountains | any | "Mountains are impassable!" |
+| 0 water | not raft/frigate/aircar | "You can't walk on water!" |
+| 2 woods | aircar | "Aircars can't pass woods!" |
+| not water | frigate | "Frigates like water!" |
+| not water | raft | "Rafts like water!" |
+| any | shuttle / time machine | "Can't move on land!" |
+
+Messages: pointer table `DS:37ae`. On a successful move, the direction name is printed (`North`…). If you've
+crossed into another continent, `despawn_continent_monsters(old)` removes the monsters you left behind.
+
+### Food: `consume_food` (`1000:7e80`)
+
+Overworld only. Every N turns, food goes down by 1, where N depends on the vehicle (word table `DS:36f8`):
+
+| Foot | Horse | Cart | Raft | Frigate | Aircar | Shuttle |
+|---|---|---|---|---|---|---|
+| 2 | 3 | 3 | 4 | 5 | 6 | 11 |
+
+### Monster spawning: `spawn_overworld_monster` (`1000:7f0f`)
+
+Called after each overworld turn while fewer than 11 monsters are active (`[8b90]`).
+
+1. **Chance:** `random(1,255) < spawnChance[exp / 1000]`, table `DS:16cc`:
+   35, 55, 75, 95, 115, 135, 155, 175, 195, 205. About 14% per turn at level 1, about 80% at level 10.
+2. **Type:** `random(0,148) / 10` → 0–14. Types 0–3 live on water, 4–8 in woods, 9–14 on grass.
+3. **Place:** random offset ±10–15 columns and ±5–15 rows from the player (just outside the view). Two conditions:
+   the tile matches the monster's terrain, and the spot is at least 9 columns / 6 rows from its continent's
+   west/north edge (`x mod 84 > 8`, `y mod 78 > 5`). The loop retries until *either* holds.
+4. **Create** only if *both* hold (otherwise this turn's spawn silently fails):
+   `add_object(tile = 19 + 2·type, terrain, x, y, hp = 10·strength[type] + level + 1)`.
+
+| Type | Monster | Terrain | Strength (`DS:3698`) | Tiles |
+|---|---|---|---|---|
+| 0 | Ness creature | water | 4 | 19–20 |
+| 1 | Giant squid | water | 6 | 21–22 |
+| 2 | Dragon turtle | water | 8 | 23–24 |
+| 3 | Pirate ship | water | 10 | 25–26 |
+| 4 | Hood | woods | 1 | 27–28 |
+| 5 | Bear | woods | 2 | 29–30 |
+| 6 | Hidden archer | woods | 4 | 31–32 |
+| 7 | Dark knight | woods | 6 | 33–34 |
+| 8 | Evil trent | woods | 8 | 35–36 |
+| 9 | Thief | grass | 2 | 37–38 |
+| 10 | Orc | grass | 4 | 39–40 |
+| 11 | Knight | grass | 6 | 41–42 |
+| 12 | Necromancer | grass | 8 | 43–44 |
+| 13 | Evil ranger | grass | 9 | 45–46 |
+| 14 | Wandering warlock | grass | 10 | 47–48 |
+
+Names: pointer table `DS:2ab8` (the Thief entry reuses the class name "Thief").
+
+### Objects
+
+Monsters and parked vehicles live in the **object table inside the player record** (`DS:3b2c`, 16 bytes each,
+up to 39 + the player). So **saving the game saves the monsters around you**. Helpers: `add_object`,
+`find_object(x,y,from)`, `remove_object(x,y)`. Layout: [formats.md](../formats.md#player-record-player1-4u1-inuseu1-820-bytes).
+
+### Boarding: `cmd_board` (`1000:118d`)
+
+Vehicles are tiles 11–18. Horse and cart are "Mount"ed, the others "Board"ed. The vehicle object is removed
+from the table and becomes the player's vehicle. Tile 17 → `space.exe`. Tile 18 → `mondain.exe`, but
+only with all four gems; otherwise "Thou canst not determine how to operate the craft at this time."
+Both go through `exec_with_player`: copy object count and turn counter into the record, write `inuse.u1`, `execl`.
+
+### Attacking: `cmd_attack` (`1000:10c2`)
+
+"Attack with " + weapon name (pointer table `DS:2804`, indexed by readied weapon). If the weapon can't attack
+(table `DS:26de` = 0), refuses. In a dungeon → `FUN_0c52`; otherwise `FUN_1072(dir, 7)`.
+
+## Towns and castles: stealing (`cmd_steal`, `1000:5db1`)
+
+Only works in a town or castle (`[8b9a]` 1 or 2); anywhere else it prints "?". You must be standing on a shop
+**counter tile**. The tile under you (`TCD.BIN` layout `[ad42]`, cell `[ad3e]`,`[ad40]`) picks what you steal:
+
+| Counter tile | Handler | What you get |
+|---|---|---|
+| `0x39` | `steal_food` (`5cba`) | `random(2, 31)` food: "Thou dost find *n* bags of food!" |
+| `0x3b` | `steal_weapon` (`5bfa`) | One of weapon 1–15, `random(1, 15)`: "Thou dost find a(n) *weapon*" |
+| `0x37` | `steal_armour` (`5d34`) | One of armour 1–5, `random(1, 5)` |
+| anything else | | "Steal - nothing here!" |
+
+The item is added to the owned-count arrays in the record (`0x28` food, `0x60` weapons, `0x54` armours; item
+counts stop at 255). The pick ignores what that shop sells, so any weapon counter can give a Blaster.
+Because `random_range` almost never returns `lo` (see [OUT-dungeons.md](OUT-dungeons.md)), the Dagger, Leather armor
+and exactly 2 food are close to impossible (1 in 1,024). The other results are about equally likely.
+
+### Getting caught: `steal_caught_check` (`5b8a`)
+
+Runs before the item is handed over:
+
+```c
+r = random_range(1, 255);
+caught = guardsAlerted /* [ad46] */ || r < 38;
+if (!caught && class == THIEF /* record 0x12 == 3 */) return OK;
+if (!caught && r > 77) return OK;
+print("Oh no!  Thou wert caught!");  guardsAlerted = 1;  return CAUGHT;   // you get nothing
+```
+
+| Class | Chance of being caught (computed from the real RNG) |
+|---|---|
+| Thief | 152 / 1,024 ≈ **15%** |
+| Fighter, Cleric, Wizard | 312 / 1,024 ≈ **30%** |
+| Anyone, once the guards are alerted | **100%** |
+
+### What "alerted" means: `[ad46]`
+
+`[ad46]` is set by being caught stealing **or by attacking anyone** in the town (`town_attack`, `2b6d`). It's
+cleared only when you enter a town or castle, so leaving and coming back resets it. While it's set:
+
+- **Guards (town tile `0x11`) hunt you** (`town_monsters_act`): a guard within Manhattan distance 12 steps towards
+  you, along x first and then y (`guard_step`, `286b`). A guard next to you, diagonals included, attacks
+  (`guard_attack`, `294e`):
+  - misses if `random(1,255) < Stamina/2 + armour×8 + 56` (the same test dungeon monsters use);
+  - otherwise does `random(2, HP/128 + 15)` damage, so guards hit harder the more hit points you have.
+- Shops refuse you: T)ransact prints "None will talk to thee!".
+- Most other townsfolk stop wandering.
+- Every further steal attempt fails.
+
+Stealing takes a turn like any other command.
+
+### Related: the king's storeroom (`castle_get_item`, `54fb`)
+
+G)et in a castle (location type 2 only) uses the same three counter handlers with the caught check switched off.
+It only works while `[8ba4]` > 0. The white-gem quest reward from the king of Shamino sets that to 9 ("to take nine
+items from my storerooms - but only nine!"), and each item taken lowers it by 1. Leaving the castle resets it to 0. Otherwise: "Thou hast not the king's permission!".
+
+## Castles: the jester, the key, the jail and the princess
+
+### Who's in a town or castle
+
+On entry, `load_town_people` (`20fc`) copies 15 entries of `{ tile, x, y, hp }` (words) from `DS:31dc + layout × 0x78`
+to the live table `DS:acc6` (−1 = empty slot). The people are town tiles:
+
+| Tile | Who | Name when hit | Moves (`town_monsters_act`) |
+|---|---|---|---|
+| `0x11` | Guard | "Guard!" | Stands still; hunts you when alerted (see stealing) |
+| `0x13` | Bard (town) / **Jester** (castle) | "Bard!" / "Jester!" | Wanders; steals weapons (`jester_act`, `252c`) |
+| `0x14` | King | "King!" | Stands still |
+| `0x15` | Merchant | "Merchant!" | |
+| `0x16` | **Princess** | "Princess!" | Wanders; **follows you when alerted** (`princess_act`, `2776`) |
+| `0x32` | Wench / Lecher (the opposite of your sex, record `0x14`) | "Wench!" / "Lecher!" | Wanders; freezes when alerted |
+
+Castles use layout 0 or 1: `(location − 1) % 2`. Both castle layouts have the same cast:
+
+| Layout | King (2,000 HP) | Princess (1 HP) | Jester (1 HP) | Guards (500 HP each) |
+|---|---|---|---|---|
+| 0 | (33, 4) | (35, 12), in the **east** cell | (35, 6) | 6 |
+| 1 | (25, 4) | (31, 2), in the **west** cell | (22, 14) | 7 |
+
+Wandering = one random step per turn, each axis −1/0/+1 (`random(1,215) % 3`), only onto open floor.
+
+### The jester (`jester_act`, `252c`)
+
+Each turn, while the guards aren't alerted, the jester takes a random step. If that step would land on you, he
+**steals a weapon**: the highest-numbered weapon you own that isn't the one you have readied.
+
+- You only notice if `random(1,255) < Agility + 128`: "The jester stole something!". Otherwise it's silent.
+- If he didn't steal this turn, there's a 15/255 (≈6%) chance he sings: "Gwino the jester sings: I've got the key!"
+  (In towns the same character is "Iolo the Bard sings: Ho eyoh he hum!".)
+
+### The key
+
+The song is the hint: **killing the jester in a castle** gives "Thou hast found a key!" and sets `[8ba0]` = 1. He has
+1 HP. Like any attack in a town, it also alerts the guards (`[ad46]`). The key is never saved: it's cleared whenever
+you enter a castle.
+
+### The jail (`unlock_cell`, `7c31`, called from U)nlock)
+
+Each castle layout has **two cells** side by side, with doors (tile `0x0b`) at x = 31 and x = 35:
+y = 14 in layout 0, y = 4 in layout 1. To unlock one, stand on the tile just south of its door. That tile is
+`0x3c` for the west door and `0x3d` for the east door.
+
+On entry, `enter_castle` (`4dbf`) puts both doors back (unlocking changes the layout in memory) and **flips a coin**:
+`[ad4e]` = `0x3c` or `0x3d` is the door your key fits.
+
+```c
+if (!hasKey)                 print("Thou hast not a key!");
+else if (tileUnder == fits)  { print("The door is open!"); princessFreed = 1; /* [8b9e] */  door tile = 1 (floor); }
+else                         print("Thou hast not the correct key!");
+```
+
+The princess is always in the same cell (east in layout 0, west in layout 1), so **half the time the key opens the
+empty cell**. Then you can't free her on this visit. Leaving and coming back re-rolls the coin, but it also brings
+the jester back and takes your key away. `[8b9e]` is written (set on unlock, cleared if she's killed) but **never
+read**.
+
+### Rescuing her (`princess_reward`, `4bd6`)
+
+Once the door is open she walks out by herself: with the guards alerted (which killing the jester did), she steps
+towards you each turn, picking x-first or y-first at random. **Walk off the edge of the castle map with her next to
+you** and you get the reward. The adjacency check (`princess_adjacent`, `249d`) is buggy: it tests west twice and
+never tests north-east.
+
+Reward:
+- +500 hit points, +500 coins (copper, so 5 gold) and +500 experience. "Thou hast saved the princess of *castle*.
+  She giveth thee 500 hit points, pence and experience points."
+- **The time machine:** if you've destroyed at least 20 enemy vessels in space (record `0xa6`) and have at least
+  7,000 experience, she adds "thou art now ready for time travel, and that there is a time machine far to the
+  northwest!". A time machine (object tile 18) is then placed on a woods tile at x + 12..21, y + 11..15 from the
+  top-left corner of your current continent, as long as you own fewer than 9 of them (record `0xa4`). The placement
+  makes up to 500 random tries and can silently fail.
+
+### Other castle rules
+
+- **Lord British can't be hurt.** When the location is 33, "The Castle of Lord British" (`[8ba2]`), hits on a king
+  do no damage.
+- Killing anyone in a town or castle gives +1 experience, or +15 for a guard. Killing the princess gives nothing.
+- The king's storeroom: see stealing, above.
+
+## Castles: king quests
+
+T)ransact in a castle → `king_transact` (`794e`). You must stand on the tile in front of the throne (town tile `0x3e`,
+`>`); otherwise "He is not here!". If the guards are alerted: "He rejects thine offer!".
+
+```c
+castle = location - 32;                       // [ad4c], 1..8
+if (quest[castle] == 1) { report_quest(); return; }   // done: reward, and the slot goes back to 0
+ask("Dost thou offer pence or service: ");
+'P': n = read_number(4 digits);  coins -= n;  hp += n * 3 / 2;   // "In return I give unto thee n hit points"
+'S': if (quest[castle] == -1) "Thou art on a quest for me already!";
+     else give_quest();                       // quest[castle] = -1
+```
+
+Quests live in the record at **`0x3a + 2 × castle`** (so `0x3c`–`0x4a`; slot `0x3a` is never used).
+`−1` = in progress, `1` = done but not yet reported, `0` = none.
+
+### The eight quests
+
+Odd castles send you to a landmark; even castles send you to kill a dungeon monster.
+
+| # | Castle (continent) | Quest | Completed when | Reward |
+|---|---|---|---|---|
+| 1 | Lord British (0) | "Go forth and find The Grave of the Lost Soul" | You E)nter that landmark | Strength |
+| 2 | the Lost King (0) | "Go now and kill a Gelatinous Cube" | You kill one (dungeon levels 3–4) | **Red gem** |
+| 3 | Barataria (1) | Find The Southern Sign Post | Enter it | Strength |
+| 4 | Rondorin (1) | Kill a Carrion Creeper (levels 5–6) | Kill one | **Green gem** |
+| 5 | Olympus (2) | Find The Pillar of Ozymandias | Enter it | Strength |
+| 6 | the Black Dragon (2) | Kill a Lich (levels 7–8) | Kill one | **Blue gem** |
+| 7 | the White Dragon (3) | Find The Tower of Knowledge | Enter it | Strength |
+| 8 | Shamino (3) | Kill a Balron (levels 9–10) | Kill one | **White gem** + 9 items from the storeroom |
+
+- Each landmark quest's target is on a **different continent** from its castle.
+- Completion (`quest_done`, `5085`) only counts while that quest is in progress (`−1`). It sets the slot to 1 and
+  prints "A quest has been completed!".
+  - **Landmarks:** `enter_landmark` (`50c6`) calls it for the odd-numbered landmarks: location 41 + *k* for odd
+    *k*, completing quest 8 − *k*. It runs before the "already visited" check, so revisiting a landmark still
+    completes the quest.
+  - **Kills:** `quest_kill_check` (`08ee`) runs on every dungeon kill. Monster types 9 / 14 / 19 / 24 (Gelatinous
+    cube, Carrion creeper, Lich, Balron) complete quests 2 / 4 / 6 / 8.
+- You get the reward by going back to the same king and choosing T)ransact again (`king_check_quest`, `78af`):
+  "Ah, *name*! Thou hast completed thy quest."
+
+### Rewards
+
+- **Strength** (odd castles, `quest_reward_strength`, `769d`): `+ (99 − Str) / 8`, at least 1 unless Strength is
+  already 99. So the gain shrinks as you get stronger: 10 → +11, 50 → +6, 92 → +1.
+- **Gem** (even castles, `quest_reward_gem`, `7738`): the gem is chosen by the **continent you're on** (your overworld
+  position, which stays at the castle entrance), not by the castle number. Each continent has one gem castle, so it
+  works out the same. Each king also gives a hint:
+
+  | Continent | Gem | Hint |
+  |---|---|---|
+  | 0 | Red | "It requires all four gems to launch a time machine!" |
+  | 1 | Green | "The time machine must be used in order to win." |
+  | 2 | Blue | "The princess will help a space ace through time!" |
+  | 3 | White | "Take nine items from my storerooms - but only nine!" (`[8ba4]` = 9) |
+
+### Quests can be repeated
+
+Reporting sets the slot back to 0, and "service" only refuses while a quest is in progress. So you can ask the same
+king again. Gems are counts, so they go up each time. Strength keeps rising until 99. Every Shamino quest gives
+another 9 storeroom items.
+
+### Paying the king
+
+You can offer up to 4 digits (9,999) of coins. They're taken from the coin count at record `0x24`, which is stored in
+copper. You get `n × 3 / 2` hit points, so at most 14,998 per offer. If you don't have that much: "Thou hast not
+that much!".
+
+## Rendering
+
+- `draw_tile16` (`1000:a5cf`, register args AX = column, BX = row, CX = tile) copies one 16×16 tile to video memory.
+  It has three paths, chosen by `[19d0]` (2 = CGA, 4 = Tandy, otherwise EGA planar). Scanline offsets come from
+  the table at `DS:24ec`.
+- `animate_water` (`1000:a554`) rotates the pixel rows of tile 0 in memory once per overworld turn. That's the
+  wave animation.
+
+## Next to map
+
+1. `monsters_act` on the overworld (`FUN_8600`): how monsters move and attack.
+2. Towns and castles: which `TCD.BIN` layout each location uses, and how people are placed.
+3. Outdoor combat (`FUN_1072`): hit chance and damage formulas (the dungeon versions are done).
+4. `cmd_quit` (saving).

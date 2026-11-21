@@ -1,0 +1,158 @@
+# File formats
+
+Every format here is **confirmed two ways**: from the code that reads it (addresses given) and by
+rendering it with [tools/U1Assets.cs](../tools/U1Assets.cs), which reads your own game files and writes PNGs to `work/assets/`:
+
+```
+dotnet run tools/U1Assets.cs -- "C:\Program Files (x86)\Steam\steamapps\common\Ultima I" work/assets
+```
+
+## Colours
+
+All 16-colour modes use the **standard CGA/EGA palette**. OUT.EXE programs the EGA palette registers
+with `00 01 02 03 04 05 06 07 38 39 3A 3B 3C 3D 3E 3F` (`DS:39e8`), which is the default.
+
+| # | RGB | # | RGB |
+|---|---|---|---|
+| 0 | `000000` black | 8 | `555555` dark grey |
+| 1 | `0000AA` blue | 9 | `5555FF` light blue |
+| 2 | `00AA00` green | 10 | `55FF55` light green |
+| 3 | `00AAAA` cyan | 11 | `55FFFF` light cyan |
+| 4 | `AA0000` red | 12 | `FF5555` light red |
+| 5 | `AA00AA` magenta | 13 | `FF55FF` light magenta |
+| 6 | `AA5500` brown | 14 | `FFFF55` yellow |
+| 7 | `AAAAAA` light grey | 15 | `FFFFFF` white |
+
+CGA (BIOS mode 4) uses **palette 1, low intensity, black background**: 0 black, 1 cyan, 2 magenta, 3 light grey
+(`set_mode_cga`: `INT 10h AH=0Bh` BH=0 BL=0, then BH=1 BL=1).
+
+## Pixel layouts
+
+Each graphics file comes in three variants. Same pixels, different encoding:
+
+| Variant | Files | Encoding |
+|---|---|---|
+| CGA | `CGA*.BIN`, `CASTLE.4` | 2 bpp, 4 pixels per byte, **bits 7-6 = leftmost pixel** |
+| Tandy | `T1K*.BIN`, `CASTLE.16` | 4 bpp, 2 pixels per byte, **high nibble = left pixel** |
+| EGA | `EGA*.BIN` | **Planar per row**: each row is 4 planes (plane 0 first) of `width/8` bytes; bit 7 = leftmost pixel; colour = plane0·1 + plane1·2 + plane2·4 + plane3·8 |
+
+EGA tiles are stored ready to write into EGA video memory (one plane at a time via the
+sequencer map mask), so OUT does no conversion (`draw_tile16`, `1000:a5cf`).
+
+## Map tiles: `CGATILES.BIN` / `EGATILES.BIN` / `T1KTILES.BIN`
+
+**52 tiles, 16×16 pixels**, stored one after another. 64 bytes per tile (CGA) or 128 bytes (EGA/Tandy).
+Loaded whole by `load_tiles` (`1000:0441`) to `DS:70dc`.
+
+| ID | Tile | ID | Tile |
+|---|---|---|---|
+| 0 | Water (animated: rows rotate each turn, `animate_water`) | 13 | Raft |
+| 1 | Grass | 14, 15 | Frigate (2 frames) |
+| 2 | Woods | 16 | Aircar |
+| 3 | Mountains | 17 | Space shuttle (B)oard → SPACE.EXE) |
+| 4, 5 | Castle (2 frames: flag) | 18 | Time machine (B)oard → MONDAIN.EXE) |
+| 6 | Landmark (sign post / pillar / tower / grave) | 19–48 | **Monsters**, 2 frames each: tile = `19 + 2 × type` (see OUT.EXE.md) |
+| 7, 8 | Town (2 frames) | 49 | Blue ring (unknown) |
+| 9 | Dungeon entrance | 50 | Red ring (unknown) |
+| 10 | Player on foot | 51 | Skull (unknown) |
+| 11 | Horse | | |
+| 12 | Cart | | |
+
+Vehicle tiles 11–18 match the vehicle IDs: vehicle = tile − 10, minus one more from tile 15 on
+(both frigate frames → vehicle 4).
+
+## Overworld: `MAP.BIN` (13,104 bytes)
+
+- **168 × 156 tiles**, wraps around in both directions (`view_to_map_x/y`: x mod 168, y mod 156).
+- **84 bytes per row, 2 tiles per byte**: even x = high nibble, odd x = low nibble.
+- Nibble → tile ID: 0–4 unchanged; values above 4 skip IDs 5 and 8 (the second animation frames), so
+  `5→6, 6→7, 7→9` (`map_tile_at`, `1000:a37d`). Only nibbles 0–7 occur in the file.
+- The map is **four 84 × 78 continents**, one per quadrant: `continent_of(x,y) = (y > 77)·2 + (x > 83)`.
+  Names: "of Lord British", "of the Feudal Lords", "of the Dark Unknown", "of Danger and Despair".
+
+Tile counts in the file: water 16,074 · grass 6,324 · woods 2,528 · mountains 1,198 ·
+**castles 8 · landmarks 8 · towns 32 · dungeons 36** (= the 84 location names in OUT.EXE's strings).
+
+Monsters and vehicles are **not** in MAP.BIN. They're objects in the player record (see below), drawn over the map.
+
+## Town tiles: `CGATOWN.BIN` / `EGATOWN.BIN` / `T1KTOWN.BIN`
+
+**51 tiles, 8×8 pixels**. 16 bytes per tile (CGA) or 32 (EGA/Tandy). Same encodings as above.
+Includes floor, walls, water, trees, people and a font of letters for shop signs.
+
+## Town and castle layouts: `TCD.BIN` (6,840 bytes)
+
+- **10 maps × 684 bytes, each 38 × 18 tiles** of the 8×8 town tiles. That's 304 × 144 pixels, the same size as the outdoor view.
+- **Column-major**: `offset = map × 684 + x × 18 + y` (OUT: `[ad42]*0x2ac + [ad3e]*0x12 + [ad40]`).
+- One byte per cell = town tile ID. The 32 towns and 8 castles share these 10 layouts.
+
+## Castle picture
+
+- **`CASTLE.16`**: 320×200, Tandy encoding (4 bpp, high nibble left), 160 bytes per row, rows linear.
+  **Uses its own palette**: ULTIMA.EXE switches to the 16 EGA colour values at `DS:49bc`
+  (`00 18 07 3F 3F 22 3A 0E 14 07 3D 3B 01 39 07 3F`) while it's shown. With the standard palette the colours are wrong.
+- **`CASTLE.4`**: raw CGA video memory: even rows at offset 0, odd rows at 0x2000, 80 bytes per row.
+
+## Player record: `PLAYER1-4.U1`, `inuse.u1` (820 bytes)
+
+Loaded to `DS:3a78` in OUT, so record offset `n` is global `DS:3a78 + n` (e.g. HP `0x16` = `[3a8e]`).
+All values are 16-bit little-endian words unless noted. View, diff and edit a save with
+[tools/U1Save.cs](../tools/U1Save.cs) (`show`, `diff`, `watch`, `set`).
+
+| Offset | Size | Meaning | Evidence |
+|---|---|---|---|
+| `0x00` | 16 bytes | Name, NUL-terminated | `cmd_ztats` |
+| `0x10` | word | Race: 0 Human, 1 Elf, 2 Dwarf, 3 Bobbit (names `DS:283c`) | `cmd_ztats` |
+| `0x12` | word | Class: 0 Fighter, 1 Cleric, 2 Wizard, 3 Thief (names `DS:2860`) | `cmd_ztats` |
+| `0x14` | word | Sex: 0 male, otherwise female | `cmd_ztats` |
+| `0x16` | word | **Hit points** (death at < 1) | main loop; stat names `DS:28aa` |
+| `0x18` | word | Strength (melee damage) | `dungeon_attack` |
+| `0x1a` | word | Agility (hit chance) | `dungeon_attack` |
+| `0x1c` | word | Stamina (dodging) | `dungeon_monster_attack` |
+| `0x1e` | word | Charisma | stat names |
+| `0x20` | word | Wisdom | stat names |
+| `0x22` | word | Intelligence | stat names; Mind whipper |
+| `0x24` | word | **Coins, counted in copper**: /100 = gold crowns, /10 % 10 = silver pieces, % 10 = copper pence | `cmd_ztats` |
+| `0x26` | word | Experience (level = exp / 1000 + 1) | `player_level` |
+| `0x28` | word | **Food** (death at < 1) | main loop; `consume_food` |
+| `0x2a` | word | Readied weapon (index into weapons) | `cmd_attack` |
+| `0x2c` | word | Readied spell (index into spells) | `cmd_ztats` |
+| `0x2e` | word | Readied armour (index into armours) | `dungeon_monster_attack` |
+| `0x30` | word | Vehicle: 0 foot, 1 horse, 2 cart, 3 raft, 4 frigate, 5 aircar, 6 shuttle, 7 time machine | `cmd_board`, names `DS:29ae` |
+| `0x32` | word | **Seed**: mixed into the RNG at start-up and into every dungeon layout | `main`, `seed_dungeon_layout` |
+| `0x34` / `0x36` | word | Overworld X / Y (stays at the entrance while in a town or dungeon) | `cmd_move`, `location_at` |
+| `0x38` | word | Sound on/off (N)oise | `cmd_noise`, `play_sound` |
+| `0x3a` | word | Quest slot 0: never used (castles are numbered 1–8) | |
+| `0x3c`–`0x4a` | 8 words | **Quests**, slot *n* = castle *n* (location 32 + *n*): −1 in progress, 1 done (not yet reported), 0 none. See [exe/OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests) | `king_give_quest`, `king_check_quest`, `quest_done` |
+| `0x4c`–`0x52` | 4 words | Gems: red, green, blue, white (all four launch the time machine) | `cmd_board`, names `DS:29e4` |
+| `0x54`–`0x5e` | 6 words | **Armour owned**, by index: Skin, Leather armor, Chain mail, Plate mail, Vacuum suit, Reflect suit | `cmd_ztats`, names `DS:2968` |
+| `0x60`–`0x7e` | 16 words | **Weapons owned**: Hands, Dagger, Mace, Axe, Rope & Spikes, Sword, Great Sword, Bow & Arrows, Amulet, Wand, Staff, Triangle, Pistol, Light Sword, Phazor, Blaster | `cmd_ztats`, names `DS:277e` |
+| `0x80`–`0x94` | 11 words | **Spells owned**: Prayer, Open, Unlock, Magic Missile, Steal, Ladder Down, Ladder Up, Blink, Create, Destroy, Kill | `cmd_ztats`, names `DS:2910` |
+| `0x96`–`0xa4` | 8 words | **Vehicles owned** (same order as `0x30`) | `cmd_ztats` |
+| `0xa6` | word | Enemy vessels destroyed (space) | `cmd_ztats` |
+| `0xa8` | word | Last landmark visited (prevents repeating its bonus) | `FUN_50c6` |
+| `0xaa` | word | Object count (copied from `[8ba6]`) | `exec_with_player` |
+| `0xac` | dword | Turn counter | `exec_with_player`, `main` |
+| `0xb0` / `0xb2` | 2 words | (unknown; both set to 1000 by `FUN_70cf`) | |
+| `0xb4` | 40 × 16 | **Object table**: entry 0 = the player's vehicle, entries 1–39 = monsters and parked vehicles | `add_object` etc. |
+
+In the "owned" arrays, element 0 is **−1** in a real save: bare hands, skin, Prayer and walking are always available.
+
+Object table entry (16 bytes, at `DS:3b2c + 16·i`):
+
+| Offset | Meaning |
+|---|---|
+| +0 | Tile ID (monster frame / vehicle) |
+| +2 | Terrain class (0 water, 1 grass, 2 woods). **Open question**: in a real save some monsters have a value that isn't their home terrain from the spawn table (a Hood with 1, a Necromancer with 2). Check how `FUN_8600` updates it |
+| +4 / +6 | X / Y |
+| +8 | Hit points |
+| +10..+15 | (unknown; 0 in the sample save) |
+
+**What the record doesn't hold**: anything about towns or dungeons. Q)uit only works outdoors, and town and dungeon
+state is rebuilt on entry (see [exe/OUT-dungeons.md](exe/OUT-dungeons.md#what-isnt-saved)).
+
+## Dungeon levels (generated, in memory only)
+
+11 × 11 cells × 8 bytes at OUT `DS:ad56`, column-major (`x × 88 + y × 8`). Per cell: type word (0 open, 1 wall,
+2 secret door, 3 door, 6 ladder down, 7 ladder up, 8 force field), monster type (−1 none), item (4 chest, 5 coffin),
+monster HP. Generation and the RNG: [exe/OUT-dungeons.md](exe/OUT-dungeons.md).
