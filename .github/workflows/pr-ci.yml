@@ -1,0 +1,35 @@
+name: PR CI
+
+# Unprivileged build and test of PR code. It tests the PR head commit itself, so a successful run
+# is bound to that exact SHA. Its completion starts the trusted follow-up workflows.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Windows baseline
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build and test without game assets
+        shell: pwsh
+        run: |
+          dotnet build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test --no-build
