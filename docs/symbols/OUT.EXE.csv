@@ -16,7 +16,8 @@
 1000:581a,cmd_klimb,K)limb
 1000:58bd,cmd_noise,N)oise (sound on/off)
 1000:59d7,cmd_open,O)pen
-1000:5b54,cmd_quit,Q)uit (save game)
+1000:5b0e,save_selected_player,Copies last object index and 32-bit turns into the record and writes all 820 bytes to selected playerN.u1
+1000:5b54,cmd_quit,Q)uit saves outdoors only and returns to the command loop
 1000:bc20,cmd_ready,R)eady
 1000:5db1,cmd_steal,S)teal
 1000:7b17,cmd_transact,T)ransact
@@ -46,7 +47,7 @@
 1000:7ee1,spawn_y_ok,y mod 78 > 5
 1000:b502,add_object,add_object(tile terrain x y hp): appends to object table DS:3b2c (16-byte entries; max index 39)
 1000:b545,find_object,find_object(x y from): index of object at x y or -1
-1000:b58e,remove_object,remove_object(x y): deletes and compacts the table
+1000:b58e,remove_object,remove_object(x y): compacts full 16-byte entries without clearing the unused tail
 1000:b941,player_level,experience / 1000 + 1
 1000:b4c3,random_range,random_range(lo hi): same shift-register PRNG as ULTIMA; seed DS:267c
 # --- rendering ---

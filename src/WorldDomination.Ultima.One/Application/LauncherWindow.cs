@@ -85,6 +85,14 @@ internal sealed class LauncherWindow : Form
                 _outCommand = DescribeMove(overworld.Move(direction), direction);
                 DrawFrame();
             }
+            else if (keyData == Keys.Q || keyData == (Keys.Shift | Keys.Q))
+            {
+                string? problem = overworld.Save();
+                _outCommand = problem is null ? "Game saved." : "Save failed.";
+                DrawFrame();
+                if (problem is not null)
+                    MessageBox.Show(this, problem, "Ultima I - OUT save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
         else if (_gen is null)
             _session.PressKey();

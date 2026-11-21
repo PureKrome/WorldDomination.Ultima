@@ -1,7 +1,7 @@
 # GEN.EXE: character generation and selection
 
 **Port status:** main menu, Continue, and character creation work in-process.
-Continue starts the read-only OUT overworld. The evidence below is from `analysis/ghidra-out/GEN.EXE/listing.asm`
+Continue starts OUT from the selected numbered save. The evidence below is from `analysis/ghidra-out/GEN.EXE/listing.asm`
 and the installed Steam DOS build. The generated exports are local; see
 [Ghidra setup](../ghidra-setup.md) to regenerate them.
 

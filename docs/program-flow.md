@@ -42,6 +42,12 @@ OUT copies its object count and turn counter into the record (`0xaa` and `0xac`)
 them at startup (`1000:8e4a` onward). The presence of `argv[3]`, not its value, makes OUT
 select `inuse.u1` (`1000:03e9`). It is not a victory save.
 
+In the port, GEN Continue loads the selected numbered slot. `OutTransfer` carries the adapter,
+one-based slot and an immutable `PlayerRecord` snapshot in memory. `CaptureTransfer` and
+`ResumeFromTransfer` do not take a turn or access any save file; returning to OUT retains its
+original slot save identity. This is the payload seam for #16, not an implementation of SPACE,
+MONDAIN or their return triggers. There are no `inuse.u1` filesystem writes in the port.
+
 ## What each program loads
 
 | Program | Files (size read) | Code |
