@@ -5,6 +5,7 @@ using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Out;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -12,6 +13,7 @@ internal sealed class LauncherWindow : Form
 {
     private readonly LauncherSession _session;
     private readonly string _gameDirectory;
+    private readonly SaveDirectory _files;
     private readonly Stopwatch _clock = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Bitmap _frame = new(LauncherSession.Width, LauncherSession.Height, PixelFormat.Format32bppRgb);
@@ -26,11 +28,15 @@ internal sealed class LauncherWindow : Form
     private long _processedTicks;
     private GenSession? _gen;
     private GenText? _genText;
+    private OutSession? _out;
+    private readonly byte[] _outPixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+    private string _outCommand = "Arrow keys to move";
 
     public LauncherWindow(LauncherSession session, string gameDirectory)
     {
         _session = session;
         _gameDirectory = gameDirectory;
+        _files = new SaveDirectory(gameDirectory);
         Text = "Ultima I";
         ClientSize = new Size(640, 480);
         MinimumSize = new Size(336, 280);
@@ -52,15 +58,47 @@ internal sealed class LauncherWindow : Form
     {
         if (keyData == (Keys.Alt | Keys.F4))
             return base.ProcessCmdKey(ref msg, keyData);
-        if (_gen is not { } gen)
+        if (_out is { } overworld)
+        {
+            if (ToOutDirection(keyData) is { } direction)
+            {
+                _outCommand = DescribeMove(overworld.Move(direction), direction);
+                DrawFrame();
+            }
+        }
+        else if (_gen is not { } gen)
             _session.PressKey();
         else if (gen.PressKey(ToGenKey(keyData)))
         {
+            if (gen.Handoff is { } handoff)
+                StartOut(gen, handoff);
             UpdateGenTitle(gen);
             DrawFrame();
         }
         return true;
     }
+
+    private static OutDirection? ToOutDirection(Keys keys) => keys switch
+    {
+        Keys.Left => OutDirection.West,
+        Keys.Right => OutDirection.East,
+        Keys.Up => OutDirection.North,
+        Keys.Down => OutDirection.South,
+        _ => null
+    };
+
+    private static string DescribeMove(OutMoveResult result, OutDirection direction) => result switch
+    {
+        OutMoveResult.Moved => direction.ToString(),
+        OutMoveResult.Monster => "A monster blocks the way.",
+        OutMoveResult.Mountains => "Mountains are impassable.",
+        OutMoveResult.Water => "Cannot cross water.",
+        OutMoveResult.Woods => "Aircars cannot cross woods.",
+        OutMoveResult.FrigateNeedsWater => "Frigate requires water.",
+        OutMoveResult.RaftNeedsWater => "Raft requires water.",
+        OutMoveResult.CannotMoveOnLand => "Cannot move on land.",
+        _ => throw new ArgumentOutOfRangeException(nameof(result))
+    };
 
     private static char ToGenKey(Keys keyData) => keyData switch
     {
@@ -123,8 +161,24 @@ internal sealed class LauncherWindow : Form
     {
         _timer.Stop();
         _genText = new GenText(File.ReadAllBytes(Path.Combine(_gameDirectory, "GEN.EXE")), handoff.Adapter);
-        _gen = new GenSession(handoff, new SaveDirectory(_gameDirectory).ReadSlot);
+        _gen = new GenSession(handoff, _files.ReadSlot);
         UpdateGenTitle(_gen);
+    }
+
+    private void StartOut(GenSession gen, OutHandoff handoff)
+    {
+        DrawFrame();
+        Refresh();
+        try
+        {
+            _out = OutSession.Start(handoff, _files.ReadFile);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            gen.PressKey('\u001b');
+            MessageBox.Show(this, $"Could not continue slot {handoff.Slot}.\n\n{ex.Message}",
+                "Ultima I - OUT load error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void UpdateGenTitle(GenSession gen)
@@ -133,8 +187,8 @@ internal sealed class LauncherWindow : Form
         {
             GenScreen.CharacterSelection => $"Ultima I - Character Selection ({gen.Adapter})",
             GenScreen.CreationUnavailable => "Ultima I - Character creation not yet ported",
-            GenScreen.OutPlaceholder when gen.Handoff is { } handoff =>
-                $"Ultima I - OUT not yet ported ({handoff.Adapter}, slot {handoff.Slot})",
+            GenScreen.OutHandoff when gen.Handoff is { } handoff =>
+                $"Ultima I - Overworld ({handoff.Adapter}, slot {handoff.Slot})",
             _ => $"Ultima I - GEN ({gen.Adapter})"
         };
     }
@@ -147,6 +201,18 @@ internal sealed class LauncherWindow : Form
         {
             for (int i = 0; i < indices.Length; i++)
                 _rgb[i] = palette[indices[i]];
+        }
+        else if (_out is { } overworld)
+        {
+            // OUT view starts at (8, 8) in the shared 320 × 200 frame.
+            const int border = 8;
+            Array.Fill(_rgb, palette[0]);
+            overworld.DrawView(_outPixels);
+            for (int y = 0; y < OutSession.ViewHeight; y++)
+            {
+                for (int x = 0; x < OutSession.ViewWidth; x++)
+                    _rgb[(y + border) * _frame.Width + x + border] = palette[_outPixels[y * OutSession.ViewWidth + x]];
+            }
         }
         else
         {
@@ -170,15 +236,28 @@ internal sealed class LauncherWindow : Form
         {
             using var border = new SolidBrush(ToColor(palette[gen.Adapter == VideoAdapter.Cga ? 2 : 1]));
             using var edge = new Pen(ToColor(palette[^1]));
+            int bottom = _out is null ? 193 : OutSession.ViewHeight + 9;
             graphics.FillRectangle(border, 0, 0, 320, 7);
-            graphics.FillRectangle(border, 0, 7, 7, 186);
-            graphics.FillRectangle(border, 313, 7, 7, 186);
-            graphics.FillRectangle(border, 0, 193, 320, 7);
-            graphics.DrawRectangle(edge, 7, 7, 305, 185);
-            if (gen.Screen == GenScreen.CharacterSelection)
-                graphics.FillRectangle(border, 72, 7, 184, 1);
-            foreach (var line in genText.Lines(gen))
-                DrawText(graphics, line, palette[line.Color]);
+            graphics.FillRectangle(border, 0, 7, 7, bottom - 7);
+            graphics.FillRectangle(border, 313, 7, 7, bottom - 7);
+            graphics.FillRectangle(border, 0, bottom, 320, 7);
+            graphics.DrawRectangle(edge, 7, 7, 305, bottom - 8);
+            if (_out is { } outSession)
+            {
+                // OUT status positions: 1000:bdfb; use host text rendering as in GEN.
+                DrawText(graphics, new(1, 21, _outCommand, 0), palette[^1]);
+                DrawText(graphics, new(31, 21, $"Hits {outSession.HitPoints,4}", 0), palette[^1]);
+                DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
+                DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);
+                DrawText(graphics, new(31, 24, $"Coin {outSession.Coins,4}", 0), palette[^1]);
+            }
+            else
+            {
+                if (gen.Screen == GenScreen.CharacterSelection)
+                    graphics.FillRectangle(border, 72, 7, 184, 1);
+                foreach (var line in genText.Lines(gen))
+                    DrawText(graphics, line, palette[line.Color]);
+            }
         }
         else
         {

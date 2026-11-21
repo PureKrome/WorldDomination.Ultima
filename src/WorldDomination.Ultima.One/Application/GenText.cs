@@ -82,9 +82,8 @@ internal sealed class GenText
             case GenScreen.CreationUnavailable:
                 return [new(4, 9, "Character creation not yet ported.", _normal),
                         new(4, 11, "Press ESCAPE to return.", _normal)];
-            case GenScreen.OutPlaceholder when session.Handoff is { } handoff:
-                return [.. _loading, new(4, 14, "OUT.EXE not yet ported.", _normal),
-                        new(4, 16, $"{handoff.Adapter} / player slot {(char)('0' + handoff.Slot)}", _normal)];
+            case GenScreen.OutHandoff:
+                return _loading;
             default:
                 throw new InvalidOperationException("Unrecognized GEN screen.");
         }

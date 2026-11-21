@@ -41,7 +41,11 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
                 if (_slots[key - '1'].Name is null)
                     return false;
                 Handoff = new OutHandoff(Adapter, key - '0');
-                Screen = GenScreen.OutPlaceholder;
+                Screen = GenScreen.OutHandoff;
+                return true;
+            case GenScreen.OutHandoff when key == '\u001b':
+                Handoff = null;
+                Screen = GenScreen.MainMenu;
                 return true;
             case GenScreen.CreationUnavailable when key == '\u001b':
                 Screen = GenScreen.MainMenu;
