@@ -6,9 +6,14 @@ for #18.
 
 ## Asset-free CI
 
-CI uses native .NET 11 `dotnet test --no-build` after `dotnet build`, with
-xUnit v3 on Microsoft.Testing.Platform v2. For an optional local run, the
-test project is also directly runnable from the repository root:
+After `dotnet build`, CI uses native .NET 11 `dotnet test --no-build` in
+[Microsoft.Testing.Platform (MTP) mode](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-mtp-mode),
+as selected by the root `global.json`. This runs every test project in the
+solution, so adding a test project to the solution needs no workflow change.
+[`dotnet run --project`](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-run-and-debug?tabs=dotnetcli)
+also works with standalone xUnit v3 projects on MTP v2 and is valid for CI,
+but it runs only the specified project. For an optional local run, use this
+command from the repository root:
 
 ```powershell
 dotnet run --project .\src\WorldDomination.Ultima.One\DomainTests\WorldDomination.Ultima.One.DomainTests.csproj
