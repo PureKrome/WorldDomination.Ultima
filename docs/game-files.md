@@ -15,8 +15,8 @@ None of them are packed (normal MZ headers with relocation tables, no packer sig
 | `ULTIMA.EXE` | 36,880 | Launcher: detects the video adapter, plays the intro, runs `gen.exe` | ✅ [mapped](exe/ULTIMA.EXE.md) |
 | `GEN.EXE` | 20,112 | Character generation/selection, runs `out` | ✅ [entry points](exe/GEN.EXE.md) |
 | `OUT.EXE` | 69,858 | Main game: overworld, towns, castles, dungeons. Runs `space.exe` / `mondain.exe` from B)oard | ✅ [skeleton](exe/OUT.EXE.md) |
-| `SPACE.EXE` | 39,824 | Space flight and combat, returns to `out.exe … S` | 🔶 exec traced |
-| `MONDAIN.EXE` | 31,650 | Final encounter, returns to `out.exe … M` | 🔶 exec traced |
+| `SPACE.EXE` | 39,824 | Space flight and combat; landing or death returns to `out.exe … S` | ✅ [handoff traced](exe/SPACE.EXE.md) |
+| `MONDAIN.EXE` | 31,650 | Final encounter; death returns to `out.exe … M`, victory ends the run | ✅ [exits traced](exe/MONDAIN.EXE.md) |
 
 How they hand off to each other: [program-flow.md](program-flow.md).
 
@@ -32,13 +32,13 @@ So all five share a runtime, and runtime functions identified in one apply to al
 |---|---|---|---|---|
 | `MAP.BIN` | 13,104 | OUT | Overworld: 168 × 156, 4 bits per tile, four 84 × 78 continents | ✅ [format](formats.md#overworld-mapbin-13104-bytes) |
 | `TCD.BIN` | 6,840 | OUT | 10 town/castle layouts of 38 × 18 town tiles, column-major | ✅ [format](formats.md#town-and-castle-layouts-tcdbin-6840-bytes) |
-| `NIF.BIN` | 6,720 | MONDAIN only | Unknown | 🔶 |
+| `NIF.BIN` | 6,720 | MONDAIN only | Packed 320×168 1-bpp ending image | ✅ [format](exe/MONDAIN.EXE.md#victory-and-loss) |
 | `CASTLE.4` | 16,384 | ULTIMA | Castle picture: raw CGA screen dump, copied straight to `B800:0000` (row interleave baked in), 2 bpp | ✅ |
 | `CASTLE.16` | 32,000 | ULTIMA | Castle picture: 320×200, 4 bpp, 2 px/byte (high nibble = left), 160 bytes/row, linear rows | ✅ |
 | `CGATILES.BIN` / `EGATILES.BIN` / `T1KTILES.BIN` | 3,328 / 6,656 / 6,656 | OUT, MONDAIN | 52 map tiles, 16×16 (CGA 2 bpp / EGA planar / Tandy 4 bpp) | ✅ [format](formats.md#map-tiles-cgatilesbin--egatilesbin--t1ktilesbin) |
 | `*TOWN.BIN` | 816 / 1,632 / 1,632 | OUT, SPACE, MONDAIN | 51 town tiles, 8×8, same encodings (includes a sign font) | ✅ [format](formats.md#town-tiles-cgatownbin--egatownbin--t1ktownbin) |
-| `*FIGHT.BIN` | 3,192 each | SPACE | Space-combat graphics. Same size for all three, so maybe not bitmap data | 🔶 |
-| `*SPACE.BIN` | 7,296 each | SPACE | Space graphics | 🔶 |
+| `*FIGHT.BIN` | 3,192 each | SPACE | Combat-frame sprite bank; exact packing open | 🔶 [renderer trace](exe/SPACE.EXE.md#entry-and-data) |
+| `*SPACE.BIN` | 7,296 each | SPACE | Flight sprite bank; exact packing open | 🔶 [renderer trace](exe/SPACE.EXE.md#entry-and-data) |
 | `*MOND.BIN` | 1,216 / 2,432 / 2,432 | MONDAIN | Mondain encounter graphics | 🔶 |
 | `PLAYER1.U1` | 820 | GEN, OUT, SPACE, MONDAIN | Save slot 1 of 4 (`player1-4.u1`). OUT builds the name by patching `playerx.u1`. Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |
 | `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | The live character record, written before every exec between OUT/SPACE/MONDAIN | ✅ |

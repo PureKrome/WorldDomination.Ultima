@@ -12,8 +12,9 @@ flowchart TD
     G -->|"execl out &lt;video&gt; &lt;slot&gt;<br/>reads playerN.u1"| O["OUT.EXE<br/>main game"]
     O -->|"Board space shuttle (tile 17)<br/>writes inuse.u1<br/>execl space.exe &lt;video&gt; &lt;slot&gt;"| S["SPACE.EXE<br/>space flight + combat"]
     O -->|"Board time machine (tile 18), needs 4 gems<br/>writes inuse.u1<br/>execl mondain.exe &lt;video&gt; &lt;slot&gt;"| M["MONDAIN.EXE<br/>final encounter"]
-    S -->|"writes inuse.u1<br/>execl out.exe &lt;video&gt; &lt;slot&gt; S"| O
-    M -->|"writes inuse.u1<br/>execl out.exe &lt;video&gt; &lt;slot&gt; M"| O
+    S -->|"Landing or death: writes inuse.u1<br/>execl out.exe &lt;video&gt; &lt;slot&gt; S"| O
+    M -->|"Death: writes inuse.u1<br/>execl out.exe &lt;video&gt; &lt;slot&gt; M"| O
+    M -->|"Victory: no handoff write"| V["Terminal victory presentation"]
 ```
 
 ## Arguments
@@ -37,7 +38,9 @@ GEN then reads `argv[1][0]` through that NULL pointer (DS:0000). Real DOS tolera
 | `inuse.u1` | 820 (0x334) | OUT, SPACE, MONDAIN, before each exec | OUT (argv[3] given), SPACE, MONDAIN | The live character record carried between programs |
 
 Both files hold the same 820-byte record. OUT keeps it at `DS:3a78`. Before exec'ing,
-OUT copies its turn counter into the record (`[3b22..3b26]`), and restores it from there at startup.
+OUT copies its object count and turn counter into the record (`0xaa` and `0xac`) and restores
+them at startup (`1000:8e4a` onward). The presence of `argv[3]`, not its value, makes OUT
+select `inuse.u1` (`1000:03e9`). It is not a victory save.
 
 ## What each program loads
 
@@ -46,8 +49,8 @@ OUT copies its turn counter into the record (`[3b22..3b26]`), and restores it fr
 | ULTIMA | `castle.4` (16,384) **or** `castle.16` (32,000) | `load_castle_picture` |
 | GEN | first 15 bytes of each `player1-4.u1` | `1000:13b2` |
 | OUT | `playerN.u1` or `inuse.u1` (820) · `CgaTiles.Bin` (3,328) / `EgaTiles.Bin` / `T1KTiles.Bin` (6,656) · `map.bin` (13,104) · `tcd.bin` (6,840) · `cgatown.bin` / `egatown.bin` / `t1ktown.bin` (up to 1,632) | `main`, `load_player`, `load_tiles` |
-| SPACE | `inuse.u1` · `*Space.Bin` · `*Fight.Bin` · town tiles | (to map) |
-| MONDAIN | `inuse.u1` · `*Mond.Bin` · `*Tiles.Bin` · `nif.bin` · town tiles | (to map) |
+| [SPACE](exe/SPACE.EXE.md) | `inuse.u1` · `*Space.Bin` · `*Fight.Bin` | `1000:3b31–3b61` |
+| [MONDAIN](exe/MONDAIN.EXE.md) | `inuse.u1` · `*Mond.Bin` · `*Tiles.Bin` prefix · `nif.bin` (victory) | `1000:2002–2045`, `1000:1f4b–1f53` |
 
 ## Call sites (evidence)
 
@@ -56,8 +59,8 @@ OUT copies its turn counter into the record (`[3b22..3b26]`), and restores it fr
 | ULTIMA → GEN | `title_and_launch_gen` | `ULTIMA 1000:0a27` |
 | GEN → OUT | `launch_out` | `GEN 1000:1643` |
 | OUT → SPACE / MONDAIN | `cmd_board` → `exec_with_player` | `OUT 1000:118d`, `1000:1135` |
-| SPACE → OUT | (unnamed) `execl("out.exe", …, "S", NULL)` | `SPACE` decompiled.c, string `0xb27` |
-| MONDAIN → OUT | (unnamed) `execl("out.exe", …, "M", NULL)` | `MONDAIN` decompiled.c, string `0x566` |
+| SPACE → OUT | Write record, then launch with `S` | `SPACE 1000:0ee8`, `1000:0f01` |
+| MONDAIN → OUT on death | Write record, then launch with `M` | `MONDAIN 1000:1367`, `1000:1380` |
 
 Every exec site loops forever: if `execl` returns (the file couldn't be loaded), it shows an
 "Insert Ultima I disk" prompt and tries again. That's floppy-disk-era behaviour.
