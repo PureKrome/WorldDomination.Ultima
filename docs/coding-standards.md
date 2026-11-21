@@ -22,8 +22,8 @@ Short folder names; **full names on csproj files**. Tests sit beside the code th
 global.json
 Directory.Build.props
 Directory.Packages.props
+WorldDomination.Ultima.slnx
 src\
-  WorldDomination.Ultima.slnx
   WorldDomination.Ultima.One\
     Application\       WorldDomination.Ultima.One.Application.csproj
     Domain\            WorldDomination.Ultima.One.Domain.csproj
