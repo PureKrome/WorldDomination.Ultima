@@ -17,13 +17,14 @@ public sealed class GenTests
         var session = new GenSession(new(adapter, argument), n => n == slot ? new("Avatar") : default);
 
         // Act.
-        bool menuHandled = session.PressKey('B');
-        bool slotHandled = session.PressKey(number);
+        bool openedSelection = session.PressKey('B');
+        string? slotName = session.Slots[slot - 1].Name;
+        bool selected = session.PressKey(number);
 
         // Assert.
-        menuHandled.ShouldBeTrue();
-        slotHandled.ShouldBeTrue();
-        session.Slots[slot - 1].Name.ShouldBe("Avatar");
+        openedSelection.ShouldBeTrue();
+        slotName.ShouldBe("Avatar");
+        selected.ShouldBeTrue();
         session.Screen.ShouldBe(GenScreen.OutPlaceholder);
         session.Handoff.ShouldBe(new OutHandoff(adapter, slot));
     }
@@ -41,14 +42,19 @@ public sealed class GenTests
         session.PressKey('b');
 
         // Act.
-        var ignored = "01235\r".Select(session.PressKey).ToList();
-        var handoffAfterKeys = session.Handoff;
-        bool escapeHandled = session.PressKey('\u001b');
+        var ignored = new List<bool>();
+        foreach (char key in "01235\r")
+        {
+            ignored.Add(session.PressKey(key));
+        }
+
+        var handoff = session.Handoff;
+        bool escaped = session.PressKey('\u001b');
 
         // Assert.
-        ignored.ShouldAllBe(handled => !handled);
-        handoffAfterKeys.ShouldBeNull();
-        escapeHandled.ShouldBeTrue();
+        ignored.ShouldAllBe(r => r == false);
+        handoff.ShouldBeNull();
+        escaped.ShouldBeTrue();
         session.Screen.ShouldBe(GenScreen.MainMenu);
     }
 
@@ -61,22 +67,25 @@ public sealed class GenTests
 
         // Act.
         bool hasCharacters = session.HasCharacters;
-        bool enterHandled = session.PressKey('\r');
+        bool startedCreation = session.PressKey('\r');
         var creationScreen = session.Screen;
+        int creationSlot = session.Creation.Slot;
         var handoff = session.Handoff;
         session.PressKey('\u001b');
         var screenAfterEscape = session.Screen;
-        bool menuHandled = session.PressKey('a');
+        bool openedAgain = session.PressKey('a');
         session.PressKey('\u001b');
+        var screenAfterSecondEscape = session.Screen;
 
         // Assert.
         hasCharacters.ShouldBeFalse();
-        enterHandled.ShouldBeTrue();
-        creationScreen.ShouldBe(GenScreen.CreationUnavailable);
+        startedCreation.ShouldBeTrue();
+        creationScreen.ShouldBe(GenScreen.Creation);
+        creationSlot.ShouldBe(1);
         handoff.ShouldBeNull();
         screenAfterEscape.ShouldBe(GenScreen.MainMenu);
-        menuHandled.ShouldBeTrue();
-        session.Screen.ShouldBe(GenScreen.MainMenu);
+        openedAgain.ShouldBeTrue();
+        screenAfterSecondEscape.ShouldBe(GenScreen.MainMenu);
     }
 
     [Fact]
