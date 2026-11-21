@@ -19,22 +19,34 @@ animated castle, and title with credits. Press a key during the intro to go to
 the title at the next original keyboard poll. After the credits, the
 [GEN main menu](docs/exe/GEN.EXE.md) opens in the same window. Press **B** for
 Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu.
-A missing slot stays blank; a malformed or unreadable save is shown but cannot
-be selected. Selection stops at an in-process OUT placeholder. Character creation
-is labeled unfinished, including when **Enter** is pressed on an empty roster.
+A missing slot stays blank; a malformed or unreadable save counts as occupied
+but cannot be continued. A playable slot opens the read-only overworld in the
+same window. Press **A** to generate a character, or **Enter** on an empty
+Continue roster. GEN uses the first free slot, or asks which slot to replace
+and requires confirmation if all four are occupied. Saving returns to GEN;
+use Continue to play the new character.
 
 ```powershell
 dotnet run --project .\src\WorldDomination.Ultima.One\Application
 dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
+dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --save-dir 'D:\Ultima Saves'
 dotnet test
 ```
 
 EGA is the default. Use `--video cga|ega|tandy` to choose the graphics mode, or
 pass the original `C` argument to force CGA. The app reads `ULTIMA.EXE` as data
 for its artwork, palettes and text, plus `CASTLE.4` for CGA or `CASTLE.16` for
-EGA/Tandy. GEN reads its menu strings from `GEN.EXE` and reads `PLAYER1.U1`
-through `PLAYER4.U1` from the same `--game-dir` (the Steam install by default).
-The app does not execute DOS code or write to the game directory.
+EGA/Tandy. GEN reads its strings from `GEN.EXE`, and OUT reads map and tile data
+from the same `--game-dir`. That directory is for assets only; the app does not
+execute DOS code or write to the install. The active save directory is shown
+in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.
+Use `--save-dir` to override it. To import a DOS character, manually copy its
+save to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in that directory.
+Use a writable local directory outside the game install, without symlink or
+junction traversal. There is no fallback to another directory.
+Successful replacement keeps the previous slot as one `.bak`. If the final
+rename fails after publishing the backup, the active slot remains intact but
+its `.bak` may already have been refreshed. See [U1-07](docs/decisions.md#u1-07-m1-save-storage).
 
 From the repository root, publish one self-contained Windows x64 executable (the original game
 data stays separate):

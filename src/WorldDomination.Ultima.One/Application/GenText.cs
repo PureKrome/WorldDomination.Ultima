@@ -16,7 +16,24 @@ internal sealed class GenText
     private readonly ScreenText[] _empty;
     private readonly ScreenText[] _selection;
     private readonly ScreenText[] _loading;
+    private readonly ScreenText[] _replacement;
+    private readonly ScreenText[] _allocation;
+    private readonly ScreenText[] _race;
+    private readonly ScreenText[] _sex;
+    private readonly ScreenText[] _class;
+    private readonly ScreenText _namePrompt;
+    private readonly ScreenText _savePrompt;
+    private readonly ScreenText _creationHeading;
+    private readonly ScreenText _replacementHeading;
+    private readonly ScreenText _saveError;
+    private readonly ScreenText _returnPrompt;
+    private readonly string[] _attributes;
+    private readonly string _raceLabel;
+    private readonly string _sexLabel;
+    private readonly string _classLabel;
+    private readonly string[] _sexNames;
     private readonly byte _normal;
+    private readonly byte _accent;
 
     public GenText(ReadOnlySpan<byte> executable, VideoAdapter adapter)
     {
@@ -26,7 +43,7 @@ internal sealed class GenText
 
         var data = executable[DataOffset..];
         _normal = adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
-        byte accent = adapter == VideoAdapter.Cga ? _normal : (byte)11;
+        byte accent = _accent = adapter == VideoAdapter.Cga ? _normal : (byte)11;
         _separator = ReadString(data, 0x48f, 2);
         _selectionHeading = ReadString(data, 0x59b, 22);
         _menu =
@@ -57,6 +74,32 @@ internal sealed class GenText
             new(11, 8, ReadString(data, 0x579, 29), _normal),
             new(13, 10, ReadString(data, 0x58c, 27), _normal)
         ];
+
+        // GEN CS:0ef6, 07e2, 0995, 0a91, 0c2c, 0d50 and 14bb.
+        _creationHeading = new(8, 0, ReadString(data, 0x2f2, 23), _normal);
+        _replacementHeading = new(8, 0, ReadString(data, 0x492, 23), _normal);
+        _allocation =
+        [
+            new(6, 4, ReadString(data, 0x32b, 26), _normal),
+            .. ReadLines(data, 2, 16, accent, [0x3b8, 0x3dd, 0x3fe, 0x421, 0x444])
+        ];
+        _attributes = ReadLines(data, 12, 6, _normal, [0x346, 0x359, 0x36c, 0x37f, 0x392, 0x3a5])
+            .Select(line => line.Value[..^2]).ToArray();
+        _race = [new(3, 17, ReadString(data, 0x22d, 17), _normal),
+            .. ReadLines(data, 12, 19, accent, [0x23f, 0x248, 0x24f, 0x258])];
+        _sex = [new(3, 17, ReadString(data, 0x269, 16), _normal),
+            .. ReadLines(data, 12, 19, accent, [0x27a, 0x282])];
+        _class = [new(3, 17, ReadString(data, 0x29e, 18), _normal),
+            .. ReadLines(data, 12, 19, accent, [0x2b1, 0x2bc, 0x2c6, 0x2d0])];
+        _namePrompt = new(3, 17, ReadString(data, 0x2e1, 16), _normal);
+        _savePrompt = new(3, 22, ReadString(data, 0x309, 27), _normal);
+        _raceLabel = ReadString(data, 0x262, 6);
+        _sexLabel = ReadString(data, 0x28c, 5);
+        _sexNames = [ReadString(data, 0x292, 4), ReadString(data, 0x297, 6)];
+        _classLabel = ReadString(data, 0x2d9, 7);
+        _replacement = ReadLines(data, 4, 14, accent, [0x4aa, 0x4c8, 0x4e8, 0x503, 0x521]);
+        _saveError = new(6, 7, ReadString(data, 0x463, 27), _normal);
+        _returnPrompt = new(14, 19, ReadString(data, 0x47f, 12), accent);
     }
 
     public IEnumerable<ScreenText> Lines(GenSession session)
@@ -69,24 +112,94 @@ internal sealed class GenText
                 return [new(10, 0, _selectionHeading, _normal), .. _empty];
             case GenScreen.CharacterSelection:
                 var lines = new List<ScreenText> { new(10, 0, _selectionHeading, _normal) };
-                for (int i = 0; i < session.Slots.Length; i++)
-                {
-                    var slot = session.Slots[i];
-                    lines.Add(new(15, 6 + i, $"{(char)('1' + i)}{_separator}{slot.Name ?? slot.Problem}", _normal));
-                }
+                AddRoster(session, lines);
                 if (session.HasCharacters)
                     lines.AddRange(_selection);
                 else
                     lines.Add(new(4, 14, "No usable saves. Press ESCAPE.", _normal));
                 return lines;
-            case GenScreen.CreationUnavailable:
-                return [new(4, 9, "Character creation not yet ported.", _normal),
-                        new(4, 11, "Press ESCAPE to return.", _normal)];
+            case GenScreen.ReplacementSelection:
+            case GenScreen.ReplacementConfirmation:
+                var replacement = new List<ScreenText> { _replacementHeading };
+                AddRoster(session, replacement);
+                if (session.Screen == GenScreen.ReplacementSelection)
+                    replacement.AddRange(_replacement);
+                else
+                    replacement.Add(new(4, 14, $"Replace slot {session.ReplacementSlot}? (Y-N)", _accent));
+                return replacement;
+            case GenScreen.Creation:
+                return CreationLines(session.Creation);
+            case GenScreen.SaveError:
+                var error = new List<ScreenText> { _saveError, _returnPrompt };
+                if (session.SaveProblem is { } problem)
+                {
+                    problem = problem.ReplaceLineEndings(" ");
+                    for (int row = 9, i = 0; row <= 16 && i < problem.Length; row++, i += 34)
+                        error.Add(new(3, row, problem.Substring(i, Math.Min(34, problem.Length - i)), _normal));
+                }
+                return error;
             case GenScreen.OutHandoff:
                 return _loading;
             default:
                 throw new InvalidOperationException("Unrecognized GEN screen.");
         }
+    }
+
+    private void AddRoster(GenSession session, List<ScreenText> lines)
+    {
+        for (int i = 0; i < session.Slots.Length; i++)
+        {
+            var slot = session.Slots[i];
+            string text = slot.Name ?? slot.Problem ?? "";
+            if (text.Length > 20)
+                text = text.StartsWith("Cannot read slot ", StringComparison.Ordinal) ? "Cannot read save" : text[..20];
+            lines.Add(new(15, 6 + i, $"{(char)('1' + i)}{_separator}{text}", _normal));
+        }
+    }
+
+    private List<ScreenText> CreationLines(GenCreation creation)
+    {
+        var lines = new List<ScreenText> { _creationHeading };
+        bool allocating = creation.Step == GenCreationStep.Allocation;
+        for (int i = 0; i < creation.Attributes.Length; i++)
+            lines.Add(new(12, 6 + i, $"{_attributes[i]}{creation.Attributes[i],2}", _normal));
+        if (allocating)
+        {
+            lines.AddRange(_allocation);
+            lines.Add(new(32, 4, $"{creation.PointsRemaining,3}", _normal));
+            lines.Add(new(11, 6 + creation.SelectedAttributeIndex, ">", _accent));
+            lines.Add(new(30, 6 + creation.SelectedAttributeIndex, "<", _accent));
+        }
+        if (creation.RaceIndex is int race)
+            lines.Add(new(14, 13, _raceLabel + _race[race + 1].Value[3..], _normal));
+        if (creation.SexIndex is int sex)
+            lines.Add(new(15, 14, _sexLabel + _sexNames[sex], _normal));
+        if (creation.ClassIndex is int characterClass)
+            lines.Add(new(13, 15, _classLabel + _class[characterClass + 1].Value[3..], _normal));
+
+        switch (creation.Step)
+        {
+            case GenCreationStep.Race: lines.AddRange(_race); break;
+            case GenCreationStep.Sex: lines.AddRange(_sex); break;
+            case GenCreationStep.Class: lines.AddRange(_class); break;
+            case GenCreationStep.Name:
+                lines.Add(_namePrompt);
+                lines.Add(new(19, 17, creation.Name + "_", _normal));
+                break;
+            case GenCreationStep.Confirmation:
+                lines.Add(new(12, 4, creation.Name, _normal));
+                lines.Add(_savePrompt);
+                break;
+        }
+        return lines;
+    }
+
+    private static ScreenText[] ReadLines(ReadOnlySpan<byte> data, int column, int row, byte color, int[] offsets)
+    {
+        var lines = new ScreenText[offsets.Length];
+        for (int i = 0; i < offsets.Length; i++)
+            lines[i] = new(column, row + i, ReadString(data, offsets[i], 38), color);
+        return lines;
     }
 
     private static string ReadString(ReadOnlySpan<byte> data, int offset, int maxLength)

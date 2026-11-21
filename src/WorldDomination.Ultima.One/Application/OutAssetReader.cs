@@ -1,32 +1,8 @@
-using WorldDomination.Ultima.One.Domain.Gen;
-
 namespace WorldDomination.Ultima.One.Application;
 
-internal sealed class SaveDirectory(string path)
+internal sealed class OutAssetReader(string path)
 {
-    // DOS names are case-insensitive. Prefer the canonical name, then accept a
-    // single case-insensitive match on case-sensitive directories.
-    public SaveSlot ReadSlot(int slot)
-    {
-        string fileName = SaveSlot.FileName(slot);
-        try
-        {
-            return SaveSlot.Read(ReadFile(fileName, SaveSlot.RecordSize));
-        }
-        catch (FileNotFoundException)
-        {
-            return default;
-        }
-        catch (InvalidDataException)
-        {
-            return new(null, "Ambiguous save name");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return new(null, "Cannot read save");
-        }
-    }
-
+    // Preserve #30's bounded asset reads and case-insensitive fallback.
     public byte[] ReadFile(string fileName, int expectedSize)
     {
         try

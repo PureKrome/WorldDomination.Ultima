@@ -4,7 +4,10 @@ public enum GenScreen
 {
     MainMenu,
     CharacterSelection,
-    CreationUnavailable,
+    Creation,
+    ReplacementSelection,
+    ReplacementConfirmation,
+    SaveError,
     OutHandoff,
     // Compatibility with the existing GEN contract; the host now consumes the handoff.
     OutPlaceholder = OutHandoff
