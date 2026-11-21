@@ -11,10 +11,9 @@ doc only when the task needs it. Do not copy their content here or into other in
 - Warnings are errors; follow [.editorconfig](.editorconfig) and [docs/coding-standards.md](docs/coding-standards.md).
 - GitHub writes for this repository must use the app wrapper; see [docs/github-app.md](docs/github-app.md). Never fall back to the human account.
 
-## Commands
+## Commands (from the repository root)
 
 ```powershell
-Set-Location .\src
 dotnet build
 dotnet test
 dotnet test --coverage --coverage-output-format cobertura

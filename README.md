@@ -12,7 +12,7 @@ C:\Program Files (x86)\Steam\steamapps\common\Ultima I
 
 ## Run the port
 
-The solution lives at [src/WorldDomination.Ultima.slnx](src/WorldDomination.Ultima.slnx).
+The solution lives at [WorldDomination.Ultima.slnx](./WorldDomination.Ultima.slnx) in the repository root.
 The Windows build covers the [ULTIMA.EXE launcher](docs/exe/ULTIMA.EXE.md):
 the loading screen, Origin logo dissolve, two attract-mode text screens,
 animated castle, and title with credits. Press a key during the intro to go to
@@ -24,9 +24,8 @@ be selected. Selection stops at an in-process OUT placeholder. Character creatio
 is labeled unfinished, including when **Enter** is pressed on an empty roster.
 
 ```powershell
-Set-Location .\src
-dotnet run --project .\WorldDomination.Ultima.One\Application
-dotnet run --project .\WorldDomination.Ultima.One\Application -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
+dotnet run --project .\src\WorldDomination.Ultima.One\Application
+dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
 dotnet test
 ```
 
@@ -37,11 +36,11 @@ EGA/Tandy. GEN reads its menu strings from `GEN.EXE` and reads `PLAYER1.U1`
 through `PLAYER4.U1` from the same `--game-dir` (the Steam install by default).
 The app does not execute DOS code or write to the game directory.
 
-From `src`, publish one self-contained Windows x64 executable (the original game
+From the repository root, publish one self-contained Windows x64 executable (the original game
 data stays separate):
 
 ```powershell
-dotnet publish .\WorldDomination.Ultima.One\Application -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
+dotnet publish .\src\WorldDomination.Ultima.One\Application -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
 ```
 
 The faithful port will keep each DOS module in one application. The Windows

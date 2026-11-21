@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/WorldDomination.Ultima.One/">
+    <Project Path="src/WorldDomination.Ultima.One/Application/WorldDomination.Ultima.One.Application.csproj" />
+    <Project Path="src/WorldDomination.Ultima.One/Domain/WorldDomination.Ultima.One.Domain.csproj" />
+    <Project Path="src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj" />
+  </Folder>
+</Solution>
