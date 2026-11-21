@@ -17,15 +17,23 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
     public SaveSlot ReadSlot(int slot) => ReadSlot(slot, out _);
 
     /// <summary>Reads the roster entry and, only if playable, the original opaque record in one read.</summary>
-    public SaveSlot ReadSlot(int slot, out PlayerRecord? record)
+    public SaveSlot ReadSlot(int slot, out PlayerRecord? record) =>
+        ReadSlot(slot, out record, out _, captureOccupant: false);
+
+    internal SaveSlot ReadForUpdate(int slot, out PlayerRecord? record, out SlotReplacementSnapshot? occupant) =>
+        ReadSlot(slot, out record, out occupant, captureOccupant: true);
+
+    private SaveSlot ReadSlot(int slot, out PlayerRecord? record, out SlotReplacementSnapshot? occupant,
+        bool captureOccupant)
     {
         string name = SaveSlot.FileName(slot);
         record = null;
+        occupant = null;
         lock (_gate)
         {
             try
             {
-                if (!_directory.CheckActive() || FindFile(name) is not { } path)
+                if (!_directory.CheckActive(out string identity) || FindFile(name) is not { } path)
                     return default;
 
                 using var stream = File.OpenRead(path);
@@ -33,7 +41,11 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
                 int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
                 var entry = SaveSlot.Read(bytes[..count]);
                 if (entry.Name is not null)
+                {
+                    if (captureOccupant)
+                        occupant = new(slot, entry, identity, Path.GetFileName(path), Fingerprint(bytes[..count]));
                     record = new PlayerRecord(bytes[..count]);
+                }
                 return entry;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -41,6 +53,16 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
                 return new(null, $"Cannot read slot {slot}: {ex.Message}");
             }
         }
+    }
+
+    // Q explicitly updates the loaded character, not whatever happens to occupy its slot now.
+    internal SlotReplacementSnapshot UpdateSlot(PlayerRecord record, SlotReplacementSnapshot occupant)
+    {
+        // Derive the next token from the bytes we commit, never from a subsequent disk read.
+        SlotReplacementSnapshot next = new(occupant.Slot, SaveSlot.Read(record.Bytes), occupant.Directory,
+            occupant.FileName, Fingerprint(record.Bytes));
+        WriteSlot(occupant.Slot, record, SlotWriteDisposition.ReplaceConfirmed, occupant);
+        return next;
     }
 
     /// <summary>Reads the exact occupant to show in the confirmation prompt. Unsafe and unreadable files throw.</summary>
@@ -165,6 +187,7 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
     }
 
     private static string Fingerprint(Stream stream) => Convert.ToHexString(SHA256.HashData(stream));
+    private static string Fingerprint(ReadOnlySpan<byte> bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
     private FileStream CreateTemporary(out string path)
     {

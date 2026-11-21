@@ -27,12 +27,13 @@ of original game content.
 | Input | Expected observable result | Status / evidence |
 |---|---|---|
 | `PlayerRecordFixture.Create()` as slot 4, other slots absent; Tandy; press `B`, `4` | The record is selectable and GEN emits Tandy and one-based slot 4, without Enter. | CI checks the typed handoff from actual record bytes. [GEN notes](exe/GEN.EXE.md), `1000:13b2`, `1000:16dc`, `1000:1643`. |
-| Same record and `OverworldDataFixture.CreateMap()` | OUT's initial state sees `QA Walker`, HP 150, food 200, seed `0x1234`, turn counter `0x00010203` and position `(0,1)`. In separate fresh runs: Right targets mountains and Down targets water (position unchanged on foot); Left crosses the seam to grass at `(167,1)`. The north row has landmark, town and dungeon tile IDs 6, 7 and 9 at x=0, 1 and 2. These markers are not location entries. | Pending #3 integration; the GEN test does not validate these fields or movement. [Record and map formats](formats.md), [OUT movement](exe/OUT.EXE.md#moving-cmd_move--can_move_overworlddir-100004af), and [OUT symbols](symbols/OUT.EXE.csv) (`load_player`, `map_tile_at`, `view_to_map_x/y`, `cmd_move`). No assertions about turn costs, idle timing, encounters or RNG. |
-| `OverworldDataFixture.CreateMapTiles(adapter)` | Tile 0, top row starts with palette indices `1,2,3,0` for CGA, `1,2,4,8` for EGA, and `1,14` for Tandy. Remaining pixels are zero. | Pending OUT decoder consumption; [pixel layouts and tile sizes](formats.md), OUT `draw_tile16` (`1000:a5cf`). |
+| Same record and `OverworldDataFixture.CreateMap()` | At `(0,1)`, Right checks mountains and Down checks water (both block walking). Left checks grass at `(167,1)` but commits to `(167,78)` after the longitude seam's Y shift. The north-row landmark, town and dungeon markers are map tiles, not playable interiors. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover blocked arrows, seam movement and turn costs; the [save test](../src/WorldDomination.Ultima.One/DomainTests/OutSaveTests.cs) verifies the exact seam result through a save and GEN reload. [OUT movement](exe/OUT.EXE.md#moving-cmd_move--can_move_overworlddir-100004af). |
+| Adapter-specific synthetic tile rows | OUT selects `CGATILES.BIN` (3,328 bytes), `EGATILES.BIN` (6,656) or `T1KTILES.BIN` (6,656), then decodes rows to palette indices. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover file selection and pixel decoding for all three adapters. [Pixel layouts](formats.md), OUT `draw_tile16` (`1000:a5cf`). This does not verify adapter rendering in WinForms. |
 
-The record is a read-side fixture, not a GEN initializer or a safe save for a
-real DOS run. No fixtures model writing, town/dungeon progression, space combat
-or the finale.
+The synthetic record is not a GEN initializer or a safe save for a real DOS
+run. The OUT save tests write synthetic records only to disposable directories.
+These tests do not launch a WinForms process or exercise real assets, idle timing,
+interior progression, space combat or the finale.
 
 ## Windows smoke: prepare an authorized disposable copy
 
@@ -55,8 +56,8 @@ or the finale.
   If safe inputs are unavailable, mark the run **blocked**.
 - [ ] Take a filename and SHA-256 inventory of both directories before and
   after a read-only run. Added or removed files or changed hashes fail this
-  check. A creation run should change only its expected slot (plus one `.bak`
-  if replacing); the asset inventory must still match. Run from the
+  check. A creation or OUT save run should affect only its expected slot
+  (plus one `.bak` for an existing slot); the asset inventory must still match. Run from the
   repository root, for example:
 
   ```powershell
@@ -84,12 +85,42 @@ or the finale.
 | Check | Input and expected observable state | Current gate / evidence |
 |---|---|---|
 | [ ] Launcher → GEN | Press a key during the intro; wait for the title and credits to finish. GEN opens in the selected adapter. | Available. [ULTIMA notes](exe/ULTIMA.EXE.md) and [handoff](program-flow.md#call-sites-evidence), ULTIMA `1000:0a27`. The port uses one window instead of executing DOS modules. |
-| [ ] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. Read-only OUT opens with the selected adapter and slot. | Available. [GEN notes](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
-| [ ] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) is added. `B`, `1` continues that slot. | Available. [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). OUT `Q` save/reload is not part of this slice. |
+| [ ] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. OUT opens with the selected adapter and slot. | Available. [GEN notes](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
+| [ ] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) is added. `B`, `1` continues that slot. | Available. [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). |
 | [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions.md#u1-07-m1-save-storage). |
-| [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit. | Available for the read-only overworld. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. Town, castle, dungeon and further turn behavior are not covered by this slice. |
+| [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | Available. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
+| [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). Interior gameplay is not in the port slice. |
 | [ ] OUT → SPACE → OUT | Checkpoint for later: `B` at shuttle tile 17. The documented DOS boundary carries video and slot with `inuse.u1`, and OUT reads `inuse.u1` on return with `S`. | Pending #15 and a port; no flight, combat or return-trigger expectations yet. [Program flow](program-flow.md#call-sites-evidence), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
 | [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
+
+### Windows smoke: OUT save and reload
+
+1. Create and Continue slot 1 in the disposable directory. Before any arrow,
+   record `turns`, `x`, `y`, and the slot hash from the repository root:
+
+   ```powershell
+   $slot = Join-Path $saves 'PLAYER1.U1'
+   dotnet run tools/U1Save.cs -- show $slot
+   $priorHash = (Get-FileHash -LiteralPath $slot -Algorithm SHA256).Hash
+   ```
+
+2. Move one clear arrow step. Check that the view recenters and the slot hash
+   is unchanged before `Q`. Press `Q` once; OUT should remain active and show
+   success. Run `U1Save show` again: the saved X/Y should reflect the move and
+   `turns` should be the initial value **+1, not +2**. Verify the backup hash:
+
+   ```powershell
+   dotnet run tools/U1Save.cs -- show $slot
+   (Get-FileHash -LiteralPath "$slot.bak" -Algorithm SHA256).Hash -eq $priorHash
+   ```
+
+3. Record the new slot hash and press `Q` again without moving. Expect the
+   same X/Y, one more saved turn, and a `.bak` matching the hash just before
+   this Q. Neither save should affect other slots, assets or `inuse.u1`.
+4. Inventory the save and asset files after the second Q. Close the window,
+   start a fresh process with the same arguments, and Continue slot 1. Check
+   that OUT reopens at the saved position. Close again without Q and compare
+   names and hashes with the post-Q inventory; nothing should change.
 
 For each check, retain locally: **revision/build, adapter, setup and exact key
 sequence, expected vs. observed state, evidence link/address, and

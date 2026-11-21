@@ -23,7 +23,7 @@ default is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`; other hosts use
 their OS-appropriate per-user data directory. An explicit `--save-dir` overrides
 the default. The resolved path should be visible to the player.
 
-**One active directory.** GEN Continue and character creation use only the
+**One active directory.** GEN Continue, character creation and OUT saves use only the
 exact resolved save directory. The roster starts empty unless that directory
 already contains port slots or the player has copied saves into it. To bring a
 save from another machine or folder, manually copy it directly into that
@@ -31,7 +31,7 @@ exact directory using an empty slot named `PLAYER1.U1` through `PLAYER4.U1`.
 Do not scan other folders or use `--game-dir` for saves; it is for assets only.
 No automatic import, sync, live link, or silent overwrite. Validate copied
 records before making them playable; `inuse.u1` is DOS handoff state, never a
-roster slot or import candidate; #8 verifies the in-process handoff instead.
+roster slot or import candidate; the port has an [in-process transfer seam](program-flow.md#files-used-as-state).
 Preserve the 820-byte slot format and opaque bytes on round-trip.
 
 **Safe writes and recovery.** Refuse unsafe or unwritable destinations with a
@@ -42,6 +42,13 @@ complete record to a temporary file in the destination directory, then replace
 or move it into place within that directory. On failure, preserve the existing
 slot and explicitly report failure, not success. On successful replacement,
 retain one previous version.
+
+**Saving the current character.** [OUT Q](exe/OUT.EXE.md#saving-cmd_quit-10005b54) is the
+explicit request to save to the slot already being played; it does not prompt for character
+replacement or exit to GEN. The write uses the same staging and backup policy. It refuses
+a missing slot or changed occupant (directory, filename or record bytes) rather than
+overwriting it or creating another slot. Do not externally edit or reconfigure the save
+directory while playing. Reload by starting the port and selecting the slot through GEN Continue.
 
 **DOS evidence and intentional deviations.** The [GEN roster trace](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified)
 shows `1000:13b2` scanning four numbered slots and marking a slot occupied if the

@@ -20,8 +20,10 @@ the title at the next original keyboard poll. After the credits, the
 [GEN main menu](docs/exe/GEN.EXE.md) opens in the same window. Press **B** for
 Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu.
 A missing slot stays blank; a malformed or unreadable save counts as occupied
-but cannot be continued. A playable slot opens the read-only overworld in the
-same window. Press **A** to generate a character, or **Enter** on an empty
+but cannot be continued. A playable slot opens the overworld in the
+same window. Press **Q** outdoors to save to that slot and keep playing.
+To reload, restart the port and select the slot again through GEN Continue.
+Closing the window does not save. Press **A** to generate a character, or **Enter** on an empty
 Continue roster. GEN uses the first free slot, or asks which slot to replace
 and requires confirmation if all four are occupied. Saving returns to GEN;
 use Continue to play the new character.
@@ -44,7 +46,7 @@ Use `--save-dir` to override it. To import a DOS character, manually copy its
 save to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in that directory.
 Use a writable local directory outside the game install, without symlink or
 junction traversal. There is no fallback to another directory.
-Successful replacement keeps the previous slot as one `.bak`. If the final
+Successful replacement or OUT save keeps the previous slot as one `.bak`. If the final
 rename fails after publishing the backup, the active slot remains intact but
 its `.bak` may already have been refreshed. See [U1-07](docs/decisions.md#u1-07-m1-save-storage).
 
