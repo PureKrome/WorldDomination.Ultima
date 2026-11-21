@@ -2,7 +2,7 @@
 
 **Status: mapped.** Covers generation, the cell format, movement and turning, the 3D view, monsters, combat, ladders,
 spells and leaving. Function names: [../symbols/OUT.EXE.csv](../symbols/OUT.EXE.csv) (section "dungeons").
-Search `work/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read any of them.
+Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read any of them.
 
 ## The big picture
 

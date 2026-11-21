@@ -273,7 +273,7 @@ greater than `hi - lo`, then add `lo`. The same routine appears in OUT.EXE.
 
 ## 6. Function reference (all 126)
 
-Addresses link nothing by themselves. Find them with **Ctrl+Shift+F** → `==== name @` in `work/ghidra-out/ULTIMA.EXE/`.
+Addresses link nothing by themselves. Find them with **Ctrl+Shift+F** → `==== name @` in `analysis/ghidra-out/ULTIMA.EXE/`.
 "Never called" = present in the EXE but unreachable (library leftovers, or one dead game function).
 
 ### Game code (C) – 18
