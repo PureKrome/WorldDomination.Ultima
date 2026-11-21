@@ -66,7 +66,10 @@ internal static class Program
                     break;
                 default:
                     if (args[i].StartsWith('-') || originalArgument is not null)
+                    {
                         throw new ArgumentException($"Unexpected argument: {args[i]}");
+                    }
+
                     originalArgument = args[i];
                     break;
             }
@@ -74,7 +77,10 @@ internal static class Program
             string ReadValue(string option)
             {
                 if (++i == args.Length || string.IsNullOrWhiteSpace(args[i]) || args[i].StartsWith("--", StringComparison.Ordinal))
+                {
                     throw new ArgumentException($"{option} requires a value.");
+                }
+
                 return args[i];
             }
         }
@@ -84,7 +90,10 @@ internal static class Program
         {
             string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (!Path.IsPathFullyQualified(localData))
+            {
                 throw new IOException("Windows did not provide a per-user local application data directory. Specify --save-dir.");
+            }
+
             saveDirectory = Path.Combine(localData, "WorldDomination.Ultima", "One", "Saves");
         }
         return (Path.GetFullPath(directory), Path.GetFullPath(saveDirectory), adapter, originalArgument);

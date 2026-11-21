@@ -21,17 +21,26 @@ public readonly record struct SaveSlot(string? Name, string? Problem = null)
     public static SaveSlot Read(ReadOnlySpan<byte> record)
     {
         if (record.Length != RecordSize)
+        {
             return new(null, "Invalid save size");
+        }
 
         var name = record[..RosterNameSize];
         int terminator = name.IndexOf((byte)0);
         if (terminator >= 0)
+        {
             name = name[..terminator];
+        }
         else if (record[RosterNameSize] != 0)
+        {
             return new(null, "Invalid name");
+        }
 
         if (name.ContainsAnyInRange((byte)0, (byte)31) || name.Contains((byte)127))
+        {
             return new(null, "Invalid name");
+        }
+
         string decoded = DosEncoding.GetString(name);
         return string.IsNullOrWhiteSpace(decoded) ? new(null, "Invalid name") : new(decoded);
     }

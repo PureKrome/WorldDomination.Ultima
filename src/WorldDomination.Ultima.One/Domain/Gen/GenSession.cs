@@ -35,9 +35,14 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
                 RefreshSlots();
                 int free = Array.IndexOf(_slots, default);
                 if (free < 0)
+                {
                     Screen = GenScreen.ReplacementSelection;
+                }
                 else
+                {
                     BeginCreation(free + 1);
+                }
+
                 return true;
             case GenScreen.MainMenu when key is 'b' or 'B':
                 RefreshSlots();
@@ -51,7 +56,10 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
                 return true;
             case GenScreen.CharacterSelection when key is >= '1' and <= '4':
                 if (_slots[key - '1'].Name is null)
+                {
                     return false;
+                }
+
                 Handoff = new OutHandoff(Adapter, key - '0');
                 Screen = GenScreen.OutHandoff;
                 return true;
@@ -119,7 +127,10 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
     private bool PressCreationKey(char key)
     {
         if (!Creation.PressKey(key))
+        {
             return false;
+        }
+
         if (Creation.Step == GenCreationStep.Cancelled)
         {
             _replacement = null;

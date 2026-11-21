@@ -77,7 +77,10 @@ internal sealed class LauncherWindow : Form
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (keyData == (Keys.Alt | Keys.F4))
+        {
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         if (_out is { } overworld)
         {
             if (ToOutDirection(keyData) is { } direction)
@@ -91,15 +94,24 @@ internal sealed class LauncherWindow : Form
                 _outCommand = problem is null ? "Game saved." : "Save failed.";
                 DrawFrame();
                 if (problem is not null)
+                {
                     MessageBox.Show(this, problem, "Ultima I - OUT save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
         }
         else if (_gen is null)
+        {
             _session.PressKey();
+        }
         else if (ToGenControl(keyData) is { } control)
+        {
             PressGenKey(control);
+        }
         else
+        {
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         return true;
     }
 
@@ -107,16 +119,24 @@ internal sealed class LauncherWindow : Form
     {
         base.OnKeyPress(e);
         if (_gen is null || _out is not null)
+        {
             return;
+        }
+
         e.Handled = true;
         if (char.IsControl(e.KeyChar) || char.IsSurrogate(e.KeyChar))
+        {
             return;
+        }
+
         Span<char> character = [e.KeyChar];
         Span<byte> bytes = stackalloc byte[1];
         try
         {
             if (DosEncoding.GetBytes(character, bytes) == 1)
+            {
                 PressGenKey((char)bytes[0]);
+            }
         }
         catch (EncoderFallbackException)
         {
@@ -127,9 +147,15 @@ internal sealed class LauncherWindow : Form
     private void PressGenKey(char key)
     {
         if (_gen is not { } gen || !gen.PressKey(key))
+        {
             return;
+        }
+
         if (gen.Handoff is { } handoff)
+        {
             StartOut(gen, handoff);
+        }
+
         UpdateGenTitle(gen);
         DrawFrame();
     }
@@ -212,7 +238,9 @@ internal sealed class LauncherWindow : Form
         }
 
         if (redraw)
+        {
             DrawFrame();
+        }
     }
 
     private void StartGen(GenHandoff handoff)
@@ -260,7 +288,9 @@ internal sealed class LauncherWindow : Form
         if (_gen is null)
         {
             for (int i = 0; i < indices.Length; i++)
+            {
                 _rgb[i] = palette[indices[i]];
+            }
         }
         else if (_out is { } overworld)
         {
@@ -271,7 +301,9 @@ internal sealed class LauncherWindow : Form
             for (int y = 0; y < OutSession.ViewHeight; y++)
             {
                 for (int x = 0; x < OutSession.ViewWidth; x++)
+                {
                     _rgb[(y + border) * _frame.Width + x + border] = palette[_outPixels[y * OutSession.ViewWidth + x]];
+                }
             }
         }
         else
@@ -315,15 +347,22 @@ internal sealed class LauncherWindow : Form
             {
                 if (gen.Screen is GenScreen.CharacterSelection or GenScreen.Creation
                     or GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation)
+                {
                     graphics.FillRectangle(border, 72, 7, 184, 1);
+                }
+
                 foreach (var line in genText.Lines(gen))
+                {
                     DrawText(graphics, line, palette[line.Color]);
+                }
             }
         }
         else
         {
             foreach (var line in _session.Text)
+            {
                 DrawText(graphics, line, palette[line.Color]);
+            }
         }
 
         Invalidate();
@@ -335,7 +374,10 @@ internal sealed class LauncherWindow : Form
         for (int i = 0; i < line.Value.Length; i++)
         {
             if (line.Value[i] == ' ')
+            {
                 continue;
+            }
+
             var cell = new RectangleF((line.Column + i) * 8, line.Row * 8, 8, 8);
             graphics.DrawString(line.Value[i].ToString(), _font, brush, cell, _glyphFormat);
         }

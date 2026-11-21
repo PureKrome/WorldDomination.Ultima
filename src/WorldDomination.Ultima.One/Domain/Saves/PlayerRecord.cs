@@ -10,7 +10,9 @@ public sealed class PlayerRecord
     public PlayerRecord(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length != Size)
+        {
             throw new ArgumentException($"A player record must contain exactly {Size} bytes.", nameof(bytes));
+        }
 
         _bytes = bytes.ToArray();
     }

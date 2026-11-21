@@ -13,36 +13,50 @@ public sealed class OutOverworldTests
     [InlineData(VideoAdapter.Tandy, "T1KTILES.BIN", 6656)]
     public void Start_GenContinue_ReadsOnlySelectedRecordAndOverworldAssets(VideoAdapter adapter, string tiles, int size)
     {
+        // Arrange.
         var gen = new GenSession(new(adapter, null), slot => slot == 3 ? new("Scout") : default);
         gen.PressKey('B');
         gen.PressKey('3');
-        var handoff = Assert.IsType<OutHandoff>(gen.Handoff);
+        var handoff = gen.Handoff.ShouldBeOfType<OutHandoff>();
         var reads = new List<(string, int)>();
         var player = Player();
         BinaryPrimitives.WriteUInt32LittleEndian(player.AsSpan(0xac), 0x1234ffff);
+
+        // Act.
         var session = OutSession.Start(handoff, (file, length) =>
         {
             reads.Add((file, length));
             return file == "PLAYER3.U1" ? player : file == "MAP.BIN" ? Grass() : new byte[length];
         });
-
-        Assert.Equal([("PLAYER3.U1", 820), (tiles, size), ("MAP.BIN", 13104)], reads);
-        Assert.Equal((OutZone.Overworld, (20, 30), 0x1234ffffU, 500, 80, 37, 254),
-            (session.Zone, session.Position, session.Turns, session.HitPoints, session.Food, session.Experience, session.Coins));
+        var startState = (session.Zone, session.Position, session.Turns, session.HitPoints, session.Food,
+            session.Experience, session.Coins);
         session.Move(OutDirection.East);
-        Assert.Equal(0x12350000U, session.Turns);
-        Assert.Equal(20, BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x34)));
+        uint turnsAfterMove = session.Turns;
+        ushort savedX = BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x34));
+
+        // Assert.
+        reads.ShouldBe(new[] { ("PLAYER3.U1", 820), (tiles, size), ("MAP.BIN", 13104) });
+        startState.ShouldBe((OutZone.Overworld, (20, 30), 0x1234ffffU, 500, 80, 37, 254));
+        turnsAfterMove.ShouldBe(0x12350000U);
+        savedX.ShouldBe((ushort)20);
     }
 
     [Fact]
     public void PressKey_FailedOutLoadCanReturnToMenu_ClearsHandoff()
     {
+        // Arrange.
         var gen = new GenSession(new(VideoAdapter.Ega, null), _ => new("Scout"));
         gen.PressKey('B');
         gen.PressKey('1');
-        gen.PressKey('\u001b');
 
-        Assert.Equal((GenScreen.MainMenu, (OutHandoff?)null), (gen.Screen, gen.Handoff));
+        // Act.
+        gen.PressKey('\u001b');
+        var screen = gen.Screen;
+        var handoff = gen.Handoff;
+
+        // Assert.
+        screen.ShouldBe(GenScreen.MainMenu);
+        handoff.ShouldBeNull();
     }
 
     [Theory]
@@ -51,29 +65,40 @@ public sealed class OutOverworldTests
     [InlineData(VideoAdapter.Ega, new byte[] { 0x80, 0x40, 0x40, 0x40, 0, 0x40, 0xc0, 0 }, new byte[] { 9, 10, 0, 7 })]
     public void DrawView_AdapterTileRows_DecodesBitOrderAndPlaneStride(VideoAdapter adapter, byte[] row, byte[] expected)
     {
+        // Arrange.
         var tiles = new byte[52 * 16 * row.Length];
         row.CopyTo(tiles, 10 * 16 * row.Length + row.Length);
-        var pixels = Render(Start(tiles: tiles, adapter: adapter));
+        var session = Start(tiles: tiles, adapter: adapter);
         int x = 9 * 16;
         int y = 4 * 16 + 1;
 
-        Assert.Equal(expected,
-            new[] { Pixel(pixels, x, y), Pixel(pixels, x + 1, y), Pixel(pixels, x + 8, y), Pixel(pixels, x + 9, y) });
+        // Act.
+        var pixels = Render(session);
+        var actual = new[] { Pixel(pixels, x, y), Pixel(pixels, x + 1, y), Pixel(pixels, x + 8, y), Pixel(pixels, x + 9, y) };
+
+        // Assert.
+        actual.ShouldBe(expected);
     }
 
     [Fact]
     public void DrawView_PackedTerrainAtWrappedViewEdge_SkipsAnimationFrameIds()
     {
+        // Arrange.
         var player = Player(x: 0, y: 0);
         var map = Grass();
         map[155 * 84 + 83] = 0x56;
         map[155 * 84] = 0x71;
-        var pixels = Render(Start(player, map));
+        var session = Start(player, map);
 
-        Assert.Equal(new byte[] { 6, 7, 9, 1, 10 }, new[]
+        // Act.
+        var pixels = Render(session);
+        var actual = new[]
         {
             Cell(pixels, 7, 3), Cell(pixels, 8, 3), Cell(pixels, 9, 3), Cell(pixels, 10, 3), Cell(pixels, 9, 4)
-        });
+        };
+
+        // Assert.
+        actual.ShouldBe(new byte[] { 6, 7, 9, 1, 10 });
     }
 
     [Theory]
@@ -96,17 +121,26 @@ public sealed class OutOverworldTests
     public void Move_TerrainAndObjectRestrictions_CountsTheArrowEvenWhenBlocked(
         int vehicle, int terrain, int objectTile, OutMoveResult expected)
     {
+        // Arrange.
         var player = Player(vehicle: vehicle);
         var map = Grass();
         map[30 * 84 + 10] = (byte)(0x10 | terrain); // Target is east of x=20, the low nibble.
         if (objectTile != 0)
+        {
             Object(player, 1, objectTile, 21, 30);
+        }
+
         var session = Start(player, map);
 
+        // Act.
         var result = session.Move(OutDirection.East);
+        var position = session.Position;
+        uint turns = session.Turns;
 
-        Assert.Equal((expected, (expected == OutMoveResult.Moved ? 21 : 20, 30), 1U),
-            (result, session.Position, session.Turns));
+        // Assert.
+        result.ShouldBe(expected);
+        position.ShouldBe((expected == OutMoveResult.Moved ? 21 : 20, 30));
+        turns.ShouldBe(1U);
     }
 
     [Theory]
@@ -116,46 +150,66 @@ public sealed class OutOverworldTests
     [InlineData(20, 155, OutDirection.South, 20, 0)]
     public void Move_AcrossOuterMapEdge_UsesDosCommittedPosition(int x, int y, OutDirection direction, int endX, int endY)
     {
+        // Arrange.
         var player = Player(x, y);
         var map = Grass();
         // The committed X-seam destination can be mountainous, while the checked tile is grass.
         if (x != endX)
+        {
             map[endY * 84 + endX / 2] = 0x33;
+        }
+
         var session = Start(player, map);
 
+        // Act.
         var result = session.Move(direction);
+        var position = session.Position;
+        byte playerCell = Cell(Render(session), 9, 4);
 
-        Assert.Equal((OutMoveResult.Moved, (endX, endY), (byte)10),
-            (result, session.Position, Cell(Render(session), 9, 4)));
+        // Assert.
+        result.ShouldBe(OutMoveResult.Moved);
+        position.ShouldBe((endX, endY));
+        playerCell.ShouldBe((byte)10);
     }
 
     [Fact]
     public void Move_EnteringNextContinent_RemovesOldMonstersButNotParkedVehicles()
     {
+        // Arrange.
         var player = Player(x: 83, y: 30);
         Object(player, 1, 21, 82, 30);
         Object(player, 2, 11, 83, 30);
         Object(player, 3, 22, 85, 30);
         var session = Start(player);
+
+        // Act.
         session.Move(OutDirection.East);
         var pixels = Render(session);
-
-        Assert.Equal(new byte[] { 1, 11, 10, 6 }, new[]
+        var actual = new[]
         {
             Cell(pixels, 7, 4), Cell(pixels, 8, 4), Cell(pixels, 9, 4), Cell(pixels, 10, 4)
-        });
+        };
+
+        // Assert.
+        actual.ShouldBe(new byte[] { 1, 11, 10, 6 });
     }
 
     [Fact]
     public void DrawView_BlockedArrow_RotatesWaterLastRowToTop()
     {
+        // Arrange.
         var tiles = EgaTiles();
         tiles[15 * 8] = 0x80;
         var session = Start(map: new byte[13104], tiles: tiles);
         byte first = Pixel(Render(session), 0, 0);
-        session.Move(OutDirection.North);
 
-        Assert.Equal(((byte)0, (byte)1), (first, Pixel(Render(session), 0, 0)));
+        // Act.
+        session.Move(OutDirection.North);
+        byte second = Pixel(Render(session), 0, 0);
+
+        // Assert.
+        first.ShouldBe((byte)0);
+        second.ShouldBe((byte)1);
     }
 
     [Theory]
@@ -169,12 +223,17 @@ public sealed class OutOverworldTests
     [InlineData(0xba, 156, "object 0")]
     public void Start_InvalidRecord_IdentifiesSelectedFileAndProblem(int offset, int value, string problem)
     {
+        // Arrange.
         var player = Player();
         Word(player, offset, value);
 
-        var ex = Assert.Throws<InvalidDataException>(() => Start(player));
-        Assert.StartsWith("PLAYER2.U1: ", ex.Message, StringComparison.Ordinal);
-        Assert.Contains(problem, ex.Message, StringComparison.Ordinal);
+        // Act.
+        var ex = Record.Exception(() => Start(player));
+
+        // Assert.
+        var invalid = ex.ShouldBeOfType<InvalidDataException>();
+        invalid.Message.StartsWith("PLAYER2.U1: ", StringComparison.Ordinal).ShouldBeTrue();
+        invalid.Message.Contains(problem, StringComparison.Ordinal).ShouldBeTrue();
     }
 
     [Theory]
@@ -184,29 +243,45 @@ public sealed class OutOverworldTests
     [InlineData("EGATILES.BIN", 6655)]
     public void Start_WrongFileSize_IdentifiesOffendingFile(string badFile, int badSize)
     {
-        var ex = Assert.Throws<InvalidDataException>(() => OutSession.Start(new(VideoAdapter.Ega, 2),
+        // Arrange.
+        var handoff = new OutHandoff(VideoAdapter.Ega, 2);
+
+        // Act.
+        var ex = Record.Exception(() => OutSession.Start(handoff,
             (file, size) => file == badFile ? new byte[badSize] : file == "PLAYER2.U1" ? Player() : new byte[size]));
 
-        Assert.StartsWith(badFile + ":", ex.Message, StringComparison.Ordinal);
+        // Assert.
+        var invalid = ex.ShouldBeOfType<InvalidDataException>();
+        invalid.Message.StartsWith(badFile + ":", StringComparison.Ordinal).ShouldBeTrue();
     }
 
     [Fact]
     public void Start_InvalidTerrainNibble_RejectsMap()
     {
+        // Arrange.
         var map = Grass();
         map[^1] = 0x18;
 
-        Assert.Contains("invalid terrain nibble 8", Assert.Throws<InvalidDataException>(() => Start(map: map)).Message,
-            StringComparison.Ordinal);
+        // Act.
+        var ex = Record.Exception(() => Start(map: map));
+
+        // Assert.
+        var invalid = ex.ShouldBeOfType<InvalidDataException>();
+        invalid.Message.Contains("invalid terrain nibble 8", StringComparison.Ordinal).ShouldBeTrue();
     }
 
     [Fact]
     public void Start_MissingSelectedRecord_DoesNotTryOtherSlotsOrInUse()
     {
-        var ex = Assert.Throws<FileNotFoundException>(() => OutSession.Start(new(VideoAdapter.Ega, 4),
+        // Arrange.
+        var handoff = new OutHandoff(VideoAdapter.Ega, 4);
+
+        // Act.
+        var ex = Record.Exception(() => OutSession.Start(handoff,
             (file, _) => throw new FileNotFoundException(null, file)));
 
-        Assert.Equal("PLAYER4.U1", ex.FileName);
+        // Assert.
+        ex.ShouldBeOfType<FileNotFoundException>().FileName.ShouldBe("PLAYER4.U1");
     }
 
     [Theory]
@@ -214,25 +289,43 @@ public sealed class OutOverworldTests
     [InlineData(5)]
     public void Start_InvalidHandoffSlot_RejectsBeforeAnyRead(int slot)
     {
-        Assert.Throws<ArgumentOutOfRangeException>("slot", () => OutSession.Start(new(VideoAdapter.Ega, slot),
+        // Arrange.
+        var handoff = new OutHandoff(VideoAdapter.Ega, slot);
+
+        // Act.
+        var ex = Record.Exception(() => OutSession.Start(handoff,
             (_, _) => throw new InvalidOperationException("Invalid handoff attempted a read.")));
+
+        // Assert.
+        ex.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("slot");
     }
 
     [Fact]
     public void Move_InvalidDirection_DoesNotAdvanceTheTurn()
     {
+        // Arrange.
         var session = Start();
 
-        Assert.Throws<ArgumentOutOfRangeException>("direction", () => session.Move((OutDirection)0));
-        Assert.Equal(0U, session.Turns);
+        // Act.
+        var ex = Record.Exception(() => session.Move((OutDirection)0));
+        uint turns = session.Turns;
+
+        // Assert.
+        ex.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("direction");
+        turns.ShouldBe(0U);
     }
 
     [Fact]
     public void DrawView_BufferTooSmall_RejectsIncompleteFrame()
     {
+        // Arrange.
         var session = Start();
 
-        Assert.Throws<ArgumentException>("pixels", () => session.DrawView(new byte[304 * 144 - 1]));
+        // Act.
+        var ex = Record.Exception(() => session.DrawView(new byte[304 * 144 - 1]));
+
+        // Assert.
+        ex.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("pixels");
     }
 
     private static OutSession Start(byte[]? player = null, byte[]? map = null, byte[]? tiles = null,
@@ -282,10 +375,19 @@ public sealed class OutOverworldTests
         var tiles = new byte[6656];
         // Each tile is a flat color given by the low four bits of its ID.
         for (int tile = 0; tile < 52; tile++)
+        {
             for (int row = 0; row < 16; row++)
+            {
                 for (int plane = 0; plane < 4; plane++)
+                {
                     if ((tile & (1 << plane)) != 0)
+                    {
                         Array.Fill(tiles, (byte)255, tile * 128 + row * 8 + plane * 2, 2);
+                    }
+                }
+            }
+        }
+
         return tiles;
     }
 

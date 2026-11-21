@@ -14,6 +14,7 @@ public sealed class OutSaveTests : IDisposable
     [Fact]
     public void Save_WestAcrossSeam_WritesExactRecordAndReloadsThroughGen()
     {
+        // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         WriteWord(original, 0xaa, 2); // Player, monster, parked horse.
@@ -33,11 +34,6 @@ public sealed class OutSaveTests : IDisposable
         string inUse = Path.Combine(storage.ActiveDirectory, "inuse.u1");
         File.WriteAllBytes(inUse, [0x34]);
 
-        var session = Continue(storage, 2);
-        Assert.Equal(OutMoveResult.Moved, session.Move(OutDirection.West));
-        Assert.Equal(original, File.ReadAllBytes(save)); // No autosave.
-        Assert.Null(session.Save());
-
         byte[] expected = (byte[])original.Clone();
         WriteWord(expected, 0x34, 167);
         WriteWord(expected, 0x36, 78);
@@ -46,17 +42,36 @@ public sealed class OutSaveTests : IDisposable
         WriteWord(expected, 0xaa, 1);
         WriteTurns(expected, PlayerRecordFixture.Turns + 1);
         original.AsSpan(0xd4, 16).CopyTo(expected.AsSpan(0xc4)); // Also remains at 0xd4.
-        Assert.Equal(expected, File.ReadAllBytes(save));
-        Assert.Equal(original, File.ReadAllBytes(save + ".bak"));
-        Assert.Equal(PlayerRecordFixture.Create(), File.ReadAllBytes(other));
-        Assert.Equal(new byte[] { 0x34 }, File.ReadAllBytes(inUse));
-        Assert.Equal(4, Directory.GetFileSystemEntries(storage.ActiveDirectory).Length);
-        Assert.Equal(PlayerRecordFixture.Turns + 2, session.Turns);
 
+        // Act.
+        var session = Continue(storage, 2);
+        var moveResult = session.Move(OutDirection.West);
+        byte[] afterMove = File.ReadAllBytes(save);
+        var saveResult = session.Save();
+        byte[] saved = File.ReadAllBytes(save);
+        byte[] backup = File.ReadAllBytes(save + ".bak");
+        byte[] otherBytes = File.ReadAllBytes(other);
+        byte[] inUseBytes = File.ReadAllBytes(inUse);
+        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+        uint turns = session.Turns;
         var restarted = Continue(storage, 2);
-        Assert.Equal((167, 78), restarted.Position);
-        Assert.Equal(PlayerRecordFixture.Turns + 1, restarted.Turns);
-        Assert.Equal(expected, restarted.CaptureTransfer().Record.Bytes.ToArray());
+        var restartedPosition = restarted.Position;
+        uint restartedTurns = restarted.Turns;
+        byte[] restartedRecord = restarted.CaptureTransfer().Record.Bytes.ToArray();
+
+        // Assert.
+        moveResult.ShouldBe(OutMoveResult.Moved);
+        afterMove.ShouldBe(original); // No autosave.
+        saveResult.ShouldBeNull();
+        saved.ShouldBe(expected);
+        backup.ShouldBe(original);
+        otherBytes.ShouldBe(PlayerRecordFixture.Create());
+        inUseBytes.ShouldBe(new byte[] { 0x34 });
+        entryCount.ShouldBe(4);
+        turns.ShouldBe(PlayerRecordFixture.Turns + 2);
+        restartedPosition.ShouldBe((167, 78));
+        restartedTurns.ShouldBe(PlayerRecordFixture.Turns + 1);
+        restartedRecord.ShouldBe(expected);
     }
 
     [Theory]
@@ -67,41 +82,70 @@ public sealed class OutSaveTests : IDisposable
     [InlineData("EQQ", 2u)] // The second save must recognize the changed bytes written by the first.
     public void Save_CommandSequence_PersistsPreQTurnsAndKeepsPlaying(string commands, uint savedTurns)
     {
+        // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         WriteTurns(original, 0);
         string save = Seed(storage, 1, original);
         var session = Continue(storage, 1, ClearEast);
+        int failedSaves = 0;
+        int failedMoves = 0;
 
+        // Act.
         foreach (char command in commands)
         {
             if (command == 'Q')
-                Assert.Null(session.Save());
+            {
+                if (session.Save() is not null)
+                {
+                    failedSaves++;
+                }
+            }
             else
-                Assert.Equal(OutMoveResult.Moved, session.Move(OutDirection.East));
+            {
+                if (session.Move(OutDirection.East) != OutMoveResult.Moved)
+                {
+                    failedMoves++;
+                }
+            }
         }
 
-        Assert.Equal(savedTurns, BinaryPrimitives.ReadUInt32LittleEndian(File.ReadAllBytes(save).AsSpan(0xac)));
-        Assert.Equal((uint)commands.Length, session.Turns);
-        Assert.False(File.Exists(Path.Combine(storage.ActiveDirectory, "inuse.u1")));
-        Assert.Equal(2, Directory.GetFileSystemEntries(storage.ActiveDirectory).Length);
+        uint persistedTurns = BinaryPrimitives.ReadUInt32LittleEndian(File.ReadAllBytes(save).AsSpan(0xac));
+        uint turns = session.Turns;
+        bool inUseExists = File.Exists(Path.Combine(storage.ActiveDirectory, "inuse.u1"));
+        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+
+        // Assert.
+        failedSaves.ShouldBe(0);
+        failedMoves.ShouldBe(0);
+        persistedTurns.ShouldBe(savedTurns);
+        turns.ShouldBe((uint)commands.Length);
+        inUseExists.ShouldBeFalse();
+        entryCount.ShouldBe(2);
     }
 
     [Fact]
     public void Save_OccupantChangesDuringAssetLoad_DoesNotAdoptReplacement()
     {
+        // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         string save = Seed(storage, 1, original);
         byte[] replacement = (byte[])original.Clone();
         replacement[^1] = 0x55;
 
+        // Act.
         var session = Continue(storage, 1, _ => File.WriteAllBytes(save, replacement));
+        byte[] captured = session.CaptureTransfer().Record.Bytes.ToArray();
+        var saveResult = session.Save();
+        byte[] saved = File.ReadAllBytes(save);
+        string[] entries = Directory.GetFileSystemEntries(storage.ActiveDirectory);
 
-        Assert.Equal(original, session.CaptureTransfer().Record.Bytes.ToArray());
-        Assert.NotNull(session.Save());
-        Assert.Equal(replacement, File.ReadAllBytes(save));
-        Assert.Equal(save, Assert.Single(Directory.GetFileSystemEntries(storage.ActiveDirectory)));
+        // Assert.
+        captured.ShouldBe(original);
+        saveResult.ShouldNotBeNull();
+        saved.ShouldBe(replacement);
+        entries.ShouldHaveSingleItem().ShouldBe(save);
     }
 
     [Theory]
@@ -109,11 +153,14 @@ public sealed class OutSaveTests : IDisposable
     [InlineData(true)]
     public void Save_AfterSlotChanges_RejectsVacancyOrDifferentOccupant(bool replace)
     {
+        // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         string save = Seed(storage, 2, original);
         var session = Continue(storage, 2);
-        Assert.Null(session.Save());
+
+        // Act.
+        var firstSave = session.Save();
         if (replace)
         {
             byte[] other = (byte[])original.Clone();
@@ -121,58 +168,93 @@ public sealed class OutSaveTests : IDisposable
             File.WriteAllBytes(save, other);
         }
         else
+        {
             File.Delete(save);
+        }
 
-        Assert.NotNull(session.Save());
-        Assert.Equal(PlayerRecordFixture.Turns + 2, session.Turns);
-        Assert.Equal(replace, File.Exists(save));
+        var secondSave = session.Save();
+        uint turns = session.Turns;
+        bool saveExists = File.Exists(save);
+        byte? replacedLastByte = replace ? File.ReadAllBytes(save)[^1] : null;
+        byte[] backup = File.ReadAllBytes(save + ".bak");
+        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+
+        // Assert.
+        firstSave.ShouldBeNull();
+        secondSave.ShouldNotBeNull();
+        turns.ShouldBe(PlayerRecordFixture.Turns + 2);
+        saveExists.ShouldBe(replace);
         if (replace)
-            Assert.Equal(1, File.ReadAllBytes(save)[^1]);
-        Assert.Equal(original, File.ReadAllBytes(save + ".bak"));
-        Assert.Equal(replace ? 2 : 1, Directory.GetFileSystemEntries(storage.ActiveDirectory).Length);
+        {
+            replacedLastByte.ShouldBe((byte)1);
+        }
+
+        backup.ShouldBe(original);
+        entryCount.ShouldBe(replace ? 2 : 1);
     }
 
     [Fact]
     public void Save_BlockedBackup_ReportsFailureAndLeavesSlotIntact()
     {
+        // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         string save = Seed(storage, 1, original);
         Directory.CreateDirectory(save + ".bak");
         var session = Continue(storage, 1, ClearEast);
-        Assert.Equal(OutMoveResult.Moved, session.Move(OutDirection.East));
 
-        Assert.NotNull(session.Save());
-        Assert.Equal(original, File.ReadAllBytes(save));
-        Assert.Equal(2, Directory.GetFileSystemEntries(storage.ActiveDirectory).Length);
-        Assert.Equal((1, 1), session.Position);
-        Assert.Equal(PlayerRecordFixture.Turns + 2, session.Turns);
+        // Act.
+        var moveResult = session.Move(OutDirection.East);
+        var saveResult = session.Save();
+        byte[] saved = File.ReadAllBytes(save);
+        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+        var position = session.Position;
+        uint turns = session.Turns;
+
+        // Assert.
+        moveResult.ShouldBe(OutMoveResult.Moved);
+        saveResult.ShouldNotBeNull();
+        saved.ShouldBe(original);
+        entryCount.ShouldBe(2);
+        position.ShouldBe((1, 1));
+        turns.ShouldBe(PlayerRecordFixture.Turns + 2);
     }
 
     [Fact]
     public void ResumeFromTransfer_ReturnedRecord_ReentersWithoutReadingOrWritingSlots()
     {
+        // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         string save = Seed(storage, 4, original);
         var session = Continue(storage, 4, ClearEast);
-        Assert.Equal(OutMoveResult.Moved, session.Move(OutDirection.East));
 
+        // Act.
+        var firstMove = session.Move(OutDirection.East);
         var departure = session.CaptureTransfer();
-        Assert.Equal(new OutHandoff(VideoAdapter.Ega, 4), departure.Handoff);
-        Assert.Equal(PlayerRecord.Size, departure.Record.Bytes.Length);
-        Assert.Equal(OutMoveResult.Moved, session.Move(OutDirection.East));
+        var secondMove = session.Move(OutDirection.East);
         byte[] returned = departure.Record.Bytes.ToArray();
         WriteTurns(returned, 901);
         returned[^1] = 0x41;
         session.ResumeFromTransfer(departure with { Record = new PlayerRecord(returned) });
+        var position = session.Position;
+        uint turns = session.Turns;
+        string[] entries = Directory.GetFileSystemEntries(storage.ActiveDirectory);
+        byte[] savedBeforeSave = File.ReadAllBytes(save);
+        var saveResult = session.Save(); // Remains bound to the slot loaded before the transfer.
+        byte[] savedAfterSave = File.ReadAllBytes(save);
 
-        Assert.Equal((1, 1), session.Position);
-        Assert.Equal(901u, session.Turns);
-        Assert.Equal(save, Assert.Single(Directory.GetFileSystemEntries(storage.ActiveDirectory)));
-        Assert.Equal(original, File.ReadAllBytes(save));
-        Assert.Null(session.Save()); // Remains bound to the slot loaded before the transfer.
-        Assert.Equal(returned, File.ReadAllBytes(save));
+        // Assert.
+        firstMove.ShouldBe(OutMoveResult.Moved);
+        departure.Handoff.ShouldBe(new OutHandoff(VideoAdapter.Ega, 4));
+        departure.Record.Bytes.Length.ShouldBe(PlayerRecord.Size);
+        secondMove.ShouldBe(OutMoveResult.Moved);
+        position.ShouldBe((1, 1));
+        turns.ShouldBe(901u);
+        entries.ShouldHaveSingleItem().ShouldBe(save);
+        savedBeforeSave.ShouldBe(original);
+        saveResult.ShouldBeNull();
+        savedAfterSave.ShouldBe(returned);
     }
 
     public void Dispose() => _scratch.Delete(recursive: true);
@@ -188,7 +270,10 @@ public sealed class OutSaveTests : IDisposable
     private static string ResolveTestPath(DirectoryInfo info)
     {
         if ((info.Attributes & FileAttributes.ReparsePoint) != 0 && info.ResolveLinkTarget(true) is DirectoryInfo target)
+        {
             return ResolveTestPath(target);
+        }
+
         return info.Parent is { } parent ? Path.Combine(ResolveTestPath(parent), info.Name) : info.FullName;
     }
 
@@ -202,13 +287,16 @@ public sealed class OutSaveTests : IDisposable
     private static OutSession Continue(PlayerSlotStorage storage, int slot, Action<byte[]>? prepareMap = null)
     {
         var gen = new GenSession(new(VideoAdapter.Ega, null), storage);
-        Assert.True(gen.PressKey('B'));
-        Assert.True(gen.PressKey((char)('0' + slot)));
-        return OutSession.Start(Assert.IsType<OutHandoff>(gen.Handoff), storage, (file, _) =>
+        gen.PressKey('B').ShouldBeTrue();
+        gen.PressKey((char)('0' + slot)).ShouldBeTrue();
+        return OutSession.Start(gen.Handoff.ShouldBeOfType<OutHandoff>(), storage, (file, _) =>
         {
             if (file == "EGATILES.BIN")
+            {
                 return OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega);
-            Assert.Equal("MAP.BIN", file);
+            }
+
+            file.ShouldBe("MAP.BIN");
             byte[] map = OverworldDataFixture.CreateMap();
             prepareMap?.Invoke(map);
             return map;

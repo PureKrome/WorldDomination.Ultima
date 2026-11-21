@@ -48,7 +48,10 @@ internal static class InitialPlayerRecord
         Write(Sex, (ushort)sex);
         Write(HitPoints, 150);
         for (int i = 0; i < attributes.Length; i++)
+        {
             Write(FirstAttribute + i * sizeof(ushort), (ushort)attributes[i]);
+        }
+
         Write(Coins, 100);
         Write(Food, 200);
         Write(ReadiedWeapon, 1);

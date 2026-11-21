@@ -49,7 +49,10 @@ public sealed class OutSession
         string playerFile = SaveSlot.FileName(handoff.Slot);
         byte[] bytes = readFile(playerFile, PlayerRecord.Size);
         if (bytes.Length != PlayerRecord.Size)
+        {
             throw new InvalidDataException($"{playerFile}: Invalid save size.");
+        }
+
         var record = new OutRecord(new PlayerRecord(bytes), playerFile);
         return StartOverworld(handoff, record, readFile);
     }
@@ -63,7 +66,10 @@ public sealed class OutSession
         var slot = storage.ReadForUpdate(handoff.Slot, out var record, out var occupant);
         string playerFile = SaveSlot.FileName(handoff.Slot);
         if (record is null)
+        {
             throw new IOException($"{playerFile}: {slot.Problem ?? "Save slot no longer exists"}.");
+        }
+
         return StartOverworld(handoff, new OutRecord(record, playerFile), readAsset, storage, occupant);
     }
 
@@ -85,7 +91,10 @@ public sealed class OutSession
         ArgumentNullException.ThrowIfNull(transfer);
         ArgumentNullException.ThrowIfNull(transfer.Record);
         if (transfer.Handoff != _handoff)
+        {
             throw new ArgumentException("The transfer must return to the original adapter and slot.", nameof(transfer));
+        }
+
         _record = new OutRecord(transfer.Record, "OUT transfer");
         Turns = _record.Turns;
         _waterPhase = 0;
@@ -98,9 +107,13 @@ public sealed class OutSession
         try
         {
             if (Zone != OutZone.Overworld) // OUT 1000:5b54, DS:8b9a must be zero.
+            {
                 problem = "Only allowed outdoors.";
+            }
             else if (_storage is null || _occupant is null)
+            {
                 problem = "Save writing is not available.";
+            }
             else
             {
                 _occupant = _storage.UpdateSlot(_record.Snapshot(Turns), _occupant);
@@ -134,12 +147,16 @@ public sealed class OutSession
             // 04af checks a normally wrapped neighbor, but b79a/b852 additionally shift Y when
             // committing an X-edge move. Do not use that shifted Y for the collision check.
             if (x is < 0 or >= OutMap.Width)
+            {
                 target.Y = Position.Y < LongitudeSeamShift ? Position.Y + LongitudeSeamShift : Position.Y - LongitudeSeamShift;
+            }
 
             int previous = OutMap.Continent(Position);
             _record.MovePlayer(target);
             if (OutMap.Continent(target) != previous)
+            {
                 DespawnMonsters(previous);
+            }
         }
 
         AfterCommand();
@@ -150,7 +167,10 @@ public sealed class OutSession
     {
         // OUT 1000:9054. Spawns, actor turns, food, and timed pass belong to #9.
         if (Zone == OutZone.Overworld)
+        {
             _waterPhase = (_waterPhase + 1) % OutTileSet.Size;
+        }
+
         Turns = unchecked(Turns + 1);
     }
 
@@ -188,7 +208,9 @@ public sealed class OutSession
         {
             var item = _record.Objects[i];
             if (item.Position == point)
+            {
                 return item.Tile;
+            }
         }
         return _map.TileAt(point);
     }
@@ -197,7 +219,9 @@ public sealed class OutSession
     public void DrawView(Span<byte> pixels)
     {
         if (pixels.Length < ViewWidth * ViewHeight)
+        {
             throw new ArgumentException("The buffer must hold the complete OUT view.", nameof(pixels));
+        }
 
         for (int row = 0; row < ViewRows; row++)
         {

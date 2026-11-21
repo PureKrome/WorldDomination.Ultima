@@ -18,7 +18,9 @@ internal static class WindowsDirectoryIdentity
         using var handle = CreateFile(path, 0, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero,
             OpenExisting, BackupSemantics, IntPtr.Zero);
         if (handle.IsInvalid)
+        {
             throw Failure(path);
+        }
 
         var buffer = new StringBuilder(512);
         uint length = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, VolumeNameGuid);
@@ -28,7 +30,9 @@ internal static class WindowsDirectoryIdentity
             length = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, VolumeNameGuid);
         }
         if (length == 0 || length >= buffer.Capacity)
+        {
             throw Failure(path);
+        }
 
         return Path.TrimEndingDirectorySeparator(buffer.ToString());
     }

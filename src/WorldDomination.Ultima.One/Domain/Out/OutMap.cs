@@ -13,7 +13,9 @@ internal sealed class OutMap
     internal OutMap(ReadOnlySpan<byte> packed)
     {
         if (packed.Length != FileSize)
+        {
             throw new InvalidDataException($"{FileName}: expected exactly {FileSize} bytes.");
+        }
 
         for (int i = 0; i < packed.Length; i++)
         {

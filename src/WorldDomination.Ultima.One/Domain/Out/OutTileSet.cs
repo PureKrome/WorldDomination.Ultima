@@ -28,7 +28,9 @@ internal sealed class OutTileSet
         int rowBytes = RowBytes(adapter);
         int expected = FileSize(adapter);
         if (bytes.Length != expected)
+        {
             throw new InvalidDataException($"{FileName(adapter)}: expected exactly {expected} bytes.");
+        }
 
         for (int row = 0; row < Count * Size; row++)
         {
@@ -49,7 +51,10 @@ internal sealed class OutTileSet
     {
         int color = 0;
         for (int plane = 0; plane < PlaneCount; plane++)
+        {
             color |= ((row[plane * PlaneBytes + x / 8] >> (7 - x % 8)) & 1) << plane;
+        }
+
         return (byte)color;
     }
 
@@ -57,7 +62,10 @@ internal sealed class OutTileSet
     {
         // a554 rotates the last water row to the top once per command.
         if (tile == OutMap.Water)
+        {
             row = (row + Size - waterPhase) % Size;
+        }
+
         return _pixels.AsSpan((tile * Size + row) * Size, Size);
     }
 }

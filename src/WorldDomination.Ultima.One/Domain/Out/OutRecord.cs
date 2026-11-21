@@ -27,27 +27,39 @@ internal sealed class OutRecord
         var bytes = record.Bytes;
         var slot = SaveSlot.Read(bytes);
         if (slot.Problem is { } problem)
+        {
             throw new InvalidDataException($"{file}: {problem}.");
+        }
 
         HitPoints = Word(bytes, HitPointsOffset);
         Coins = Word(bytes, CoinsOffset);
         Experience = Word(bytes, ExperienceOffset);
         Food = Word(bytes, FoodOffset);
         if (HitPoints < 1 || Food < 1)
+        {
             throw new InvalidDataException($"{file}: OUT death/respawn is not yet supported (HP or food is zero or negative).");
+        }
 
         Vehicle = (OutVehicle)Word(bytes, VehicleOffset);
         if (Vehicle is < OutVehicle.Foot or > OutVehicle.TimeMachine)
+        {
             throw new InvalidDataException($"{file}: invalid vehicle ID {(int)Vehicle}.");
+        }
+
         Position = (Word(bytes, XOffset), Word(bytes, YOffset));
         if (!OutMap.Contains(Position))
+        {
             throw new InvalidDataException($"{file}: player position is outside the overworld.");
+        }
+
         Turns = BinaryPrimitives.ReadUInt32LittleEndian(bytes[TurnsOffset..]);
 
         // b502/b545: count is the last occupied index; object zero is always included.
         int lastIndex = Word(bytes, LastObjectIndexOffset);
         if ((uint)lastIndex >= ObjectCapacity)
+        {
             throw new InvalidDataException($"{file}: invalid object count {lastIndex}.");
+        }
 
         _objects = new(lastIndex + 1);
         for (int i = 0; i <= lastIndex; i++)
@@ -56,7 +68,10 @@ internal sealed class OutRecord
             int tile = Word(bytes, offset);
             var point = ((int)Word(bytes, offset + ObjectX), (int)Word(bytes, offset + ObjectY));
             if ((uint)tile >= OutTileSet.Count || !OutMap.Contains(point))
+            {
                 throw new InvalidDataException($"{file}: invalid tile or position for object {i}.");
+            }
+
             _objects.Add(new((byte)tile, point));
         }
         _bytes = bytes.ToArray();

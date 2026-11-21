@@ -39,7 +39,9 @@ internal sealed class GenText
     {
         if (executable.Length <= DataOffset || !executable.StartsWith("MZ"u8) ||
             BinaryPrimitives.ReadUInt16LittleEndian(executable[8..]) * 16 != HeaderSize)
+        {
             throw new InvalidDataException("Unrecognized GEN.EXE MZ or data segment layout.");
+        }
 
         var data = executable[DataOffset..];
         _normal = adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
@@ -114,18 +116,28 @@ internal sealed class GenText
                 var lines = new List<ScreenText> { new(10, 0, _selectionHeading, _normal) };
                 AddRoster(session, lines);
                 if (session.HasCharacters)
+                {
                     lines.AddRange(_selection);
+                }
                 else
+                {
                     lines.Add(new(4, 14, "No usable saves. Press ESCAPE.", _normal));
+                }
+
                 return lines;
             case GenScreen.ReplacementSelection:
             case GenScreen.ReplacementConfirmation:
                 var replacement = new List<ScreenText> { _replacementHeading };
                 AddRoster(session, replacement);
                 if (session.Screen == GenScreen.ReplacementSelection)
+                {
                     replacement.AddRange(_replacement);
+                }
                 else
+                {
                     replacement.Add(new(4, 14, $"Replace slot {session.ReplacementSlot}? (Y-N)", _accent));
+                }
+
                 return replacement;
             case GenScreen.Creation:
                 return CreationLines(session.Creation);
@@ -135,7 +147,9 @@ internal sealed class GenText
                 {
                     problem = problem.ReplaceLineEndings(" ");
                     for (int row = 9, i = 0; row <= 16 && i < problem.Length; row++, i += 34)
+                    {
                         error.Add(new(3, row, problem.Substring(i, Math.Min(34, problem.Length - i)), _normal));
+                    }
                 }
                 return error;
             case GenScreen.OutHandoff:
@@ -152,7 +166,10 @@ internal sealed class GenText
             var slot = session.Slots[i];
             string text = slot.Name ?? slot.Problem ?? "";
             if (text.Length > 20)
+            {
                 text = text.StartsWith("Cannot read slot ", StringComparison.Ordinal) ? "Cannot read save" : text[..20];
+            }
+
             lines.Add(new(15, 6 + i, $"{(char)('1' + i)}{_separator}{text}", _normal));
         }
     }
@@ -162,7 +179,10 @@ internal sealed class GenText
         var lines = new List<ScreenText> { _creationHeading };
         bool allocating = creation.Step == GenCreationStep.Allocation;
         for (int i = 0; i < creation.Attributes.Length; i++)
+        {
             lines.Add(new(12, 6 + i, $"{_attributes[i]}{creation.Attributes[i],2}", _normal));
+        }
+
         if (allocating)
         {
             lines.AddRange(_allocation);
@@ -171,11 +191,19 @@ internal sealed class GenText
             lines.Add(new(30, 6 + creation.SelectedAttributeIndex, "<", _accent));
         }
         if (creation.RaceIndex is int race)
+        {
             lines.Add(new(14, 13, _raceLabel + _race[race + 1].Value[3..], _normal));
+        }
+
         if (creation.SexIndex is int sex)
+        {
             lines.Add(new(15, 14, _sexLabel + _sexNames[sex], _normal));
+        }
+
         if (creation.ClassIndex is int characterClass)
+        {
             lines.Add(new(13, 15, _classLabel + _class[characterClass + 1].Value[3..], _normal));
+        }
 
         switch (creation.Step)
         {
@@ -198,7 +226,10 @@ internal sealed class GenText
     {
         var lines = new ScreenText[offsets.Length];
         for (int i = 0; i < offsets.Length; i++)
+        {
             lines[i] = new(column, row + i, ReadString(data, offsets[i], 38), color);
+        }
+
         return lines;
     }
 
@@ -209,7 +240,9 @@ internal sealed class GenText
             var bytes = data[offset..];
             int length = bytes[..Math.Min(bytes.Length, maxLength + 1)].IndexOf((byte)0);
             if (length > 0 && !bytes[..length].ContainsAnyExceptInRange((byte)32, (byte)126))
+            {
                 return Encoding.ASCII.GetString(bytes[..length]);
+            }
         }
         throw new InvalidDataException($"Unrecognized GEN.EXE text at DS:{offset:x4}.");
     }

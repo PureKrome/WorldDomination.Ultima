@@ -48,10 +48,16 @@ internal sealed class SaveDirectoryGuard
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!Path.IsPathFullyQualified(path))
+        {
             throw new ArgumentException("Supply an absolute directory path.", nameof(path));
+        }
+
         string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         if (OperatingSystem.IsWindows() && Path.GetPathRoot(fullPath) is not { Length: 3 })
+        {
             throw new IOException("Save storage requires local drive paths; UNC and device paths are not supported.");
+        }
+
         return fullPath;
     }
 
@@ -64,27 +70,42 @@ internal sealed class SaveDirectoryGuard
         if (attributes is null)
         {
             if (!allowMissing || parentIdentity is null)
+            {
                 throw new DirectoryNotFoundException($"Directory not found: '{path}'.");
+            }
+
             return Path.Combine(parentIdentity, Path.GetFileName(path));
         }
 
         if (attributes.Value.HasFlag(FileAttributes.ReparsePoint))
         {
             if (!allowLinks)
+            {
                 throw new IOException($"The active save directory crosses a link or reparse point: '{path}'.");
+            }
+
             if (!OperatingSystem.IsWindows())
             {
                 if (linksLeft == 0 || new DirectoryInfo(path).ResolveLinkTarget(false) is not { } target)
+                {
                     throw new IOException($"Cannot resolve the game install directory: '{path}'.");
+                }
+
                 return ResolveDirectory(
                     Normalize(target.FullName), allowLinks: true, allowMissing: false, linksLeft - 1);
             }
         }
 
         if (!attributes.Value.HasFlag(FileAttributes.Directory))
+        {
             throw new IOException($"Not a directory: '{path}'.");
+        }
+
         if (OperatingSystem.IsWindows())
+        {
             return WindowsDirectoryIdentity.Get(path);
+        }
+
         return parentIdentity is null ? path : Path.Combine(parentIdentity, Path.GetFileName(path));
     }
 }

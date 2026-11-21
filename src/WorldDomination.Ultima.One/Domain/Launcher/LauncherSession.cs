@@ -40,7 +40,10 @@ public sealed class LauncherSession
     public LauncherSession(LauncherAssets assets, VideoAdapter adapter, string? originalArgument = null)
     {
         if (adapter is not (VideoAdapter.Cga or VideoAdapter.Ega or VideoAdapter.Tandy))
+        {
             throw new ArgumentOutOfRangeException(nameof(adapter));
+        }
+
         _assets = assets;
         _originalArgument = originalArgument;
         _randomSeed = assets.InitialRandomSeed;
@@ -59,7 +62,10 @@ public sealed class LauncherSession
     public void Start(ReadOnlySpan<byte> castleFile)
     {
         if (Phase != LauncherPhase.Loading)
+        {
             throw new InvalidOperationException("The launcher intro has already started.");
+        }
+
         _castle = LauncherAssets.DecodeCastle(castleFile, Adapter);
         BeginFizzle();
     }
@@ -67,7 +73,9 @@ public sealed class LauncherSession
     public void PressKey()
     {
         if (Phase is not (LauncherPhase.Curtain or LauncherPhase.Credits or LauncherPhase.Complete))
+        {
             _keyPending = true;
+        }
     }
 
     // A host supplies DOS timer ticks; the return value indicates that the display or handoff changed.
@@ -77,19 +85,32 @@ public sealed class LauncherSession
         {
             case LauncherPhase.Fizzle:
                 if (_keyPending)
+                {
                     BeginTitle();
+                }
                 else
+                {
                     AdvanceFizzle();
+                }
+
                 return true;
 
             case LauncherPhase.LogoPause:
-                if (--_ticks != 0) return false;
+                if (--_ticks != 0)
+                {
+                    return false;
+                }
+
                 Write(_assets.LogoCaption, IntroColor);
                 Enter(LauncherPhase.Presents, 45);
                 return true;
 
             case LauncherPhase.Presents:
-                if (--_ticks != 0) return false;
+                if (--_ticks != 0)
+                {
+                    return false;
+                }
+
                 _text.Clear();
                 Write(_assets.FirstIntro, IntroColor);
                 Enter(LauncherPhase.FirstIntro, 75);
@@ -98,9 +119,13 @@ public sealed class LauncherSession
             case LauncherPhase.FirstIntro:
             case LauncherPhase.SecondIntro:
                 if (_keyPending)
+                {
                     BeginTitle();
+                }
                 else if (--_ticks != 0)
+                {
                     return false;
+                }
                 else if (Phase == LauncherPhase.FirstIntro)
                 {
                     _text.Clear();
@@ -117,17 +142,27 @@ public sealed class LauncherSession
                 return true;
 
             case LauncherPhase.Castle:
-                if (--_ticks != 0) return false;
+                if (--_ticks != 0)
+                {
+                    return false;
+                }
+
                 DrawFlag(123);
                 if (_keyPending)
+                {
                     BeginTitle();
+                }
                 else
                 {
                     DrawFlag(196);
                     if (++_castleFrames == 100)
+                    {
                         BeginFizzle();
+                    }
                     else
+                    {
                         _ticks = 3;
+                    }
                 }
                 return true;
 
@@ -145,7 +180,11 @@ public sealed class LauncherSession
                 return true;
 
             case LauncherPhase.Credits:
-                if (--_ticks != 0) return false;
+                if (--_ticks != 0)
+                {
+                    return false;
+                }
+
                 Handoff = new GenHandoff(Adapter, _originalArgument);
                 Enter(LauncherPhase.Complete);
                 return true;
@@ -169,11 +208,14 @@ public sealed class LauncherSession
         {
             var (row, column) = Math.DivRem(_fizzleState, columns);
             if (row < rows)
+            {
                 for (int x = column; x < 4 * columns; x += columns)
                 {
                     PlotLogo(row, x, fizzle: true);
                     PlotLogo(row + rows, x, fizzle: true);
                 }
+            }
+
             _fizzleState = (_fizzleState >> 1) ^ ((_fizzleState & 1) == 0 ? 0 : 0xCA0);
             if (_fizzleState == 1)
             {
@@ -187,13 +229,17 @@ public sealed class LauncherSession
     private void DrawLogoRow(int row)
     {
         for (int x = 0; x < LauncherAssets.LogoColumns; x++)
+        {
             PlotLogo(row, x, fizzle: false);
+        }
     }
 
     private void PlotLogo(int row, int column, bool fizzle)
     {
         if (_assets.LogoPixel(row, column, fizzle))
+        {
             _pixels[(20 + row) * Width + 20 + column] = LogoColor;
+        }
     }
 
     private void DrawFlag(int x0)
@@ -204,13 +250,20 @@ public sealed class LauncherSession
         const int low = 1, high = 239;
         int roll = _randomSeed & 0x3ff;
         while (roll > high - low)
+        {
             roll -= high - low;
+        }
+
         int frame = (roll + low) / 80;
         for (int y = 0; y < 7; y++)
+        {
             for (int x = 0; x < 7; x++)
+            {
                 _pixels[(55 + y) * Width + x0 + x] = _assets.FlagPixel(frame, x, y)
                     ? (IsCga ? (byte)2 : (byte)10)
                     : (IsCga ? (byte)1 : (byte)11);
+            }
+        }
     }
 
     private void BeginTitle()
@@ -230,7 +283,9 @@ public sealed class LauncherSession
     private void Write(LauncherAssets.TextLine[] lines, byte color)
     {
         foreach (var line in lines)
+        {
             _text.Add(new(line.Column, line.Row, line.Value, color));
+        }
     }
 
     private void Enter(LauncherPhase phase, int ticks = 0)

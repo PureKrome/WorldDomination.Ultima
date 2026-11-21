@@ -17,7 +17,9 @@ internal sealed class PlayerSlotMutex : IDisposable
         try
         {
             if (!_mutex.WaitOne(0))
+            {
                 throw new IOException("The save directory is busy in another port instance. Try again.");
+            }
         }
         catch (AbandonedMutexException)
         {
