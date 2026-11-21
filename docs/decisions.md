@@ -8,7 +8,7 @@ when an issue changes a decision; split out longer records only when needed.
 | ID | Status | Decision | Why / follow-up |
 |---|---|---|---|
 | U1-01 | Accepted | Faithful DOS behavior in **one application**, with a module per original executable and typed handoffs. | Fidelity is about behavior and data, not spawning one process per DOS EXE. Separate binaries would be a different flavor, not the MVP. |
-| U1-02 | Accepted for M1 | Keep WinForms and the existing solution layout; target .NET 11 and publish a Windows x64 single file. | Retains the working launcher. Keep the core host-independent. MonoGame or another portable host is an open decision, not a rewrite of the rules. |
+| U1-02 | Accepted for M1 | Adopt the [Ultima I project layout](coding-standards.md#2-folder-structure). Keep WinForms, target .NET 11 and publish a Windows x64 single file. | Retains the working launcher while keeping Domain host-independent. MonoGame or another portable host is an open decision, not a rewrite of the rules. |
 | U1-03 | Accepted | Ship no original assets. Load them from a user's own install; `--game-dir` overrides the Steam default. | No writes to the install in this slice. Decide save destination and import behavior before enabling writes. |
 | U1-04 | Proposed | A portable JSON sidecar next to the app, with CLI overrides; consider a user-scoped fallback when the app folder is read-only. | Compared with plain text, JSON can represent separate asset/save paths and multiple games. Decide precedence and relative path semantics before implementing. No settings UI in this slice. |
 | U1-05 | Accepted / open | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | Decide whether the selector is optional and how each game can start directly once there is a second port. |
@@ -26,7 +26,6 @@ Use GitHub's `Blocked by` relationships to route ready work. See the
 [agent workflow](workflow.md)
 and [role docs](agents/README.md) for ownership and review gates.
 
-The copied project names and layout are retained. Core coverage can be collected
-with `dotnet test --coverage --coverage-output-format cobertura` from the
-solution folder. Windows host coverage, the per-project CI coverage gate, and
+Domain coverage can be collected with `dotnet test --coverage --coverage-output-format cobertura`
+from the repository root. Windows host coverage, the per-project CI coverage gate, and
 the repository-wide analyzer rollout are not established by this slice.

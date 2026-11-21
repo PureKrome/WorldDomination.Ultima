@@ -5,16 +5,15 @@ doc only when the task needs it. Do not copy their content here or into other in
 
 ## Non-negotiables
 
-- M1 keeps [original-attempt/Ultima.slnx](original-attempt/Ultima.slnx), its project names and the WinForms host. Rules and data stay in the portable core (`Ultima.Core`). The multi-game layout in the standards is future work.
-- Never commit, bundle or upload original game assets, local Ghidra exports (`work/`) or live saves. Never write to an installed game's directory.
+- M1 follows the Ultima I layout in the [coding standards](docs/coding-standards.md#2-folder-structure). Keep rules and data in the portable Domain project, independent of the WinForms host.
+- Never commit, bundle or upload original game assets, local Ghidra exports (`analysis/ghidra-out/`) or live saves. Never write to an installed game's directory.
 - Do not invent behavior. If DOS evidence is missing, record a blocker; design changes need human approval.
 - Warnings are errors; follow [.editorconfig](.editorconfig) and [docs/coding-standards.md](docs/coding-standards.md).
 - GitHub writes for this repository must use the app wrapper; see [docs/github-app.md](docs/github-app.md). Never fall back to the human account.
 
-## Commands
+## Commands (from the repository root)
 
 ```powershell
-Set-Location .\original-attempt
 dotnet build
 dotnet test
 dotnet test --coverage --coverage-output-format cobertura

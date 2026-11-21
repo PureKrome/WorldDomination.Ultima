@@ -1,7 +1,7 @@
 # GEN.EXE: character generation and selection
 
 **Port status:** main menu and Continue work in-process; creation and OUT are
-explicit placeholders. The evidence below is from `work/ghidra-out/GEN.EXE/listing.asm`
+explicit placeholders. The evidence below is from `analysis/ghidra-out/GEN.EXE/listing.asm`
 and the installed Steam DOS build. The generated exports are local; see
 [Ghidra setup](../ghidra-setup.md) to regenerate them.
 

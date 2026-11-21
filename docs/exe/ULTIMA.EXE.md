@@ -3,9 +3,9 @@
 **Reverse engineering: complete.** All 126 functions are named in [../symbols/ULTIMA.EXE.csv](../symbols/ULTIMA.EXE.csv).
 How these docs connect to the Ghidra output: [../how-the-docs-link.md](../how-the-docs-link.md).
 
-**C# port:** [LauncherSession](../../src/Ultima.Core/Launcher/LauncherSession.cs) reproduces the
+**C# port:** [LauncherSession](../../src/WorldDomination.Ultima.One/Domain/Launcher/LauncherSession.cs) reproduces the
 attract loop and returns the selected graphics mode and unchanged argument to the host at the GEN
-handoff. The [Windows host](../../src/Ultima.App/) currently shows a placeholder there. DOS BIOS,
+handoff. The [Windows host](../../src/WorldDomination.Ultima.One/Application/) opens the GEN menu. DOS BIOS,
 memory checks and floppy retries do not apply to the managed host; missing or unsupported assets
 are reported at startup. The port uses a Windows monospace font rather than the BIOS font and
 paces the CPU-driven reveals for modern displays, while the explicit waits use DOS timer ticks.
@@ -273,7 +273,7 @@ greater than `hi - lo`, then add `lo`. The same routine appears in OUT.EXE.
 
 ## 6. Function reference (all 126)
 
-Addresses link nothing by themselves. Find them with **Ctrl+Shift+F** → `==== name @` in `work/ghidra-out/ULTIMA.EXE/`.
+Addresses link nothing by themselves. Find them with **Ctrl+Shift+F** → `==== name @` in `analysis/ghidra-out/ULTIMA.EXE/`.
 "Never called" = present in the EXE but unreachable (library leftovers, or one dead game function).
 
 ### Game code (C) – 18
