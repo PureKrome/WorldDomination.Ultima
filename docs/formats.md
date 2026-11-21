@@ -133,7 +133,7 @@ All values are 16-bit little-endian words unless noted. View, diff and edit a sa
 | `0xa8` | word | Last landmark visited (prevents repeating its bonus) | `FUN_50c6` |
 | `0xaa` | word | Object count (copied from `[8ba6]`) | `exec_with_player` |
 | `0xac` | dword | Turn counter | `exec_with_player`, `main` |
-| `0xb0` / `0xb2` | 2 words | (unknown; both set to 1000 by `FUN_70cf`) | |
+| `0xb0` / `0xb2` | 2 words | Shuttle fuel / shields carried between trips | [SPACE.EXE](exe/SPACE.EXE.md#return-to-out) |
 | `0xb4` | 40 × 16 | **Object table**: entry 0 = the player's vehicle, entries 1–39 = monsters and parked vehicles | `add_object` etc. |
 
 In the "owned" arrays, element 0 is **−1** in a real save: bare hands, skin, Prayer and walking are always available.
