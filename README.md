@@ -1,0 +1,94 @@
+# Ultima I research notes
+
+Reverse-engineering notes, tools, and a .NET 11 C# port of the 1986/87 MS-DOS
+release of *Ultima I: The First Age of Darkness* (Steam edition).
+
+The game files are **not** stored in this repo. The port and tools read them
+from your local Steam install:
+
+```
+C:\Program Files (x86)\Steam\steamapps\common\Ultima I
+```
+
+## Run the port
+
+The copied solution lives at [original-attempt/Ultima.slnx](original-attempt/Ultima.slnx).
+The Windows build covers the [ULTIMA.EXE launcher](docs/exe/ULTIMA.EXE.md):
+the loading screen, Origin logo dissolve, two attract-mode text screens,
+animated castle, and title with credits. Press a key during the intro to go to
+the title at the next original keyboard poll. After the credits, the
+[GEN main menu](docs/exe/GEN.EXE.md) opens in the same window. Press **B** for
+Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu.
+A missing slot stays blank; a malformed or unreadable save is shown but cannot
+be selected. Selection stops at an in-process OUT placeholder. Character creation
+is labeled unfinished, including when **Enter** is pressed on an empty roster.
+
+```powershell
+Set-Location .\original-attempt
+dotnet run --project .\src\Ultima.App
+dotnet run --project .\src\Ultima.App -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
+dotnet test
+```
+
+EGA is the default. Use `--video cga|ega|tandy` to choose the graphics mode, or
+pass the original `C` argument to force CGA. The app reads `ULTIMA.EXE` as data
+for its artwork, palettes and text, plus `CASTLE.4` for CGA or `CASTLE.16` for
+EGA/Tandy. GEN reads its menu strings from `GEN.EXE` and reads `PLAYER1.U1`
+through `PLAYER4.U1` from the same `--game-dir` (the Steam install by default).
+The app does not execute DOS code or write to the game directory.
+
+To publish one self-contained Windows x64 executable (the original game data
+stays separate):
+
+```powershell
+dotnet publish .\src\Ultima.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
+```
+
+The faithful port will keep each DOS module in one application. The Windows
+host handles the display, input and clock; the platform-neutral core exposes
+the intro and GEN state, save-name parsing, and typed handoffs without WinForms dependencies. The separate
+multiplayer version is planned to use an authoritative server and Internet
+clients; there is no networking in this milestone.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| [Ultima.Core](original-attempt/src/Ultima.Core/) | Platform-neutral launcher and GEN state, graphics, and handoffs |
+| [Ultima.App](original-attempt/src/Ultima.App/) | Windows host for the faithful port |
+| [Ultima.Core.Tests](original-attempt/tests/Ultima.Core.Tests/) | xUnit v3 / MTP v2 tests with synthetic fixtures |
+| [Decision register](docs/decisions.md) | Accepted choices, open proposals, and GitHub issue workflow |
+| [docs/roadmap.md](docs/roadmap.md) | What's left to reverse-engineer, with leads |
+| [docs/how-the-docs-link.md](docs/how-the-docs-link.md) | How the docs trace back to `functions.csv`, `decompiled.c`, `listing.asm` and the raw EXE bytes |
+| [docs/reading-decompiled-code.md](docs/reading-decompiled-code.md) | **Start here.** Cheat-sheet for reading Ghidra's output as a C# developer |
+| [docs/program-flow.md](docs/program-flow.md) | How the five EXEs run each other, their arguments and the files they share |
+| [docs/game-files.md](docs/game-files.md) | Inventory of every game file and what's known about it |
+| [docs/formats.md](docs/formats.md) | Confirmed file formats: tiles, overworld, towns, pictures, save record |
+| [docs/state-inventory.md](docs/state-inventory.md) | Every piece of state the game keeps: where, how long, and what changes it |
+| [docs/ghidra-setup.md](docs/ghidra-setup.md) | Disassembly setup: headless Ghidra in Docker + Cutter, and real-mode tips |
+| [docs/exe/](docs/exe/) | Per-executable analysis notes |
+| [docs/symbols/](docs/symbols/) | Function/label names per EXE, applied on every Ghidra export |
+| [docker/ghidra/](docker/ghidra/) | Dockerfile and export script for headless Ghidra |
+| [tools/](tools/) | Small C# file-based apps (`dotnet run tools/<Tool>.cs -- args` from the repo root) and scripts |
+| `work/` | Generated output (git-ignored) |
+
+## Tools
+
+- `tools/MzInfo.cs`: dump an MZ (DOS .EXE) header, entry point bytes, packer/toolchain hints and strings.
+  ```
+  dotnet run tools/MzInfo.cs -- "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\OUT.EXE" --strings
+  ```
+- `tools/U1Assets.cs`: decode the game's graphics and maps and render them to PNG (verifies [docs/formats.md](docs/formats.md)).
+  ```
+  dotnet run tools/U1Assets.cs -- "C:\Program Files (x86)\Steam\steamapps\common\Ultima I" work/assets
+  ```
+- `tools/U1Save.cs`: view, compare, watch and edit save files (`PLAYER1-4.U1`, `inuse.u1`). `set` makes a backup first.
+  ```
+  dotnet run tools/U1Save.cs -- show "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\PLAYER1.U1"
+  dotnet run tools/U1Save.cs -- watch "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\PLAYER1.U1"
+  dotnet run tools/U1Save.cs -- set <save> coins 5000
+  ```
+- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to `work/ghidra-out/`.
+  ```
+  ./tools/ghidra-export.ps1
+  ```

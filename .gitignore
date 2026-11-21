@@ -1,0 +1,7 @@
+bin/
+obj/
+TestResults/
+ghidra/
+work/
+*.rep/
+*.gpr

@@ -1,0 +1,178 @@
+# address,name[,comment]
+# --- program flow ---
+1000:8dae,main,main(argc argv): argv[1]=video C/E/T  argv[2]=slot '1'-'4'  argv[3]=present when returning from SPACE ('S') or MONDAIN ('M')
+1000:03e9,load_player,load_player(slot char): patches 'playerx.u1' -> 'playerN.u1' and loads 820 bytes to 0x3a78; loads inuse.u1 instead if argv[3] given
+1000:0441,load_tiles,Loads CgaTiles/EgaTiles/T1KTiles.Bin (0xd00 or 0x1a00 bytes) to 0x70dc
+1000:1135,exec_with_player,exec_with_player(exe tile): saves player to inuse.u1 then execl(exe exe argv1 argv2 NULL); retries with disk prompt
+1000:066f,cmd_move,cmd_move(dir 1=W 2=E 3=N 4=S): by location type [0x8b9a]: 0 overworld / 1-2 town+castle (FUN_2e22) / 3 dungeon (FUN_4b73)
+1000:10c2,cmd_attack,cmd_attack(dir or -1 = ask): 'Attack with <weapon>'; dungeon -> FUN_0c52; else ranged check FUN_1072(dir 7)
+1000:19ff,cmd_cast,C)ast
+1000:204d,cmd_drop,D)rop
+1000:52ab,cmd_enter,E)nter
+1000:53da,cmd_fire,F)ire
+1000:5550,cmd_get,G)et
+1000:559a,cmd_hyperjump,H)yperjump
+1000:564b,cmd_inform,I)nform and search
+1000:581a,cmd_klimb,K)limb
+1000:58bd,cmd_noise,N)oise (sound on/off)
+1000:59d7,cmd_open,O)pen
+1000:5b54,cmd_quit,Q)uit (save game)
+1000:bc20,cmd_ready,R)eady
+1000:5db1,cmd_steal,S)teal
+1000:7b17,cmd_transact,T)ransact
+1000:7cf2,cmd_unlock,U)nlock
+1000:7b4c,cmd_view,V)iew
+1000:7d6b,cmd_xit,X)-it
+1000:bfe6,cmd_ztats,Z)tats
+1000:7e5b,cmd_pass,Space = pass: prints 'Pass'
+1000:7e69,cmd_unknown,Unknown key (and ESC): prints 'Huh?'
+# --- per-turn (called from main loop code at 1000:9054 after every command) ---
+1000:a554,animate_water,Rotates the pixel rows of tile 0 (water) in the tile buffer: wave animation
+1000:7f0f,spawn_overworld_monster,Chance by experience (DS:16cc); type 0-14 (0-3 water 4-8 woods 9-14 grass); placed just outside the view
+1000:8ceb,monsters_act,Dispatch by location type: overworld FUN_8600 / dungeon FUN_8ac9 / town+castle FUN_2a73
+1000:7e80,consume_food,Overworld only: food -1 every N turns; N per vehicle from DS:36f8 (2 3 3 4 5 6 11)
+1000:86e1,despawn_continent_monsters,Removes all monsters on continent n (called when the player changes continent)
+# --- overworld map and objects ---
+1000:04af,can_move_overworld,can_move_overworld(dir): checks target tile vs vehicle; prints blocked message
+1000:048a,blocked_message,Prints message n from pointer table DS:37ae ('You can't walk on water!' ...)
+1000:c2af,tile_at,tile_at(x y from): object tile at x y if any (searching from index 'from') else map tile
+1000:a363,map_tile_at,MAP.BIN lookup (register args AX=x BX=y): 84 bytes/row; even x = high nibble; >4 skips 5 and 8
+1000:a37d,map_tile_at_impl,
+1000:c2ec,view_to_map_x,(playerX - 9 + col) mod 168
+1000:c31c,view_to_map_y,(playerY - 4 + row) mod 156
+1000:c34c,in_view,col 0-18 and row 0-8
+1000:b956,continent_of,continent_of(x y) = (y>77)*2 + (x>83)
+1000:7eb3,spawn_x_ok,x mod 84 > 8
+1000:7ee1,spawn_y_ok,y mod 78 > 5
+1000:b502,add_object,add_object(tile terrain x y hp): appends to object table DS:3b2c (16-byte entries; max index 39)
+1000:b545,find_object,find_object(x y from): index of object at x y or -1
+1000:b58e,remove_object,remove_object(x y): deletes and compacts the table
+1000:b941,player_level,experience / 1000 + 1
+1000:b4c3,random_range,random_range(lo hi): same shift-register PRNG as ULTIMA; seed DS:267c
+# --- rendering ---
+1000:a5cf,draw_tile16,Register args AX=view col BX=view row CX=tile: copies a 16x16 tile; paths by [19d0]: 2 CGA / 4 Tandy / else EGA planar
+# --- files and runtime ---
+1000:b185,load_file,load_file(name buf size)
+1000:b1db,save_file,save_file(name buf size)
+1000:8d1e,insert_disk_prompt,'Insert Ultima I diskette' / 'Hit space to continue...'
+1000:908b,execl,execl(path arg0 ... NULL)
+1000:a328,to_upper,
+1000:118d,cmd_board,B)oard: tile 17 (0x11) = space shuttle -> space.exe; tile 18 (0x12) = time machine -> mondain.exe (needs 4 flags at 0x3ac4-0x3aca)
+# --- command dispatch table at CS:8f13: 30 x {word key; word stub}, searched by main loop at 1000:8f07 ---
+# (the table itself is data, so it is not listed here; these are the stubs it points to)
+1000:904b,label:key_ESC_stub,ESC
+1000:9046,label:key_SPACE_stub,Space = pass (also used when no key is pressed in time)
+1000:9054,label:after_command,Every command stub jumps here: per-turn updates then loop
+1000:902f,label:key_Z_stub,Z)stats
+1000:902a,label:key_X_stub,X)-it
+1000:9025,label:key_V_stub,V)iew
+1000:9020,label:key_U_stub,U)nlock
+1000:901b,label:key_T_stub,T)ransact
+1000:9016,label:key_S_stub,S)teal
+1000:9011,label:key_R_stub,R)eady
+1000:900c,label:key_Q_stub,Q)uit (save)
+1000:9007,label:key_O_stub,O)pen
+1000:9002,label:key_N_stub,N)oise
+1000:8ffd,label:key_K_stub,K)limb
+1000:8ff8,label:key_I_stub,I)nform/search
+1000:8ff3,label:key_H_stub,H)yperjump
+1000:8fee,label:key_G_stub,G)et
+1000:8fe9,label:key_F_stub,F)ire
+1000:8fe4,label:key_E_stub,E)nter
+1000:8fdf,label:key_D_stub,D)rop
+1000:8fda,label:key_C_stub,C)ast
+1000:8fd5,label:key_B_stub,B)oard
+1000:8fc9,label:key_numpad4_stub,Numpad 4 = west
+1000:8fbd,label:key_numpad6_stub,Numpad 6 = east
+1000:8fb1,label:key_numpad2_stub,Numpad 2 = south
+1000:8fa5,label:key_numpad8_stub,Numpad 8 = north
+1000:8f99,label:key_A_stub,A)ttack
+1000:8f8b,label:key_arrow_stub,Arrow keys (get_key returns 1=left 2=right 3=up 4=down)
+# ============ locations ============
+1000:a3ba,location_at,location_at(x y): index into the 84-entry coordinate tables DS:18c8 (x) / DS:191c (y); returns 1-84 or 0. 1-32 towns 33-40 castles 41-48 landmarks 49-84 dungeons
+1000:0476,play_sound,play_sound(n): does nothing when the sound flag record[0x38] is 0
+# ============ dungeons: generation ============
+1000:4bb0,enter_dungeon,location=3; level 1; position (1 1) facing south (4); HP bonus 0; generate level
+1000:4761,generate_dungeon_level,Seeds from entrance+level (fixed layout) then reseeds from the clock (random contents); 11x11 grid of 8-byte cells at DS:ad56
+1000:45c8,seed_dungeon_layout,set_random_seed(entranceX*5 + entranceY*3 + level*17 + record[0x32])
+1000:4602,spawn_dungeon_monster,Random empty cell (not wall/secret door/field/chest/player); type = ((level-1)/2)*5 + unused 0-4; hp = random(1 level^2+1) + 10 + type
+1000:58f8,spawn_monster_at,spawn_monster_at(x y): same as spawn_dungeon_monster at a given cell (opening a coffin)
+1000:a854,set_random_seed,DS:267c = seed (state of random_range)
+1000:ad24,clock_seed,DOS get time (INT 21h AH=2Ch) mixed into a 12-bit number
+# ============ dungeons: player ============
+1000:4b73,dungeon_move,dungeon_move(arrow): left = turn left; right = turn right; up = forward; down = turn around
+1000:4a82,turn_left,"Turn left": facing W->S S->E E->N N->W
+1000:4acc,turn_right,"Turn right"
+1000:4a38,turn_around,"Turn around"
+1000:4b16,move_forward,"Forward" or " - path blocked!"
+1000:3f7f,dungeon_blocked,dungeon_blocked(dx dy): wall / secret door / field / monster ahead; door to door also blocked
+1000:3c8e,facing_dx,E=+1 W=-1 else 0 (facing at DS:ad52: 1 W 2 E 3 N 4 S)
+1000:3cbb,facing_dy,S=+1 N=-1 else 0
+1000:3c64,sign,sign(n): -1 0 or 1
+1000:55b1,dungeon_search,I)nform in a dungeon: secret door (2) ahead becomes a door (3): "Thou dost find a secret door!"
+1000:56f7,climb_up,Level-1 and regenerate; leaving level 1 adds the HP bonus DS:ad54 (capped at HP 9999) and returns to the overworld
+1000:57df,climb_down,Level+1 and regenerate
+1000:13a8,cast_spell_effect,cast_spell_effect(spell): Ladder Down/Up write cell 6/7; Blink teleports; Create/Destroy add/remove a field (8)
+# ============ dungeons: monsters and combat ============
+1000:8ac9,dungeon_monsters_act,Every monster within 6 steps: adjacent -> attack; else step toward player (x first then y). +1000 in cell[+4] marks moved this turn
+1000:8a04,dungeon_monster_step,Moves only the monster TYPE word to the next cell; its HP (cell +6) stays behind
+1000:873d,dungeon_monster_attack,Hit if random(1 255) > Stamina/2 + armour*8 + 56; damage = level + type^2; specials: Thief steals a weapon / Gelatinous cube eats armour / Gremlin halves food / Mind whipper halves Intelligence
+1000:0c52,dungeon_attack,Player attack: hit chance Agility+50 percent; damage random(2 Strength + weapon*8)
+1000:0953,attack_dungeon_cell,attack_dungeon_cell(sound chance damage x y): wound or kill; kill gives exp random(2 level^2+10) + coins; respawns a monster
+1000:3c31,print_monster_name,print_monster_name(type): name from table DS:3930
+# ============ dungeons: 3D view ============
+1000:414a,draw_dungeon_view,Redraws the wireframe view after every dungeon turn: up to 5 cells deep
+1000:40d4,view_depth,Cells visible straight ahead before something blocks sight (max 5)
+1000:407e,sight_blocked_at,Wall / secret door / door blocks sight; so does a visible monster
+1000:4013,visible_monster_at,Monster present and not Gelatinous cube (9) / Mimic (11) / Invisible seeker (20)
+1000:411c,side_is_wall,Cell type is not open (0) / ladder (6 7) / field (8)
+1000:3df5,draw_dungeon_cell,draw_dungeon_cell(depth x y): wall / door / ladder / field / monster then chest or coffin
+1000:3d6c,draw_cell_with_monster,Wall behind plus ladder then the monster
+1000:3ba5,draw_dungeon_monster,Prints the name and draws the sprite; Gelatinous cube is drawn as a wall
+1000:3bf5,draw_coffin,"Coffin" sprite
+1000:3c13,draw_chest,"Chest" sprite
+1000:3ce8,draw_compass,Prints North / South / East / West
+1000:456d,draw_level_label,Clears status line and prints " Level n"
+1000:34b0,draw_front_wall,Wall facing the player at depth n
+1000:3a54,draw_door,Door at depth n
+1000:3722,draw_force_field,Field at depth n
+1000:3f4c,draw_left_side,Left side at depth n by cell type
+1000:3f19,draw_right_side,Right side at depth n by cell type
+# ============ towns and castles: stealing and guards ============
+1000:5b8a,steal_caught_check,Returns 1 (and sets guards-alerted [ad46]) if caught
+1000:5cba,steal_food,Food counter: 2..31 food (param 1 = steal with caught check)
+1000:5bfa,steal_weapon,Weapon counter: one random weapon 1..15
+1000:5d34,steal_armour,Armour counter: one random armour 1..5
+1000:54fb,castle_get_item,G)et in a castle: free item from a counter while the king's allowance [8ba4] lasts
+1000:7377,transact_shop,T)ransact at a shop counter (tiles 0x36..0x3e)
+1000:2a73,town_monsters_act,Town/castle people act; guards chase and attack when [ad46] set
+1000:286b,guard_step,Guard steps toward the player (x then y) if within 12 and not adjacent
+1000:294e,guard_attack,Guard attacks if adjacent (8 directions)
+1000:2b6d,town_attack,Attack in a town/castle: hitting anyone sets [ad46]
+# ============ castles: jester, key, jail, princess ============
+1000:20fc,load_town_people,Copy 15 x {tile,x,y,hp} from DS:31dc + layout*0x78 to DS:acc6
+1000:4dbf,enter_castle,Layout (loc-1)%2; re-lock both cell doors; coin flip which door the key fits [ad4e]
+1000:4e63,enter_town,Layout (loc-1)%8+2
+1000:252c,jester_act,Bard/jester: wander; bump = steal best spare weapon; sings about the key
+1000:266c,townsfolk_wander,One random step unless guards alerted
+1000:2776,princess_act,Wander; when guards alerted step towards the player
+1000:26e2,town_person_step,Move person by (dx,dy) if the target is open
+1000:2203,random_step,-1/0/+1
+1000:23e7,town_cell_kind,-1 open, 0 blocked, 0x3f outside, else person tile
+1000:2355,town_person_at,Person tile at (x,y), 0x12 = player, -1 = none
+1000:2470,princess_at_offset,Is the princess at player + (dx,dy)
+1000:249d,princess_adjacent,Checks 8 neighbours (bug: west twice, north-east never)
+1000:4bd6,princess_reward,+500 HP/coins/exp; time machine if 20 vessels and 7000 exp
+1000:7c31,unlock_cell,U)nlock in a castle: needs key [8ba0] and the right door [ad4e]
+1000:2e22,town_move,Move in town/castle; walking off the edge leaves (princess check in castles)
+# ============ castles: king quests ============
+1000:794e,king_transact,T)ransact in a castle: report a quest / offer pence or service
+1000:78af,king_check_quest,If quest[castle] == 1: set 0 and give the reward (odd: strength, even: gem)
+1000:767d,king_on_quest,quest[castle] == -1
+1000:7526,king_give_quest,quest[castle] = -1; odd castles: find a landmark; even: kill a monster
+1000:769d,quest_reward_strength,Str += (99-Str)/8 (at least 1 below 99)
+1000:7738,quest_reward_gem,Gem by continent: red/green/blue/white (white also sets storeroom [8ba4]=9)
+1000:5085,quest_done,quest[8-n] == -1 -> 1: "A quest has been completed!"
+1000:50c6,enter_landmark,Landmark message, quest completion for odd landmarks, stat bonus
+1000:08ee,quest_kill_check,On a dungeon kill: types 9/14/19/24 complete quests 2/4/6/8
+1000:b0b5,read_number,Read up to 4 digits
