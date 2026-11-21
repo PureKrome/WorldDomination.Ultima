@@ -6,9 +6,15 @@ for #18.
 
 ## Asset-free CI
 
-From the repository root, run `dotnet build` then `dotnet test --no-build`
-(xUnit v3 on Microsoft.Testing.Platform). The
-[SyntheticParity fixtures](../src/WorldDomination.Ultima.One/DomainTests/SyntheticParity/)
+CI uses native .NET 11 `dotnet test --no-build` after `dotnet build`, with
+xUnit v3 on Microsoft.Testing.Platform v2. For an optional local run, the
+test project is also directly runnable from the repository root:
+
+```powershell
+dotnet run --project .\src\WorldDomination.Ultima.One\DomainTests\WorldDomination.Ultima.One.DomainTests.csproj
+```
+
+The [SyntheticParity fixtures](../src/WorldDomination.Ultima.One/DomainTests/SyntheticParity/)
 generate fresh byte arrays in memory: no downloads, file I/O or generated
 binaries to check in. They encode documented layouts, not dumps or reproductions
 of original game content.
@@ -29,11 +35,13 @@ or the finale.
   release. Use a clean local scratch directory **outside** Steam, cloud-sync
   folders and version control. Do not point the app or a DOS emulator at the
   install. Do not use Steam launch or cloud sync for the copy.
-- [ ] Copy the authorized game **data** into the scratch directory. At the
-  current port baseline this means `ULTIMA.EXE`, `GEN.EXE` and `CASTLE.4`
-  (CGA) or `CASTLE.16` (EGA/Tandy); the port reads EXEs as data. When checking
-  an OUT build, also copy the required map/tile inputs listed in
-  [program flow](program-flow.md#what-each-program-loads). Do not bulk-copy
+- [ ] Copy the authorized game **data** into the scratch directory. The port
+  reads the DOS EXEs as read-only data and never executes them: `ULTIMA.EXE`
+  supplies embedded logo and title-sequence graphics (including flag frames),
+  EGA/Tandy palettes, and launcher text; `GEN.EXE` supplies menu and prompt
+  strings. The castle background is separate: copy `CASTLE.4` for CGA or
+  `CASTLE.16` for EGA/Tandy. When checking an OUT build, also copy the required
+  map/tile inputs listed in [program flow](program-flow.md#what-each-program-loads). Do not bulk-copy
   saves. For Continue, use only a deliberately prepared, disposable QA
   character, for example as `PLAYER4.U1`; keep the other slots absent.
   If safe inputs are unavailable, mark the run **blocked**.

@@ -3,8 +3,10 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
+/// <summary>Tests the GEN Continue handoff using a synthetic player record.</summary>
 public sealed class GenContinueFixtureTests
 {
+    /// <summary>Verifies that selecting slot 4 hands off the Tandy adapter and slot without Enter.</summary>
     [Fact]
     public void PressKey_ContinuesFromSyntheticPlayerRecord_HandsOffSelectedSlot()
     {

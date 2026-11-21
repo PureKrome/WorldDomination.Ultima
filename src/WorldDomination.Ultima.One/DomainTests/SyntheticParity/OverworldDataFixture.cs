@@ -2,6 +2,7 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
+/// <summary>Provides synthetic overworld map and tile data for parity checks.</summary>
 internal static class OverworldDataFixture
 {
     // docs/formats.md: even x in high nibble, odd x in low nibble.
@@ -12,6 +13,7 @@ internal static class OverworldDataFixture
     private const int EgaOrTandyTileBytes = 128;
     private const int EgaPlaneRowBytes = 2;
 
+    /// <summary>Creates a fresh map with terrain and location markers near the west seam.</summary>
     internal static byte[] CreateMap()
     {
         var map = new byte[MapRowBytes * MapRows];
@@ -22,7 +24,8 @@ internal static class OverworldDataFixture
         return map; // Other cells, including (0,2) south of start, are water.
     }
 
-    // docs/formats.md: first row of tile zero only; other pixels remain zero.
+    // docs/formats.md: adapter-specific pixel layouts and tile sizes.
+    /// <summary>Creates fresh tile bytes with an adapter-specific pattern in tile zero's first row.</summary>
     internal static byte[] CreateMapTiles(VideoAdapter adapter)
     {
         switch (adapter)

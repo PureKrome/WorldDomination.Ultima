@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 
 namespace WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
+/// <summary>Provides a synthetic player record for read-side parity checks.</summary>
 internal static class PlayerRecordFixture
 {
     // docs/formats.md: player record, including object table entry zero.
@@ -31,7 +32,7 @@ internal static class PlayerRecordFixture
     internal const ushort Seed = 0x1234;
     internal const uint Turns = 0x00010203;
 
-    // A fresh byte buffer, not a GEN initializer or a save writer.
+    /// <summary>Creates a fresh record for a character on foot, without initializing or writing a save.</summary>
     internal static byte[] Create()
     {
         var record = new byte[RecordSize];
@@ -54,6 +55,7 @@ internal static class PlayerRecordFixture
         return record;
     }
 
+    /// <summary>Writes a 16-bit little-endian field at the specified record offset.</summary>
     private static void WriteWord(byte[] record, int offset, ushort value) =>
         BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(offset), value);
 }
