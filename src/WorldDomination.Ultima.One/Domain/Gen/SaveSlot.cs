@@ -10,6 +10,13 @@ public readonly record struct SaveSlot(string? Name, string? Problem = null)
     private static readonly Encoding DosEncoding = CodePagesEncodingProvider.Instance.GetEncoding(437)
         ?? throw new InvalidOperationException("Code page 437 is unavailable.");
 
+    public static string FileName(int slot)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(slot, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(slot, 4);
+        return $"PLAYER{(char)('0' + slot)}.U1";
+    }
+
     public static SaveSlot Read(ReadOnlySpan<byte> record)
     {
         if (record.Length != RecordSize)
