@@ -13,8 +13,9 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
 - **Generation and commands.** `b4c3`, `45c8`, and `4761` determine the terrain and ladders; the
   `ad24` clock mix reseeds passive chest/coffin placement via an injected local clock. The generator's rare
   lowest roll for the 16-entry block table indexes one word before each table in DOS. The adjacent words in the
-  supported build produce a write outside its grid (odd: `DS:c646`, even: `DS:b1a6`). The port consumes both
-  random draws but does not reproduce that out-of-grid memory write. `3f7f`/`4b73` govern arrows;
+  supported build produce a write outside its grid (odd: `DS:c646`, even: `DS:b1a6`). The port intentionally
+  suppresses that out-of-grid memory write while consuming both random draws. This DOS deviation requires
+  human review. `3f7f`/`4b73` govern arrows;
   `55b1` reveals only the secret door immediately ahead and not while standing in a doorway.
   `581a` checks the current cell before requiring north/south facing; `56f7`/`57df` rebuild the destination
   floor without moving or turning the player. The floor-1 up ladder leaves the dungeon (`56f7`).
@@ -28,15 +29,17 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   yields the near-wall view. `3722` draws fields without stopping sight. `365e`–`36f1` and
   `ac91`/`ad06` provide the facing-specific ladder strokes: the renderer scales signed coordinate
   pairs by shifts 0, 1, 2, 3, 5, uses `7e` for a pen move/plot and `7f` for end, and applies the
-  integer line stepping in `a8ac`.
+  integer line stepping in `a8ac`. `3df5` passes cell depth + 1 via `3bf5`/`3c13` without a depth
+  guard: at five cells ahead, `ac91` clamps chest/coffin depth 6 to the farthest origin (index 4)
+  and shift 5 (`aca2`–`acc4`). The ladder helpers instead skip depth 6 before calling `ac91`.
 - **Data is read at runtime.** E loads tables from the user's read-only 69,858-byte MZ `OUT.EXE`; the
   supported build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
   CS `1000` and DS `1d48`). The loader uses the coordinate and name tables (`18c8`/`191c`, `307c`),
   block and perspective word tables (`3820`/`3840`, `3808`/`3814`) and sprite pointers/origins
   (`2480`/`24bc`). Missing or malformed data is a typed E failure and does not prevent existing
   overworld play. No DOS code runs and no asset bytes are bundled. The port's direct palette-index raster
-  has no DOS hardware framebuffer, sound or BIOS text; message layout and item-name messages are
-  not reproduced pixel-for-pixel.
+  has no DOS hardware framebuffer, sound or BIOS text, and message layout is not pixel-exact.
+  The port draws visible chest and coffin sprites but omits their DOS item-name announcements.
 - **Independent DOS observation.** At location 49, overworld (48,11), record seed 0 and turn 100:
   E gave floor 1, (1,1), south, turn 101 with open terrain ahead. Left/east faced a door; right/west
   and Down/north faced walls (turn 102). Up after Down was blocked at (1,1) on turn 103.

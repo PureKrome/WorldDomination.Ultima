@@ -170,8 +170,9 @@ up to 39 + the player). So **saving the game saves the monsters around you**. He
 
 Local DOS QA with disposable copies observed: from turn 0, `Q` writes turn 0, `QQ` writes turn 1,
 `East, Q` writes turn 1, and `Q, East, Q` writes turn 2. Slots 1 and 2 were checked; `inuse.u1`
-was not created or modified. Q saved outside a town and did not write after entering it. Castle
-and dungeon restrictions follow from the assembly gate, not separate runtime checks.
+was not created or modified. Q saved outside a town and did not write after entering it.
+[Independent dungeon QA](OUT-dungeons.md#navigation-port-12) also observed Q denied underground.
+The castle restriction follows from the assembly gate alone.
 
 The port preserves the loaded bytes except for verified changes. Overworld movement updates header
 X/Y, then copies them to object zero at `071b–0725`. When objects are removed, `b58e–b5d8` compacts

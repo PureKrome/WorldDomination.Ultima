@@ -238,13 +238,19 @@ public sealed class OutSession
 
     private DungeonEnterResult TryEnterDungeon()
     {
-        try
+        if (_dungeonData is null)
         {
-            _dungeonData ??= DungeonData.Read(_readAsset(DungeonData.FileName, DungeonData.FileSize));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return new DungeonEnterResult.Unavailable(ex.Message);
+            byte[] bytes;
+            try
+            {
+                bytes = _readAsset(DungeonData.FileName, DungeonData.FileSize);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                return new DungeonEnterResult.Unavailable(ex.Message);
+            }
+
+            _dungeonData = DungeonData.Read(bytes);
         }
 
         if (_dungeonData is null)

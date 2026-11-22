@@ -251,6 +251,57 @@ public sealed class DungeonNavigationTests
         town.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
     }
 
+    [Fact]
+    public void EnterDungeon_AmbiguousAssetRead_ReturnsUnavailableAndConsumesOneTurn()
+    {
+        // Arrange.
+        const string problem = "OUT.EXE: ambiguous file name.";
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            (file, _) => file switch
+            {
+                "PLAYER2.U1" => PlayerRecordFixture.Create(),
+                "OUT.EXE" => throw new InvalidDataException(problem),
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock);
+
+        // Act.
+        var result = session.EnterDungeon();
+
+        // Assert.
+        result.ShouldBe(new DungeonEnterResult.Unavailable(problem));
+        session.Zone.ShouldBe(OutZone.Overworld);
+        session.DungeonFloor.ShouldBeNull();
+        session.Position.ShouldBe((0, 1));
+        session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
+    }
+
+    [Fact]
+    public void DrawView_CoffinFiveCellsAhead_ClampsOriginAndShift()
+    {
+        // Arrange. At 48 hundredths the second placement roll puts a coffin at (1,6).
+        var data = DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
+        var run = new DungeonRun(
+            data,
+            (0, 1),
+            PlayerRecordFixture.Seed,
+            DungeonDataFixture.ClockAt(480));
+        byte[] pixels = new byte[304 * 144];
+        var view = new DungeonView(
+            data,
+            pixels,
+            VideoAdapter.Ega);
+
+        // Act.
+        view.Draw(run);
+
+        // Assert. The synthetic coffin point (+1,+32) uses origin 98 and shift five.
+        run.Grid.ItemAt(1, 6).ShouldBe(5);
+        Pixel(pixels, 160, 99).ShouldBe((byte)15);
+        Pixel(pixels, 160, 100).ShouldBe((byte)0);
+    }
+
     private static byte Pixel(byte[] pixels, int x, int y) => pixels[(y - 8) * 304 + x - 8];
 
     private static OutSession StartDosVector()

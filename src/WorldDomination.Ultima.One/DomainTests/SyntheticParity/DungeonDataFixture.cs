@@ -59,6 +59,8 @@ internal static class DungeonDataFixture
 
     internal static TimeProvider Clock => new FixtureClock();
 
+    internal static TimeProvider ClockAt(int milliseconds) => new FixtureClock(milliseconds);
+
     private static void WriteSprite(byte[] file, int id, ReadOnlySpan<byte> sprite)
     {
         int offset = FakeSprite + id * 8;
@@ -81,12 +83,12 @@ internal static class DungeonDataFixture
         int value) =>
         BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(Data + offset + index * 2), (ushort)value);
 
-    private sealed class FixtureClock : TimeProvider
+    private sealed class FixtureClock(int milliseconds = 0) : TimeProvider
     {
         /// <inheritdoc/>
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 
         /// <inheritdoc/>
-        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddMilliseconds(milliseconds);
     }
 }

@@ -120,8 +120,9 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
             case DungeonCell.Door:
                 FrontDoor(depth);
                 break;
-            case DungeonCell.LadderDown:
-            case DungeonCell.LadderUp:
+            // OUT 365e–36f1 skip ladders at sprite depth 6; item callers do not.
+            case DungeonCell.LadderDown when depth < MaxDepth:
+            case DungeonCell.LadderUp when depth < MaxDepth:
                 bool up = grid[x, y] == DungeonCell.LadderUp;
                 Sprite(up ? DungeonData.Up : DungeonData.Down, depth + 1);
                 Sprite(northSouth ? DungeonData.Vertical : DungeonData.Horizontal, depth + 1);
@@ -214,13 +215,10 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
 
     private void Sprite(int id, int depth)
     {
-        if (depth > MaxDepth)
-        {
-            return;
-        }
-
-        int origin = data.SpriteOrigin(depth - 1);
-        int shift = depth == MaxDepth ? MaxDepth : depth - 1;
+        // OUT ac91 caps the origin index at four, then uses shift five at that index.
+        int index = Math.Min(depth, MaxDepth) - 1;
+        int origin = data.SpriteOrigin(index);
+        int shift = index == MaxDepth - 1 ? MaxDepth : index;
         var bytes = data.Sprite(id);
         (int X, int Y) previous = default;
         int i = 0;

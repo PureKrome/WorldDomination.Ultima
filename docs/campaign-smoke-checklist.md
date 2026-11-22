@@ -92,9 +92,29 @@ interior progression, space combat or the finale.
 | [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions.md#u1-07-m1-save-storage). |
 | [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | Available. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
 | [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). |
-| [ ] OUT → dungeon → OUT | With a disposable record at a known dungeon entrance, press E. Check level 1 and south compass; Left then K must refuse, and Right then K must leave. In a separate run, press Q inside before leaving and compare slot and backup hashes. | Navigation available. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; Windows visual comparison is pending. |
+| [ ] OUT → dungeon → OUT | Follow the [seeded dungeon recipe](#windows-smoke-seeded-dungeon-save-gate). Check facing, the indoor save refusal and the exact record after exit. | Navigation available. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; Windows visual comparison is pending. |
 | [ ] OUT → SPACE → OUT | Checkpoint for later: `B` at shuttle tile 17. The documented DOS boundary carries video and slot with `inuse.u1`, and OUT reads `inuse.u1` on return with `S`. | Pending #15 and a port; no flight, combat or return-trigger expectations yet. [Program flow](program-flow.md#call-sites-evidence), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
 | [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
+
+### Windows smoke: seeded dungeon save gate
+
+1. Prepare a disposable playable slot with record seed `0` (`0x32`), turn `100`
+   (`0xac`), and dungeon #49 at `(48,11)`. Set both the record position
+   (`0x34`/`0x36`) and object-zero position (`0xb8`/`0xba`) to `(48,11)`.
+   Inventory save filenames and SHA-256 hashes, including any `.bak` files.
+2. Continue the slot and press **E**: expect floor 1, facing south. Press **Q**
+   while inside: expect an outdoors-only refusal and no exit. Before any
+   outdoor save, repeat the inventory and compare it with step 1. No slot or
+   backup filename should be added, removed, or renamed, and all hashes must
+   match. Close without saving.
+3. Reopen the unchanged slot and press **E**, **K**, **Q** (no other
+   commands). K must return to the overworld; Q must write turn **102** and
+   leave both the record and object-zero positions at **(48,11)**. Check that
+   only the active slot and its `.bak` changed and the backup matches the
+   pre-run slot bytes.
+4. On a fresh copy of the starting record, try **E**, **Left**, **K**: east
+   facing must refuse the climb. **Right**, **K** should then exit facing
+   south. Close without Q; save and backup inventories must still match.
 
 ### Windows smoke: OUT save and reload
 
