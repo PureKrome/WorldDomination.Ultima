@@ -9,7 +9,6 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Saves;
-using WorldDomination.Ultima.One.Domain.Space;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -46,7 +45,6 @@ internal sealed partial class LauncherWindow : Form
     private GenSession? _gen;
     private GenText? _genText;
     private OutSession? _out;
-    private SpaceSession? _space;
     private readonly byte[] _outPixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
     private string _outCommand = "Arrow keys to move";
     private readonly PcSpeakerPlayer _speaker = new();
@@ -96,8 +94,9 @@ internal sealed partial class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
-            if (_space is not null || outSession.PendingSpaceDeparture is not null)
+            if (outSession.PendingSpaceDeparture is not null)
             {
+                QueueSpaceKey(keyData);
                 return true;
             }
 
@@ -321,7 +320,7 @@ internal sealed partial class LauncherWindow : Form
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
-        if (_space is not null || _out?.PendingMondainDeparture is not null)
+        if (_out?.PendingSpaceDeparture is not null || _out?.PendingMondainDeparture is not null)
         {
             e.Handled = true;
             return;
@@ -525,27 +524,6 @@ internal sealed partial class LauncherWindow : Form
         }
     }
 
-    private void AdvanceSpace(OutSession overworld, OutSpaceDeparture departure)
-    {
-        bool starting = _space is null;
-        _space ??= new SpaceSession(departure);
-        if (_space.PendingReturn is { } returned)
-        {
-            overworld.ResumeFromTransfer(returned);
-            _space = null;
-            _outClockStart = Stopwatch.GetTimestamp();
-            _processedOutTicks = 0;
-            _outCommand = overworld.IsDead ? string.Empty : "Landed.";
-            Text = $"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})";
-            DrawFrame();
-        }
-        else if (starting)
-        {
-            Text = $"Ultima I - SPACE draft ({departure.Transfer.Handoff.Adapter}, slot {departure.Transfer.Handoff.Slot})";
-            DrawFrame();
-        }
-    }
-
     private void AdvanceOut(OutSession session)
     {
         long ticks = (long)((Int128)Stopwatch.GetElapsedTime(_outClockStart).Ticks * PitFrequency
@@ -627,11 +605,15 @@ internal sealed partial class LauncherWindow : Form
                 _rgb[i] = palette[indices[i]];
             }
         }
-        else if (_space is null && _out is { PendingMondainDeparture: not null })
+        else if (_out?.PendingSpaceDeparture is not null)
+        {
+            DrawSpacePixels(palette);
+        }
+        else if (_out is { PendingMondainDeparture: not null })
         {
             DrawMondainPixels(palette);
         }
-        else if (_space is null && _out is { } overworld)
+        else if (_out is { } overworld)
         {
             // OUT view starts at (8, 8) in the shared 320 × 200 frame.
             const int border = 8;
@@ -664,11 +646,9 @@ internal sealed partial class LauncherWindow : Form
 
         using var graphics = Graphics.FromImage(_frame);
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-        if (_space is { } space)
+        if (_out?.PendingSpaceDeparture is not null)
         {
-            DrawText(graphics, new(1, 1, "SPACE - provisional", 0), palette[^1]);
-            DrawText(graphics, new(1, 3, $"Fuel {space.Fuel}   Shields {space.Shields}", 0), palette[^1]);
-            DrawText(graphics, new(1, 5, "Flight controls and display not ready.", 0), palette[^1]);
+            DrawSpaceText(graphics, palette[^1]);
         }
         else if (_out?.PendingMondainDeparture is not null)
         {

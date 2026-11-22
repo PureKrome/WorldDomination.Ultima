@@ -342,18 +342,22 @@ public sealed class OutTradeTests
         // Act.
         Keys(session, "B");
         var departure = session.PendingSpaceDeparture.ShouldNotBeNull();
-        var space = new SpaceSession(departure);
-        if (!fatal)
+        var space = SpaceFlightSession.Start(
+            departure,
+            () => SpaceFlightFixture.Assets(departure.Transfer.Handoff.Adapter),
+            out var returned);
+        if (space is not null)
         {
-            space.ResolveEarthApproach(
-                3,
-                3,
-                60,
-                75,
-                overlap: true);
+            SpaceFlightSessionTests.Poll(space, 3);
+            for (int i = 0; i < 180; i++)
+            {
+                SpaceFlightSessionTests.Poll(space, 0);
+            }
+
+            returned = space.PendingReturn;
         }
 
-        session.ResumeFromTransfer(space.PendingReturn.ShouldNotBeNull());
+        session.ResumeFromTransfer(returned.ShouldNotBeNull());
         bool wasDead = session.IsDead;
         var position = session.Position;
         var afterReturn = session.CaptureTransfer();
@@ -372,7 +376,7 @@ public sealed class OutTradeTests
         afterReturn.Handoff.ShouldBe(departure.Transfer.Handoff);
         position.ShouldBe((39, 39));
         session.Turns.ShouldBe(3001u);
-        Read(afterReturn.Record.Bytes, 0xb0).ShouldBe(fatal ? 0 : 123);
+        Read(afterReturn.Record.Bytes, 0xb0).ShouldBe(fatal ? 0 : 118);
         Read(afterReturn.Record.Bytes, 0xb2).ShouldBe(fatal ? 0 : 654);
     }
 

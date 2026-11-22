@@ -12,6 +12,27 @@ internal sealed class SpaceFlight
     internal int VelocityY { get; private set; }
     internal int ExhaustPolls { get; private set; }
     internal SpaceHeading Heading { get; private set; }
+    internal bool IsMoving => VelocityX != 0 || VelocityY != 0;
+
+    internal void Bounce()
+    {
+        VelocityX = -VelocityX;
+        VelocityY = -VelocityY;
+    }
+
+    internal void Stop()
+    {
+        VelocityX = 0;
+        VelocityY = 0;
+        ExhaustPolls = 0;
+    }
+
+    internal void SetPose(int x, int y, SpaceHeading heading)
+    {
+        X = x;
+        Y = y;
+        Heading = heading;
+    }
 
     // SPACE 1811–1911. Rotation does not turn the velocity vector.
     internal void ApplySteering(SpaceCommand command)
