@@ -105,7 +105,7 @@ Built on entry from a `TCD.BIN` layout (`FUN_4e63` towns, `FUN_4dbf` castles, wh
 | `[ad42]` | Which `TCD.BIN` layout (0–9) |
 | `[ad44]` | Redraw flag |
 | `[ad46]` | **Guards alerted**: set when caught stealing or after attacking anyone; cleared on entry. See [OUT.EXE.md](exe/OUT.EXE.md#towns-and-castles-stealing-cmd_steal-10005db1) |
-| `[ad48]` | ? (cleared on entering a town) |
+| `[ad48]` | Cleared on town entry, incremented and compared with Stamina / 4 in the tavern; see [listing addresses](exe/OUT.EXE.md#town-and-castle-navigation-port-10). |
 | `[ad4a]` | Castle index 0–7 (location − 33) |
 | `[ad4e]` | Which cell door the key fits: `0x3c` west or `0x3d` east (coin flip on entry) |
 | `DS:acc6` | People: 15 × `{ tile, x, y, hp }`, copied from `DS:31dc` per layout |

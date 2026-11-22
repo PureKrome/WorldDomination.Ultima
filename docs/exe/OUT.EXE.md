@@ -79,11 +79,14 @@ castle doors are reset on entry. Q still takes a turn but cannot save inside (`5
 the listing and synthetic fixtures, not a live DOS or WinForms interior.
 
 Scope limits: NPCs are placed, rendered and block movement, but do not take DOS actor turns (`2a73`,
-including wandering on later turns). Shop interactions, key selection/consumption (`4e3e`–`4e5e`),
-and the quest-specific castle exit branch (`249d`/`4bd6`, when the princess is near) are not implemented.
-The exact route can therefore differ once DOS actors begin moving. Not all TCD marker meanings are known,
-nor is the purpose of the town-entry reset at `DS:ad48`; only the observed
-rendering/passability classes are used.
+including wandering on later turns). The exact route can differ once DOS actors begin moving.
+Transactions and the castle key lifecycle (door-fit selection, key acquisition, and unlocking),
+princess following, and rescue on exit (`249d`/`4bd6`) are deferred. Only the observed
+rendering/passability classes are used for the remaining TCD markers.
+
+At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and
+`62f5`–`6304` compares it with Stamina (`DS:3a94`) divided by four. This records the observed
+operations only; the port does not model this state or the tavern interaction.
 
 ## Commands (`CS:8f13`)
 
@@ -313,7 +316,7 @@ Each turn, while the guards aren't alerted, the jester takes a random step. If t
 
 The song is the hint: **killing the jester in a castle** gives "Thou hast found a key!" and sets `[8ba0]` = 1. He has
 1 HP. Like any attack in a town, it also alerts the guards (`[ad46]`). The key is never saved: it's cleared whenever
-you enter a castle.
+you enter a castle (`4dfa` clears the held-key word at `DS:8ba0`).
 
 ### The jail (`unlock_cell`, `7c31`, called from U)nlock)
 
@@ -321,8 +324,9 @@ Each castle layout has **two cells** side by side, with doors (tile `0x0b`) at x
 y = 14 in layout 0, y = 4 in layout 1. To unlock one, stand on the tile just south of its door. That tile is
 `0x3c` for the west door and `0x3d` for the east door.
 
-On entry, `enter_castle` (`4dbf`) puts both doors back (unlocking changes the layout in memory) and **flips a coin**:
-`[ad4e]` = `0x3c` or `0x3d` is the door your key fits.
+On entry, `enter_castle` (`4dbf`) puts both doors back (unlocking changes the layout in memory).
+Separately, `4e3e`–`4e5e` chooses which door the key fits: a random draw sets `DS:ad4e` to `0x3c` or
+`0x3d`. `7c31` checks the held key and the door fit, then unlocks on a match without consuming the key.
 
 ```c
 if (!hasKey)                 print("Thou hast not a key!");
@@ -439,5 +443,5 @@ that much!".
 ## Next to map
 
 1. `monsters_act` on the overworld (`FUN_8600`): how monsters move and attack.
-2. Towns and castles: meanings and uses of the remaining layout markers and `DS:ad48`.
+2. Towns and castles: meanings and uses of the remaining layout markers.
 3. Outdoor combat (`FUN_1072`): hit chance and damage formulas (the dungeon versions are done).

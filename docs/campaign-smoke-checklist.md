@@ -93,9 +93,41 @@ interior progression, space combat or the finale.
 | [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions.md#u1-07-m1-save-storage). |
 | [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | Available. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
 | [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). |
+| [ ] OUT → town/castle → OUT | Follow the [town and castle recipe](#windows-smoke-town-and-castle-save-gate). Check indoor save refusal, edge exit, and the saved record. | **Pending / not run.** [Listing and synthetic evidence](exe/OUT.EXE.md#town-and-castle-navigation-port-10). |
 | [ ] OUT → dungeon → OUT | Follow the [seeded dungeon recipe](#windows-smoke-seeded-dungeon-save-gate). Check facing, the indoor save refusal and the exact record after exit. | Navigation available. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; Windows visual comparison is pending. |
 | [ ] OUT → SPACE → OUT | Checkpoint for later: `B` at shuttle tile 17. The documented DOS boundary carries video and slot with `inuse.u1`, and OUT reads `inuse.u1` on return with `S`. | Pending #15 and a port; no flight, combat or return-trigger expectations yet. [Program flow](program-flow.md#call-sites-evidence), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
 | [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
+
+### Windows smoke: town and castle save gate
+
+**Pending / not run.**
+
+1. In the authorized disposable asset copy, include `OUT.EXE`, `TCD.BIN` and
+   the selected adapter's town tile bank (`CGATOWN.BIN`, `EGATOWN.BIN`, or
+   `T1KTOWN.BIN`), in addition to the normal launcher, GEN and overworld
+   assets. Prepare two disposable playable slots: one on a verified town
+   coordinate and one on a verified castle coordinate. For each slot, set
+   both the record position (`0x34`/`0x36`) and object-zero position
+   (`0xb8`/`0xba`) to its entrance coordinate. Record the initial turn
+   (`0xac`) and inventory slot and backup filenames and SHA-256 hashes.
+2. Continue the town slot and press **E, Q, Down, Q**. Continue the castle
+   slot separately and press **E, Q, Left, Q**. In each case **E** should
+   draw the fixed interior and spawn at the entry edge. Immediately after
+   the first **Q**, before pressing the arrow, check that the port refuses
+   the save without leaving and that slot and backup hashes and filenames
+   are unchanged (no backup created if absent). The arrow should return to
+   the overworld. The final **Q** should write the **pre-command** turn
+   (initial **+3**, not +4), leaving both coordinate pairs unchanged. Only
+   the selected slot and its `.bak` should change; the backup must match
+   the original slot bytes.
+3. Check re-entry in a separate run on fresh disposable copies: **E, Down, E**
+   for the town and **E, Left, E** for the castle. Expect the initial spawn,
+   layout, and NPC placement again. Close without Q and verify that the
+   save and backup inventory is unchanged.
+4. If making an authorized DOS comparison, use a separate disposable DOS
+   copy and compare only the immediate overlay after **E**, before any
+   further command or idle pass. Do not compare later actor positions or
+   routes: DOS NPC turns are not implemented in the port.
 
 ### Windows smoke: seeded dungeon save gate
 
