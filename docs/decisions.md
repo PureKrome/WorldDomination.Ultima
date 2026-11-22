@@ -8,12 +8,26 @@ when an issue changes a decision; split out longer records only when needed.
 | ID | Status | Decision | Why / follow-up |
 |---|---|---|---|
 | U1-01 | Accepted | Faithful DOS behavior in **one application**, with a module per original executable and typed handoffs. | Fidelity is about behavior and data, not spawning one process per DOS EXE. Separate binaries would be a different flavor, not the MVP. |
-| U1-02 | Accepted for M1 | Adopt the [Ultima I project layout](coding-standards.md#2-folder-structure). Keep WinForms, target .NET 11 and publish a Windows x64 single file. | Retains the working launcher while keeping Domain host-independent. MonoGame or another portable host is an open decision, not a rewrite of the rules. |
+| U1-02 | Accepted for M1 | Adopt the [Ultima I project layout](coding-standards.md#2-folder-structure). Keep WinForms, target .NET 11 and publish a Windows x64 single file. | Retains the working launcher while keeping Domain host-independent. Post-port, [U1-08](#post-port-decisions) replaces the host and RIDs. |
 | U1-03 | Accepted | Ship no original assets. Load them from a user's own install; `--game-dir` overrides the Steam default. | Never write to the install. See [U1-07](#u1-07-m1-save-storage) for the separate save directory and import policy. |
-| U1-04 | Proposed | A portable JSON sidecar next to the app, with CLI overrides; consider a user-scoped fallback when the app folder is read-only. | Compared with plain text, JSON can represent separate asset/save paths and multiple games. Decide precedence and relative path semantics before implementing. No settings UI in this slice. |
-| U1-05 | Accepted / open | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | Decide whether the selector is optional and how each game can start directly once there is a second port. |
+| U1-04 | Superseded | A portable JSON sidecar next to the app, with CLI overrides; consider a user-scoped fallback when the app folder is read-only. | Replaced by [U1-09](#post-port-decisions): the app folder is treated as read-only, so settings live in the per-user data root. |
+| U1-05 | Accepted for M1 | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | Post-port, [U1-10](#post-port-decisions) adds a shared launcher before the intro; the intro itself is unchanged. |
 | U1-06 | Deferred | Alternate flavors, authoritative multiplayer, and audio. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. |
-| U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. |
+| U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. Post-port, [U1-09](#post-port-decisions) moves the default directory; every other rule stands. |
+
+## Post-port decisions
+
+These take effect **after the faithful port is complete**; until then the M1 rows above apply.
+Owner decisions recorded in [PR #42](https://github.com/PureKrome/WorldDomination.Ultima/pull/42);
+the design detail and remaining open questions are in [enhancements.md](enhancements.md).
+
+| ID | Status | Decision | Why / follow-up |
+|---|---|---|---|
+| U1-08 | Accepted (post-port) | **MonoGame DesktopGL replaces WinForms.** Publish single files for `win-x64`, `linux-x64`, `osx-arm64` and `osx-x64`. | Runs on Windows, Linux and macOS. Only the host changes; Domain does not reference WinForms. macOS 26 is the last Intel release, so revisit `osx-x64` when .NET drops it. Raylib-cs is the fallback if a MonoGame spike is blocked. |
+| U1-09 | Accepted (post-port) | **Per-user data root, following each OS's convention**, holding `world-domination.ultima/settings.json` (launcher) and one folder per game (`ultima1/`) with that game's `settings.json`, saves and sidecars. Windows: `Documents\Games\`. Linux: settings under `$XDG_CONFIG_HOME`, saves under `$XDG_DATA_HOME`. macOS: `~/Library/Application Support/`. Nothing is written beside the app. | The app folder is treated as read-only. CLI flags override for one run without rewriting saved settings. OneDrive syncing Documents is an accepted risk. Saves in the M1 default directory move by manual copy only, per [U1-07](#u1-07-m1-save-storage). |
+| U1-10 | Accepted (post-port) | **A shared launcher app starts separate game apps.** It finds each original install (Steam, then GOG, then player-chosen folders, which always win), validates the files, and disables unavailable games with the reason. Choosing a game shows that game's options menu unless the player has set "skip this menu" for it, then starts the game with `--game-dir`. | Keeps games isolated and separately releasable, and suits multiplayer being a separate codebase. Each game's DOS intro is unchanged and still runs first inside the game. |
+| U1-11 | Accepted (post-port) | **In-game options overlay** on the physical key left of `1` (`~`). Changes apply live and auto-save; play pauses while it is open, including the 1,500-poll idle "Pass" counter. Free-text fields receive the key instead. | No inter-process communication: the running game owns its overlay. Recheck the key against SPACE and MONDAIN when they are mapped. |
+| U1-12 | Accepted (post-port) | **Enhancements are opt-in; defaults are the faithful DOS settings.** Options that change gameplay, such as a wider overworld view (several sizes), are separate, clearly labelled toggles, off by default. | Faithful play stays the baseline and remains testable. Each gameplay-changing toggle is an accepted, intentional deviation. |
 
 ## U1-07: M1 save storage
 

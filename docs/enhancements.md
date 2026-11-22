@@ -121,20 +121,23 @@ settings sidecar but explicitly defers a settings UI.
 ### Flow (owner's direction, 2026-11-22)
 
 ```text
- Launcher app (shared)                 Game app (e.g. Ultima I)
-┌──────────────────────┐   starts    ┌────────────────────────────────────────────────────────┐
-│ choose a game        │ ──────────► │ game options ──► DOS intro (unchanged) ──► play         │
-│ (finds installs)     │ --game-dir  │                       ▲                      │          │
-└──────────────────────┘             │                       └── `~` overlay ◄──────┘          │
-                                     └────────────────────────────────────────────────────────┘
+ Launcher app (shared)                                     Game app (e.g. Ultima I)
+┌───────────────────────────────────────────────┐  starts ┌──────────────────────────────────────┐
+│ 1. choose a game ──► 2. game options menu ────┼───────► │ DOS intro (unchanged) ──► play       │
+│    (finds installs)   (skipped if "skip this  │ --game- │                 ▲            │       │
+│          │             menu" is set)          │   dir   │                 └ `~` overlay┘       │
+│          └──── skip set ──────────────────────┼───────► │                                      │
+└───────────────────────────────────────────────┘         └──────────────────────────────────────┘
+                 both read/write  <data root>/…/ultima1/settings.json  (never at the same time)
 ```
 
 1. **Launcher: game selection.** A **separate, shared app** shown before any game. It does not
    replace a game's intro. Today it lists only Ultima I; later entries may include U1 Multiplayer,
-   U2, U3, U4 and U4 Multiplayer, each its own app. This supersedes U1-05's deferral of a
-   multi-game selector. See [launcher](#launcher-finding-games).
-2. **Game-specific options screen.** Shown after choosing a game, before its intro. Defaults are
-   the faithful 1:1 DOS settings, so starting without changing anything gives the original game.
+   U2, U3, U4 and U4 Multiplayer, each its own app. See [launcher](#launcher-finding-games).
+2. **Launcher: game options menu.** A second menu shown after choosing a game, with the same options
+   as the in-game overlay. Defaults are the faithful 1:1 DOS settings, so starting without changing
+   anything gives the original game. The menu includes a launcher-only **"Skip this menu"** setting:
+   when on, choosing that game starts it straight away next time.
 3. **In-game overlay.** The same game-specific options, opened with the **`~` (tilde)** key. Changes
    apply **live**: changing the display size resizes the window immediately, and toggling an
    enhancement takes effect immediately.
@@ -145,19 +148,30 @@ Splitting launcher and games keeps each game isolated (a crash or update in one 
 the others), lets games ship separately, and suits multiplayer being a separate codebase. Memory
 savings are minor; each game is small.
 
-### Where the options screen and overlay live
+### How the launcher and the game share options
 
 The launcher and game are separate processes, so something has to carry live changes into the
-running game.
+running game. Options considered:
 
 | Option | How | Pros | Cons |
 |---|---|---|---|
-| **A. Game owns its options and overlay** (proposed) | The launcher only finds and starts games. The game app draws its own options screen (step 2) and overlay (step 3), reading and writing its own `settings.json`. | No inter-process communication; live changes are just in-process calls. Game-specific options stay with the game. A game can also be started without the launcher. | The step 2 screen is drawn by the game, not the launcher (invisible to the player). |
+| **A. Hand over through the settings file** (chosen) | The launcher's options menu writes the game's `settings.json`, then starts the game. The running game owns the overlay and writes the same file. They never edit it at the same time. | No inter-process communication; live changes are in-process calls. A game can also start without the launcher. | The launcher has to know each game's options (see below). |
 | B. Launcher stays running and pushes changes | Local socket or named pipe | Options code in one place | Two windows competing for focus; a protocol to design and version; a socket can trigger firewall prompts |
 | C. Game watches its settings file | Launcher edits, game reloads on change | Simple | Same two-window problem; races on half-written files |
 
 **Chosen: A** (owner, 2026-11-22). The launcher passes the chosen game's location on the command
 line (`--game-dir`), which the game already accepts.
+
+**How the launcher learns a game's options (proposed):** each game app ships an options descriptor
+beside its executable, listing every option's id, label, type, choices, faithful default and
+whether it is live or launcher-only. The launcher draws its options menu from that descriptor, and
+the game's overlay uses the same one, so the two menus cannot drift apart. A descriptor file, rather
+than a shared code library, keeps the launcher decoupled from games built in other codebases (such
+as multiplayer).
+
+**"Skip this menu"** is stored in the launcher's own `settings.json`, per game, because it controls
+the launcher, not the game. Proposed way back when it is on: an always-available "Options" action on
+the highlighted game in the launcher (for example a dedicated key), and of course the in-game overlay.
 
 **Pausing:** the game freezes while the overlay is open, and keystrokes go to the overlay. The
 original **does** advance time when the player is idle: OUT, SPACE and MONDAIN each substitute Space
@@ -245,6 +259,7 @@ This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, a
 ### Open questions
 
 - Recheck the overlay key against SPACE and MONDAIN key handling once they are fully mapped.
+- Confirm the options descriptor approach and the "Options" action for returning to a skipped menu.
 
 ---
 
@@ -280,8 +295,9 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
    from the same line geometry. Depends on the
    [pixel-exact wireframe work](roadmap.md#4-dungeons-done-see-exeout-dungeonsmd) being documented.
    Check whether dungeon monsters are line-drawn too.
-4. **Wider view / widescreen** (**changes gameplay**): showing more than 19×9 tiles reveals monsters
-   and terrain the original hides. Needs a clear design decision; probably a separate toggle.
+4. **Wider view / widescreen** (**changes gameplay**, accepted deviation, U1-12): showing more than
+   19×9 tiles reveals monsters and terrain the original hides. A **separate toggle, off by default**,
+   offering several view sizes and clearly labelled as different from the original.
 5. **User tile packs** (optional): load replacement high-resolution tiles from a user folder, falling
    back to the originals. We never ship art.
 
@@ -393,15 +409,23 @@ documented formats and rules accurate so they can be reused.
 
 ---
 
-## Decisions to record before implementation
+## Decisions
+
+Recorded in [decisions.md](decisions.md#post-port-decisions):
+
+| ID | Topic |
+|---|---|
+| U1-08 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` (revises U1-02 post-port) |
+| U1-09 | Per-user data root per OS convention (replaces U1-04; moves U1-07's default directory) |
+| U1-10 | Shared launcher, per-game options menu with "skip this menu", separate game apps (revises U1-05 post-port) |
+| U1-11 | Live `~` overlay owned by the game; pauses play and the idle-pass counter |
+| U1-12 | Enhancements opt-in with faithful defaults; gameplay-changing toggles (wider view) off by default |
+
+Still to decide before implementing the related items:
 
 | Proposed | Topic |
 |---|---|
-| Revise U1-02 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` |
-| Replace U1-04 | Settings live in the per-user data root, not next to the app ([layout](#data-folder-layout)) |
-| Revise U1-05 | Shared launcher app selects and starts separate game apps; game options before the DOS intro; live `~` overlay owned by the game, pausing play and the idle-pass counter |
-| Revise U1-07 | Default save directory moves to `<data root>/world-domination.ultima/ultima1/` |
-| Revisit U1-06 | Faithful audio in scope; packs optional |
-| New | Enhancement policy: opt-in toggles, faithful default |
-| New | Slot sidecar format, naming, and copy/replace rules alongside U1-07 |
-| New | Gameplay-changing options (wider view, map availability) |
+| Revisit U1-06 | Faithful audio in scope; packs optional (#7) |
+| New | Options descriptor format shared by launcher and overlay (#2) |
+| New | Slot sidecar format, naming, and copy/replace rules alongside U1-07 (#6, #8) |
+| New | Dungeon map availability (#6) |
