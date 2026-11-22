@@ -617,9 +617,10 @@ advances to turn 2 and consumes one food. This is runtime evidence for that land
   `1277`–`1291` rejects any zero among the four gem words. Failure leaves the player aboard and
   calls `2141` at `12dd`. The port waits for an explicit key before applying the turn and its
   post-command updates; X can then park the machine on supported terrain (`7d6b`). Success takes
-  the pre-turn `1135` path to MONDAIN. The port exposes a pending in-memory transfer and suspends OUT,
-  as for the shuttle. Neither path writes a save or launches the destination; Q outdoors before
-  boarding either. See [transfer and synthetic SPACE return sources](../program-flow.md#files-used-as-state).
+  the pre-turn `1135` path to MONDAIN. The port suspends OUT and the host starts the
+  [in-process finale](MONDAIN.EXE.md#winforms-key-mappings). Defeat resumes OUT;
+  victory does not. Neither departure writes a save or starts DOS. Press Q outdoors
+  before boarding either vehicle. See [transfer and synthetic SPACE return sources](../program-flow.md#files-used-as-state).
 - `4dbf` and `2a73` reload the visit, roll one key fit, and skip NPC moves on the entry turn.
   `2b6d`, `7c31`, `2776` and `249d` govern key acquisition, unlock, following and exit. West is
   still tested twice and northeast omitted. Opening the empty cell does not free the princess.

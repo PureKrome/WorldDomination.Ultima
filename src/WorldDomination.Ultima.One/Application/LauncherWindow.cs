@@ -13,7 +13,7 @@ using WorldDomination.Ultima.One.Domain.Space;
 
 namespace WorldDomination.Ultima.One.Application;
 
-internal sealed class LauncherWindow : Form
+internal sealed partial class LauncherWindow : Form
 {
     // Nominal PC PIT clock and BIOS divisor. OUT counts timer callbacks, not seconds per turn.
     private const long PitFrequency = 1_193_182, BiosDivisor = 65_536;
@@ -95,9 +95,14 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
-            if (_space is not null || outSession.PendingSpaceDeparture is not null ||
-                outSession.PendingMondainDeparture is not null)
+            if (_space is not null || outSession.PendingSpaceDeparture is not null)
             {
+                return true;
+            }
+
+            if (outSession.PendingMondainDeparture is not null)
+            {
+                PressMondainKey(keyData);
                 return true;
             }
 
@@ -315,7 +320,7 @@ internal sealed class LauncherWindow : Form
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
-        if (_space is not null)
+        if (_space is not null || _out?.PendingMondainDeparture is not null)
         {
             e.Handled = true;
             return;
@@ -468,6 +473,10 @@ internal sealed class LauncherWindow : Form
             {
                 AdvanceSpace(outSession, departure);
             }
+            else if (outSession.PendingMondainDeparture is { } finale)
+            {
+                AdvanceMondain(outSession, finale);
+            }
             else
             {
                 AdvanceOut(outSession);
@@ -613,6 +622,10 @@ internal sealed class LauncherWindow : Form
                 _rgb[i] = palette[indices[i]];
             }
         }
+        else if (_space is null && _out is { PendingMondainDeparture: not null })
+        {
+            DrawMondainPixels(palette);
+        }
         else if (_space is null && _out is { } overworld)
         {
             // OUT view starts at (8, 8) in the shared 320 × 200 frame.
@@ -650,6 +663,10 @@ internal sealed class LauncherWindow : Form
             DrawText(graphics, new(1, 1, "SPACE - provisional", 0), palette[^1]);
             DrawText(graphics, new(1, 3, $"Fuel {space.Fuel}   Shields {space.Shields}", 0), palette[^1]);
             DrawText(graphics, new(1, 5, "Flight controls and display not ready.", 0), palette[^1]);
+        }
+        else if (_out?.PendingMondainDeparture is not null)
+        {
+            DrawMondainText(graphics, palette);
         }
         else if (_gen is { } gen && _genText is { } genText)
         {

@@ -34,8 +34,11 @@ terrain permits. Boarding a time machine without all four gems leaves you
 aboard: press a key to dismiss the warning and finish the turn, then use **X**
 to get out where terrain permits. Boarding a shuttle, or a time machine with
 all four gems, suspends OUT at an in-memory handoff before the turn ends.
-Neither handoff writes a save or launches SPACE or MONDAIN. Save outdoors
-with **Q** before boarding either vehicle to keep your progress.
+Neither handoff writes a save or starts a DOS process. The shuttle still has
+a diagnostic-only flight view; the time machine starts the in-process
+[finale](docs/exe/MONDAIN.EXE.md#winforms-key-mappings). Defeat returns to OUT;
+victory leaves the ending on screen. Save outdoors with **Q** before boarding
+either vehicle to keep your progress.
 
 Press **R**, then **W** (weapon), **A** (armour), or **S** (spell), and choose an
 owned item by its letter. Press **Z** to inspect your statistics, inventory
