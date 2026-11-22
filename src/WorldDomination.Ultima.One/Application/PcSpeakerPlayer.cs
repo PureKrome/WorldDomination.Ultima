@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Media;
 using WorldDomination.Ultima.One.Domain.Out.Sound;
 
@@ -7,80 +8,137 @@ namespace WorldDomination.Ultima.One.Application;
 internal sealed class PcSpeakerPlayer : IDisposable
 {
     private const int SampleRate = 44100;
-    private const byte Low = 96, High = 160, Silence = 128;
-    private readonly byte[]?[] _wavs = new byte[]?[OutSounds.Count];
-    private SoundPlayer? _player;
-    private MemoryStream? _stream;
+    private const short Amplitude = 24000;
+    private const int LeadSilenceMilliseconds = 40, TailSilenceMilliseconds = 10, MaximumBacklog = 2;
+    private readonly SoundPlayer?[] _players = new SoundPlayer?[OutSounds.Count];
+    private readonly MemoryStream?[] _streams = new MemoryStream?[OutSounds.Count];
+    private readonly BlockingCollection<int> _queue = [];
+    private readonly Thread _worker;
 
-    /// <summary>Starts the latest requested routine, replacing any sound still playing.</summary>
+    internal PcSpeakerPlayer()
+    {
+        _worker = new Thread(RunQueue) { IsBackground = true, Name = "PC speaker" };
+        _worker.Start();
+    }
+
+    /// <summary>Queues every requested routine; each plays to its end before the next starts, as in DOS.</summary>
     internal void Play(IReadOnlyList<int> ids)
     {
-        if (ids.Count == 0)
+        foreach (int id in ids)
         {
-            return;
-        }
-
-        int id = ids[^1];
-        if ((uint)id >= OutSounds.Count)
-        {
-            return;
-        }
-
-        try
-        {
-            _player?.Stop();
-            _player?.Dispose();
-            _stream?.Dispose();
-            _stream = new MemoryStream(_wavs[id] ??= Render(OutSounds.Pulses(id)));
-            _player = new SoundPlayer(_stream);
-            _player.Play();
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException)
-        {
-            // A missing or busy sound device must not stop the game.
+            if ((uint)id < OutSounds.Count && !_queue.IsAddingCompleted && _queue.Count < MaximumBacklog)
+            {
+                _queue.Add(id);
+            }
         }
     }
 
     public void Dispose()
     {
-        _player?.Stop();
-        _player?.Dispose();
-        _stream?.Dispose();
+        _queue.CompleteAdding();
+        _worker.Join(TimeSpan.FromSeconds(2));
+        foreach (var player in _players)
+        {
+            player?.Dispose();
+        }
+
+        foreach (var stream in _streams)
+        {
+            stream?.Dispose();
+        }
+
+        _queue.Dispose();
+    }
+
+    private SoundPlayer Prepare(int id)
+    {
+        if (_players[id] is not { } player)
+        {
+            _streams[id] = new MemoryStream(Render(OutSounds.Pulses(id)));
+            player = _players[id] = new SoundPlayer(_streams[id]);
+            player.Load();
+        }
+
+        return player;
+    }
+
+    // Renders every sound and plays a silent clip so the first real step does not pay for loading or device start-up.
+    private void Warm()
+    {
+        try
+        {
+            for (int id = 0; id < OutSounds.Count; id++)
+            {
+                Prepare(id);
+            }
+
+            using var silence = new MemoryStream(Wav(new short[SampleRate / 4].ToList()));
+            using var player = new SoundPlayer(silence);
+            player.PlaySync();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException)
+        {
+            // Warm-up is best effort.
+        }
+    }
+
+    private void RunQueue()
+    {
+        Warm();
+        foreach (int id in _queue.GetConsumingEnumerable())
+        {
+            try
+            {
+                var player = Prepare(id);
+
+                player.PlaySync();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException)
+            {
+                // A missing or busy sound device must not stop the game.
+            }
+        }
     }
 
     private static byte[] Render(IReadOnlyList<PcSpeakerPulse> pulses)
     {
-        var samples = new List<byte>();
+        var samples = new List<short>();
+        samples.AddRange(new short[SampleRate * LeadSilenceMilliseconds / 1000]);
         double carry = 0;
         foreach (var pulse in pulses)
         {
             carry += pulse.Loops * OutSounds.LoopSeconds * SampleRate;
             int count = (int)carry;
             carry -= count;
-            samples.AddRange(Enumerable.Repeat(pulse.High ? High : Low, count));
+            samples.AddRange(Enumerable.Repeat(pulse.High ? Amplitude : (short)-Amplitude, count));
         }
 
-        samples.AddRange(Enumerable.Repeat(Silence, SampleRate / 50));
+        samples.AddRange(new short[SampleRate * TailSilenceMilliseconds / 1000]);
         return Wav(samples);
     }
 
-    private static byte[] Wav(List<byte> samples)
+    private static byte[] Wav(List<short> samples)
     {
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
+        int bytes = samples.Count * sizeof(short);
         writer.Write("RIFF"u8);
-        writer.Write(36 + samples.Count);
+        writer.Write(36 + bytes);
         writer.Write("WAVEfmt "u8);
         writer.Write(16);
         writer.Write((short)1);
         writer.Write((short)1);
         writer.Write(SampleRate);
-        writer.Write(SampleRate);
-        writer.Write((short)1);
-        writer.Write((short)8);
+        writer.Write(SampleRate * sizeof(short));
+        writer.Write((short)sizeof(short));
+        writer.Write((short)16);
         writer.Write("data"u8);
-        writer.Write(samples.Count);
-        writer.Write(samples.ToArray());
+        writer.Write(bytes);
+        foreach (short sample in samples)
+        {
+            writer.Write(sample);
+        }
+
         writer.Flush();
         return buffer.ToArray();
     }

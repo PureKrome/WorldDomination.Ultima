@@ -458,6 +458,11 @@ public sealed class OutSession
                 // 2ead changes the zone, not the overworld coordinates in the record.
                 _interior = null;
             }
+            else
+            {
+                // 2e22: a step plays sound 4 for any vehicle; a blocked step plays sound 1.
+                Play(step == OutMoveResult.Moved ? StepSound : CommandSound);
+            }
 
             AfterCommand();
             return step;
