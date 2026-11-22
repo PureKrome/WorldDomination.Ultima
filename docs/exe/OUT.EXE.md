@@ -351,7 +351,7 @@ or malformed maps instead of entering a nonterminating retry loop.
 Continue requires the supported local `OUT.EXE` image and its overworld rule tables.
 Missing or invalid input stops OUT startup with a load error; no balance defaults are substituted.
 `8e8a` calls `a854` to set the `DS:267c` state used by `b4c3` to the saved seed plus
-`clock_seed() % 999` (word wrap). The food counter and both RNG states are session-local.
+`clock_seed() % 999` (word wrap). The food counter and RNG are session-local.
 
 Independent DOS runtime checks supplied for #9 used disposable synthetic records. At
 `(57,22)` a successful east move, a blocked north move and Space each spent one turn.
@@ -371,12 +371,10 @@ control the poll count and seed to distinguish those cases.
 
 WinForms uses nominal BIOS cadence and omits the per-key wait, cursor animation, audio,
 projectile presentation and input-buffer flushing. No foreground host parity run was
-performed. DOS shares `DS:267c` across zones, but the port's independent dungeon
-generator does not return its reseeded state, and unported indoor steps (including
-dungeon placement and actor draws) make a partial handback insufficient. Exact RNG
-parity upon return outdoors remains a deviation requiring human review, not a fallback
-seed rule. Combat here is overworld weapon attack, not indoor attacks, F)ire, magic or
-the full DOS combat messages.
+performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
+shares `DS:267c` with the overworld, including the generator's reseeds. Controlled
+original-game verification of the resulting RNG sequence on exit is pending. F)ire,
+overworld magic and full DOS combat messages are not part of this port.
 
 ## Towns and castles: stealing (`cmd_steal`, `1000:5db1`)
 

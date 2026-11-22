@@ -194,6 +194,53 @@ public sealed class OutSaveTests : IDisposable
     }
 
     [Fact]
+    public void Save_DungeonKillThenExit_PersistsOnlyRewardsAndPreSaveTurn()
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] original = PlayerRecordFixture.Create();
+        WriteWord(original, 0x18, 30);
+        WriteWord(original, 0x1a, 50);
+        string selected = Seed(storage, 2, original);
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            storage,
+            (file, _) => DungeonDataFixture.ReadAsset(file),
+            DungeonDataFixture.Clock);
+        byte[] expected = (byte[])original.Clone();
+        WriteWord(expected, 0x16, 164);
+        WriteWord(expected, 0x24, 6);
+        WriteWord(expected, 0x26, 7);
+        WriteTurns(expected, PlayerRecordFixture.Turns + 6);
+        var kills = new List<int>();
+        session.DungeonMonsterKilled += kills.Add;
+
+        // Act.
+        session.EnterDungeon();
+        session.Pass();
+        session.Pass();
+        var kill = session.NavigateDungeon(DungeonCommand.Attack);
+        var indoorSave = session.Save();
+        byte[] whileInside = File.ReadAllBytes(selected);
+        bool indoorBackup = File.Exists(selected + ".bak");
+        int indoorHealth = session.HitPoints;
+        var exit = session.NavigateDungeon(DungeonCommand.Climb);
+        var outdoorSave = session.Save();
+
+        // Assert.
+        kill.ShouldBe(DungeonCommandResult.Killed);
+        kills.ShouldBe([4]);
+        indoorSave.ShouldBe("Only allowed outdoors.");
+        whileInside.ShouldBe(original);
+        indoorBackup.ShouldBeFalse();
+        indoorHealth.ShouldBe(150);
+        exit.ShouldBe(DungeonCommandResult.Exited);
+        outdoorSave.ShouldBeNull();
+        File.ReadAllBytes(selected).ShouldBe(expected);
+        File.ReadAllBytes(selected + ".bak").ShouldBe(original);
+    }
+
+    [Fact]
     public void Save_FoodExpiresOnItsTurn_WritesPreTickSnapshotOnly()
     {
         // Arrange.

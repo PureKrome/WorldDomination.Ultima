@@ -6,6 +6,7 @@ namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapter adapter)
 {
     internal const int MaxDepth = 5;
+    private const int Cube = 9, Mimic = 11, InvisibleSeeker = 20;
     private const int Left = 16, Right = 303, Top = 8, Bottom = 151;
     private readonly Span<byte> _pixels = pixels;
     private readonly byte _ink = adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
@@ -31,7 +32,7 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
         }
 
         int depth = 1;
-        while (depth < MaxDepth && !DungeonLevel.StopsSight(grid[x + dx * depth, y + dy * depth]))
+        while (depth < MaxDepth && !StopsForwardSight(grid, (x + dx * depth, y + dy * depth)))
         {
             depth++;
         }
@@ -43,6 +44,10 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
 
         DrawCorridor(run, depth, doorway);
     }
+
+    private static bool StopsForwardSight(DungeonLevel grid, (int X, int Y) cell) =>
+        DungeonLevel.StopsSight(grid.TerrainAt(cell))
+        || grid.MonsterAt(cell) is not (DungeonLevel.Empty or Cube or Mimic or InvisibleSeeker);
 
     private void DrawCorridor(DungeonRun run, int depth, bool doorway)
     {
@@ -111,6 +116,17 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
         int depth,
         bool northSouth)
     {
+        int monster = grid.MonsterAt((x, y));
+        if (monster != DungeonLevel.Empty)
+        {
+            DrawActor(
+                grid[x, y],
+                monster,
+                depth);
+            DrawItem(grid.ItemAt(x, y), depth + 1);
+            return;
+        }
+
         switch (grid[x, y])
         {
             case DungeonCell.Wall:
@@ -133,6 +149,37 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
         }
 
         DrawItem(grid.ItemAt(x, y), depth + 1);
+    }
+
+    private void DrawActor(
+        DungeonCell terrain,
+        int monster,
+        int depth)
+    {
+        if (DungeonLevel.StopsSight(terrain))
+        {
+            FrontWall(depth);
+        }
+        else if (terrain is DungeonCell.LadderUp or DungeonCell.LadderDown)
+        {
+            Sprite(terrain == DungeonCell.LadderUp ? DungeonData.Up : DungeonData.Down, depth + 1);
+        }
+
+        if (depth >= MaxDepth)
+        {
+            return;
+        }
+
+        if (monster == Cube)
+        {
+            FrontWall(depth);
+            Edge(depth, true);
+            Edge(depth, false);
+        }
+        else if (data.ValidSprite(monster))
+        {
+            Sprite(monster, Math.Max(1, depth));
+        }
     }
 
     private void DrawItem(int item, int depth)

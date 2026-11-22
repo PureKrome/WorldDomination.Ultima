@@ -17,6 +17,8 @@ internal sealed class OutSurvival(
     private const int ClockSeedBias = 0x6f1;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
+
+    internal DungeonRandom Random => _random;
     private int _axisState = executable.Word(0x17a4, 0);
     private int _monsterCount = record.Objects.Count(item => item.Tile >= FirstMonster);
     private int _foodCounter = 1;

@@ -19,6 +19,7 @@ internal static class DungeonDataFixture
         BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(8), 32);
         // Synthetic tables: routine tests suppress spawns and chases, not food cadence.
         Word(file, 0x17a4, 0, 1);
+        Word(file, 0x26de, 0, 1);
         WriteTable(file, 0x36f8, [2, 3, 3, 4, 5, 6, 11, 0]);
         for (int type = 0; type < 17; type++)
         {
