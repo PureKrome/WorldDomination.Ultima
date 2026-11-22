@@ -93,6 +93,11 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
+            if (outSession.PendingSpaceDeparture is not null)
+            {
+                return true;
+            }
+
             if ((keyData & (Keys.Alt | Keys.Control)) != 0)
             {
                 return base.ProcessCmdKey(ref msg, keyData);
@@ -139,6 +144,23 @@ internal sealed class LauncherWindow : Form
         if (session.IsDead)
         {
             return false;
+        }
+
+        if (session.IsInteracting)
+        {
+            char reply = letter switch
+            {
+                Keys.Enter => '\r',
+                Keys.Back => '\b',
+                Keys.Escape => '\u001b',
+                Keys.Space => ' ',
+                Keys.Left => '\u0001',
+                Keys.Right => '\u0002',
+                Keys.Up => '\u0003',
+                Keys.Down => '\u0004',
+                _ => '\0'
+            };
+            return reply != '\0' && PressOutInteraction(session, reply);
         }
 
         if (session.IsAiming)
@@ -299,6 +321,10 @@ internal sealed class LauncherWindow : Form
         {
             _outCommand = DescribeAttack(session.FinishAttack(null));
         }
+        else if (PressOutInteraction(session, key))
+        {
+            return;
+        }
         else if (session.UnknownKey(key))
         {
             _outCommand = "Huh?";
@@ -309,6 +335,18 @@ internal sealed class LauncherWindow : Form
         }
 
         DrawFrame();
+    }
+
+    private bool PressOutInteraction(OutSession session, char key)
+    {
+        if (!session.Interact(key))
+        {
+            return false;
+        }
+
+        _outCommand = session.InteractionText;
+        DrawFrame();
+        return true;
     }
 
     private void PressGenKey(char key)
@@ -435,11 +473,12 @@ internal sealed class LauncherWindow : Form
             _processedOutTicks++;
             bool wasDead = session.IsDead;
             bool wasAiming = session.IsAiming;
+            bool wasInteracting = session.IsInteracting;
             uint before = session.Turns;
             redraw |= session.AdvanceDosTimerTick();
             if (session.Turns != before)
             {
-                _outCommand = wasAiming ? "Attack cancelled." : "Pass";
+                _outCommand = wasInteracting ? session.InteractionText : wasAiming ? "Attack cancelled." : "Pass";
             }
             else if (wasDead && !session.IsDead)
             {
@@ -550,7 +589,7 @@ internal sealed class LauncherWindow : Form
             if (_out is { } outSession)
             {
                 // OUT status positions: 1000:bdfb; use host text rendering as in GEN.
-                string command = !outSession.IsDead ? _outCommand
+                string command = !outSession.IsDead ? outSession.IsInteracting ? outSession.InteractionText : _outCommand
                     : outSession.HitPoints == 0 ? "Thou art dead." : "Attempting resurrection!";
                 DrawText(graphics, new(1, 21, command, 0), palette[^1]);
                 DrawText(graphics, new(31, 21, $"Hits {outSession.HitPoints,4}", 0), palette[^1]);
@@ -561,6 +600,15 @@ internal sealed class LauncherWindow : Form
                 {
                     DrawText(graphics, new(16, 0, $"Level {floor}", 0), palette[^1]);
                     DrawText(graphics, new(16, 19, $"{outSession.DungeonFacing}", 0), palette[^1]);
+                }
+
+                if (outSession.IsInteracting && outSession.InteractionLines.Count > 0)
+                {
+                    DrawOutInteraction(
+                        graphics,
+                        outSession.InteractionLines,
+                        palette[0],
+                        palette[^1]);
                 }
             }
             else
@@ -586,6 +634,21 @@ internal sealed class LauncherWindow : Form
         }
 
         Invalidate();
+    }
+
+    private void DrawOutInteraction(
+        Graphics graphics,
+        IReadOnlyList<string> lines,
+        int background,
+        int foreground)
+    {
+        const int rows = 14;
+        using var fill = new SolidBrush(ToColor(background));
+        graphics.FillRectangle(fill, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
+        for (int i = 0; i < lines.Count; i++)
+        {
+            DrawText(graphics, new(2 + 19 * (i / rows), 4 + i % rows, lines[i], 0), foreground);
+        }
     }
 
     private void DrawText(Graphics graphics, ScreenText line, int rgb)

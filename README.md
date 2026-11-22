@@ -28,15 +28,26 @@ Outdoors, use the **arrow keys** to move and **Space** to pass. Waiting for
 with the readied weapon, or use **8/2/6/4** for North/South/East/West directly.
 Press **Q** outdoors to save to the selected slot and keep playing. During the
 attack direction prompt, **Q** cancels the attack and does **not** save.
-A DOS-unknown printable key such as **?** spends a turn. Other OUT commands
-are not implemented unless listed here (including boarding, readying, firing, and casting).
+A DOS-unknown printable key such as **?** spends a turn. Use **B** while standing
+on a parked vehicle to board it, or **X** to disembark ordinary transport where
+terrain permits. Boarding a shuttle suspends OUT at the handoff; this build
+does not launch SPACE or save the departure to disk. Save with **Q** before
+boarding if you want to keep your progress.
+
+Press **R**, then **W** (weapon), **A** (armour), or **S** (spell), and choose an
+owned item by its letter. Press **Z** to inspect your statistics, inventory
+and readied items; advance or close with **Space** or **Enter**.
 
 At a town or castle entrance, press **E** to enter. Use the **arrow keys** to
 walk around the fixed map; step off its edge to return to the same overworld
 coordinate. **Q** takes a turn indoors but does not save. NPCs appear and
-block movement but do not take turns. Shops, quests, and the castle key,
-unlocking, and rescue are not implemented. See the
-[interior port notes](docs/exe/OUT.EXE.md#town-and-castle-navigation-port-10).
+block movement but do not take turns. At a town counter, press **T**, then
+**B** to buy or **S** to sell where supported. Shops offer food, armour,
+weapons, spells, and transport (horse, cart, raft, frigate, aircar or shuttle
+as stock allows). Enter food lots in tens and press **Enter**; for other
+purchases pick the listed letter. Press a key to dismiss a shop acknowledgement.
+Taverns, king transactions, quests, firing, casting, castle keys, unlocking
+and rescue are not implemented. See the [shop and transport notes](docs/exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11).
 
 On a dungeon entrance, press **E** to enter. Up steps forward, Left/Right turn,
 Down turns around, **I** searches ahead, and Space passes. Face north or south

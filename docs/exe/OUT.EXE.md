@@ -262,6 +262,58 @@ from the table and becomes the player's vehicle. Tile 17 → `space.exe`. Tile 1
 only with all four gems; otherwise "Thou canst not determine how to operate the craft at this time."
 Both go through `exec_with_player`: copy object count and turn counter into the record, write `inuse.u1`, `execl`.
 
+### Town supplies, Ready and transport — provisional #11
+
+- **T)ransact** (`7b17`, `7377`) reads the TCD cell underfoot, including the hidden counter markers
+  `0x36`–`0x3e`; adjacency to a visible NPC is not the trigger. Food (`6de3`) is sold in lots
+  of ten at `5 − Int/20` coins per lot. `b0b5` suppresses leading zeroes and accepts four digits
+  or an earlier terminator. The purchase and its acknowledgement are one command. Food
+  consumption still belongs to the inherited overworld command loop, not the shop.
+- Armour (`6a77`), weapons (`665d`) and spells (`6c53`) use their own stock and prices. Stock
+  reads the town layout parity, the character's class, or elapsed turns as appropriate.
+  Sale prices for armour and weapons use Charisma; selling a readied item clears that
+  selection even if a copy remains. Buying does not ready equipment. Food and spells
+  cannot be sold to their vendors.
+- **R)eady** (`bc20`, `ba63`) takes W, A or S, then an inventory-index letter (A is index zero).
+  Unowned or invalid choices retain the existing selection. The signed, nonzero owned counts
+  are read from the active record; the port neither seeds defaults nor spends them on Ready.
+  **Z)tats** (`bfe6`, `bf3d`) reads the same arrays and marks the readied entries.
+- Ordinary transport (`70cf`, `7034`, `6f58`) sells horse, cart, raft, frigate and aircar where
+  the town entrance permits. The visit counts object-aware water, grass and woods in its
+  entrance's 3 × 3 region (`52ab`); a purchase consumes one matching placement and parks the
+  vehicle on the first match, scanning left to right then top to bottom. Price is
+  `(200 − Int)/5 × vehicle²` with integer division before multiplication. Aircar needs grass
+  and more than 3,000 turns. The transport counter (`8b92`) starts with active entries
+  whose tile is below 18 (including object zero, `b617`), and increments on purchase.
+- Shuttle **F** (`7145–7297`) needs grass and more than 3,000 turns. At exactly 15 on
+  the transport counter, only the shuttle may be offered, and only if none is owned.
+  Away from that exact count, ownership hides the listing but does not clear F's input
+  flag (`7280` jumps to `7292`). The gate is equality, not `>=`; buying the shuttle
+  at 15 increments the counter to 16. On a successful purchase the price and counter
+  change before acknowledgement; afterwards `7354–7364` initializes fuel and shields
+  (`0xb0`/`0xb2`) to 1,000 each, increments owned vehicle 6 and parks tile 17 on grass.
+- Ordinary **B)oard** updates object zero and compacts the parked-object table, without changing
+  ownership. **X)-it** (`7d6b`) requires a local tile below 3 and at least one non-water map
+  tile within two cells. It parks at the same coordinates. The parked entry's `+2` is the
+  viewport center byte (`DS:8b31` = `8adc + 9×9 + 4`, written by `c418` after `8600`); it
+  is not the grass/water tile used to check eligibility. Entry zero's `+2` takes the old vehicle
+  tile, and entry zero's tile returns to foot. Q persists these fields via the existing writer.
+- Boarding a shuttle uses the same object-zero update and whole-entry compaction,
+  setting vehicle 6. It captures the [typed SPACE departure](../program-flow.md#files-used-as-state)
+  before OUT's post-command housekeeping. The port suspends OUT there without saving,
+  launching SPACE, or inventing a way to back out of the transfer.
+
+DOS `2141` polls for a key up to 10,001 times directly, without the timed waits of the
+main command loop. The port requires an explicit key for shop acknowledgements rather
+than guessing a wall-clock duration. Exact prompt presentation and unchecked transport
+placement beyond world edges remain unverified; the port does not substitute a placement.
+Tavern and king transactions, casting, time-machine boarding and module gameplay remain out of scope.
+
+The supplied DOS food observation is the `(39,39)` route that buys ten food for four
+coins and saves at turn 23. The automated food and horse cases recreate the supplied
+vectors with synthetic records and maps. The shuttle purchase and handoff are based
+on the listing and synthetic tests, not a DOS purchase or flight observation.
+
 ### Attacking: `cmd_attack` (`1000:10c2`)
 
 `10c2` refuses a zero weapon range at `DS:26de`, otherwise dispatches overworld attacks through

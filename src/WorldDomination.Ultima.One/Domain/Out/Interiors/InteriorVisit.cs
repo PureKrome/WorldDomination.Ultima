@@ -14,13 +14,18 @@ internal sealed class InteriorVisit
 
     internal OutZone Zone { get; }
     internal (int X, int Y) Position { get; private set; }
+    internal int LayoutIndex { get; }
+    internal byte CounterTile => _layout[Offset(Position.X, Position.Y)];
+    internal byte[] TransportTerrain { get; } = new byte[3];
 
     private InteriorVisit(
         OutZone zone,
+        int index,
         byte[] layout,
         (int Tile, int X, int Y)[] actors)
     {
         Zone = zone;
+        LayoutIndex = index;
         _layout = layout;
         _actors = actors;
         Position = zone == OutZone.Castle ? (0, 9) : (19, 17);
@@ -60,6 +65,7 @@ internal sealed class InteriorVisit
 
         return new(
             castle ? OutZone.Castle : OutZone.Town,
+            index,
             layout,
             actors);
     }

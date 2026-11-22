@@ -1,0 +1,274 @@
+using System.Globalization;
+using WorldDomination.Ultima.One.Domain.Out.Interiors;
+
+namespace WorldDomination.Ultima.One.Domain.Out;
+
+internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops shops)
+{
+    private const int PageSize = 26, QuantityDigits = 4;
+    private Func<char, string?>? _reply;
+    private int _polls, _timeout;
+    private string _quantity = "";
+
+    internal bool Active => _reply is not null;
+    internal string Prompt { get; private set; } = "";
+    internal IReadOnlyList<string> Lines { get; private set; } = [];
+    internal string Message { get; private set; } = "";
+
+    internal void Start(char command, Func<string?> immediate)
+    {
+        switch (command)
+        {
+            case 'R':
+                Ready();
+                break;
+            case 'Z':
+                Stats();
+                break;
+            default:
+                Message = immediate() ?? "";
+                break;
+        }
+    }
+
+    internal bool Reply(char key)
+    {
+        if (_reply?.Invoke(key) is not { } message)
+        {
+            return false;
+        }
+
+        _reply = null;
+        Lines = [];
+        Message = message;
+        return true;
+    }
+
+    internal bool Poll() => _timeout != 0 && ++_polls == _timeout && Reply('\0');
+
+    private string? Ask(
+        string prompt,
+        Func<char, string?> reply,
+        IEnumerable<string>? lines = null,
+        int timeout = 0)
+    {
+        Prompt = prompt;
+        Lines = Array.AsReadOnly(lines?.ToArray() ?? []);
+        _reply = reply;
+        _timeout = timeout;
+        _polls = 0;
+        return null;
+    }
+
+    internal void Ready()
+    {
+        _ = Ask(
+            "Ready: Weapon, Armour, Spell?",
+            key => Upper(key) switch
+            {
+                'W' => ReadyItem(OutItemKind.Weapon),
+                'A' => ReadyItem(OutItemKind.Armour),
+                'S' => ReadyItem(OutItemKind.Spell),
+                _ => "Ready cancelled."
+            },
+            timeout: 1500);
+    }
+
+    private string? ReadyItem(OutItemKind kind)
+    {
+        var options = Enumerable.Range(0, OutInventory.Count(kind))
+            .Where(index => record.Inventory.Owned(kind, index) != 0);
+        return Ask(
+            $"Ready {kind}:",
+            key =>
+            {
+                int index = Upper(key) - 'A';
+                if (options.Contains(index))
+                {
+                    record.Inventory.SetReadied(kind, index);
+                }
+
+                return names.Get(kind, record.Inventory.Readied(kind));
+            },
+            options.Select(index => Option(kind, index)));
+    }
+
+    internal void Stats()
+    {
+        var entries = new List<string>();
+        AddStat(entries, "Hits", record.HitPoints);
+        AddStat(entries, "Strength", record.Strength);
+        AddStat(entries, "Agility", record.Agility);
+        AddStat(entries, "Stamina", record.Stamina);
+        AddStat(entries, "Charisma", record.Charisma);
+        AddStat(entries, "Wisdom", record.Wisdom);
+        AddStat(entries, "Intelligence", record.Intelligence);
+        AddStat(entries, "Copper pence", record.Coins % 10);
+        AddStat(entries, "Silver pieces", record.Coins / 10 % 10);
+        AddStat(entries, "Gold crowns", record.Coins / 100);
+        AddStat(entries, "Vessels destroyed", record.VesselsDestroyed);
+        foreach (var kind in new[] { OutItemKind.Armour, OutItemKind.Weapon, OutItemKind.Spell, OutItemKind.Vehicle, OutItemKind.Gem })
+        {
+            int ready = kind == OutItemKind.Gem ? -1 : record.Inventory.Readied(kind);
+            for (int index = kind == OutItemKind.Gem ? 0 : 1; index < OutInventory.Count(kind); index++)
+            {
+                int owned = record.Inventory.Owned(kind, index);
+                if (owned != 0)
+                {
+                    string prefix = ready == index ? "*" : "";
+                    AddStat(entries, prefix + names.Get(kind, index), owned);
+                }
+            }
+        }
+
+        _ = StatsPage(entries, 0);
+    }
+
+    private string? StatsPage(List<string> entries, int offset) => Ask(
+        FormattableString.Invariant($"{record.Name}, level {record.Experience / 1000 + 1}"),
+        key => key is not (' ' or '\r') ? null : offset + PageSize < entries.Count
+            ? StatsPage(entries, offset + PageSize) : "Ztats",
+        entries.Skip(offset).Take(PageSize).Prepend(names.Identity(record)));
+
+    private static void AddStat(List<string> entries, string name, int value)
+    {
+        if (value != 0)
+        {
+            entries.Add(FormattableString.Invariant($"{name}: {value}"));
+        }
+    }
+
+    internal void Transact(
+        InteriorVisit visit,
+        uint turns,
+        Func<int, string?> buyTransport)
+    {
+        _ = Ask(
+            "Transact: Buy or Sell?",
+            key => Upper(key) switch
+            {
+                'B' => Shop(visit, turns, false, buyTransport),
+                'S' => Shop(visit, turns, true, buyTransport),
+                _ => OutShops.Nothing
+            });
+    }
+
+    private string? Shop(
+        InteriorVisit visit,
+        uint turns,
+        bool selling,
+        Func<int, string?> buyTransport)
+    {
+        if (visit.CounterTile is 0x38 or 0x39)
+        {
+            _quantity = "";
+            return selling ? Acknowledge("This shop only sells food.") : Ask(FoodPrompt(), FoodQuantity);
+        }
+
+        if (OutShops.EquipmentAt(visit.CounterTile) is { } kind)
+        {
+            var stock = shops.EquipmentStock(kind, visit, turns, selling).ToArray();
+            return Offer(
+                kind,
+                stock,
+                index => shops.EquipmentPrice(kind, index, selling),
+                index => shops.TradeEquipment(kind, index, selling) ? names.Get(kind, index) : OutShops.NoMoney,
+                selling);
+        }
+
+        return selling ? Acknowledge("This shop only sells transport.") : Transport(
+            visit,
+            turns,
+            buyTransport);
+    }
+
+    private string? Transport(
+        InteriorVisit visit,
+        uint turns,
+        Func<int, string?> buy)
+    {
+        if (shops.TransportClosed(visit))
+        {
+            return Acknowledge("Nothing available.");
+        }
+
+        var stock = shops.TransportStock(visit, turns).ToArray();
+        return Ask(
+            "Buy Vehicle:",
+            key =>
+            {
+                int index = Upper(key) - 'A' + 1;
+                return stock.Contains(index) || index == (int)OutVehicle.Shuttle && shops.AcceptsShuttleChoice(visit, turns)
+                    ? buy(index) : OutShops.Nothing;
+            },
+            stock.Select(index => FormattableString.Invariant($"{Option(OutItemKind.Vehicle, index)} {shops.TransportPrice(index)}")));
+    }
+
+    private string? Offer(
+        OutItemKind kind,
+        int[] stock,
+        Func<int, int> price,
+        Func<int, string> trade,
+        bool selling)
+    {
+        return stock.Length == 0 ? Acknowledge("Nothing available.") : Ask(
+            $"{(selling ? "Sell" : "Buy")} {kind}:",
+            key =>
+            {
+                int index = Upper(key) - 'A';
+                return stock.Contains(index) ? Acknowledge(trade(index)) : OutShops.Nothing;
+            },
+            // 6c53 omits Steal from display but applies the same parity check to its letter.
+            stock.Where(index => kind != OutItemKind.Spell || index != 4)
+                .Select(index => FormattableString.Invariant($"{Option(kind, index)} {price(index)}")));
+    }
+
+    private string FoodPrompt() =>
+        FormattableString.Invariant($"{shops.FoodPrice} coins per 10. Lots: {_quantity}");
+
+    private string? FoodQuantity(char key)
+    {
+        if (key is '\b' or '\u0001')
+        {
+            if (_quantity.Length > 0)
+            {
+                _quantity = _quantity[..^1];
+            }
+        }
+        else if (key is >= '0' and <= '9')
+        {
+            if (key != '0' || _quantity.Length != 0)
+            {
+                _quantity += key;
+            }
+        }
+        else
+        {
+            return FinishFood();
+        }
+
+        Prompt = FoodPrompt();
+        return _quantity.Length == QuantityDigits ? FinishFood() : null;
+    }
+
+    private string? FinishFood()
+    {
+        int lots = _quantity.Length == 0 ? 0 : int.Parse(_quantity, CultureInfo.InvariantCulture);
+        string message = shops.BuyFood(lots);
+        return lots == 0 ? message : Acknowledge(message);
+    }
+
+    // 2141 polls directly without a BIOS tick wait. The host requires a key instead of timing the busy poll loop.
+    internal string? Acknowledge(string message, Action? complete = null) => Ask(
+        $"{message} [key]",
+        _ =>
+        {
+            complete?.Invoke();
+            return message;
+        });
+
+    private string Option(OutItemKind kind, int index) =>
+        $"{(char)('A' + index - (kind == OutItemKind.Vehicle ? 1 : 0))}) {names.Get(kind, index)}";
+
+    private static char Upper(char key) => char.ToUpperInvariant(key);
+}

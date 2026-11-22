@@ -45,7 +45,9 @@ select `inuse.u1` (`1000:03e9`). It is not a victory save.
 In the port, GEN Continue loads the selected numbered slot. `OutTransfer` carries the adapter,
 one-based slot and an immutable `PlayerRecord` snapshot in memory. `CaptureTransfer` and
 `ResumeFromTransfer` do not take a turn or access any save file; returning to OUT retains its
-original slot save identity. This is the payload seam for #16, not an implementation of SPACE,
+original slot save identity. Shuttle boarding exposes `OutSession.PendingSpaceDeparture`
+as an `OutSpaceDeparture` containing this payload. OUT does not advance a turn, accept
+commands or save while waiting for #16 to consume it. This is not an implementation of SPACE,
 MONDAIN or their return triggers. There are no `inuse.u1` filesystem writes in the port.
 
 ## What each program loads
