@@ -11,6 +11,8 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
     private bool _erasePlayerShot, _attackBeam, _enemyHit, _restoreCrosshair;
     private int _frame, _framePolls;
 
+    internal (int X, int Y) FighterPosition => _fighter;
+
     internal void InitializeStars()
     {
         for (int i = 0; i < _stars.Length; i++)

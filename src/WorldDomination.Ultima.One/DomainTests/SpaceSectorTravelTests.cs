@@ -137,16 +137,38 @@ public sealed class SpaceSectorTravelTests
     }
 
     [Fact]
-    public void Hyperjump_SeededEnemyAndWestwardLoop_PersistKillAndReturnThroughEarth()
+    public void Hyperjump_SeededEncounter_SpawnsAfterTheFirstOrdinaryStarUpdate()
     {
         // Arrange.
         var visit = Start(1000, seed: 1);
+        SpaceFlightSessionTests.Poll(visit, (byte)'V');
+        JumpWest(visit);
+
+        // Act.
+        var onArrival = visit.FighterPosition;
+        visit.BeginFrontPoll();
+        var beforeRetraces = visit.FighterPosition;
+        visit.FinishFrontPoll(() => 0, NoFlush);
+        var afterSpawn = visit.FighterPosition;
+        PollFront(visit, 0);
+
+        // Assert.
+        onArrival.ShouldBe((0, 0));
+        beforeRetraces.ShouldBe((0, 0));
+        afterSpawn.ShouldBe((172, 71));
+        visit.FighterPosition.ShouldBe((173, 70));
+    }
+
+    [Fact]
+    public void Hyperjump_SeededEnemyAndWestwardLoop_PersistKillAndReturnThroughEarth()
+    {
+        // Arrange.
+        var visit = Start(1000, seed: 1, firstHitBox: new(-13, 2, 8, 8));
         var west = visit.Grid[(2, 3)];
         SpaceFlightSessionTests.Poll(visit, (byte)'V');
         JumpWest(visit);
 
         // Act.
-        // The clock makes the real arrival spawn (158,75); the first poll moves it into the fixture hit box.
         PollFront(visit, (byte)'F');
         int remaining = west.Enemies;
         for (int i = 0; i < 6; i++)
@@ -205,7 +227,10 @@ public sealed class SpaceSectorTravelTests
     {
     }
 
-    private static SpaceFlightSession Start(short fuel, short seed = 0)
+    private static SpaceFlightSession Start(
+        short fuel,
+        short seed = 0,
+        SpaceHitBox? firstHitBox = null)
     {
         var bytes = new byte[PlayerRecord.Size];
         SpaceFlightFixture.Word(bytes, 0x16, 123);
@@ -221,7 +246,7 @@ public sealed class SpaceSectorTravelTests
         var departure = new OutSpaceDeparture(new(new(VideoAdapter.Cga, 4), new PlayerRecord(bytes)));
         return SpaceFlightSession.Start(
             departure,
-            () => SpaceFlightFixture.Assets(VideoAdapter.Cga),
+            () => SpaceFlightFixture.Assets(VideoAdapter.Cga, firstHitBox: firstHitBox),
             out _,
             new JumpClock()).ShouldNotBeNull();
     }

@@ -31,7 +31,9 @@ public sealed partial class SpaceFlightSession
     /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
     public bool AwaitingAceAcknowledgement => _aceAcknowledgementPolls != 0;
 
-    // The existing combat fixture seam also initializes the target on real arrival.
+    internal (int X, int Y) FighterPosition => _front.FighterPosition;
+
+    // Starts an encounter with an already spawned fighter for combat fixtures.
     internal void EnterEncounter(int enemies)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(enemies);

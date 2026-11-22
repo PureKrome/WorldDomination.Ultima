@@ -75,9 +75,8 @@ public sealed partial class SpaceFlightSession
         _jumpDecelerating = false;
         _front.RestoreJumpCrosshair();
         TransferActiveShip();
-        // 21ec calls 1e1c with spawning still suppressed by DS:c9c. Initialize after
-        // lifting suppression here, rather than inside the first ordinary cockpit poll.
-        EnterEncounter(_session.Sector.Enemies);
+        // The arrival call to 254b leaves the fighter unset while DS:c9c is set.
+        _front.ResetFighter();
         Message = "Hyperjump complete.";
     }
 
