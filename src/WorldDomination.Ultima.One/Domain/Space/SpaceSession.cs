@@ -12,6 +12,7 @@ public sealed class SpaceSession
     private const int KillsOffset = 0xa6, ShuttleFuelOffset = 0xb0, ShuttleShieldsOffset = 0xb2;
     private const int Shuttle = 0, EarthSector = 3, EarthX = 60, EarthY = 75, LandingRadius = 25;
     private const int MinimumSpeed = 1, MaximumSpeed = 8, FuelPerSpeedStep = 4;
+    private const int InitialSpeed = 5, RotationCost = 2, ThrustCost = 5, ShieldDamageDivisor = 4, ShieldDamageBase = 5;
     private const int ShotCost = 10, KillExperience = 100, AceKills = 20;
     private const short MaximumExperience = 9999;
     private readonly OutTransfer _departure;
@@ -39,7 +40,8 @@ public sealed class SpaceSession
 
     internal int ShipType { get; set; } = Shuttle;
     internal bool FrontView { get; set; }
-    internal int Speed { get; private set; }
+    internal int Speed { get; private set; } = InitialSpeed;
+    internal SpaceFlight Flight { get; } = new();
     internal int Enemies { get; set; }
     internal short Experience => ReadWord(ExperienceOffset);
     internal short Kills => ReadWord(KillsOffset);
@@ -51,6 +53,43 @@ public sealed class SpaceSession
         {
             Return(fatal: true, clearReserve: true);
         }
+    }
+
+    // SPACE 16d3–1775: the station approach is resolved by 3741 before steering can spend fuel.
+    internal bool SteerFlight(byte key, bool atBerth)
+    {
+        if (PendingReturn is not null || FrontView || Fuel == 0)
+        {
+            return false;
+        }
+
+        SpaceCommand command = SpaceKeyboard.Decode(key, frontView: false);
+        int cost = command switch
+        {
+            SpaceCommand.Left or SpaceCommand.Right => RotationCost,
+            SpaceCommand.Up or SpaceCommand.Down => ThrustCost,
+            _ => 0
+        };
+        if (cost == 0)
+        {
+            return false;
+        }
+
+        if (atBerth && command != SpaceCommand.Down)
+        {
+            int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
+            Shields = (short)Math.Max(0, Shields - damage);
+            if (Shields == 0)
+            {
+                Return(fatal: true, clearReserve: false);
+            }
+
+            return false;
+        }
+
+        Fuel -= (short)Math.Min(Fuel, cost);
+        Flight.ApplySteering(command);
+        return true;
     }
 
     // SPACE 3c49 and 1690–16c9.

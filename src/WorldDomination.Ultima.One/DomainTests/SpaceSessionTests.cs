@@ -82,12 +82,12 @@ public sealed class SpaceSessionTests
         var session = new SpaceSession(Departure(Player(20, 654)));
 
         // Act.
-        bool rear = session.SetSpeed(4);
+        bool rear = session.SetSpeed(2);
         session.FrontView = true;
         bool invalid = session.SetSpeed(9);
-        bool faster = session.SetSpeed(4);
+        bool slower = session.SetSpeed(2);
         bool tooExpensive = session.SetSpeed(6);
-        bool slower = session.SetSpeed(3);
+        bool faster = session.SetSpeed(4);
 
         // Assert.
         rear.ShouldBeFalse();
@@ -95,8 +95,95 @@ public sealed class SpaceSessionTests
         faster.ShouldBeTrue();
         tooExpensive.ShouldBeFalse();
         slower.ShouldBeTrue();
-        session.Speed.ShouldBe(3);
+        session.Speed.ShouldBe(4);
         session.Fuel.ShouldBe((short)0);
+    }
+
+    [Fact]
+    public void SteerFlight_LessFuelThanThrustCost_TakesRemainingFuelButStillCoasts()
+    {
+        // Arrange.
+        var session = new SpaceSession(Departure(Player(3, 654)));
+
+        // Act.
+        bool thrust = session.SteerFlight(3, atBerth: false);
+        session.Flight.Advance();
+        bool rotation = session.SteerFlight(2, atBerth: false);
+        session.Flight.Advance();
+
+        // Assert.
+        thrust.ShouldBeTrue();
+        rotation.ShouldBeFalse();
+        session.Fuel.ShouldBe((short)0);
+        (session.Flight.X, session.Flight.Y).ShouldBe((258, 90));
+        session.Flight.ExhaustPolls.ShouldBe(8);
+    }
+
+    [Fact]
+    public void SteerFlight_ThrustWhileBerthed_LosesShieldsBeforeFuel()
+    {
+        // Arrange.
+        byte[] original = Player(321, 6);
+        var departure = Departure(original);
+        var session = new SpaceSession(departure);
+        byte[] expected = (byte[])original.Clone();
+        ZeroVitals(expected);
+
+        // Act.
+        bool thrust = session.SteerFlight(3, atBerth: true);
+
+        // Assert.
+        thrust.ShouldBeFalse();
+        session.Shields.ShouldBe((short)0);
+        session.Fuel.ShouldBe((short)321);
+        AssertReturn(session, departure, expected);
+    }
+
+    [Fact]
+    public void ResolveEarthApproach_CoastingIntoPackedOverlap_ReturnsRemainingReserves()
+    {
+        // Arrange.
+        // The single background bit and sprite bit are synthetic, not the DOS art.
+        const int stride = 80, earthPixelByte = 15, earthPixelRow = 90;
+        byte[] original = Player(321, 654);
+        var departure = Departure(original);
+        var session = new SpaceSession(departure);
+        var bank = new byte[7296];
+        bank[2 * 152] = 0x08; // Left-facing shuttle's phase at x=62.
+        var surface = new byte[stride * 200];
+        surface[earthPixelRow * stride + earthPixelByte] = 0x08;
+        byte[] expected = (byte[])original.Clone();
+        Word(expected, 0xb0, 276);
+
+        // Act.
+        for (int poll = 0; poll < 27; poll++)
+        {
+            session.Flight.Advance();
+            if (poll < 9)
+            {
+                _ = session.SteerFlight(3, atBerth: false);
+            }
+        }
+
+        var position = (session.Flight.X, session.Flight.Y);
+        bool overlap = SpacePackedBlitter.Draw(
+            VideoAdapter.Cga,
+            bank,
+            surface,
+            session.ShipType,
+            session.Flight.Heading,
+            position);
+        session.ResolveEarthApproach(
+            3,
+            3,
+            position.X,
+            position.Y,
+            overlap);
+
+        // Assert.
+        position.ShouldBe((62, 90));
+        overlap.ShouldBeTrue();
+        AssertReturn(session, departure, expected);
     }
 
     [Theory]
