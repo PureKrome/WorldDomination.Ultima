@@ -23,7 +23,10 @@ internal sealed class LauncherWindow : Form
     private static readonly Encoding DosEncoding = CodePagesEncodingProvider.Instance.GetEncoding(
         437, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback)
         ?? throw new InvalidOperationException("Code page 437 is unavailable.");
+    private static readonly TimeSpan MinimumLoadingTime = TimeSpan.FromSeconds(3);
     private readonly Stopwatch _clock = new();
+    private readonly Stopwatch _loadingClock = new();
+    private bool _loadingSkipped;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Bitmap _frame = new(LauncherSession.Width, LauncherSession.Height, PixelFormat.Format32bppRgb);
     private readonly int[] _rgb = new int[LauncherSession.Width * LauncherSession.Height];
@@ -72,6 +75,7 @@ internal sealed class LauncherWindow : Form
     {
         base.OnShown(e);
         Refresh();
+        _loadingClock.Start();
         _timer.Start();
     }
 
@@ -88,7 +92,14 @@ internal sealed class LauncherWindow : Form
         }
         else if (_gen is null)
         {
-            _session.PressKey();
+            if (_session.Phase == LauncherPhase.Loading)
+            {
+                _loadingSkipped = true;
+            }
+            else
+            {
+                _session.PressKey();
+            }
         }
         else if (ToGenControl(keyData) is { } control)
         {
@@ -284,6 +295,13 @@ internal sealed class LauncherWindow : Form
     {
         if (_session.Phase == LauncherPhase.Loading)
         {
+            // Port-only: keep the loading screen visible for a minimum time; any key skips the wait.
+            if (!_loadingSkipped && _loadingClock.Elapsed < MinimumLoadingTime)
+            {
+                return;
+            }
+
+            _loadingClock.Stop();
             _session.Start(File.ReadAllBytes(Path.Combine(_gameDirectory, LauncherAssets.CastleFileName(_session.Adapter))));
             _clock.Start();
             DrawFrame();
