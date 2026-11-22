@@ -1,8 +1,10 @@
 using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
+/// <summary>Runs OUT commands against the active player, with transient dungeon state kept out of the record.</summary>
 public sealed class OutSession
 {
     // OUT 1000:c3ca, c2ec and c31c; docs/exe/OUT.EXE.md.
@@ -11,39 +13,70 @@ public sealed class OutSession
     private const int FirstMonsterTile = 19, LastBlockingMonsterTile = 47;
     private const int LongitudeSeamShift = 77;
     private const int StatusMaximum = 9999; // OUT 1000:bc8f–bdfb.
+    /// <summary>Width of the OUT view in pixels, excluding the border.</summary>
     public const int ViewWidth = ViewColumns * OutTileSet.Size;
+    /// <summary>Height of the OUT view in pixels, excluding the border.</summary>
     public const int ViewHeight = ViewRows * OutTileSet.Size;
     private readonly OutMap _map;
     private readonly OutTileSet _tiles;
     private readonly OutHandoff _handoff;
     private readonly PlayerSlotStorage? _storage;
+    private readonly Func<string, int, byte[]> _readAsset;
+    private readonly TimeProvider _clock;
+    private DungeonData? _dungeonData;
+    private DungeonRun? _dungeon;
     private SlotReplacementSnapshot? _occupant;
     private OutRecord _record;
     private int _waterPhase;
 
-    public OutZone Zone { get; } = OutZone.Overworld;
+    /// <summary>The active OUT zone.</summary>
+    public OutZone Zone => _dungeon is null ? OutZone.Overworld : OutZone.Dungeon;
+    /// <summary>Overworld coordinates, unchanged when underground.</summary>
     public (int X, int Y) Position => _record.Position;
+    /// <summary>Current dungeon floor, if underground.</summary>
+    public int? DungeonFloor => _dungeon?.Level;
+    /// <summary>Current dungeon cell, if underground.</summary>
+    public (int X, int Y)? DungeonPosition => _dungeon?.Position;
+    /// <summary>Current compass direction, if underground.</summary>
+    public OutDirection? DungeonFacing => _dungeon?.Facing;
+    /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
+    /// <summary>Displayed hit points.</summary>
     public int HitPoints => Math.Min(_record.HitPoints, StatusMaximum);
+    /// <summary>Displayed food.</summary>
     public int Food => Math.Min(_record.Food, StatusMaximum);
+    /// <summary>Displayed experience.</summary>
     public int Experience => Math.Min(_record.Experience, StatusMaximum);
+    /// <summary>Displayed coin count.</summary>
     public int Coins => Math.Min(_record.Coins, StatusMaximum);
 
-    private OutSession(OutHandoff handoff, OutRecord record, OutMap map, OutTileSet tiles,
-        PlayerSlotStorage? storage, SlotReplacementSnapshot? occupant)
+    private OutSession(
+        OutHandoff handoff,
+        OutRecord record,
+        OutMap map,
+        OutTileSet tiles,
+        Func<string, int, byte[]> readAsset,
+        TimeProvider? clock,
+        PlayerSlotStorage? storage,
+        SlotReplacementSnapshot? occupant)
     {
         _handoff = handoff;
         _record = record;
         _map = map;
         _tiles = tiles;
+        _readAsset = readAsset;
+        _clock = clock ?? TimeProvider.System;
         _storage = storage;
         _occupant = occupant;
         Turns = record.Turns;
     }
 
     // GEN 1000:1643 -> OUT 1000:03e9/8dae: re-read only the selected record, not inuse.u1.
-    // Interior assets and clock/RNG are not needed until their own gameplay slices.
-    public static OutSession Start(OutHandoff handoff, Func<string, int, byte[]> readFile)
+    /// <summary>Loads a selected record and read-only game assets without enabling saving.</summary>
+    public static OutSession Start(
+        OutHandoff handoff,
+        Func<string, int, byte[]> readFile,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(readFile);
         string playerFile = SaveSlot.FileName(handoff.Slot);
@@ -54,12 +87,19 @@ public sealed class OutSession
         }
 
         var record = new OutRecord(new PlayerRecord(bytes), playerFile);
-        return StartOverworld(handoff, record, readFile);
+        return StartOverworld(
+            handoff,
+            record,
+            readFile,
+            clock);
     }
 
     /// <summary>Loads the selected active save separately from read-only game assets.</summary>
     public static OutSession Start(
-        OutHandoff handoff, PlayerSlotStorage storage, Func<string, int, byte[]> readAsset)
+        OutHandoff handoff,
+        PlayerSlotStorage storage,
+        Func<string, int, byte[]> readAsset,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(readAsset);
@@ -70,16 +110,35 @@ public sealed class OutSession
             throw new IOException($"{playerFile}: {slot.Problem ?? "Save slot no longer exists"}.");
         }
 
-        return StartOverworld(handoff, new OutRecord(record, playerFile), readAsset, storage, occupant);
+        return StartOverworld(
+            handoff,
+            new OutRecord(record, playerFile),
+            readAsset,
+            clock,
+            storage,
+            occupant);
     }
 
-    private static OutSession StartOverworld(OutHandoff handoff, OutRecord record, Func<string, int, byte[]> readAsset,
-        PlayerSlotStorage? storage = null, SlotReplacementSnapshot? occupant = null)
+    private static OutSession StartOverworld(
+        OutHandoff handoff,
+        OutRecord record,
+        Func<string, int, byte[]> readAsset,
+        TimeProvider? clock,
+        PlayerSlotStorage? storage = null,
+        SlotReplacementSnapshot? occupant = null)
     {
         string tileFile = OutTileSet.FileName(handoff.Adapter);
         var tiles = new OutTileSet(handoff.Adapter, readAsset(tileFile, OutTileSet.FileSize(handoff.Adapter)));
         var map = new OutMap(readAsset(OutMap.FileName, OutMap.FileSize));
-        return new(handoff, record, map, tiles, storage, occupant);
+        return new(
+            handoff,
+            record,
+            map,
+            tiles,
+            readAsset,
+            clock,
+            storage,
+            occupant);
     }
 
     /// <summary>Snapshots live state for a module handoff, without writing any file or taking a turn.</summary>
@@ -96,6 +155,7 @@ public sealed class OutSession
         }
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
+        _dungeon = null;
         Turns = _record.Turns;
         _waterPhase = 0;
     }
@@ -131,6 +191,11 @@ public sealed class OutSession
     /// <summary>Runs an arrow command, including the turn increment even if movement is blocked.</summary>
     public OutMoveResult Move(OutDirection direction)
     {
+        if (_dungeon is not null)
+        {
+            throw new InvalidOperationException("Use dungeon commands underground.");
+        }
+
         var (dx, dy) = direction switch
         {
             OutDirection.West => (-1, 0),
@@ -161,6 +226,85 @@ public sealed class OutSession
 
         AfterCommand();
         return result;
+    }
+
+    /// <summary>Runs E)nter using OUT's coordinate table, not the terrain tile.</summary>
+    public DungeonEnterResult EnterDungeon()
+    {
+        var result = _dungeon is null ? TryEnterDungeon() : new DungeonEnterResult.NothingToEnter();
+        AfterCommand();
+        return result;
+    }
+
+    private DungeonEnterResult TryEnterDungeon()
+    {
+        try
+        {
+            _dungeonData ??= DungeonData.Read(_readAsset(DungeonData.FileName, DungeonData.FileSize));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new DungeonEnterResult.Unavailable(ex.Message);
+        }
+
+        if (_dungeonData is null)
+        {
+            return new DungeonEnterResult.Unavailable("Unsupported OUT.EXE dungeon tables.");
+        }
+
+        int location = _dungeonData.LocationAt(Position);
+        if (location == 0)
+        {
+            return new DungeonEnterResult.NothingToEnter();
+        }
+
+        if (location < DungeonData.FirstDungeon)
+        {
+            return new DungeonEnterResult.OtherLocation();
+        }
+
+        _dungeon = new(
+            _dungeonData,
+            Position,
+            _record.Seed,
+            _clock);
+        return new DungeonEnterResult.Entered(_dungeonData.Name(location));
+    }
+
+    /// <summary>Runs a navigation command underground, taking one turn even for blocked or failed attempts.</summary>
+    public DungeonCommandResult NavigateDungeon(DungeonCommand command)
+    {
+        if (_dungeon is not { } dungeon)
+        {
+            return DungeonCommandResult.NotInDungeon;
+        }
+
+        var (dx, dy) = DungeonRun.Delta(dungeon.Facing);
+        var result = command switch
+        {
+            DungeonCommand.Forward => dungeon.Forward() ? DungeonCommandResult.Moved : DungeonCommandResult.Blocked,
+            DungeonCommand.TurnLeft => Turn(dungeon, (dy, -dx)),
+            DungeonCommand.TurnRight => Turn(dungeon, (-dy, dx)),
+            DungeonCommand.TurnAround => Turn(dungeon, (-dx, -dy)),
+            DungeonCommand.Search => dungeon.Search() ? DungeonCommandResult.FoundDoor : DungeonCommandResult.FoundNothing,
+            DungeonCommand.Climb => dungeon.Climb(),
+            DungeonCommand.Pass => DungeonCommandResult.Passed,
+            _ => throw new ArgumentOutOfRangeException(nameof(command))
+        };
+        if (result == DungeonCommandResult.Exited)
+        {
+            // The overworld position and vehicle never left the record. HP rewards belong to #13.
+            _dungeon = null;
+        }
+
+        AfterCommand();
+        return result;
+    }
+
+    private static DungeonCommandResult Turn(DungeonRun dungeon, (int X, int Y) direction)
+    {
+        dungeon.Turn(direction);
+        return DungeonCommandResult.Turned;
     }
 
     private void AfterCommand()
@@ -215,12 +359,21 @@ public sealed class OutSession
         return _map.TileAt(point);
     }
 
-    /// <summary>Renders the 304 × 144 view as row-major palette indices, without the host border.</summary>
+    /// <summary>Renders the active 304 × 144 view as row-major palette indices, without the host border.</summary>
     public void DrawView(Span<byte> pixels)
     {
         if (pixels.Length < ViewWidth * ViewHeight)
         {
             throw new ArgumentException("The buffer must hold the complete OUT view.", nameof(pixels));
+        }
+
+        if (_dungeon is { } dungeon && _dungeonData is { } data)
+        {
+            new DungeonView(
+                data,
+                pixels,
+                _handoff.Adapter).Draw(dungeon);
+            return;
         }
 
         for (int row = 0; row < ViewRows; row++)

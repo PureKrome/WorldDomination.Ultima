@@ -8,7 +8,8 @@ internal sealed class OutRecord
 {
     // docs/formats.md; OUT 1000:03e9, 8dae. Vitals use signed comparisons.
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
-    private const int VehicleOffset = 0x30, XOffset = 0x34, YOffset = 0x36, LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
+    private const int VehicleOffset = 0x30, SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
+    private const int LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
     private const int ObjectTable = 0xb4, ObjectStride = 16, ObjectCapacity = 40, ObjectX = 4, ObjectY = 6;
     private readonly byte[] _bytes;
     private readonly List<OutObject> _objects;
@@ -18,6 +19,7 @@ internal sealed class OutRecord
     internal int Experience { get; }
     internal int Food { get; }
     internal OutVehicle Vehicle { get; }
+    internal ushort Seed { get; }
     internal (int X, int Y) Position { get; private set; }
     internal uint Turns { get; }
     internal IReadOnlyList<OutObject> Objects => _objects;
@@ -41,6 +43,7 @@ internal sealed class OutRecord
         }
 
         Vehicle = (OutVehicle)Word(bytes, VehicleOffset);
+        Seed = BinaryPrimitives.ReadUInt16LittleEndian(bytes[SeedOffset..]);
         if (Vehicle is < OutVehicle.Foot or > OutVehicle.TimeMachine)
         {
             throw new InvalidDataException($"{file}: invalid vehicle ID {(int)Vehicle}.");

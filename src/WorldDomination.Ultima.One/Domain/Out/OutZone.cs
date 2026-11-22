@@ -1,4 +1,14 @@
 namespace WorldDomination.Ultima.One.Domain.Out;
 
-// OUT location type at DS:8b9a (docs/exe/OUT.EXE.md). Only Overworld is reachable here.
-public enum OutZone { Overworld, Town, Castle, Dungeon }
+/// <summary>OUT location type at DS:8b9a. This slice supports overworld and dungeon.</summary>
+public enum OutZone
+{
+    /// <summary>The surface world.</summary>
+    Overworld,
+    /// <summary>A town interior.</summary>
+    Town,
+    /// <summary>A castle interior.</summary>
+    Castle,
+    /// <summary>A dungeon interior.</summary>
+    Dungeon
+}

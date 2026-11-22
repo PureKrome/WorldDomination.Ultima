@@ -7,6 +7,7 @@ using System.Text;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Application;
@@ -81,23 +82,9 @@ internal sealed class LauncherWindow : Form
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        if (_out is { } overworld)
+        if (_out is { } outSession)
         {
-            if (ToOutDirection(keyData) is { } direction)
-            {
-                _outCommand = DescribeMove(overworld.Move(direction), direction);
-                DrawFrame();
-            }
-            else if (keyData == Keys.Q || keyData == (Keys.Shift | Keys.Q))
-            {
-                string? problem = overworld.Save();
-                _outCommand = problem is null ? "Game saved." : "Save failed.";
-                DrawFrame();
-                if (problem is not null)
-                {
-                    MessageBox.Show(this, problem, "Ultima I - OUT save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
+            PressOutKey(outSession, keyData);
         }
         else if (_gen is null)
         {
@@ -114,6 +101,84 @@ internal sealed class LauncherWindow : Form
 
         return true;
     }
+
+    private void PressOutKey(OutSession session, Keys key)
+    {
+        Keys letter = key & ~Keys.Shift;
+        if (letter == Keys.E)
+        {
+            _outCommand = session.EnterDungeon() switch
+            {
+                DungeonEnterResult.Entered entered => entered.Name,
+                DungeonEnterResult.OtherLocation => "Location not supported.",
+                DungeonEnterResult.Unavailable => "OUT dungeon data unavailable.",
+                _ => "Nothing here."
+            };
+        }
+        else if (letter == Keys.Q)
+        {
+            string? problem = session.Save();
+            _outCommand = session.Zone == OutZone.Dungeon ? "Quit - only allowed outdoors!"
+                : problem is null ? "Game saved." : "Save failed.";
+            if (problem is not null && session.Zone == OutZone.Overworld)
+            {
+                DrawFrame();
+                MessageBox.Show(
+                    this,
+                    problem,
+                    "Ultima I - OUT save error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+        }
+        else if (session.Zone == OutZone.Dungeon && ToDungeonCommand(letter) is { } command)
+        {
+            _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session.DungeonFloor);
+        }
+        else if (session.Zone == OutZone.Overworld && ToOutDirection(key) is { } direction)
+        {
+            _outCommand = DescribeMove(session.Move(direction), direction);
+        }
+        else
+        {
+            return;
+        }
+
+        DrawFrame();
+    }
+
+    private static DungeonCommand? ToDungeonCommand(Keys key) => key switch
+    {
+        Keys.Up => DungeonCommand.Forward,
+        Keys.Left => DungeonCommand.TurnLeft,
+        Keys.Right => DungeonCommand.TurnRight,
+        Keys.Down => DungeonCommand.TurnAround,
+        Keys.Space => DungeonCommand.Pass,
+        Keys.I => DungeonCommand.Search,
+        Keys.K => DungeonCommand.Climb,
+        _ => null
+    };
+
+    private static string DescribeDungeonCommand(
+        DungeonCommandResult result,
+        DungeonCommand command,
+        int? floor) => result switch
+    {
+        DungeonCommandResult.Moved => "Forward",
+        DungeonCommandResult.Blocked => "Forward - path blocked!",
+        DungeonCommandResult.Turned when command == DungeonCommand.TurnLeft => "Turn left",
+        DungeonCommandResult.Turned when command == DungeonCommand.TurnRight => "Turn right",
+        DungeonCommandResult.Turned => "Turn around",
+        DungeonCommandResult.FoundDoor => "Thou dost find a secret door!",
+        DungeonCommandResult.FoundNothing => "Nothing.",
+        DungeonCommandResult.NoLadder => "No ladder!",
+        DungeonCommandResult.FaceLadder => "Thou must face the ladder!",
+        DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {floor ?? 0}",
+        DungeonCommandResult.Descended => $"Down to level {floor}",
+        DungeonCommandResult.Passed => "Pass",
+        _ => ""
+    };
 
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
@@ -342,6 +407,11 @@ internal sealed class LauncherWindow : Form
                 DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 24, $"Coin {outSession.Coins,4}", 0), palette[^1]);
+                if (outSession.DungeonFloor is { } floor)
+                {
+                    DrawText(graphics, new(16, 0, $"Level {floor}", 0), palette[^1]);
+                    DrawText(graphics, new(16, 19, $"{outSession.DungeonFacing}", 0), palette[^1]);
+                }
             }
             else
             {
