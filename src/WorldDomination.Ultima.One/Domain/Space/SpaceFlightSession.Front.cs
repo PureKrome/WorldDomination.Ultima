@@ -1,0 +1,181 @@
+namespace WorldDomination.Ultima.One.Domain.Space;
+
+public sealed partial class SpaceFlightSession
+{
+    private readonly SpaceFrontView _front;
+    private bool _frontPollOpen, _enemyFiring;
+
+    /// <summary>Gets whether the cockpit view, rather than the local flight map, is active.</summary>
+    public bool IsFrontView => _session.FrontView;
+
+    /// <summary>Gets the front-view speed setting.</summary>
+    public int Speed => _session.Speed;
+
+    /// <summary>Gets the persistent experience word.</summary>
+    public short Experience => _session.Experience;
+
+    /// <summary>Gets the persistent vessel kill count.</summary>
+    public short VesselsDestroyed => _session.Kills;
+
+    /// <summary>Gets the retrace count between the stars and targeting stages of a front poll.</summary>
+    public int FrontRetraces => _assets.Retraces(Speed);
+
+    /// <summary>Gets the BIOS callbacks to wait for the current attack or presentation.</summary>
+    public int FrontPauseTicks => ShowingAce ? 5 : _enemyFiring ? 2 : 0;
+
+    /// <summary>Gets whether the exact-twentieth-kill presentation is active.</summary>
+    public bool ShowingAce { get; private set; }
+
+    // 1e1c/2003: a successor sets the destination count after hyperjump. Startup sector (3,3) has zero.
+    internal void EnterEncounter(int enemies)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(enemies);
+        _session.Enemies = enemies;
+        _front.ResetFighter();
+    }
+
+    /// <summary>Advances the stars and aim before waiting for the speed-dependent retraces.</summary>
+    public void BeginFrontPoll()
+    {
+        if (!IsFrontView || _frontPollOpen || ShowingAce || PendingReturn is not null)
+        {
+            return;
+        }
+
+        _frontPollOpen = true;
+        _session.Flight.CountExhaust();
+        _front.AdvanceStars();
+    }
+
+    /// <summary>Updates the fighter and samples one key, or suspends until the enemy beam has elapsed.</summary>
+    public void FinishFrontPoll(Func<byte> readKey)
+    {
+        ArgumentNullException.ThrowIfNull(readKey);
+        if (!_frontPollOpen || _enemyFiring || PendingReturn is not null)
+        {
+            return;
+        }
+
+        if (_session.Enemies != 0 && _front.AdvanceFighter(Speed))
+        {
+            _enemyFiring = true;
+            Message = "Enemy firing!";
+            return;
+        }
+
+        CompleteFrontPoll(readKey);
+    }
+
+    /// <summary>Ends the current front-view BIOS delay and dispatches input after an enemy attack.</summary>
+    public void FinishFrontPause(Func<byte> readKey)
+    {
+        ArgumentNullException.ThrowIfNull(readKey);
+        if (ShowingAce)
+        {
+            ShowingAce = false;
+            _front.FinishAce(_session.Enemies);
+            Message = string.Empty;
+        }
+        else if (_enemyFiring)
+        {
+            _enemyFiring = false;
+            if (_front.FinishAttack())
+            {
+                _session.TakeEnemyHit();
+                Message = "Hit!";
+            }
+
+            if (PendingReturn is null)
+            {
+                CompleteFrontPoll(readKey);
+            }
+        }
+    }
+
+    private void CompleteFrontPoll(Func<byte> readKey)
+    {
+        _frontPollOpen = false;
+        DispatchKey(readKey());
+    }
+
+    private string ToggleView()
+    {
+        if (IsFrontView)
+        {
+            if (_session.Enemies != 0)
+            {
+                return "Enemy vessels nearby!";
+            }
+
+            _session.LeaveFront();
+            Redraw();
+        }
+        else
+        {
+            if (AtBerth(_session.Flight))
+            {
+                return "Cannot change view at a berth.";
+            }
+
+            if (Fuel == 0)
+            {
+                return "Out of fuel.";
+            }
+
+            _session.EnterFront();
+            _front.Redraw();
+        }
+
+        return string.Empty;
+    }
+
+    private void DispatchFrontKey(byte key)
+    {
+        SpaceCommand command = SpaceKeyboard.Decode(key, frontView: true);
+        Message = command switch
+        {
+            SpaceCommand.Pass => PassFront(),
+            SpaceCommand.ToggleView => ToggleView(),
+            SpaceCommand.Speed => _session.SetSpeed(key - '0') ? string.Empty : "Not enough fuel.",
+            SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => AimFront(command),
+            SpaceCommand.Fire => FireFront(),
+            SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
+            SpaceCommand.Hyperjump or SpaceCommand.Scan or SpaceCommand.Stats => "Not ported yet.",
+            _ => "Invalid command."
+        };
+    }
+
+    private string PassFront()
+    {
+        _front.Pass();
+        return "Pass";
+    }
+
+    private string AimFront(SpaceCommand command)
+    {
+        if (!_session.SpendAimFuel())
+        {
+            return "Not enough fuel.";
+        }
+
+        _front.Aim(command);
+        return string.Empty;
+    }
+
+    private string FireFront()
+    {
+        var shot = _front.Fire(_session);
+        if (shot == SpaceShot.Ace)
+        {
+            ShowingAce = true;
+        }
+
+        return shot switch
+        {
+            SpaceShot.Blocked => "Not enough fuel.",
+            SpaceShot.Missed => "Fire",
+            SpaceShot.Hit => "Enemy destroyed!",
+            _ => "Space Ace!"
+        };
+    }
+}

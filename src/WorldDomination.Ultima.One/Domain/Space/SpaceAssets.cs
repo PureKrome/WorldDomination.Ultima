@@ -6,21 +6,27 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 /// <summary>Read-only scene and sprite data for the supported DOS SPACE executable.</summary>
 public sealed class SpaceAssets
 {
-    private const int ExecutableSize = 39824, BankSize = 7296, HeaderSize = 0x200;
+    private const int ExecutableSize = 39824, FlightBankSize = 7296, FightBankSize = 3192, HeaderSize = 0x200;
     private const int DataSegment = 0x72d, DataStart = HeaderSize + DataSegment * 16;
-    private readonly byte[] _layout, _ships;
+    private readonly byte[] _layout, _ships, _fighters;
 
-    private SpaceAssets(VideoAdapter adapter, byte[] layout, byte[] ships)
+    private SpaceAssets(
+        VideoAdapter adapter,
+        byte[] layout,
+        byte[] ships,
+        byte[] fighters)
     {
         Adapter = adapter;
         _layout = layout;
         _ships = ships;
+        _fighters = fighters;
     }
 
     internal VideoAdapter Adapter { get; }
     internal ReadOnlySpan<byte> Ships => _ships;
+    internal ReadOnlySpan<byte> Fighters => _fighters;
 
-    /// <summary>Reads the executable layout and the selected adapter's flight bank; never opens a player file.</summary>
+    /// <summary>Reads the executable layout and the adapter's flight and combat banks; never opens a player file.</summary>
     public static SpaceAssets Load(VideoAdapter adapter, Func<string, int, byte[]> readFile)
     {
         ArgumentNullException.ThrowIfNull(readFile);
@@ -32,28 +38,71 @@ public sealed class SpaceAssets
             throw new InvalidDataException($"{executable}: unsupported flight layout.");
         }
 
-        string bank = adapter switch
+        string prefix = adapter switch
         {
-            VideoAdapter.Cga => "CGASPACE.BIN",
-            VideoAdapter.Ega => "EGASPACE.BIN",
-            VideoAdapter.Tandy => "T1KSPACE.BIN",
+            VideoAdapter.Cga => "CGA",
+            VideoAdapter.Ega => "EGA",
+            VideoAdapter.Tandy => "T1K",
             _ => throw new ArgumentOutOfRangeException(nameof(adapter))
         };
+        string bank = $"{prefix}SPACE.BIN", fightBank = $"{prefix}FIGHT.BIN";
         var assets = new SpaceAssets(
             adapter,
-            file.AsSpan(DataStart, 0xb1e).ToArray(),
-            readFile(bank, BankSize));
-        if (assets.Ships.Length != BankSize || !assets.ValidPattern(0x22e, 19 * 18, 2)
+            file.AsSpan(DataStart, 0xcb0).ToArray(),
+            readFile(bank, FlightBankSize),
+            readFile(fightBank, FightBankSize));
+        if (assets.Ships.Length != FlightBankSize || !assets.ValidPattern(0x22e, 19 * 18, 2)
             || !assets.ValidPattern(0x4da, 20 * 20, 1) || !assets.ValidPattern(0x7fa, 21 * 18, 4)
             || !assets.ValidBerths())
         {
             throw new InvalidDataException($"{executable} / {bank}: invalid flight data.");
         }
 
+        if (assets.Fighters.Length != FightBankSize || !assets.ValidCombatLayout())
+        {
+            throw new InvalidDataException($"{executable} / {fightBank}: invalid combat data.");
+        }
+
         return assets;
     }
 
     internal short ReadWord(int offset) => Word(_layout, offset);
+
+    // SPACE 2326–234c and 3330: hit boxes and retrace counts are executable data, not sprite dimensions.
+    internal SpaceHitBox FighterHitBox(int frame)
+    {
+        int entry = frame * sizeof(short);
+        return new(
+            ReadWord(0x212 + entry),
+            ReadWord(0x220 + entry),
+            ReadWord(0x1f6 + entry),
+            ReadWord(0x204 + entry));
+    }
+
+    internal int Retraces(int speed) => ReadWord(0xc9e + speed * sizeof(short));
+
+    private bool ValidCombatLayout()
+    {
+        for (int frame = 0; frame < 7; frame++)
+        {
+            var box = FighterHitBox(frame);
+            if (box.Left < 0 || box.Top < 0 || box.Right > 23 || box.Bottom > 18
+                || box.Left > box.Right || box.Top > box.Bottom)
+            {
+                return false;
+            }
+        }
+
+        for (int speed = 1; speed <= 8; speed++)
+        {
+            if (Retraces(speed) is < 1 or > 8)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private bool ValidPattern(int offset, int count, int max)
     {

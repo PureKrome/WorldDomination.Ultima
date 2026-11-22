@@ -9,7 +9,12 @@ internal static class SpaceFlightFixture
     internal static SpaceAssets Assets(VideoAdapter adapter, bool berthInFlightPath = false)
     {
         var image = Executable(berthInFlightPath);
-        return SpaceAssets.Load(adapter, (name, size) => name == "SPACE.EXE" ? image : Bank(adapter, size));
+        return SpaceAssets.Load(adapter, (name, size) => name switch
+        {
+            "SPACE.EXE" => image,
+            _ when name.EndsWith("FIGHT.BIN", StringComparison.Ordinal) => FighterBank(adapter, size),
+            _ => Bank(adapter, size)
+        });
     }
 
     internal static byte[] Executable(bool berthInFlightPath = false)
@@ -22,6 +27,19 @@ internal static class SpaceFlightFixture
         Word(file, 0x201, 0x72d);
         Word(file, data + 0x22e, 1);
         Word(file, data + 0x4da, 1);
+        for (int frame = 0; frame < 7; frame++)
+        {
+            // Synthetic, increasing hit box; deliberately independent of the one-pixel test sprite.
+            Word(file, data + 0x1f6 + 2 * frame, (short)(5 + frame));
+            Word(file, data + 0x204 + 2 * frame, (short)(6 + frame));
+            Word(file, data + 0x212 + 2 * frame, 1);
+            Word(file, data + 0x220 + 2 * frame, 2);
+        }
+
+        for (int speed = 1; speed <= 8; speed++)
+        {
+            Word(file, data + 0xc9e + 2 * speed, (short)(9 - speed));
+        }
         // One Earth pixel in the shuttle's path; the rest of the pattern is transparent.
         Word(file, data + 0x7fa + 2 * (21 * 15 + 20), 1);
         for (int i = 0; i < 12; i++)
@@ -58,8 +76,31 @@ internal static class SpaceFlightFixture
             }
         }
 
-        return bank;
-    }
+            return bank;
+        }
+
+        private static byte[] FighterBank(VideoAdapter adapter, int size)
+        {
+            var bank = new byte[size];
+            var (phases, bits) = adapter switch
+            {
+                VideoAdapter.Cga => (4, 2),
+                VideoAdapter.Ega => (8, 1),
+                _ => (2, 4)
+            };
+            const int frameBytes = 0x1c8;
+            for (int frame = 0; frame < 7; frame++)
+            {
+                for (int phase = 0; phase < phases; phase++)
+                {
+                    int pixel = phase + frame;
+                    int address = frame * frameBytes + phase * frameBytes / phases + pixel / phases;
+                    bank[address] = (byte)(((1 << bits) - 1) << (8 - (pixel % phases + 1) * bits));
+                }
+            }
+
+            return bank;
+        }
 
     internal static void Word(byte[] bytes, int offset, short value) =>
         BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(offset), value);

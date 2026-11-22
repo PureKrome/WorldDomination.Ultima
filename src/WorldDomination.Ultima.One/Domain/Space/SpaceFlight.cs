@@ -34,6 +34,53 @@ internal sealed class SpaceFlight
         Heading = heading;
     }
 
+    // 111f–11b3, 1031/1072: ceil the initial magnitude, but use DOS word arithmetic on return.
+    internal int EnterFront()
+    {
+        EnsureVelocity();
+        return Math.Min(8, (int)Math.Ceiling(Math.Sqrt(VelocityX * VelocityX + VelocityY * VelocityY)));
+    }
+
+    internal void LeaveFront(int entrySpeed, int speed)
+    {
+        int scale = speed * 1000 / entrySpeed;
+        VelocityX = ScaleVelocity(VelocityX, scale);
+        VelocityY = ScaleVelocity(VelocityY, scale);
+        EnsureVelocity();
+    }
+
+    internal void CountExhaust()
+    {
+        if (ExhaustPolls != 0)
+        {
+            ExhaustPolls = unchecked((short)(ExhaustPolls - 1));
+        }
+    }
+
+    private void EnsureVelocity()
+    {
+        if (!IsMoving)
+        {
+            Accelerate();
+        }
+    }
+
+    private static int ScaleVelocity(int velocity, int scale)
+    {
+        short value = unchecked((short)(velocity * scale));
+        if (value % 100 > 49)
+        {
+            value = unchecked((short)(value + 100));
+        }
+
+        if (value % 1000 > 499)
+        {
+            value = unchecked((short)(value + 1000));
+        }
+
+        return Math.Min(6, value / 1000);
+    }
+
     // SPACE 1811–1911. Rotation does not turn the velocity vector.
     internal void ApplySteering(SpaceCommand command)
     {
@@ -73,11 +120,7 @@ internal sealed class SpaceFlight
     // SPACE 3900–3932: countdown before moving, with independent local wraps that discard overshoot.
     internal void Advance()
     {
-        if (ExhaustPolls != 0)
-        {
-            ExhaustPolls = unchecked((short)(ExhaustPolls - 1));
-        }
-
+        CountExhaust();
         X = Wrap(X + VelocityX, LeftEdge, RightEdge);
         Y = Wrap(Y + VelocityY, TopEdge, BottomEdge);
     }

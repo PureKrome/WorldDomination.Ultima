@@ -2,7 +2,7 @@ using WorldDomination.Ultima.One.Domain.Out;
 
 namespace WorldDomination.Ultima.One.Domain.Space;
 
-/// <summary>Runs the DOS center-sector flight scene over an in-memory SPACE transfer.</summary>
+/// <summary>Runs SPACE flight and front view over an in-memory OUT transfer.</summary>
 public sealed partial class SpaceFlightSession
 {
     /// <summary>BIOS timer callbacks between flight-view input polls (SPACE 3c29).</summary>
@@ -18,11 +18,13 @@ public sealed partial class SpaceFlightSession
     private int _emptyPolls;
     private byte _sampledKey;
 
-    private SpaceFlightSession(SpaceSession session, SpaceAssets assets)
+    private SpaceFlightSession(SpaceSession session, SpaceAssets assets, DateTimeOffset localTime)
     {
         _session = session;
         _assets = assets;
         _scene = new(assets);
+        _front = new(assets, _scene, new(SpaceCombatRandom.Seed(session.CombatSeed, localTime)));
+        _front.InitializeStars();
         InitializeStation();
         Redraw();
     }
@@ -31,12 +33,13 @@ public sealed partial class SpaceFlightSession
     public static SpaceFlightSession? Start(
         OutSpaceDeparture departure,
         Func<SpaceAssets> loadAssets,
-        out OutTransfer? returned)
+        out OutTransfer? returned,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(loadAssets);
         var session = new SpaceSession(departure);
         returned = session.PendingReturn;
-        return returned is null ? new(session, loadAssets()) : null;
+        return returned is null ? new(session, loadAssets(), (clock ?? TimeProvider.System).GetLocalNow()) : null;
     }
 
     /// <summary>Gets the active ship's remaining fuel.</summary>
@@ -55,15 +58,22 @@ public sealed partial class SpaceFlightSession
     public void CopyPixels(Span<byte> pixels)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pixels.Length, PixelCount);
-        _scene.CopyPixels(pixels);
+        if (ShowingAce)
+        {
+            pixels[..PixelCount].Clear();
+        }
+        else
+        {
+            _scene.CopyPixels(pixels);
+        }
     }
 
     // SPACE 386b then 6a3f: advance first, and only then sample the keyboard.
-    /// <summary>Advances the scene and samples one DOS key before the two-tick wait.</summary>
+    /// <summary>Advances map-view flight and samples one DOS key before the two-tick wait.</summary>
     public bool BeginPoll(Func<byte> readKey)
     {
         ArgumentNullException.ThrowIfNull(readKey);
-        if (_waitingForTimer || PendingReturn is not null)
+        if (IsFrontView || _waitingForTimer || PendingReturn is not null)
         {
             return false;
         }
@@ -94,13 +104,27 @@ public sealed partial class SpaceFlightSession
             return HandleStationKey(_sampledKey);
         }
 
-        if (_sampledKey == 0 && ++_emptyPolls < PassPolls)
+        return DispatchKey(_sampledKey);
+    }
+
+    private bool DispatchKey(byte key)
+    {
+        if (key == 0 && ++_emptyPolls < PassPolls)
         {
             return false;
         }
 
         _emptyPolls = 0;
-        DispatchFlightKey(_sampledKey == 0 ? (byte)' ' : _sampledKey);
+        key = key == 0 ? (byte)' ' : key;
+        if (IsFrontView)
+        {
+            DispatchFrontKey(key);
+        }
+        else
+        {
+            DispatchFlightKey(key);
+        }
+
         return true;
     }
 
@@ -111,7 +135,8 @@ public sealed partial class SpaceFlightSession
         {
             SpaceCommand.Pass => "Pass",
             SpaceCommand.Fire or SpaceCommand.Hyperjump => "Front view required.",
-            SpaceCommand.ToggleView or SpaceCommand.Scan or SpaceCommand.Stats => "Not ported yet.",
+            SpaceCommand.ToggleView => ToggleView(),
+            SpaceCommand.Scan or SpaceCommand.Stats => "Not ported yet.",
             SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
             SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => Steer(key, command),
             _ => "Invalid command."
@@ -185,6 +210,7 @@ public sealed partial class SpaceFlightSession
 
     private void Redraw()
     {
+        _drawnExhaust = false;
         _scene.DrawScenery();
         DrawStationShips();
         var flight = _session.Flight;

@@ -153,6 +153,8 @@ public sealed class SpaceFlightSessionTests
         string empty = visit.Message;
         Poll(visit, (byte)'1');
         (short fuel, short shields) switched = (visit.Fuel, visit.Shields);
+        Poll(visit, (byte)'V');
+        string berthView = visit.Message;
         Poll(visit, 4);
         Poll(visit, 0);
 
@@ -160,6 +162,8 @@ public sealed class SpaceFlightSessionTests
         replenished.ShouldBe(((short)1000, (short)1000));
         empty.ShouldBe("Empty berth. Select 1-4:");
         switched.ShouldBe(((short)5000, (short)1000));
+        berthView.ShouldBe("Cannot change view at a berth.");
+        visit.IsFrontView.ShouldBeFalse();
         visit.Fuel.ShouldBe((short)4995);
         visit.PendingReturn.ShouldBeNull();
     }
