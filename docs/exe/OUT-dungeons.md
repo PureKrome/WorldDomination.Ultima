@@ -270,6 +270,9 @@ right side walls per depth (`draw_left_side` / `draw_right_side`), the edges bet
 
 - **Monsters you can see through** (`visible_monster_at`, `4013`): Gelatinous cube (9), Mimic (11) and Invisible seeker (20)
   don't stop the view.
+- **Sides behind a visible monster:** when the far cell is at depth 1–4 and contains a visible monster that is
+  not on a door, `4420`–`4455` select one extra pair of side strokes at depth + 1 (`44b9`, `44c9`), using the
+  cells flanking the monster. `44ce`–`44f7` add an edge at the monster's depth on each open side.
 - **The Gelatinous cube is drawn as a wall** (`draw_dungeon_monster`, `3ba5`). The Mimic's name in the table is "Chest".
 - Standing in a doorway changes the view: your own cell's side walls aren't drawn, and if the next cell is a wall,
   secret door or door you see only a wall.

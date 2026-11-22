@@ -318,6 +318,35 @@ public sealed class DungeonNavigationTests
         Pixel(pixels, 160, 100).ShouldBe((byte)0);
     }
 
+    [Theory]
+    [InlineData((byte)DungeonCell.Open, 15)]
+    [InlineData((byte)DungeonCell.Door, 0)]
+    public void DrawView_VisibleMonsterAtDepthOne_DrawsBehindItUnlessOnDoor(byte terrain, int expectedInk)
+    {
+        // Arrange.
+        const int ranger = 0;
+        var data = DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
+        var run = new DungeonRun(
+            data,
+            (0, 1),
+            PlayerRecordFixture.Seed,
+            DungeonDataFixture.Clock);
+        run.Grid[1, 2] = (DungeonCell)terrain;
+        run.Grid[2, 2] = DungeonCell.Open;
+        run.Grid.SetMonster((1, 2), ranger);
+        byte[] pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        var view = new DungeonView(
+            data,
+            pixels,
+            VideoAdapter.Ega);
+
+        // Act.
+        view.Draw(run);
+
+        // Assert. The depth-two open left side spans viewport x=68..100 at y=44.
+        pixels[44 * OutSession.ViewWidth + 82].ShouldBe((byte)expectedInk);
+    }
+
     private static byte Pixel(byte[] pixels, int x, int y) => pixels[(y - 8) * 304 + x - 8];
 
     private static OutSession StartDosVector()

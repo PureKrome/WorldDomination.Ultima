@@ -46,8 +46,10 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
     }
 
     private static bool StopsForwardSight(DungeonLevel grid, (int X, int Y) cell) =>
-        DungeonLevel.StopsSight(grid.TerrainAt(cell))
-        || grid.MonsterAt(cell) is not (DungeonLevel.Empty or Cube or Mimic or InvisibleSeeker);
+        DungeonLevel.StopsSight(grid.TerrainAt(cell)) || IsVisibleMonster(grid.MonsterAt(cell));
+
+    private static bool IsVisibleMonster(int type) =>
+        type is not (DungeonLevel.Empty or Cube or Mimic or InvisibleSeeker);
 
     private void DrawCorridor(DungeonRun run, int depth, bool doorway)
     {
@@ -75,6 +77,18 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
         if (!doorway)
         {
             DrawCell(grid, x, y, 0, dy != 0);
+        }
+
+        // OUT 4420–44f7: flank a visible monster one segment deeper unless it is on a door.
+        var end = (X: x + dx * depth, Y: y + dy * depth);
+        if (depth < MaxDepth && grid.TerrainAt(end) != DungeonCell.Door && IsVisibleMonster(grid.MonsterAt(end)))
+        {
+            var left = grid[end.X + dy, end.Y - dx];
+            var right = grid[end.X - dy, end.Y + dx];
+            DrawSide(left, depth + 1, true);
+            DrawSide(right, depth + 1, false);
+            farLeft = !DungeonLevel.StopsSight(left);
+            farRight = !DungeonLevel.StopsSight(right);
         }
 
         if (farLeft)
