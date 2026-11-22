@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Space;
 using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -322,6 +323,57 @@ public sealed class OutTradeTests
         // Assert.
         var departure = session.PendingSpaceDeparture.ShouldNotBeNull();
         departure.Transfer.Record.Bytes.ToArray().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResumeFromTransfer_AfterBoardingShuttle_ReentersOutOrStartsResurrection(bool fatal)
+    {
+        // Arrange.
+        byte[] player = ShuttleBuyer(3001, 2100, 1);
+        Word(player, ObjectOne, 17);
+        Word(player, ObjectOne + 4, 39);
+        Word(player, ObjectOne + 6, 39);
+        Word(player, 0xa2, 1);
+        Word(player, 0xb2, fatal ? 0 : 654);
+        var session = Start(player, GrassMap());
+
+        // Act.
+        Keys(session, "B");
+        var departure = session.PendingSpaceDeparture.ShouldNotBeNull();
+        var space = new SpaceSession(departure);
+        if (!fatal)
+        {
+            space.ResolveEarthApproach(
+                3,
+                3,
+                60,
+                75,
+                overlap: true);
+        }
+
+        session.ResumeFromTransfer(space.PendingReturn.ShouldNotBeNull());
+        bool wasDead = session.IsDead;
+        var position = session.Position;
+        var afterReturn = session.CaptureTransfer();
+        if (fatal)
+        {
+            for (int i = 0; i < 278; i++)
+            {
+                _ = session.AdvanceDosTimerTick();
+            }
+        }
+
+        // Assert.
+        session.PendingSpaceDeparture.ShouldBeNull();
+        wasDead.ShouldBe(fatal);
+        session.IsDead.ShouldBeFalse();
+        afterReturn.Handoff.ShouldBe(departure.Transfer.Handoff);
+        position.ShouldBe((39, 39));
+        session.Turns.ShouldBe(3001u);
+        Read(afterReturn.Record.Bytes, 0xb0).ShouldBe(fatal ? 0 : 123);
+        Read(afterReturn.Record.Bytes, 0xb2).ShouldBe(fatal ? 0 : 654);
     }
 
     private static byte[] ShuttleBuyer(

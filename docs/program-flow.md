@@ -55,9 +55,12 @@ OUT finishes the turn after the warning is acknowledged, and X can repark it whe
 See [OUT's campaign notes](exe/OUT.EXE.md#provisional-campaign-port-14) for the gate trace.
 
 Rescue reads the vessel count from the active `PlayerRecord` (`0xa6`), whether it was
-loaded from a numbered slot or supplied to `ResumeFromTransfer`. Synthetic SPACE-return
-fixtures pass a caller-supplied record with that word set; they do not simulate flight.
-There is no SPACE or MONDAIN gameplay or automatic module return in this build.
+loaded from a numbered slot or supplied to `ResumeFromTransfer`. The host starts
+the [provisional SPACE session](exe/SPACE.EXE.md#provisional-port-16) when OUT exposes
+its shuttle departure. A completed SPACE transfer resumes the same OUT session.
+Zero shields on entry can return automatically; landing and combat are tested with
+synthetic inputs and are not yet playable in the host. MONDAIN still stops at the
+pending departure.
 
 ## What each program loads
 
