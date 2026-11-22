@@ -230,33 +230,30 @@ public sealed class DungeonNavigationTests
     }
 
     [Fact]
-    public void EnterDungeon_AmbiguousCoordinateOrMalformedData_ReturnsTypedFailure()
+    public void EnterDungeon_DuplicateCoordinate_UsesFirstLocation()
     {
         // Arrange.
         byte[] duplicate = DungeonDataFixture.Create();
         duplicate[0xd680 + 0x18c8] = 0;
         duplicate[0xd680 + 0x191c] = 1;
         var town = Start(duplicate);
-        var invalid = Start("MZ"u8.ToArray());
 
         // Act.
         var first = town.EnterDungeon();
-        var missing = invalid.EnterDungeon();
 
         // Assert.
         first.ShouldBeOfType<DungeonEnterResult.OtherLocation>();
-        missing.ShouldBeOfType<DungeonEnterResult.Unavailable>();
         town.Zone.ShouldBe(OutZone.Overworld);
-        invalid.Zone.ShouldBe(OutZone.Overworld);
         town.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
     }
 
     [Fact]
-    public void EnterDungeon_AmbiguousAssetRead_ReturnsUnavailableAndConsumesOneTurn()
+    public void Start_AmbiguousExecutableRead_RejectsBeforePlay()
     {
         // Arrange.
         const string problem = "OUT.EXE: ambiguous file name.";
-        var session = OutSession.Start(
+        // Act.
+        var result = Record.Exception(() => OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
             (file, _) => file switch
             {
@@ -264,17 +261,10 @@ public sealed class DungeonNavigationTests
                 "OUT.EXE" => throw new InvalidDataException(problem),
                 _ => DungeonDataFixture.ReadAsset(file)
             },
-            DungeonDataFixture.Clock);
-
-        // Act.
-        var result = session.EnterDungeon();
+            DungeonDataFixture.Clock));
 
         // Assert.
-        result.ShouldBe(new DungeonEnterResult.Unavailable(problem));
-        session.Zone.ShouldBe(OutZone.Overworld);
-        session.DungeonFloor.ShouldBeNull();
-        session.Position.ShouldBe((0, 1));
-        session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
+        result.ShouldBeOfType<InvalidDataException>().Message.ShouldBe(problem);
     }
 
     [Fact]

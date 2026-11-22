@@ -1,6 +1,7 @@
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -39,6 +40,11 @@ public sealed class GenStorageIntegrationTests : IDisposable
         var outSession = OutSession.Start(handoff!.Value, storage, (file, size) =>
         {
             reads.Add(file);
+            if (file == "OUT.EXE")
+            {
+                return DungeonDataFixture.Create();
+            }
+
             return Enumerable.Repeat((byte)(file == "MAP.BIN" ? 0x11 : 0), size).ToArray();
         });
         var readsAfterStart = reads.ToArray();
@@ -60,7 +66,7 @@ public sealed class GenStorageIntegrationTests : IDisposable
         createdName.ShouldBe("Parity");
         createdSlotHandled.ShouldBeTrue();
         handoff.ShouldBe(new OutHandoff(VideoAdapter.Ega, 2));
-        readsAfterStart.ShouldBe(new[] { "EGATILES.BIN", "MAP.BIN" });
+        readsAfterStart.ShouldBe(new[] { "EGATILES.BIN", "MAP.BIN", "OUT.EXE" });
         position.ShouldBe((49, 40));
         hitPoints.ShouldBe(150);
         moveResult.ShouldBe(OutMoveResult.Moved);

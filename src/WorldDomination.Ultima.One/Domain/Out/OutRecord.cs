@@ -8,17 +8,26 @@ internal sealed class OutRecord
 {
     // docs/formats.md; OUT 1000:03e9, 8dae. Vitals use signed comparisons.
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
+    private const int StrengthOffset = 0x18, AgilityOffset = 0x1a, StaminaOffset = 0x1c;
+    private const int WeaponOffset = 0x2a, SpellOffset = 0x2c, ArmourOffset = 0x2e;
+    private const int WeaponInventory = 0x60, VehicleInventory = 0x96, LastWeapon = 15, StatusMaximum = 9999;
     private const int VehicleOffset = 0x30, SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
     private const int LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
-    private const int ObjectTable = 0xb4, ObjectStride = 16, ObjectCapacity = 40, ObjectX = 4, ObjectY = 6;
+    internal const int ObjectCapacity = 40;
+    private const int ObjectTable = 0xb4, ObjectStride = 16, ObjectTerrain = 2, ObjectX = 4, ObjectY = 6, ObjectHits = 8;
     private readonly byte[] _bytes;
     private readonly List<OutObject> _objects;
 
-    internal int HitPoints { get; }
-    internal int Coins { get; }
-    internal int Experience { get; }
-    internal int Food { get; }
-    internal OutVehicle Vehicle { get; }
+    internal int HitPoints => Word(_bytes, HitPointsOffset);
+    internal int Coins => Word(_bytes, CoinsOffset);
+    internal int Experience => Word(_bytes, ExperienceOffset);
+    internal int Food => Word(_bytes, FoodOffset);
+    internal OutVehicle Vehicle => (OutVehicle)Word(_bytes, VehicleOffset);
+    internal int Strength => Word(_bytes, StrengthOffset);
+    internal int Agility => Word(_bytes, AgilityOffset);
+    internal int Stamina => Word(_bytes, StaminaOffset);
+    internal int Weapon => Word(_bytes, WeaponOffset);
+    internal int Armour => Word(_bytes, ArmourOffset);
     internal ushort Seed { get; }
     internal (int X, int Y) Position { get; private set; }
     internal uint Turns { get; }
@@ -33,16 +42,7 @@ internal sealed class OutRecord
             throw new InvalidDataException($"{file}: {problem}.");
         }
 
-        HitPoints = Word(bytes, HitPointsOffset);
-        Coins = Word(bytes, CoinsOffset);
-        Experience = Word(bytes, ExperienceOffset);
-        Food = Word(bytes, FoodOffset);
-        if (HitPoints < 1 || Food < 1)
-        {
-            throw new InvalidDataException($"{file}: OUT death/respawn is not yet supported (HP or food is zero or negative).");
-        }
-
-        Vehicle = (OutVehicle)Word(bytes, VehicleOffset);
+        _bytes = bytes.ToArray();
         Seed = BinaryPrimitives.ReadUInt16LittleEndian(bytes[SeedOffset..]);
         if (Vehicle is < OutVehicle.Foot or > OutVehicle.TimeMachine)
         {
@@ -75,9 +75,57 @@ internal sealed class OutRecord
                 throw new InvalidDataException($"{file}: invalid tile or position for object {i}.");
             }
 
-            _objects.Add(new((byte)tile, point));
+            _objects.Add(new((byte)tile, point, Word(bytes, offset + ObjectHits)));
         }
-        _bytes = bytes.ToArray();
+    }
+
+    internal void ClampStatus()
+    {
+        SetVitals(HitPoints, Food);
+        WriteWord(_bytes, ExperienceOffset, Math.Min(Experience, StatusMaximum));
+        WriteWord(_bytes, CoinsOffset, Math.Min(Coins, StatusMaximum));
+    }
+
+    internal void SetVitals(int hits, int food)
+    {
+        WriteWord(_bytes, HitPointsOffset, Math.Clamp(hits, 0, StatusMaximum));
+        WriteWord(_bytes, FoodOffset, Math.Clamp(food, 0, StatusMaximum));
+    }
+
+    internal void Earn(int coins, int experience)
+    {
+        WriteWord(_bytes, CoinsOffset, Math.Min(Coins + coins, StatusMaximum));
+        WriteWord(_bytes, ExperienceOffset, Math.Min(Experience + experience, StatusMaximum));
+    }
+
+    internal void BeginDeath()
+    {
+        SetVitals(0, 0);
+        WriteWord(_bytes, CoinsOffset, 0);
+    }
+
+    internal void RestoreEquipment()
+    {
+        if (Vehicle != OutVehicle.Foot)
+        {
+            int offset = VehicleInventory + 2 * (int)Vehicle;
+            WriteWord(_bytes, offset, Word(_bytes, offset) - 1);
+            WriteWord(_bytes, VehicleOffset, (int)OutVehicle.Foot);
+        }
+
+        _bytes.AsSpan(WeaponInventory + 2, 2 * LastWeapon).Clear();
+        WriteWord(_bytes, WeaponOffset, 0);
+        WriteWord(_bytes, SpellOffset, 0);
+        WriteWord(_bytes, ArmourOffset, 0);
+    }
+
+    internal void PlaceOnFoot((int X, int Y) point, byte terrain)
+    {
+        const byte footTile = 10;
+        MovePlayer(point);
+        _objects[0] = _objects[0] with { Tile = footTile };
+        WriteWord(_bytes, ObjectTable, footTile);
+        WriteWord(_bytes, ObjectTable + ObjectTerrain, terrain);
     }
 
     internal void MovePlayer((int X, int Y) point)
@@ -93,12 +141,66 @@ internal sealed class OutRecord
 
     internal void RemoveObjectAt((int X, int Y) point)
     {
-        int index = _objects.FindIndex(1, obj => obj.Position == point);
+        int index = FindObject(point, first: 1);
+        if (index < 1)
+        {
+            return;
+        }
+
         // OUT b58e–b5d8 moves whole entries and leaves the old last entry's bytes in place.
         int bytesToMove = (_objects.Count - 1 - index) * ObjectStride;
         _bytes.AsSpan(ObjectOffset(index + 1), bytesToMove).CopyTo(_bytes.AsSpan(ObjectOffset(index)));
         _objects.RemoveAt(index);
     }
+
+    internal int FindObject((int X, int Y) point, int first)
+    {
+        for (int i = first; i < _objects.Count; i++)
+        {
+            if (_objects[i].Position == point)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    internal void AddObject(OutObject item, byte terrain)
+    {
+        if (_objects.Count == ObjectCapacity)
+        {
+            return;
+        }
+
+        int offset = ObjectOffset(_objects.Count);
+        WriteWord(_bytes, offset, item.Tile);
+        WriteWord(_bytes, offset + ObjectHits, item.HitPoints);
+        _objects.Add(item);
+        MoveObject(
+            _objects.Count - 1,
+            item.Position,
+            terrain);
+    }
+
+    internal void MoveObject(int index, (int X, int Y) point, byte terrain)
+    {
+        _objects[index] = _objects[index] with { Position = point };
+        int offset = ObjectOffset(index);
+        WriteWord(_bytes, offset + ObjectTerrain, terrain);
+        WriteWord(_bytes, offset + ObjectX, point.X);
+        WriteWord(_bytes, offset + ObjectY, point.Y);
+    }
+
+    internal int DamageObject(int index, int damage)
+    {
+        short remaining = unchecked((short)(_objects[index].HitPoints - damage));
+        _objects[index] = _objects[index] with { HitPoints = remaining };
+        WriteWord(_bytes, ObjectOffset(index) + ObjectHits, remaining);
+        return remaining;
+    }
+
+    internal byte ByteBeforeMap(int offset) => _bytes[_bytes.Length + offset];
 
     internal PlayerRecord Snapshot(uint turns)
     {

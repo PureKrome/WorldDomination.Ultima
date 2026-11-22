@@ -11,9 +11,9 @@ public sealed class OutSession
     // OUT 1000:c3ca, c2ec and c31c; docs/exe/OUT.EXE.md.
     private const int ViewColumns = 19, ViewRows = 9;
     private const int CenterColumn = ViewColumns / 2, CenterRow = ViewRows / 2;
-    private const int FirstMonsterTile = 19, LastBlockingMonsterTile = 47;
     private const int LongitudeSeamShift = 77;
-    private const int StatusMaximum = 9999; // OUT 1000:bc8f–bdfb.
+    private const int PassPolls = 1500, NoKeyWait = 3;
+    private const int DeathPause = 80, RecoverySteps = 99, DeathDuration = DeathPause + 2 * RecoverySteps;
     /// <summary>Width of the OUT view in pixels, excluding the border.</summary>
     public const int ViewWidth = ViewColumns * OutTileSet.Size;
     /// <summary>Height of the OUT view in pixels, excluding the border.</summary>
@@ -24,7 +24,7 @@ public sealed class OutSession
     private readonly PlayerSlotStorage? _storage;
     private readonly Func<string, int, byte[]> _readAsset;
     private readonly TimeProvider _clock;
-    private OutExecutable? _executable;
+    private readonly OutExecutable _executable;
     private DungeonData? _dungeonData;
     private DungeonRun? _dungeon;
     private InteriorVisit? _interior;
@@ -32,7 +32,13 @@ public sealed class OutSession
     private TownTileSet? _townTiles;
     private SlotReplacementSnapshot? _occupant;
     private OutRecord _record;
+    private OutSurvival _survival;
+    private readonly byte[] _pollTiles = new byte[ViewColumns * ViewRows];
+    private bool _showPollTiles;
     private int _waterPhase;
+    private int _polls;
+    private int _pollTicks;
+    private int _deathTicks;
 
     /// <summary>The active OUT zone.</summary>
     public OutZone Zone => _interior?.Zone ?? (_dungeon is null ? OutZone.Overworld : OutZone.Dungeon);
@@ -49,19 +55,24 @@ public sealed class OutSession
     /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
     /// <summary>Displayed hit points.</summary>
-    public int HitPoints => Math.Min(_record.HitPoints, StatusMaximum);
+    public int HitPoints => _record.HitPoints;
     /// <summary>Displayed food.</summary>
-    public int Food => Math.Min(_record.Food, StatusMaximum);
+    public int Food => _record.Food;
     /// <summary>Displayed experience.</summary>
-    public int Experience => Math.Min(_record.Experience, StatusMaximum);
+    public int Experience => _record.Experience;
     /// <summary>Displayed coin count.</summary>
-    public int Coins => Math.Min(_record.Coins, StatusMaximum);
+    public int Coins => _record.Coins;
+    /// <summary>Whether OUT is in its non-interactive death sequence.</summary>
+    public bool IsDead { get; private set; }
+    /// <summary>Whether the current attack command is waiting for a direction.</summary>
+    public bool IsAiming { get; private set; }
 
     private OutSession(
         OutHandoff handoff,
         OutRecord record,
         OutMap map,
         OutTileSet tiles,
+        OutExecutable executable,
         Func<string, int, byte[]> readAsset,
         TimeProvider? clock,
         PlayerSlotStorage? storage,
@@ -71,11 +82,14 @@ public sealed class OutSession
         _record = record;
         _map = map;
         _tiles = tiles;
+        _executable = executable;
         _readAsset = readAsset;
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
         _occupant = occupant;
+        _survival = new(record, map, tiles, executable, _clock.GetLocalNow());
         Turns = record.Turns;
+        PrepareRecord();
     }
 
     // GEN 1000:1643 -> OUT 1000:03e9/8dae: re-read only the selected record, not inuse.u1.
@@ -137,11 +151,18 @@ public sealed class OutSession
         string tileFile = OutTileSet.FileName(handoff.Adapter);
         var tiles = new OutTileSet(handoff.Adapter, readAsset(tileFile, OutTileSet.FileSize(handoff.Adapter)));
         var map = new OutMap(readAsset(OutMap.FileName, OutMap.FileSize));
+        var executable = OutExecutable.Read(readAsset(OutExecutable.FileName, OutExecutable.FileSize));
+        if (executable is null || !OutSurvival.HasSupportedTables(executable))
+        {
+            throw new InvalidDataException("OUT.EXE: unsupported overworld tables.");
+        }
+
         return new(
             handoff,
             record,
             map,
             tiles,
+            executable,
             readAsset,
             clock,
             storage,
@@ -162,15 +183,42 @@ public sealed class OutSession
         }
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
+        _survival = new(
+            _record,
+            _map,
+            _tiles,
+            _executable,
+            _clock.GetLocalNow());
         _dungeon = null;
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
+        _showPollTiles = false;
+        _polls = 0;
+        _pollTicks = 0;
+        IsDead = false;
+        IsAiming = false;
+        PrepareRecord();
     }
+
+    private void PrepareRecord()
+    {
+        // Startup checks for death at 8e8f, then draws the status words at 8ea5.
+        CheckDeath();
+        _record.ClampStatus();
+    }
+
+    private bool CanDispatch => !IsDead && !IsAiming;
 
     /// <summary>Runs Q: saves the pre-command record and keeps playing. Returns an error message, or null on success.</summary>
     public string? Save()
     {
+        if (!CanDispatch)
+        {
+            return IsDead ? "The death sequence is still in progress." : "Choose an attack direction first.";
+        }
+
+        BeforeKeyCommand();
         string? problem;
         try
         {
@@ -199,19 +247,18 @@ public sealed class OutSession
     /// <summary>Runs an arrow command, including the turn increment even if movement is blocked.</summary>
     public OutMoveResult Move(OutDirection direction)
     {
+        if (!CanDispatch)
+        {
+            return OutMoveResult.Unavailable;
+        }
+
         if (_dungeon is not null)
         {
             throw new InvalidOperationException("Use dungeon commands underground.");
         }
 
-        var (dx, dy) = direction switch
-        {
-            OutDirection.West => (-1, 0),
-            OutDirection.East => (1, 0),
-            OutDirection.North => (0, -1),
-            OutDirection.South => (0, 1),
-            _ => throw new ArgumentOutOfRangeException(nameof(direction))
-        };
+        var (dx, dy) = DirectionDelta(direction);
+        BeforeKeyCommand();
         if (_interior is { } interior)
         {
             var step = interior.Move(dx, dy);
@@ -227,7 +274,7 @@ public sealed class OutSession
 
         int x = Position.X + dx;
         var target = OutMap.Wrap(x, Position.Y + dy);
-        var result = CheckMovement(TileAt(target, firstObject: 1), _record.Vehicle);
+        var result = CheckMovement(_survival.TileAt(target, firstObject: 1), _record.Vehicle);
         if (result == OutMoveResult.Moved)
         {
             // 04af checks a normally wrapped neighbor, but b79a/b852 additionally shift Y when
@@ -241,13 +288,22 @@ public sealed class OutSession
             _record.MovePlayer(target);
             if (OutMap.Continent(target) != previous)
             {
-                DespawnMonsters(previous);
+                _survival.Despawn(previous);
             }
         }
 
         AfterCommand();
         return result;
     }
+
+    internal static (int X, int Y) DirectionDelta(OutDirection direction) => direction switch
+    {
+        OutDirection.West => (-1, 0),
+        OutDirection.East => (1, 0),
+        OutDirection.North => (0, -1),
+        OutDirection.South => (0, 1),
+        _ => throw new ArgumentOutOfRangeException(nameof(direction))
+    };
 
     /// <summary>Runs E)nter using OUT's coordinate table, not the terrain tile.</summary>
     public OutEnterResult Enter() => EnterLocation(dungeonsOnly: false);
@@ -266,6 +322,12 @@ public sealed class OutSession
 
     private OutEnterResult EnterLocation(bool dungeonsOnly)
     {
+        if (!CanDispatch)
+        {
+            return new OutEnterResult.Unavailable("OUT is not accepting commands.");
+        }
+
+        BeforeKeyCommand();
         OutEnterResult result;
         try
         {
@@ -282,14 +344,13 @@ public sealed class OutSession
 
     private OutEnterResult TryEnterLocation(bool dungeonsOnly)
     {
-        var executable = _executable ?? OutExecutable.Read(_readAsset(OutExecutable.FileName, OutExecutable.FileSize));
-        if (executable is null || (dungeonsOnly && (_dungeonData ??= DungeonData.Read(executable)) is null))
+        var executable = _executable;
+        if (dungeonsOnly && (_dungeonData ??= DungeonData.Read(executable)) is null)
         {
             return new OutEnterResult.Unavailable(
                 dungeonsOnly ? "Unsupported OUT.EXE dungeon tables." : "Unsupported OUT.EXE location tables.");
         }
 
-        _executable = executable;
         int location = executable.LocationAt(Position);
         if (location == 0)
         {
@@ -368,11 +429,12 @@ public sealed class OutSession
     /// <summary>Runs a navigation command underground, taking one turn even for blocked or failed attempts.</summary>
     public DungeonCommandResult NavigateDungeon(DungeonCommand command)
     {
-        if (_dungeon is not { } dungeon)
+        if (_dungeon is not { } dungeon || !CanDispatch)
         {
             return DungeonCommandResult.NotInDungeon;
         }
 
+        BeforeKeyCommand();
         var (dx, dy) = DungeonRun.Delta(dungeon.Facing);
         var result = command switch
         {
@@ -403,19 +465,223 @@ public sealed class OutSession
 
     private void AfterCommand()
     {
-        // OUT 1000:9054. Spawns, actor turns, food, and timed pass belong to #9.
-        if (Zone == OutZone.Overworld)
+        // 9054–9075: check the zone after the command, not before it.
+        _showPollTiles = false;
+        _polls = 0;
+        _pollTicks = 0;
+        bool outside = Zone == OutZone.Overworld;
+        if (outside)
         {
-            _waterPhase = (_waterPhase + 1) % OutTileSet.Size;
+            AnimateWater();
+            _survival.CheckSpawn();
         }
 
         Turns = unchecked(Turns + 1);
+        if (outside)
+        {
+            _survival.Act(_waterPhase);
+            _survival.ConsumeFood();
+        }
+
+        CheckDeath();
+    }
+
+    /// <summary>Runs one Space command. Returns false if OUT is not accepting commands.</summary>
+    public bool Pass()
+    {
+        if (!CanDispatch)
+        {
+            return false;
+        }
+
+        BeforeKeyCommand();
+        AfterCommand();
+        return true;
+    }
+
+    /// <summary>Runs the DOS fallback for an unknown printable key byte, not a recognized but unported command.</summary>
+    public bool UnknownKey(char key)
+    {
+        char upper = key is >= 'a' and <= 'z' ? char.ToUpperInvariant(key) : key;
+        // CS:8f13. The four arrows are extended keys and do not enter this printable path.
+        const string CommandKeys = " 2468ABCDEFGHIKNOQRSTUVXZ";
+        if (!CanDispatch || key is < ' ' or > '\u00ff' or '\u007f' || CommandKeys.Contains(upper, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        BeforeKeyCommand();
+        AfterCommand();
+        return true;
+    }
+
+    /// <summary>Records one DOS poll with no key. Returns true if it completed a command.</summary>
+    public bool PollWithoutKey()
+    {
+        if (IsDead)
+        {
+            return false;
+        }
+
+        if (IsAiming)
+        {
+            if (++_polls < PassPolls)
+            {
+                return false;
+            }
+
+            // b9b9 returns zero, which passes 108c and draws damage in 0fef/1026.
+            // 0cf3's direction-zero offsets are undefined: do not invent a ray or hit.
+            _ = _survival.RollWeaponDamage();
+            _ = FinishAttack(null);
+            return true;
+        }
+
+        RecordMainPoll();
+        if (_polls < PassPolls)
+        {
+            return false;
+        }
+
+        AfterCommand();
+        return true;
+    }
+
+    private void AnimateWater() => _waterPhase = (_waterPhase + 1) % OutTileSet.Size;
+
+    private void BeforeKeyCommand()
+    {
+        _pollTicks = 0;
+        RecordMainPoll();
+    }
+
+    private void RecordMainPoll()
+    {
+        // 8ec8–8edb: increment and animate on both empty and key-returning main polls.
+        _polls++;
+        if (Zone != OutZone.Overworld)
+        {
+            return;
+        }
+
+        AnimateWater();
+        for (int column = 0; column < ViewColumns; column++)
+        {
+            for (int row = 0; row < ViewRows; row++)
+            {
+                _pollTiles[row * ViewColumns + column] = _survival.AnimateTile(ViewTile(column, row), _polls);
+            }
+        }
+
+        _showPollTiles = true;
+    }
+
+    /// <summary>Starts A)ttack outdoors, or resolves the attack immediately if a shortcut supplied a direction.</summary>
+    public OutAttackResult BeginAttack(OutDirection? direction = null)
+    {
+        if (!CanDispatch || Zone != OutZone.Overworld)
+        {
+            return OutAttackResult.Unavailable;
+        }
+
+        BeforeKeyCommand();
+        if (_survival.ReadiedWeaponRange() == 0)
+        {
+            AfterCommand();
+            return OutAttackResult.CannotAttack;
+        }
+
+        _polls = 0;
+        IsAiming = true;
+        return direction is null ? OutAttackResult.AwaitingDirection : FinishAttack(direction);
+    }
+
+    /// <summary>Completes the pending attack. A null direction cancels it and spends its turn.</summary>
+    public OutAttackResult FinishAttack(OutDirection? direction)
+    {
+        if (!IsAiming)
+        {
+            return OutAttackResult.Unavailable;
+        }
+
+        IsAiming = false;
+        var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
+            ? _survival.AttackMonster(aim, _waterPhase)
+            : OutAttackResult.Cancelled;
+        AfterCommand();
+        return result;
+    }
+
+    /// <summary>Advances one DOS INT 1Ch timer tick. Returns whether the host should redraw.</summary>
+    public bool AdvanceDosTimerTick()
+    {
+        if (IsDead)
+        {
+            return AdvanceDeath();
+        }
+
+        if (++_pollTicks < NoKeyWait)
+        {
+            return false;
+        }
+
+        _pollTicks = 0;
+        bool completed = PollWithoutKey();
+        return completed || !IsAiming && Zone == OutZone.Overworld;
+    }
+
+    private bool AdvanceDeath()
+    {
+        if (_deathTicks >= DeathDuration)
+        {
+            return false;
+        }
+
+        int tick = ++_deathTicks;
+        if (tick < DeathPause)
+        {
+            return false;
+        }
+
+        if (tick < DeathPause + RecoverySteps)
+        {
+            _record.SetVitals(HitPoints + 1, Food);
+        }
+        else if (tick < DeathDuration)
+        {
+            if (tick == DeathPause + RecoverySteps)
+            {
+                _survival.ClearMonsters();
+            }
+
+            _record.SetVitals(HitPoints, Food + 1);
+        }
+        else if (_survival.Resurrect())
+        {
+            IsDead = false;
+        }
+
+        return true;
+    }
+
+    private void CheckDeath()
+    {
+        if (HitPoints > 0 && Food > 0)
+        {
+            return;
+        }
+
+        _survival.BeginDeath();
+        _dungeon = null;
+        _interior = null;
+        _deathTicks = 0;
+        IsDead = true;
     }
 
     // OUT 1000:04af: preserve the order of the checks and the inclusive 19–47 range.
     private static OutMoveResult CheckMovement(byte tile, OutVehicle vehicle) => tile switch
     {
-        >= FirstMonsterTile and <= LastBlockingMonsterTile => OutMoveResult.Monster,
+        >= OutSurvival.FirstMonster and <= OutSurvival.LastMonster => OutMoveResult.Monster,
         OutMap.Mountains => OutMoveResult.Mountains,
         OutMap.Water when vehicle is not (OutVehicle.Raft or OutVehicle.Frigate or OutVehicle.Aircar) => OutMoveResult.Water,
         OutMap.Water => OutMoveResult.Moved,
@@ -425,33 +691,6 @@ public sealed class OutSession
         _ when vehicle > OutVehicle.Aircar => OutMoveResult.CannotMoveOnLand,
         _ => OutMoveResult.Moved
     };
-
-    private void DespawnMonsters(int continent)
-    {
-        // 86e1 removes by coordinate via b58e (starting at index 1).
-        for (int i = 1; i < _record.Objects.Count; i++)
-        {
-            var item = _record.Objects[i];
-            if (item.Tile >= FirstMonsterTile && OutMap.Continent(item.Position) == continent)
-            {
-                _record.RemoveObjectAt(item.Position);
-                i--;
-            }
-        }
-    }
-
-    private byte TileAt((int X, int Y) point, int firstObject)
-    {
-        for (int i = firstObject; i < _record.Objects.Count; i++)
-        {
-            var item = _record.Objects[i];
-            if (item.Position == point)
-            {
-                return item.Tile;
-            }
-        }
-        return _map.TileAt(point);
-    }
 
     /// <summary>Renders the active 304 × 144 view as row-major palette indices, without the host border.</summary>
     public void DrawView(Span<byte> pixels)
@@ -480,8 +719,7 @@ public sealed class OutSession
         {
             for (int column = 0; column < ViewColumns; column++)
             {
-                var point = OutMap.Wrap(Position.X + column - CenterColumn, Position.Y + row - CenterRow);
-                byte tile = TileAt(point, firstObject: 0);
+                byte tile = _showPollTiles ? _pollTiles[row * ViewColumns + column] : ViewTile(column, row);
                 for (int y = 0; y < OutTileSet.Size; y++)
                 {
                     int start = (row * OutTileSet.Size + y) * ViewWidth + column * OutTileSet.Size;
@@ -489,5 +727,11 @@ public sealed class OutSession
                 }
             }
         }
+    }
+
+    private byte ViewTile(int column, int row)
+    {
+        var point = OutMap.Wrap(Position.X + column - CenterColumn, Position.Y + row - CenterRow);
+        return _survival.TileAt(point, firstObject: 0);
     }
 }

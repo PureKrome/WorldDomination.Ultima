@@ -77,7 +77,7 @@ Full layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes
 | Address | Meaning | Changed by |
 |---|---|---|
 | `[8b88]` `[8b8a]` `[8b8c]` | argv pointers: video, slot, return flag | `main` |
-| `[8b8e]` | Food step counter (turns since food last dropped) | `consume_food` |
+| `[8b8e]` | Overworld food step counter, initialized to 1 on load | `main`, `consume_food` |
 | `[8b90]` | Active overworld monsters (spawning stops at 11) | spawn / despawn / kills |
 | `[8b92]` | ? | `main`, `FUN_70cf` |
 | `[8b94]` `[8b96]` `[8b98]` | Water / grass / woods tiles in the 3 × 3 around the location you entered | `cmd_enter`. Read by `FUN_6f58`/`FUN_70cf` (lead: shops selling boats only near water?) |
@@ -89,7 +89,8 @@ Full layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes
 | `[8ba2]` | 1 in location 33, The Castle of Lord British: the king there takes no damage | `cmd_enter` |
 | `[8ba6]` | Object count (copied to/from the record) | object helpers |
 | `[8ba8]` | Turn counter, 32-bit (copied to/from the record) | after every command |
-| `[267c]` | **RNG seed**, one stream for everything | `set_random_seed`, `random_range` |
+| `[267c]` | **RNG seed** for `random_range` | `set_random_seed`, `random_range` |
+| `[17a4]` | Separate RNG state used to order the overworld chase axes | `91d4` |
 | `[19d0]` | Video mode for drawing: 2 CGA, 4 Tandy, else EGA | start-up |
 | `[3a70]`–`[3a76]` | Text colours | start-up |
 

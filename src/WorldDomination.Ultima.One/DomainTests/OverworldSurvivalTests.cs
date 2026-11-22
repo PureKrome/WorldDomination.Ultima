@@ -1,0 +1,412 @@
+using System.Buffers.Binary;
+using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
+
+namespace WorldDomination.Ultima.One.DomainTests;
+
+public sealed class OverworldSurvivalTests
+{
+    private const int Data = 0xd680;
+    private const int FirstObject = 0xc4, ObjectStride = 16;
+    private const int SeedAtFixtureMidnight = unchecked((ushort)-(0x1eb % 999));
+    private const uint StartingTurns = PlayerRecordFixture.Turns;
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 3)]
+    public void Pass_AfterReload_UsesVehicleCounterNotSavedTurns(int vehicle, int cadence)
+    {
+        // Arrange.
+        var record = Player(vehicle);
+        var session = Start(record);
+
+        // Act.
+        for (int i = 0; i < cadence - 1; i++)
+        {
+            session.Pass().ShouldBeTrue();
+        }
+
+        int before = session.Food;
+        var reloaded = Start(session.CaptureTransfer().Record.Bytes.ToArray());
+        session.Pass().ShouldBeTrue();
+        reloaded.Pass().ShouldBeTrue();
+
+        // Assert.
+        before.ShouldBe(200);
+        session.Food.ShouldBe(199);
+        reloaded.Food.ShouldBe(200);
+        session.Turns.ShouldBe(StartingTurns + (uint)cadence);
+    }
+
+    [Fact]
+    public void AdvanceDosTimerTick_EmptyInput_CountsPollsAndSpaceResetsThem()
+    {
+        // Arrange.
+        var session = Start(Player());
+        const int beforePass = 3 * 1500 - 1;
+
+        // Act.
+        Advance(session, beforePass);
+        uint before = session.Turns;
+        session.AdvanceDosTimerTick();
+        uint after = session.Turns;
+        session.PollWithoutKey();
+        session.Pass().ShouldBeTrue();
+        Advance(session, beforePass);
+
+        // Assert.
+        before.ShouldBe(StartingTurns);
+        after.ShouldBe(StartingTurns + 1);
+        session.Turns.ShouldBe(StartingTurns + 2);
+        session.Food.ShouldBe(199);
+    }
+
+    [Fact]
+    public void Move_EnemyTwoTilesAway_UsesCommittedPositionForSameTurnAttack()
+    {
+        // Arrange.
+        byte[] record = Player();
+        Word(record, 0x32, SeedAtFixtureMidnight + 1);
+        AddObject(record, 1, 19, 59, 22, 10);
+        byte[] map = Grass();
+        map[21 * 84 + 28] = 0x13; // Mountain immediately north of (57,22).
+        var session = Start(record, map);
+
+        // Act.
+        var blocked = session.Move(OutDirection.North);
+        int beforeMove = session.HitPoints;
+        var withFreshSeed = Start(record, map);
+        var moved = withFreshSeed.Move(OutDirection.East);
+
+        // Assert.
+        blocked.ShouldBe(OutMoveResult.Mountains);
+        beforeMove.ShouldBe(150);
+        session.Turns.ShouldBe(StartingTurns + 1);
+        moved.ShouldBe(OutMoveResult.Moved);
+        withFreshSeed.Position.ShouldBe((58, 22));
+        withFreshSeed.HitPoints.ShouldBe(137);
+        withFreshSeed.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void Save_VisibleEnemy_RunsExactlyOneMainKeyPollBeforeActorTurn()
+    {
+        // Arrange.
+        byte[] record = Player();
+        Word(record, 0x32, SeedAtFixtureMidnight + 1);
+        AddObject(record, 1, 19, 58, 22, 10);
+        var session = Start(record);
+
+        // Act.
+        string? result = session.Save();
+
+        // Assert.
+        result.ShouldBe("Save writing is not available.");
+        session.Turns.ShouldBe(StartingTurns + 1);
+        session.HitPoints.ShouldBe(137); // Animation, spawn check, hit roll, then 13 damage.
+    }
+
+    [Fact]
+    public void Pass_SpawnAndAttackVectors_RunsSpawnBeforeActorsAndAttacksInReverse()
+    {
+        // Arrange.
+        byte[] data = Tables();
+        Word(data, Data + 0x16cc, 79);
+        Word(data, Data + 0x3698 + 2 * 7, 6);
+        byte[] map = Grass();
+        map[28 * 84 + 23] = 0x22;
+        var spawning = Start(Player(), map, data);
+        byte[] record = Player();
+        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 2, 25, 57, 23, 10);
+        var fighting = Start(record);
+
+        // Act.
+        spawning.Pass();
+        var bytes = spawning.CaptureTransfer().Record.Bytes;
+        fighting.Pass();
+
+        // Assert.
+        // Draws from seed zero: chance 78, discarded 7, type 7, offsets -11/+6,
+        // then a successful move (roll 5) on the first horizontal axis preference.
+        Read(bytes, 0xaa).ShouldBe(1);
+        Read(bytes, FirstObject).ShouldBe(33);
+        Read(bytes, FirstObject + 2).ShouldBe(2);
+        Read(bytes, FirstObject + 4).ShouldBe(47);
+        Read(bytes, FirstObject + 6).ShouldBe(28);
+        Read(bytes, FirstObject + 8).ShouldBe(62);
+        fighting.HitPoints.ShouldBe(148); // After the poll and spawn rolls, tile 25 misses and tile 19 deals 2.
+    }
+
+    [Fact]
+    public void FinishAttack_AdjacentKill_DrawsCoinsBeforeXpAndLeavesStaleTail()
+    {
+        // Arrange.
+        byte[] record = Player();
+        AddObject(record, 1, 19, 58, 22, 1);
+        AddObject(record, 2, 11, 59, 22, 0);
+        record[FirstObject + ObjectStride + 15] = 0xa5;
+        var session = Start(record);
+
+        // Act.
+        var aiming = session.BeginAttack();
+        session.PollWithoutKey().ShouldBeFalse(); // This is the secondary loop, not af57.
+        string? saveAtPrompt = session.Save();
+        uint turnBeforeDirection = session.Turns;
+        var result = session.FinishAttack(OutDirection.East);
+        var bytes = session.CaptureTransfer().Record.Bytes;
+
+        // Assert.
+        aiming.ShouldBe(OutAttackResult.AwaitingDirection);
+        saveAtPrompt.ShouldBe("Choose an attack direction first.");
+        turnBeforeDirection.ShouldBe(StartingTurns);
+        result.ShouldBe(OutAttackResult.Killed);
+        session.Turns.ShouldBe(StartingTurns + 1);
+        session.Coins.ShouldBe(16);
+        session.Experience.ShouldBe(23);
+        session.HitPoints.ShouldBe(150);
+        Read(bytes, 0xaa).ShouldBe(1);
+        bytes.Slice(FirstObject, ObjectStride).ToArray().ShouldBe(
+            record.AsSpan(FirstObject + ObjectStride, ObjectStride).ToArray());
+        bytes[FirstObject + ObjectStride + 15].ShouldBe((byte)0xa5);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 16, 23)]
+    [InlineData(1, 0, 0, 44, 25)]
+    [InlineData(0, 19, 67, 16, 23)] // Ten columns away is outside the 19-column window.
+    [InlineData(0, 25, 60, 16, 23)] // Pirate ship uses poll parity, not an RNG draw.
+    [InlineData(0, 19, 60, 44, 25)]
+    public void BeginAttack_MainViewportPoll_DrawsOnlyForVisibleRandomizedTiles(
+        int emptyPolls,
+        int extraTile,
+        int extraX,
+        int expectedCoins,
+        int expectedExperience)
+    {
+        // Arrange.
+        byte[] record = Player();
+        AddObject(record, 1, 19, 58, 22, 1);
+        if (extraTile != 0)
+        {
+            AddObject(record, 2, extraTile, extraX, 22, 1);
+        }
+
+        var session = Start(record);
+        var pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+
+        // Act.
+        session.DrawView(pixels);
+        for (int i = 0; i < emptyPolls; i++)
+        {
+            session.PollWithoutKey().ShouldBeFalse();
+        }
+
+        session.DrawView(pixels);
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        (session.Coins, session.Experience).ShouldBe((expectedCoins, expectedExperience));
+        session.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void PollWithoutKey_AttackTimeout_DrawsDamageBeforeSpawnButWrongDirectionDoesNot()
+    {
+        // Arrange.
+        var woods = Grass();
+        woods.AsSpan().Fill(0x22);
+        var data = Tables();
+        Word(data, Data + 0x16cc, 100); // Seed 0: spawn draw 78 before or 147 after the damage roll.
+        var timeout = Start(Player(), woods, data);
+        var wrongDirection = Start(Player(), woods, data);
+
+        // Act.
+        timeout.BeginAttack();
+        Advance(timeout, 3 * 1500 - 1);
+        uint before = timeout.Turns;
+        timeout.AdvanceDosTimerTick();
+        wrongDirection.BeginAttack();
+        var cancelled = wrongDirection.FinishAttack((OutDirection)'Q');
+
+        // Assert.
+        before.ShouldBe(StartingTurns);
+        timeout.IsAiming.ShouldBeFalse();
+        timeout.Turns.ShouldBe(StartingTurns + 1);
+        Read(timeout.CaptureTransfer().Record.Bytes, 0xaa).ShouldBe(0);
+        cancelled.ShouldBe(OutAttackResult.Cancelled);
+        Read(wrongDirection.CaptureTransfer().Record.Bytes, 0xaa).ShouldBe(1);
+    }
+
+    [Fact]
+    public void UnknownKey_PrintableFallback_SpendsOneTurnAndResetsIdleCounter()
+    {
+        // Arrange.
+        var session = Start(Player());
+        Advance(session, 3 * 1499);
+
+        // Act.
+        bool ignored = session.UnknownKey('\t') || session.UnknownKey('B');
+        bool unknown = session.UnknownKey('?');
+        bool nextPollPassed = session.PollWithoutKey();
+
+        // Assert.
+        ignored.ShouldBeFalse();
+        unknown.ShouldBeTrue();
+        nextPollPassed.ShouldBeFalse();
+        session.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void Start_MalformedExecutableOrRuleTable_RejectsBeforePlay()
+    {
+        // Arrange.
+        byte[] missingTables = Tables();
+        Word(missingTables, Data + 0x368c, 0);
+
+        // Act.
+        var badHeader = Record.Exception(() => Start(Player(), tables: "MZ"u8.ToArray()));
+        var badTable = Record.Exception(() => Start(Player(), tables: missingTables));
+
+        // Assert.
+        badHeader.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith("OUT.EXE:");
+        badTable.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
+    }
+
+    [Fact]
+    public void Start_MissingExecutable_RejectsWithoutRuleDefaults()
+    {
+        // Arrange.
+        byte[] record = Player();
+
+        // Act.
+        var failure = Record.Exception(() => OutSession.Start(
+            new(VideoAdapter.Ega, 2),
+            (file, _) => file switch
+            {
+                "PLAYER2.U1" => record,
+                "OUT.EXE" => throw new FileNotFoundException("OUT.EXE: file not found.", file),
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock));
+
+        // Assert.
+        failure.ShouldBeOfType<FileNotFoundException>().FileName.ShouldBe("OUT.EXE");
+    }
+
+    [Fact]
+    public void AdvanceDosTimerTick_Starvation_BlocksSaveThenRestoresVerifiedVitalsAndLocation()
+    {
+        // Arrange.
+        byte[] record = Player(vehicle: 1);
+        Word(record, 0x28, 1);
+        Word(record, 0x24, 45);
+        Word(record, 0x98, 2);
+        Word(record, 0x62, 3);
+        AddObject(record, 1, 48, 57, 24, 10); // Not scheduled, but removed by death's continent sweep.
+        var session = Start(record);
+
+        // Act.
+        session.Pass();
+        session.Pass();
+        session.Pass();
+        string? save = session.Save();
+        uint deathTurn = session.Turns;
+        var dead = (session.IsDead, session.HitPoints, session.Food, session.Coins);
+        Advance(session, 277);
+        bool notYet = session.IsDead;
+        session.AdvanceDosTimerTick();
+        var bytes = session.CaptureTransfer().Record.Bytes;
+
+        // Assert.
+        dead.ShouldBe((true, 0, 0, 0));
+        save.ShouldBe("The death sequence is still in progress.");
+        deathTurn.ShouldBe(StartingTurns + 3);
+        notYet.ShouldBeTrue();
+        session.IsDead.ShouldBeFalse();
+        session.Turns.ShouldBe(deathTurn);
+        (session.HitPoints, session.Food, session.Coins).ShouldBe((99, 99, 0));
+        session.Position.ShouldBe((63, 13)); // After three spawn checks: random(3,23) returns 19 then 4.
+        Read(bytes, 0x30).ShouldBe(0);
+        Read(bytes, 0x98).ShouldBe(1);
+        Read(bytes, 0x62).ShouldBe(0);
+        Read(bytes, 0xaa).ShouldBe(0);
+    }
+
+    private static void Advance(OutSession session, int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            session.AdvanceDosTimerTick();
+        }
+    }
+
+    private static OutSession Start(byte[] record, byte[]? map = null, byte[]? tables = null) =>
+        OutSession.Start(
+            new(VideoAdapter.Ega, 2),
+            (file, _) => file switch
+            {
+                "PLAYER2.U1" => record,
+                "MAP.BIN" => map ?? Grass(),
+                "OUT.EXE" => tables ?? Tables(),
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock);
+
+    private static byte[] Player(int vehicle = 0)
+    {
+        byte[] record = PlayerRecordFixture.Create();
+        Word(record, 0xaa, 0);
+        Word(record, 0x18, 20);
+        Word(record, 0x1a, 50);
+        Word(record, 0x30, vehicle);
+        Word(record, 0x32, SeedAtFixtureMidnight);
+        Word(record, 0x34, 57);
+        Word(record, 0x36, 22);
+        Word(record, 0xb4, 10 + vehicle);
+        Word(record, 0xb8, 57);
+        Word(record, 0xba, 22);
+        return record;
+    }
+
+    private static byte[] Tables()
+    {
+        byte[] data = DungeonDataFixture.Create();
+        Word(data, Data + 0x26de, 1);
+        Word(data, Data + 0x36e8, 100);
+        Word(data, Data + 0x368c, 10);
+        Word(data, Data + 0x368c + 2 * 3, 3);
+        return data;
+    }
+
+    private static void AddObject(
+        byte[] record,
+        int index,
+        int tile,
+        int x,
+        int y,
+        int hits)
+    {
+        int offset = FirstObject + (index - 1) * ObjectStride;
+        Word(record, 0xaa, index);
+        Word(record, offset, tile);
+        Word(record, offset + 4, x);
+        Word(record, offset + 6, y);
+        Word(record, offset + 8, hits);
+    }
+
+    private static byte[] Grass()
+    {
+        var map = new byte[13104];
+        map.AsSpan().Fill(0x11);
+        return map;
+    }
+
+    private static void Word(byte[] record, int offset, int value) =>
+        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(offset), (ushort)value);
+
+    private static int Read(ReadOnlySpan<byte> record, int offset) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(record[offset..]);
+}

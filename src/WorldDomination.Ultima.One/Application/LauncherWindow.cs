@@ -14,6 +14,8 @@ namespace WorldDomination.Ultima.One.Application;
 
 internal sealed class LauncherWindow : Form
 {
+    // Nominal PC PIT clock and BIOS divisor. OUT counts timer callbacks, not seconds per turn.
+    private const long PitFrequency = 1_193_182, BiosDivisor = 65_536;
     private readonly LauncherSession _session;
     private readonly string _gameDirectory;
     private readonly PlayerSlotStorage _storage;
@@ -38,6 +40,8 @@ internal sealed class LauncherWindow : Form
         FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip
     };
     private long _processedTicks;
+    private long _outClockStart;
+    private long _processedOutTicks;
     private GenSession? _gen;
     private GenText? _genText;
     private OutSession? _out;
@@ -67,6 +71,7 @@ internal sealed class LauncherWindow : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.Black;
         DoubleBuffered = true;
+        KeyPreview = true;
         _timer.Tick += Advance;
         DrawFrame();
     }
@@ -88,7 +93,12 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
-            PressOutKey(outSession, keyData);
+            if ((keyData & (Keys.Alt | Keys.Control)) != 0)
+            {
+                return base.ProcessCmdKey(ref msg, keyData);
+            }
+
+            return PressOutKey(outSession, keyData) || base.ProcessCmdKey(ref msg, keyData);
         }
         else if (_gen is null)
         {
@@ -113,10 +123,40 @@ internal sealed class LauncherWindow : Form
         return true;
     }
 
-    private void PressOutKey(OutSession session, Keys key)
+    private bool PressOutKey(OutSession session, Keys key)
     {
         Keys letter = key & ~Keys.Shift;
-        if (letter == Keys.E)
+        bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
+            || letter is Keys.A or Keys.E or Keys.I or Keys.K or Keys.Q or Keys.Space
+                or Keys.Escape or Keys.Enter or Keys.Back;
+        if (!isCommandKey)
+        {
+            // Ordinary printable input is dispatched by OnKeyPress, not by its key-down message.
+            return false;
+        }
+
+        AdvanceOut(session);
+        if (session.IsDead)
+        {
+            return false;
+        }
+
+        if (session.IsAiming)
+        {
+            var aim = ToOutDirection(letter);
+            if (aim is null && letter is not (Keys.Escape or Keys.Enter or Keys.Back or Keys.Q))
+            {
+                // Printable replies arrive through OnKeyPress. Function and OS keys do not cancel aim.
+                return false;
+            }
+
+            _outCommand = DescribeAttack(session.FinishAttack(aim));
+        }
+        else if (session.Zone == OutZone.Overworld && (letter == Keys.A || ToAttackShortcut(key) is not null))
+        {
+            _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)));
+        }
+        else if (letter == Keys.E)
         {
             _outCommand = session.Enter() switch
             {
@@ -140,7 +180,7 @@ internal sealed class LauncherWindow : Form
                     "Ultima I - OUT save error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
-                return;
+                return true;
             }
         }
         else if (session.Zone == OutZone.Dungeon && ToDungeonCommand(letter) is { } command)
@@ -151,13 +191,38 @@ internal sealed class LauncherWindow : Form
         {
             _outCommand = DescribeMove(session.Move(direction), direction);
         }
+        else if (letter == Keys.Space && session.Pass())
+        {
+            _outCommand = "Pass";
+        }
         else
         {
-            return;
+            return false;
         }
 
         DrawFrame();
+        return true;
     }
+
+    private static OutDirection? ToAttackShortcut(Keys key) => key switch
+    {
+        Keys.D4 or Keys.NumPad4 => OutDirection.West,
+        Keys.D6 or Keys.NumPad6 => OutDirection.East,
+        Keys.D8 or Keys.NumPad8 => OutDirection.North,
+        Keys.D2 or Keys.NumPad2 => OutDirection.South,
+        _ => null
+    };
+
+    private static string DescribeAttack(OutAttackResult result) => result switch
+    {
+        OutAttackResult.AwaitingDirection => "Attack - direction?",
+        OutAttackResult.CannotAttack => "Cannot attack with that item.",
+        OutAttackResult.NoTarget => "Nothing there.",
+        OutAttackResult.Missed => "Missed.",
+        OutAttackResult.Hit => "Hit.",
+        OutAttackResult.Killed => "Killed.",
+        _ => "Attack cancelled."
+    };
 
     private static DungeonCommand? ToDungeonCommand(Keys key) => key switch
     {
@@ -194,7 +259,7 @@ internal sealed class LauncherWindow : Form
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
-        if (_gen is null || _out is not null)
+        if (_gen is null || (_out is not null && (ModifierKeys & (Keys.Alt | Keys.Control)) != 0))
         {
             return;
         }
@@ -211,13 +276,39 @@ internal sealed class LauncherWindow : Form
         {
             if (DosEncoding.GetBytes(character, bytes) == 1)
             {
-                PressGenKey((char)bytes[0]);
+                if (_out is { } session)
+                {
+                    PressOutText(session, (char)bytes[0]);
+                }
+                else
+                {
+                    PressGenKey((char)bytes[0]);
+                }
             }
         }
         catch (EncoderFallbackException)
         {
             // There is no DOS key byte for this character.
         }
+    }
+
+    private void PressOutText(OutSession session, char key)
+    {
+        AdvanceOut(session);
+        if (session.IsAiming)
+        {
+            _outCommand = DescribeAttack(session.FinishAttack(null));
+        }
+        else if (session.UnknownKey(key))
+        {
+            _outCommand = "Huh?";
+        }
+        else
+        {
+            return;
+        }
+
+        DrawFrame();
     }
 
     private void PressGenKey(char key)
@@ -293,6 +384,12 @@ internal sealed class LauncherWindow : Form
 
     private void Advance(object? sender, EventArgs e)
     {
+        if (_out is { } outSession)
+        {
+            AdvanceOut(outSession);
+            return;
+        }
+
         if (_session.Phase == LauncherPhase.Loading)
         {
             // Port-only: keep the loading screen visible for a minimum time; any key skips the wait.
@@ -328,6 +425,34 @@ internal sealed class LauncherWindow : Form
         }
     }
 
+    private void AdvanceOut(OutSession session)
+    {
+        long ticks = (long)((Int128)Stopwatch.GetElapsedTime(_outClockStart).Ticks * PitFrequency
+            / (TimeSpan.TicksPerSecond * BiosDivisor));
+        bool redraw = false;
+        while (_processedOutTicks < ticks)
+        {
+            _processedOutTicks++;
+            bool wasDead = session.IsDead;
+            bool wasAiming = session.IsAiming;
+            uint before = session.Turns;
+            redraw |= session.AdvanceDosTimerTick();
+            if (session.Turns != before)
+            {
+                _outCommand = wasAiming ? "Attack cancelled." : "Pass";
+            }
+            else if (wasDead && !session.IsDead)
+            {
+                _outCommand = "Resurrected.";
+            }
+        }
+
+        if (redraw)
+        {
+            DrawFrame();
+        }
+    }
+
     private void StartGen(GenHandoff handoff)
     {
         _timer.Stop();
@@ -343,6 +468,9 @@ internal sealed class LauncherWindow : Form
         try
         {
             _out = OutSession.Start(handoff, _storage, _outAssets.ReadFile);
+            _outClockStart = Stopwatch.GetTimestamp();
+            _processedOutTicks = 0;
+            _timer.Start();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -422,7 +550,9 @@ internal sealed class LauncherWindow : Form
             if (_out is { } outSession)
             {
                 // OUT status positions: 1000:bdfb; use host text rendering as in GEN.
-                DrawText(graphics, new(1, 21, _outCommand, 0), palette[^1]);
+                string command = !outSession.IsDead ? _outCommand
+                    : outSession.HitPoints == 0 ? "Thou art dead." : "Attempting resurrection!";
+                DrawText(graphics, new(1, 21, command, 0), palette[^1]);
                 DrawText(graphics, new(31, 21, $"Hits {outSession.HitPoints,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);

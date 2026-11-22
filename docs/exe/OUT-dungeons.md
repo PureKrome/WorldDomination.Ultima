@@ -31,12 +31,12 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   integer line stepping in `a8ac`. `3df5` passes cell depth + 1 via `3bf5`/`3c13` without a depth
   guard: at five cells ahead, `ac91` clamps chest/coffin depth 6 to the farthest origin (index 4)
   and shift 5 (`aca2`–`acc4`). The ladder helpers instead skip depth 6 before calling `ac91`.
-- **Data is read at runtime.** E loads tables from the user's read-only 69,858-byte MZ `OUT.EXE`; the
+- **Data is read at runtime.** Continue loads the user's read-only 69,858-byte MZ `OUT.EXE`; the
   supported build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
   CS `1000` and DS `1d48`). The loader uses the coordinate and name tables (`18c8`/`191c`, `307c`),
   block and perspective word tables (`3820`/`3840`, `3808`/`3814`) and sprite pointers/origins
-  (`2480`/`24bc`). Missing or malformed data is a typed E failure and does not prevent existing
-  overworld play. No DOS code runs and no asset bytes are bundled. The port's direct palette-index raster
+  (`2480`/`24bc`). Missing or malformed executable/overworld data prevents Continue; invalid
+  dungeon-specific tables are an E failure. No DOS code runs and no asset bytes are bundled. The port's direct palette-index raster
   has no DOS hardware framebuffer, sound or BIOS text, and message layout is not pixel-exact.
   The port draws visible chest and coffin sprites but omits their DOS item-name announcements.
 - **Independent DOS observation.** At location 49, overworld (48,11), record seed 0 and turn 100:
@@ -48,9 +48,10 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   vectors, exact column-major terrain at floors 1, 2 and 10, a descend/ascend route, and selected
   perspective pixels. DOS runtime screenshots, traversal through a door and deeper ladder transitions
   were **not** independently observed; their rules come from the listing.
-- **Deferred.** #13 owns monster spawning, sight/collision/turns with monsters, combat, loot actions, spells,
-  progression and the exit HP bonus. Other interiors, the overworld actor/food loop and DOS idle-poll
-  timing are not implemented here.
+- **Deferred.** #13 owns dungeon monster spawning, sight/collision/turns with monsters, combat, loot actions,
+  spells, progression and the exit HP bonus. #9 supplies the shared idle-poll turn dispatch and the
+  overworld actor/food loop. The [RNG state returned from indoors](OUT.EXE.md#verification-and-limits-9)
+  does not yet match DOS.
 
 ## The big picture
 

@@ -128,6 +128,33 @@ public sealed class OutSaveTests : IDisposable
     }
 
     [Fact]
+    public void Save_FoodExpiresOnItsTurn_WritesPreTickSnapshotOnly()
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] original = PlayerRecordFixture.Create();
+        WriteWord(original, 0xaa, 0);
+        WriteWord(original, 0x28, 1);
+        string selected = Seed(storage, 2, original);
+        var session = Continue(storage, 2);
+        byte[] expected = (byte[])original.Clone();
+        WriteTurns(expected, PlayerRecordFixture.Turns + 1);
+
+        // Act.
+        session.Pass();
+        string? save = session.Save();
+        string? whileDead = session.Save();
+
+        // Assert.
+        save.ShouldBeNull();
+        whileDead.ShouldNotBeNull();
+        session.IsDead.ShouldBeTrue();
+        session.Turns.ShouldBe(PlayerRecordFixture.Turns + 2);
+        File.ReadAllBytes(selected).ShouldBe(expected);
+        File.ReadAllBytes(selected + ".bak").ShouldBe(original);
+    }
+
+    [Fact]
     public void Save_WestAcrossSeam_WritesExactRecordAndReloadsThroughGen()
     {
         // Arrange.
@@ -410,6 +437,11 @@ public sealed class OutSaveTests : IDisposable
             if (file == "EGATILES.BIN")
             {
                 return OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega);
+            }
+
+            if (file == "OUT.EXE")
+            {
+                return DungeonDataFixture.Create();
             }
 
             file.ShouldBe("MAP.BIN");

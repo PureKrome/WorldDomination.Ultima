@@ -20,8 +20,16 @@ the title at the next original keyboard poll. After the credits, the
 [GEN main menu](docs/exe/GEN.EXE.md) opens in the same window. Press **B** for
 Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu.
 A missing slot stays blank; a malformed or unreadable save counts as occupied
-but cannot be continued. A playable slot opens the overworld in the
-same window. Press **Q** outdoors to save to that slot and keep playing.
+but cannot be continued. Opening a playable slot requires a supported local
+**OUT.EXE** in the game directory; there are no built-in rule tables.
+
+Outdoors, use the **arrow keys** to move and **Space** to pass. Waiting for
+1,500 empty input polls also passes a turn. Press **A** then an arrow to attack
+with the readied weapon, or use **8/2/6/4** for North/South/East/West directly.
+Press **Q** outdoors to save to the selected slot and keep playing. During the
+attack direction prompt, **Q** cancels the attack and does **not** save.
+A DOS-unknown printable key such as **?** spends a turn. Other OUT commands
+are not implemented unless listed here (including boarding, readying, firing, and casting).
 
 At a town or castle entrance, press **E** to enter. Use the **arrow keys** to
 walk around the fixed map; step off its edge to return to the same overworld
@@ -51,7 +59,7 @@ dotnet test
 EGA is the default. Use `--video cga|ega|tandy` to choose the graphics mode, or
 pass the original `C` argument to force CGA. The app reads `ULTIMA.EXE` as data
 for its artwork, palettes and text, plus `CASTLE.4` for CGA or `CASTLE.16` for
-EGA/Tandy. GEN reads its strings from `GEN.EXE`, and OUT reads map and tile data
+EGA/Tandy. GEN reads its strings from `GEN.EXE`, and OUT reads its rule tables, map and tile data
 from the same `--game-dir`. That directory is for assets only; the app does not
 execute DOS code or write to the install. The active save directory is shown
 in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.

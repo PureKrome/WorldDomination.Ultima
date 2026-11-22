@@ -17,6 +17,13 @@ internal static class DungeonDataFixture
         var file = new byte[69858];
         "MZ"u8.CopyTo(file);
         BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(8), 32);
+        // Synthetic tables: routine tests suppress spawns and chases, not food cadence.
+        Word(file, 0x17a4, 0, 1);
+        WriteTable(file, 0x36f8, [2, 3, 3, 4, 5, 6, 11, 0]);
+        for (int type = 0; type < 17; type++)
+        {
+            Word(file, 0x368c, type, 1);
+        }
         file.AsSpan(Data + 0x18c8, 168).Fill(0xff);
         file[Data + 0x18c8 + location - 1] = x;
         file[Data + 0x191c + location - 1] = y;
