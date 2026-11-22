@@ -13,6 +13,106 @@ public sealed class OutSaveTests : IDisposable
     private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-out-save-");
 
     [Fact]
+    public void Save_EarnedGem_WritesAndReloadsFourGemWordsInSelectedSlot()
+    {
+        // Arrange.
+        const int slot = 2, redGem = 0x4c, gemBytes = 8;
+        var storage = CreateStorage();
+        byte[] player = InteriorDataFixture.Player(39, 39);
+        WriteWord(player, 0xaa, 0);
+        WriteWord(player, 0x3e, 1); // Quest 2 completed, not yet reported.
+        WriteWord(player, redGem + 2, 1);
+        WriteWord(player, redGem + 4, 2);
+        WriteWord(player, redGem + 6, 3);
+        string selected = Seed(storage, slot, player);
+        byte[] exe = InteriorDataFixture.Executable(
+            34,
+            39,
+            39,
+            layout: 1);
+        byte[] layouts = InteriorDataFixture.Layouts();
+        layouts[38 * 18 + 9] = 0x3e; // Place the fixture throne marker at the entry.
+        byte[] ReadAsset(string file, int _) => file switch
+        {
+            "OUT.EXE" => exe,
+            "TCD.BIN" => layouts,
+            "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
+            _ => DungeonDataFixture.ReadAsset(file)
+        };
+        var handoff = new OutHandoff(VideoAdapter.Ega, slot);
+        var session = OutSession.Start(handoff, storage, ReadAsset, DungeonDataFixture.Clock);
+        byte[] expected = player.AsSpan(redGem, gemBytes).ToArray();
+        WriteWord(expected, 0, 1);
+
+        // Act.
+        _ = session.Enter();
+        _ = session.Interact('T');
+        _ = session.Interact(' ');
+        _ = session.Move(OutDirection.West);
+        string? problem = session.Save();
+        byte[] committed = File.ReadAllBytes(selected);
+        var reloaded = OutSession.Start(handoff, storage, ReadAsset, DungeonDataFixture.Clock).CaptureTransfer().Record;
+
+        // Assert.
+        problem.ShouldBeNull();
+        committed.AsSpan(redGem, gemBytes).ToArray().ShouldBe(expected);
+        reloaded.Bytes.Slice(redGem, gemBytes).ToArray().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(false, 1, 200)]
+    [InlineData(true, 2, 199)]
+    public void Save_LandmarkAcknowledged_WritesCampaignWordsAndPreSaveTurn(
+        bool revisit,
+        uint expectedTurn,
+        int expectedFood)
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] player = InteriorDataFixture.Player(98, 88);
+        WriteWord(player, 0xaa, 0);
+        WriteWord(player, 0x3c, ushort.MaxValue);
+        WriteWord(player, 0x1c, 10);
+        WriteTurns(player, 0);
+        string selected = Seed(storage, 2, player);
+        byte[] exe = DungeonDataFixture.Create(48, 98, 88);
+        WriteWord(exe, 0xd680 + 0x307c + 2 * 48, 0x3200);
+        WriteWord(exe, 0xd680 + 0x3708 + 2 * 7, 3);
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            storage,
+            (file, _) => file == "OUT.EXE" ? exe : DungeonDataFixture.ReadAsset(file),
+            DungeonDataFixture.Clock);
+
+        // Act.
+        var result = session.Enter();
+        uint awaiting = session.Turns;
+        string? blocked = session.Save();
+        _ = session.Interact(' ');
+        if (revisit)
+        {
+            _ = session.Enter();
+            _ = session.Interact(' ');
+        }
+
+        string? problem = session.Save();
+        _ = session.Pass();
+        byte[] saved = File.ReadAllBytes(selected);
+
+        // Assert.
+        result.ShouldBeOfType<OutEnterResult.Landmark>();
+        awaiting.ShouldBe(0u);
+        blocked.ShouldBe("Finish the current prompt first.");
+        problem.ShouldBeNull();
+        session.Turns.ShouldBe(expectedTurn + 2);
+        BinaryPrimitives.ReadInt16LittleEndian(saved.AsSpan(0x3c)).ShouldBe((short)1);
+        BinaryPrimitives.ReadUInt16LittleEndian(saved.AsSpan(0x1c)).ShouldBe((ushort)11);
+        BinaryPrimitives.ReadUInt16LittleEndian(saved.AsSpan(0xa8)).ShouldBe((ushort)7);
+        BinaryPrimitives.ReadUInt32LittleEndian(saved.AsSpan(0xac)).ShouldBe(expectedTurn);
+        BinaryPrimitives.ReadUInt16LittleEndian(saved.AsSpan(0x28)).ShouldBe((ushort)expectedFood);
+    }
+
+    [Fact]
     public void Save_FoodCounterRoute_WritesPurchaseAndExitTurn()
     {
         // Arrange.
@@ -191,6 +291,53 @@ public sealed class OutSaveTests : IDisposable
         File.ReadAllBytes(selected + ".bak").ShouldBe(original);
         File.ReadAllBytes(other).ShouldBe(untouched);
         session.Turns.ShouldBe(savedTurns + 1);
+    }
+
+    [Fact]
+    public void Save_DungeonKillThenExit_PersistsOnlyRewardsAndPreSaveTurn()
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] original = PlayerRecordFixture.Create();
+        WriteWord(original, 0x18, 30);
+        WriteWord(original, 0x1a, 50);
+        string selected = Seed(storage, 2, original);
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            storage,
+            (file, _) => DungeonDataFixture.ReadAsset(file),
+            DungeonDataFixture.Clock);
+        byte[] expected = (byte[])original.Clone();
+        WriteWord(expected, 0x16, 164);
+        WriteWord(expected, 0x24, 6);
+        WriteWord(expected, 0x26, 7);
+        WriteTurns(expected, PlayerRecordFixture.Turns + 6);
+        var kills = new List<int>();
+        session.DungeonMonsterKilled += kills.Add;
+
+        // Act.
+        session.EnterDungeon();
+        session.Pass();
+        session.Pass();
+        var kill = session.NavigateDungeon(DungeonCommand.Attack);
+        var indoorSave = session.Save();
+        byte[] whileInside = File.ReadAllBytes(selected);
+        bool indoorBackup = File.Exists(selected + ".bak");
+        int indoorHealth = session.HitPoints;
+        var exit = session.NavigateDungeon(DungeonCommand.Climb);
+        var outdoorSave = session.Save();
+
+        // Assert.
+        kill.ShouldBe(DungeonCommandResult.Killed);
+        kills.ShouldBe([4]);
+        indoorSave.ShouldBe("Only allowed outdoors.");
+        whileInside.ShouldBe(original);
+        indoorBackup.ShouldBeFalse();
+        indoorHealth.ShouldBe(150);
+        exit.ShouldBe(DungeonCommandResult.Exited);
+        outdoorSave.ShouldBeNull();
+        File.ReadAllBytes(selected).ShouldBe(expected);
+        File.ReadAllBytes(selected + ".bak").ShouldBe(original);
     }
 
     [Fact]

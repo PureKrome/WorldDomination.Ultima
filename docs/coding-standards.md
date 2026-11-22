@@ -117,8 +117,9 @@ if (problem is not null)
 - Assert with **Shouldly** (`actual.ShouldBe(expected)`, `Should.Throw<T>(...)`), not `Xunit.Assert`. Use `Record.Exception` when the Act step must capture an exception.
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.
 - Tests must **not** need the copyrighted original game files. Use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
-- **Code coverage for all projects** via `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output). Minimum **90%** line coverage per project, enforced in CI.
-- CI runs the full suite on Windows, Linux and macOS; all three must be green and produce identical results.
+- M1 CI runs `DomainTests` on Windows, Linux and macOS and gates Domain line coverage using
+  `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output). See [asset-free delivery checks](pr-automation.md#asset-free-delivery-checks)
+  for the threshold and Windows-only host checks.
 - Follow `.claude/skills/testing/SKILL.md` when available; otherwise use this section.
 
 ## 6. Packaging and publishing

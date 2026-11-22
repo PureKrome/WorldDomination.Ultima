@@ -1,0 +1,457 @@
+# Enhancements after M1
+
+**Status: planning only.** Nothing here starts until M1 (the faithful port, on WinForms) is complete.
+**M2** switches the host to MonoGame and runs on Windows, Linux and macOS (#1). **M3** adds the
+launcher, settings and every other enhancement (#2–#8). Every item
+is a deliberate deviation from DOS behaviour, so each one needs `review:human` approval and an
+entry in [decisions.md](decisions.md) before implementation (see [workflow.md](workflow.md)).
+
+## Ground rules
+
+These apply to every enhancement below.
+
+1. **Faithful by default.** The game starts as a 1:1 port. Each enhancement is an opt-in setting,
+   so faithful play stays available and testable.
+2. **Domain rules stay untouched.** Enhancements read Domain state; they do not change game rules,
+   formulas, RNG use or timing. A feature that would change gameplay, such as a wider view, is
+   called out as such.
+3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
+   goes in a per-slot sidecar file next to the slot in the game's data folder
+   ([data layout](#data-folder-layout), [sidecar files](#slot-sidecar-files)). The sidecar follows the
+   same copy, replace and overwrite rules as its slot ([U1-07](decisions.md#u1-07-m1-save-storage)).
+   A slot without a sidecar still loads.
+4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
+   EXE behaviour ([docs/exe/](exe/)). Where the evidence is missing, the text is missing too.
+5. **No shipped assets.** Higher-resolution art, sound packs and similar are user-supplied or
+   generated at runtime from the user's own install ([U1-03](decisions.md)).
+
+## Deviations already in the port
+
+| Area | DOS behaviour | Port behaviour |
+|---|---|---|
+| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves` rather than the home directory itself ([U1-07](decisions.md#u1-07-m1-save-storage)). |
+
+## Summary
+
+| # | Enhancement | Changes gameplay? | Depends on | Milestone and order |
+|---|---|---|---|---|
+| 1 | [Cross-platform](#1-cross-platform) | No | MonoGame (chosen) | **M2**: everything else is drawn by the host |
+| 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | **M3**, first: holds the toggles for the rest |
+| 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | **M3**: stage 1 first; later stages as wanted |
+| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2 |
+| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; cheapest win |
+| 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | **M3**, after #5 |
+| 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
+| 8 | [Quest log](#8-quest-log) | No | Sidecar format | **M3**, after #6 (same sidecar) |
+| 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
+
+---
+
+## 1. Cross-platform
+
+**Goal:** run on Windows, Linux and macOS.
+
+**Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` draws
+a 320×200 `Bitmap` scaled to 4:3 with nearest-neighbour filtering on a 15 ms WinForms timer.
+`Domain` is already host-independent, so only the host is replaced. [U1-02](decisions.md) already
+lists "MonoGame or another portable host" as an open decision.
+
+**What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
+the screen, read the keyboard, run a timer, and (for #7) play generated audio. It does not need a
+scene graph, physics or an editor. That favours a thin library over a full engine.
+
+### Options
+
+| Option | What it is | Pros | Cons |
+|---|---|---|---|
+| **MonoGame (DesktopGL)** | XNA-style framework on SDL + OpenGL | Mature, used by many shipped games on all three OSes. Built-in texture blit, keyboard, and `DynamicSoundEffectInstance` for generated PC-speaker audio. NuGet only; the content pipeline is not needed because we load the original files at runtime. Already named in U1-02. | OpenGL is deprecated on macOS (still works; a Vulkan/Metal backend is in progress). Fixed-function game-loop style. No UI widgets, so the launcher is drawn by hand. |
+| **FNA** | Exact XNA 4 reimplementation, now on SDL3 | Very stable, excellent Linux/macOS record, SDL3 GPU backends (Metal/Vulkan/D3D). | Usually consumed as source/submodule plus native libs (fnalibs) rather than a single NuGet; more build setup. No UI widgets. |
+| **Raylib-cs** | C# bindings for raylib | Smallest API: window, texture, input and audio in a few calls. Native libs come in the NuGet. Quick to learn. | Thinner ecosystem in .NET; immediate-mode only; bindings lag raylib releases. No UI widgets beyond raygui. |
+| **SDL3 bindings (SDL3-CS / Silk.NET)** | Direct access to SDL3 | The cross-platform standard underneath most options; full control; GPU API on Metal/Vulkan/D3D12. | We write the plumbing (texture upload, audio stream, loop) ourselves. More code to own. |
+| **Avalonia UI** | Cross-platform XAML UI toolkit | Real widgets, so a rich launcher and settings screens are easy. `WriteableBitmap` can show the framebuffer. Closest to today's WinForms model. | Not a game framework: no audio, frame pacing is less precise, and fullscreen/game input needs care. Audio would need a second library (e.g. OpenAL/SDL). |
+| **Godot (.NET)** | Full game engine with editor | Strong export pipeline for all OSes, audio, shaders. | Heavy for a 320×200 framebuffer. Editor/scene workflow fights the code-first, test-first layout. .NET export to macOS/Linux has rough edges. |
+| **.NET MAUI** | Microsoft's cross-platform UI | First-party. | No Linux desktop support. Ruled out. |
+
+### Choice
+
+**MonoGame DesktopGL** (owner's choice, 2026-11-22). It covers window, input, scaling and audio in
+one dependency. The launcher, settings and in-game overlay (#2) are drawn with the same renderer
+rather than a second UI toolkit. Raylib-cs remains the fallback if the MonoGame spike hits a
+blocker on any target OS.
+
+Shape the host so the choice is swappable:
+
+```text
+Domain           rules, state, formats (unchanged)
+Application      host-neutral: frame composition into a 320×200 indexed buffer, input mapping, audio events
+Host.<Library>   window, texture upload, scaling, keyboard, audio output, packaging
+```
+
+### Cross-platform details to settle
+
+- **Per-OS defaults.** `--game-dir` defaults to the Steam path; find the Linux and macOS
+  equivalents (Steam/Proton, GOG). The save default uses `Environment.SpecialFolder.LocalApplicationData`,
+  which maps to `~/.local/share` on Linux and `~/Library/Application Support` on macOS (verify on
+  .NET 11). The Windows-only error text in `Program.cs` needs a neutral wording.
+- **File names.** DOS names are case-insensitive (`CASTLE.16`, `inuse.u1`). Linux file systems are
+  not, so asset lookup must match names case-insensitively.
+- **Packaging.** Single-file publish for each of the four shipped RIDs, with native libraries
+  included. macOS needs an `.app` bundle, code signing and notarisation to avoid
+  Gatekeeper warnings; Linux could ship as a tarball or AppImage.
+- **CI.** Build and test on all three OSes (test only the application, not the CI itself).
+
+### Decided (owner, 2026-11-22)
+
+To be recorded as a revision of [U1-02](decisions.md):
+
+- **MonoGame replaces WinForms.** MonoGame supplies the window, input, rendering and audio, so the
+  WinForms host is removed rather than kept alongside. The swap touches only the host; Domain does
+  not reference WinForms.
+- **All four RIDs ship:** `win-x64`, `linux-x64`, `osx-arm64` (Apple Silicon) and `osx-x64` (Intel).
+  Apple has said macOS 26 is the last release for Intel Macs, so revisit `osx-x64` once .NET drops it.
+
+---
+
+## 2. Launcher and settings
+
+**Goal:** one place to configure and start the game.
+
+**Today:** the DOS intro is the launcher ([U1-05](decisions.md)), and configuration is CLI-only
+(`--game-dir`, `--save-dir`, `--video cga|ega|tandy`). [U1-04](decisions.md) proposes a JSON
+settings sidecar but explicitly defers a settings UI.
+
+### Flow (owner's direction, 2026-11-22)
+
+```text
+ Launcher app (shared)                                     Game app (e.g. Ultima I)
+┌───────────────────────────────────────────────┐  starts ┌──────────────────────────────────────┐
+│ 1. choose a game ──► 2. game options menu ────┼───────► │ DOS intro (unchanged) ──► play       │
+│    (finds installs)   (skipped if "skip this  │ --game- │                 ▲            │       │
+│          │             menu" is set)          │   dir   │                 └ `~` overlay┘       │
+│          └──── skip set ──────────────────────┼───────► │                                      │
+└───────────────────────────────────────────────┘         └──────────────────────────────────────┘
+                 both read/write  <data root>/…/ultima1/settings.json  (never at the same time)
+```
+
+1. **Launcher: game selection.** A **separate, shared app** shown before any game. It does not
+   replace a game's intro. Today it lists only Ultima I; later entries may include U1 Multiplayer,
+   U2, U3, U4 and U4 Multiplayer, each its own app. See [launcher](#launcher-finding-games).
+2. **Launcher: game options menu.** A second menu shown after choosing a game, with the same options
+   as the in-game overlay. Defaults are the faithful 1:1 DOS settings, so starting without changing
+   anything gives the original game. The menu includes a launcher-only **"Skip this menu"** setting:
+   when on, choosing that game starts it straight away next time.
+3. **In-game overlay.** The same game-specific options, opened with the **`~` (tilde)** key. Changes
+   apply **live**: changing the display size resizes the window immediately, and toggling an
+   enhancement takes effect immediately.
+4. **Auto-save.** Every settings change is saved straight away to the
+   [data folder](#data-folder-layout). There is no separate "save settings" step.
+
+Splitting launcher and games keeps each game isolated (a crash or update in one does not affect
+the others), lets games ship separately, and suits multiplayer being a separate codebase. Memory
+savings are minor; each game is small.
+
+### How the launcher and the game share options
+
+The launcher and game are separate processes, so something has to carry live changes into the
+running game. Options considered:
+
+| Option | How | Pros | Cons |
+|---|---|---|---|
+| **A. Hand over through the settings file** (chosen) | The launcher's options menu writes the game's `settings.json`, then starts the game. The running game owns the overlay and writes the same file. They never edit it at the same time. | No inter-process communication; live changes are in-process calls. A game can also start without the launcher. | The launcher has to know each game's options (see below). |
+| B. Launcher stays running and pushes changes | Local socket or named pipe | Options code in one place | Two windows competing for focus; a protocol to design and version; a socket can trigger firewall prompts |
+| C. Game watches its settings file | Launcher edits, game reloads on change | Simple | Same two-window problem; races on half-written files |
+
+**Chosen: A** (owner, 2026-11-22). The launcher passes the chosen game's location on the command
+line (`--game-dir`), which the game already accepts.
+
+**How the launcher learns a game's options** (owner, 2026-11-22; [U1-14](decisions.md#decisions-for-m2-and-m3)):
+two JSON files with different jobs.
+
+| File | Holds | Where | Written by |
+|---|---|---|---|
+| Options descriptor | Which options exist: id, label, type, choices, faithful default, live or launcher-only | Beside the game's executable; read-only, ships with the game | Nobody at runtime |
+| `settings.json` | The player's chosen values | The game's folder in the [data root](#data-folder-layout) (U1-09) | Launcher options menu and in-game overlay |
+
+The descriptor ships with the game because the launcher needs it before the game has ever run. The
+launcher's options menu and the game's overlay are both drawn from the same descriptor, so they
+cannot drift apart. A file, rather than a shared code library, keeps the launcher decoupled from
+games built in other codebases (such as multiplayer). A missing value in `settings.json` means the
+descriptor's faithful default.
+
+**"Skip this menu"** is stored in the launcher's own `settings.json`, per game, because it controls
+the launcher, not the game. To get back to a skipped menu, the highlighted game always offers an
+"Options" action in the launcher (for example a dedicated key); the in-game overlay also has every
+game option.
+
+**Pausing:** the game freezes while the overlay is open, and keystrokes go to the overlay. The
+original **does** advance time when the player is idle: OUT, SPACE and MONDAIN each substitute Space
+("Pass") after 1,500 polls with no key ([OUT.EXE.md](exe/OUT.EXE.md), [SPACE.EXE.md](exe/SPACE.EXE.md),
+[MONDAIN.EXE.md](exe/MONDAIN.EXE.md)). The pause must freeze that poll counter and any idle animation,
+then resume exactly where it stopped, so opening the overlay never costs the player a turn.
+
+### Overlay key
+
+The overlay opens with the **`~` key**, bound to the physical key left of `1` (MonoGame
+`Keys.OemTilde`) rather than the `~` character. On US layouts the character needs Shift, and on many
+European layouts it is an AltGr or dead-key combination.
+
+Checked against the original key handling:
+
+| Where | Does the original use `~`? | Port behaviour |
+|---|---|---|
+| OUT commands | No. The 30-entry command table (`CS:8f13`) uses letters, arrows, `8` `2` `6` `4`, Space and Esc. Unlisted keys reach the unknown-command handler. | Intercept the key before the command loop, so it never reaches the unknown-command handler |
+| GEN name entry (`0c2c`) | Probably: names accept up to 14 printable bytes, and `~` is printable | While a free-text field has focus, the key types into the field; the overlay opens everywhere else |
+| SPACE, MONDAIN | Not yet checked; their key tables are only partly documented | Recheck when those modules are fully mapped |
+
+**What needs a restart:** with option A, nearly nothing.
+
+| Kind | Examples | In the overlay |
+|---|---|---|
+| Live | Window size, fullscreen, filters, volume, enhancement toggles | Applies immediately |
+| Live with reload | Video adapter (CGA/EGA/Tandy): reload tile, town and castle graphics | Applies immediately, after a brief reload |
+| Launcher only | Game directory, save directory | Shown greyed out with "change from the launcher" |
+
+### Launcher: finding games
+
+The launcher has its own settings, chiefly **where each original game is installed**.
+
+- **Auto-detect** in order: Steam (library folders), then GOG (Galaxy/installer locations), per OS.
+- **Custom folders:** the player can point any game at any folder; a custom choice always wins over
+  auto-detection and is remembered.
+- **Validate** each location by checking for the files that game needs.
+- **Disabled entries with a reason**, for example: "Original game files not found. Set the folder
+  in Settings.", "Folder is missing CASTLE.16", or "Not yet available" for unported games.
+- Starts the chosen game's app with its location. The game apps ship beside the launcher.
+
+### Game-specific options (Ultima I)
+
+| Option | Launcher | Overlay (live) | Notes |
+|---|---|---|---|
+| Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
+| Video adapter: CGA, EGA, Tandy | Yes | Yes, if feasible | The original loads its tile set once at startup; switching live means reloading the tile, town and castle graphics |
+| Display: window size, fullscreen, aspect, filters (#3) | Yes | Yes | Window resizes immediately |
+| Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
+| Audio volume and mute (#7) | Yes | Yes | |
+
+CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
+saved settings for that run without overwriting them.
+
+### Data folder layout
+
+The app folder is treated as **read-only** (Program Files, a macOS `.app` bundle, `/usr/...`), so
+nothing is written next to the executable. Instead, one per-user data root holds launcher settings
+and a folder per game:
+
+```text
+<data root>/world-domination.ultima/
+    settings.json          launcher: game install locations, last game chosen, preferences
+    ultima1/
+        settings.json      Ultima I options (faithful defaults)
+        PLAYER1.U1 …       save slots, plus their sidecar files (#6, #8)
+    ultima2/ …             future games
+```
+
+**Data root per OS** (each follows its platform's convention):
+
+| OS | Root | Notes |
+|---|---|---|
+| Windows | `Documents\Games\` | Owner's choice. Common in practice (`Documents\My Games\…`). Microsoft's own designated folder for saves is `%USERPROFILE%\Saved Games`, rarely used. OneDrive may sync Documents; that risk is accepted. |
+| Linux | Saves: `$XDG_DATA_HOME` (default `~/.local/share/`). Settings: `$XDG_CONFIG_HOME` (default `~/.config/`). | Strict XDG convention, so the tree is split: the same `world-domination.ultima/…` layout appears under both roots, holding `settings.json` files under config and saves and sidecars under data. |
+| macOS | `~/Library/Application Support/` | Platform convention (owner, 2026-11-22). |
+
+- **One settings file per game** keeps each game folder self-contained when copied.
+- `--save-dir` overrides the game's folder for that run.
+
+This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, and changes
+[U1-07](decisions.md#u1-07-m1-save-storage)'s default save directory
+(`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`).
+
+### Slot sidecar files
+
+The original save is a fixed 820-byte record with no spare room, so new per-character data (the
+dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions.md#decisions-for-m2-and-m3)):
+
+- **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
+- **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
+  (`dungeonMaps`, `questHistory`). Unknown sections are kept on rewrite, so newer files survive older
+  builds.
+- **Identity check:** the character's name and the record's seed word (offset `0x32`), which is set
+  at creation and differs between characters ([formats.md](formats.md)). Verify that nothing writes
+  the seed after creation. If the identity does not match the slot, the sidecar is ignored, not
+  deleted, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map.
+- **Lifecycle:** follows [U1-07](decisions.md#u1-07-m1-save-storage). Written with the same
+  temporary-file-then-replace method, alongside the record on OUT `Q`. Replacing a character in a slot
+  starts a fresh sidecar, keeping the old one with the retained previous record version. Manual copy
+  means copying both files.
+- **Optional:** a slot without a sidecar loads normally; the features start empty.
+
+### Open questions
+
+- Recheck the overlay key against SPACE and MONDAIN key handling once they are fully mapped.
+
+---
+
+## 3. Higher resolution
+
+**Goal:** a sharper, larger picture on modern screens.
+
+**Why this is not one setting:** the original renders everything into a **320×200** frame with
+16-colour palettes. The pieces are built differently, so "higher resolution" means different things
+for each:
+
+| Piece | How it is made | What higher resolution can mean |
+|---|---|---|
+| Overworld | 16×16 tile bitmaps (`*TILES.BIN`), 19×9 view (304×144) | Scaling and filtering; optional user tile packs; a wider view changes gameplay |
+| Towns and castles | 8×8 tile bitmaps (`*TOWN.BIN`), 38×18 maps | Same as overworld |
+| Title picture | `CASTLE.16` / `CASTLE.4`: a fixed 320×200 bitmap | Scaling and filtering only; there are no more pixels to show |
+| Ending | `NIF.BIN`: a 320×168 1-bpp bitmap | Scaling and filtering only |
+| Dungeons | Wireframe **drawn from line coordinates** at runtime | Can be redrawn natively at any resolution with crisp lines |
+| Text | 8×8 bitmap font | Scaling, or an optional modern font |
+| Space (SPACE.EXE) | Not yet reverse-engineered | Decide once the renderer is understood |
+
+Also note that 320×200 on a 4:3 display uses **non-square pixels** (each pixel is 1.2 times taller
+than it is wide); the current host already corrects for this. Exact integer scaling needs different
+horizontal and vertical factors (for example 5×6 gives 1600×1200).
+
+### Stages
+
+1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
+   fit-to-screen scaling, correct 4:3 or square-pixel modes. M3; in M2 the MonoGame host keeps
+   today's fixed 4:3 nearest-neighbour scaling.
+2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
+   shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
+3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
+   from the same line geometry. Depends on the
+   [pixel-exact wireframe work](roadmap.md#4-dungeons-done-see-exeout-dungeonsmd) being documented.
+   Check whether dungeon monsters are line-drawn too.
+4. **Wider view / widescreen** (**changes gameplay**, accepted deviation, U1-12): showing more than
+   19×9 tiles reveals monsters and terrain the original hides. A **separate toggle, off by default**,
+   offering several view sizes and clearly labelled as different from the original.
+5. **User tile packs** (optional): load replacement high-resolution tiles from a user folder, falling
+   back to the originals. We never ship art.
+
+**Open question:** how far past stage 2 to go. Stages 1–2 deliver most of the visible gain.
+
+---
+
+## 4. Character creation info
+
+**Goal:** explain choices while creating a character in GEN.
+
+**Ideas:**
+
+- What each stat (Strength, Agility, Stamina, Charisma, Wisdom, Intelligence) affects in play, for
+  example hit chance, damage, prices or spell success.
+- What each race, class and sex changes (stat bonuses, allowed weapons and spells).
+- Remaining points and a live preview of the resulting stats.
+
+**Constraint:** every explanation must trace to a documented formula. The
+[roadmap](roadmap.md#other-programs) still lists finishing GEN's creation rules, and combat, shop
+and spell formulas in OUT. Items without evidence show nothing rather than a guess.
+
+---
+
+## 5. Save slot details
+
+**Goal:** show what is in each of the four slots before choosing Continue.
+
+**Shown from the 820-byte record** ([formats.md](formats.md)): name, race, class, sex, hit points,
+food, experience, coins, the six stats, equipment and spells owned, quests completed, gems, and
+whether the character is alive. The file's modified time can stand in for "last played"; the original
+does not record play time.
+
+**Notes:** this is the cheapest enhancement because the record layout is already documented and
+`tools/U1Save.cs` already decodes it. Derived values such as "level" must use the game's own formula.
+Pure read: selecting a slot must not write anything.
+
+---
+
+## 6. Dungeon map
+
+**Goal:** an automap that only shows what the player has actually seen, remembered between visits.
+
+**Why it works cleanly:** a dungeon's **walls are fixed** for a given character. The layout seed is
+`entranceX*5 + entranceY*3 + level*17 + record.seed`; only chests, coffins and monsters are re-rolled
+from the clock on each visit ([OUT-dungeons.md](exe/OUT-dungeons.md)). So a remembered map stays
+correct across visits.
+
+**Design:**
+
+- Record cells as they appear in the first-person view (within its visible depth), not the whole
+  level. A cell is "seen" once drawn.
+- Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
+  monsters, because they change every visit. Secret doors appear only once discovered.
+- Key the map by character, dungeon (entrance position) and level.
+- Persist in the [slot sidecar](#slot-sidecar-files). A new character in that slot starts
+  with no map.
+- Show as a toggled overlay, or a side panel if #3 provides extra screen space.
+- **Availability is a game setting** in `settings.json`, off by default like every enhancement
+  (owner, 2026-11-22; [U1-12](decisions.md#decisions-for-m2-and-m3)). **Seen cells are recorded even while
+  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#decisions-for-m2-and-m3)).
+
+**Open questions:** show the player's facing direction? Mark ladders up/down distinctly?
+
+---
+
+## 7. Sound
+
+**Goal:** sound on all platforms, faithful first.
+
+**Today:** the [roadmap](roadmap.md#5-other-outexe-pieces) lists sound as **not yet looked at**:
+how `cmd_noise` toggles it and how it is produced (PC speaker through ports 42h/43h/61h, or BIOS).
+Tandy machines may also use their three-voice sound chip; this is unverified.
+
+**Stages:**
+
+1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions.md#decisions-for-m2-and-m3)): the same audio
+   as the original. Reverse-engineer the sound routines and synthesise the same tones (square waves
+   at the programmed frequencies and durations) through the host's audio stream. `cmd_noise` keeps its
+   original toggle.
+2. **Ideas, not decided:** volume control, and optional user-supplied sound or music packs mapped to
+   game events. Nothing is shipped.
+
+---
+
+## 8. Quest log
+
+**Goal:** list quests when given and cross them off when done.
+
+**What the save already holds:** one quest slot per castle (8 kings) at record offset `0x3a`:
+`-1` = on a quest, `1` = done and awaiting the reward, `0` = none
+([OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests)). Active and completed quests can be shown straight
+from the record.
+
+**What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
+the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
+when the reward is given. **History is recorded even while the quest log setting is off**, so turning
+it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)).
+
+**Content:** the quest wording must come from the game's own strings (which king, what was asked).
+Other long-term goals (gems, the princess, space) could be added only where the save tracks them.
+
+---
+
+## 9. Multiplayer
+
+**Out of scope for this codebase.** Multiplayer will be a separate project built from what this port
+learns, and needs its own plan and decisions. [U1-06](decisions.md) already defers it.
+
+What this port can do now to help later: keep Domain free of host and I/O concerns, and keep the
+documented formats and rules accurate so they can be reused.
+
+---
+
+## Decisions
+
+Recorded in [decisions.md](decisions.md#decisions-for-m2-and-m3). U1-08 is M2; the rest are M3.
+
+| ID | Topic |
+|---|---|
+| U1-08 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` (**M2**; revises U1-02) |
+| U1-09 | Per-user data root per OS convention (replaces U1-04; moves U1-07's default directory) |
+| U1-10 | Shared launcher, per-game options menu with "skip this menu" and an "Options" action, separate game apps (revises U1-05) |
+| U1-11 | Live `~` overlay owned by the game; pauses play and the idle-pass counter |
+| U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
+| U1-13 | Faithful audio: the same sound as the original (takes audio out of U1-06's deferral) |
+| U1-14 | JSON options descriptor beside the game; JSON `settings.json` in the U1-09 data root |
+| U1-15 | Slot sidecar files (`PLAYER1.U1.json`): format, identity check, lifecycle; dungeon map and quest history recorded even while their settings are off |

@@ -2,10 +2,14 @@ namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
 internal sealed class DungeonLevel
 {
-    private const int Size = 11, Border = Size - 1;
+    private const int Size = 11;
+    internal const int Border = Size - 1;
     internal const int Bottom = 10;
+    internal const int Chest = 4, Coffin = 5, Empty = -1, Moved = 1000;
     private readonly DungeonCell[] _cells = new DungeonCell[Size * Size];
-    private readonly byte[] _items = new byte[Size * Size];
+    private readonly int[] _items = new int[Size * Size];
+    private readonly int[] _monsters = new int[Size * Size];
+    private readonly int[] _hits = new int[Size * Size];
 
     internal DungeonCell this[int x, int y]
     {
@@ -14,15 +18,37 @@ internal sealed class DungeonLevel
     }
 
     internal int ItemAt(int x, int y) => _items[x * Size + y];
+    internal int ItemAt((int X, int Y) cell) => ItemAt(cell.X, cell.Y);
+    internal void SetItem((int X, int Y) cell, int item) => _items[cell.X * Size + cell.Y] = item;
+    internal int MonsterAt((int X, int Y) cell) => _monsters[cell.X * Size + cell.Y];
+    internal void SetMonster((int X, int Y) cell, int type) => _monsters[cell.X * Size + cell.Y] = type;
+    internal int HitsAt((int X, int Y) cell) => _hits[cell.X * Size + cell.Y];
+    internal void SetHits((int X, int Y) cell, int hits) => _hits[cell.X * Size + cell.Y] = hits;
+    internal DungeonCell TerrainAt((int X, int Y) cell) => this[cell.X, cell.Y];
+    internal bool IsFree((int X, int Y) cell) => MonsterAt(cell) == Empty && !BlocksMovement(TerrainAt(cell));
+
+    internal void ClearMoves()
+    {
+        for (int i = 0; i < _items.Length; i++)
+        {
+            if (_items[i] >= Moved)
+            {
+                _items[i] -= Moved;
+            }
+        }
+    }
 
     internal DungeonLevel(
         DungeonData data,
         (int X, int Y) entrance,
         ushort characterSeed,
         int level,
-        ushort contentsSeed)
+        ushort contentsSeed,
+        DungeonRandom? random = null)
     {
-        var rng = new DungeonRandom(unchecked((ushort)(entrance.X * 5 + entrance.Y * 3 + level * 17 + characterSeed)));
+        var rng = random ?? new DungeonRandom(0);
+        rng.Reseed(unchecked((ushort)(entrance.X * 5 + entrance.Y * 3 + level * 17 + characterSeed)));
+        Array.Fill(_monsters, Empty);
         for (int i = 0; i < Size; i++)
         {
             this[i, 0] = this[0, i] = this[i, Border] = this[Border, i] = DungeonCell.Wall;
@@ -37,7 +63,8 @@ internal sealed class DungeonLevel
         }
 
         PlaceBlocks(data, level, rng);
-        PlaceItems(level, new DungeonRandom(contentsSeed));
+        rng.Reseed(contentsSeed);
+        PlaceItems(level, rng);
         PlaceLadders(level);
     }
 
@@ -64,9 +91,9 @@ internal sealed class DungeonLevel
             int kind = rng.Next(1, 100);
             int x = rng.Next(10, 99) / 10;
             int y = rng.Next(10, 99) / 10;
-            if (this[x, y] is not (DungeonCell.Wall or DungeonCell.SecretDoor or DungeonCell.Field))
+            if (!BlocksMovement(this[x, y]))
             {
-                _items[x * Size + y] = (byte)(4 + (kind & 1));
+                _items[x * Size + y] = Chest + (kind & 1);
             }
         }
     }
@@ -85,4 +112,7 @@ internal sealed class DungeonLevel
 
     internal static bool StopsSight(DungeonCell cell) =>
         cell is DungeonCell.Wall or DungeonCell.SecretDoor or DungeonCell.Door;
+
+    internal static bool BlocksMovement(DungeonCell cell) =>
+        cell is DungeonCell.Wall or DungeonCell.SecretDoor or DungeonCell.Field;
 }

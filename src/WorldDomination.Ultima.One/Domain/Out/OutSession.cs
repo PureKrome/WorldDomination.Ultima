@@ -6,7 +6,7 @@ using WorldDomination.Ultima.One.Domain.Saves;
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>Runs OUT commands against the active player, with transient interior state kept out of the record.</summary>
-public sealed class OutSession
+public sealed partial class OutSession
 {
     // OUT 1000:c3ca, c2ec and c31c; docs/exe/OUT.EXE.md.
     private const int ViewColumns = 19, ViewRows = 9;
@@ -44,6 +44,10 @@ public sealed class OutSession
     private int _deathTicks;
     private readonly List<int> _sounds = [];
     private const int BlockedSound = 0, CommandSound = 1, StepSound = 4;
+    private readonly List<string> _dungeonMessages = [];
+
+    internal event Action<int>? DungeonMonsterKilled;
+    internal DungeonRun? ActiveDungeon => _dungeon;
 
     /// <summary>The active OUT zone.</summary>
     public OutZone Zone => _interior?.Zone ?? (_dungeon is null ? OutZone.Overworld : OutZone.Dungeon);
@@ -57,6 +61,8 @@ public sealed class OutSession
     public (int X, int Y)? DungeonPosition => _dungeon?.Position;
     /// <summary>Current compass direction, if underground.</summary>
     public OutDirection? DungeonFacing => _dungeon?.Facing;
+    /// <summary>Combat and reward messages from the last dispatched dungeon turn.</summary>
+    public IReadOnlyList<string> DungeonTurnMessages { get; }
     /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
     /// <summary>Displayed hit points.</summary>
@@ -74,7 +80,7 @@ public sealed class OutSession
     public bool IsDead { get; private set; }
     /// <summary>Whether the current attack command is waiting for a direction.</summary>
     public bool IsAiming { get; private set; }
-    /// <summary>Whether a Ready, Ztats or Transact command is waiting for a reply.</summary>
+    /// <summary>Whether a command is waiting for a reply.</summary>
     public bool IsInteracting => _dialogue.Active;
     /// <summary>The current prompt, or the last completed interaction's message.</summary>
     public string InteractionText => IsInteracting ? _dialogue.Prompt : _dialogue.Message;
@@ -82,6 +88,8 @@ public sealed class OutSession
     public IReadOnlyList<string> InteractionLines => _dialogue.Lines;
     /// <summary>The SPACE departure, if OUT is suspended at the shuttle handoff.</summary>
     public OutSpaceDeparture? PendingSpaceDeparture { get; private set; }
+    /// <summary>NPC message from the current castle turn, if any.</summary>
+    public string CastleTurnMessage => _interior?.TurnMessage ?? "";
 
     private OutSession(
         OutHandoff handoff,
@@ -94,6 +102,7 @@ public sealed class OutSession
         PlayerSlotStorage? storage,
         SlotReplacementSnapshot? occupant)
     {
+        DungeonTurnMessages = _dungeonMessages.AsReadOnly();
         _handoff = handoff;
         _record = record;
         _map = map;
@@ -211,6 +220,7 @@ public sealed class OutSession
             _executable,
             _clock.GetLocalNow());
         _dungeon = null;
+        _dungeonMessages.Clear();
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
@@ -220,6 +230,7 @@ public sealed class OutSession
         IsDead = false;
         IsAiming = false;
         PendingSpaceDeparture = null;
+        PendingMondainDeparture = null;
         PrepareRecord();
     }
 
@@ -230,9 +241,9 @@ public sealed class OutSession
         _record.ClampStatus();
     }
 
-    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && PendingSpaceDeparture is null;
+    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && !IsDeparting;
 
-    /// <summary>Dispatches B, X, R, Z and T, or supplies a DOS key byte to the current prompt.</summary>
+    /// <summary>Dispatches B, X, R, Z, T and castle G/U, or supplies a DOS key byte to a prompt.</summary>
     public bool Interact(char key)
     {
         if (IsInteracting)
@@ -246,7 +257,8 @@ public sealed class OutSession
         }
 
         char command = char.ToUpperInvariant(key);
-        if (!CanDispatch || command is not ('B' or 'X' or 'R' or 'Z' or 'T'))
+        if (!CanDispatch || (command is not ('B' or 'X' or 'R' or 'Z' or 'T') &&
+            !(Zone == OutZone.Castle && command is 'G' or 'U')))
         {
             return false;
         }
@@ -257,9 +269,11 @@ public sealed class OutSession
             'B' => Board(),
             'X' => Disembark(),
             'T' => Transact(),
+            'G' => _interior?.Get(_record, _survival.Random, _itemNames),
+            'U' => _interior?.Unlock(),
             _ => throw new InvalidOperationException("Not an immediate interaction.")
         });
-        if (!IsInteracting && PendingSpaceDeparture is null)
+        if (!IsInteracting && !IsDeparting)
         {
             AfterCommand();
         }
@@ -267,7 +281,7 @@ public sealed class OutSession
         return true;
     }
 
-    private string Board()
+    private string? Board()
     {
         if (Zone != OutZone.Overworld || _record.Vehicle != OutVehicle.Foot)
         {
@@ -280,11 +294,12 @@ public sealed class OutSession
             >= 11 and <= 14 => (OutVehicle)(tile - 10),
             15 or 16 => (OutVehicle)(tile - 11),
             17 => OutVehicle.Shuttle,
+            TimeMachineTile => OutVehicle.TimeMachine,
             _ => OutVehicle.Foot
         };
         if (vehicle == OutVehicle.Foot)
         {
-            return tile == 18 ? "Module handoff not supported." : "Nothing to board.";
+            return "Nothing to board.";
         }
 
         _record.Board(tile, vehicle);
@@ -296,12 +311,12 @@ public sealed class OutSession
             return "Shuttle boarded. No SPACE yet.";
         }
 
-        return _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
+        return vehicle == OutVehicle.TimeMachine ? BoardTimeMachine() : _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
     }
 
     private string Disembark()
     {
-        if (Zone != OutZone.Overworld || _record.Vehicle is OutVehicle.Foot or > OutVehicle.Aircar)
+        if (Zone != OutZone.Overworld || _record.Vehicle is OutVehicle.Foot or OutVehicle.Shuttle)
         {
             return Zone != OutZone.Overworld ? "Only allowed outdoors."
                 : _record.Vehicle == OutVehicle.Foot ? "Not aboard." : "Module vehicle not supported.";
@@ -320,9 +335,14 @@ public sealed class OutSession
 
     private string? Transact()
     {
+        if (_interior is { Zone: OutZone.Castle } castle)
+        {
+            return TransactKing(castle);
+        }
+
         if (_interior is not { Zone: OutZone.Town } visit)
         {
-            return Zone == OutZone.Castle ? "Castle transactions not supported." : "Not in a town.";
+            return "Not in a town.";
         }
 
         if (visit.CounterTile is < OutShops.FirstCounter or > OutShops.LastCounter)
@@ -400,9 +420,11 @@ public sealed class OutSession
     {
         if (!CanDispatch)
         {
-            if (PendingSpaceDeparture is not null)
+            if (IsDeparting)
             {
-                return "OUT is suspended at the SPACE handoff.";
+                return PendingSpaceDeparture is not null
+                    ? "OUT is suspended at the SPACE handoff."
+                    : "OUT is suspended at the MONDAIN handoff.";
             }
 
             return IsDead ? "The death sequence is still in progress."
@@ -455,6 +477,12 @@ public sealed class OutSession
             var step = interior.Move(dx, dy);
             if (step == OutMoveResult.ExitedInterior)
             {
+                if (interior.Zone == OutZone.Castle && interior.PrincessAdjacent())
+                {
+                    RescuePrincess(interior);
+                    return step;
+                }
+
                 // 2ead changes the zone, not the overworld coordinates in the record.
                 _interior = null;
             }
@@ -545,7 +573,11 @@ public sealed class OutSession
             result = new OutEnterResult.Unavailable(ex.Message);
         }
 
-        AfterCommand();
+        if (!IsInteracting)
+        {
+            AfterCommand(enteringCastle: result is OutEnterResult.Entered { Zone: OutZone.Castle });
+        }
+
         return result;
     }
 
@@ -569,12 +601,14 @@ public sealed class OutSession
             return TryEnterDungeon(executable, location);
         }
 
-        if (dungeonsOnly || location >= OutExecutable.FirstLandmark)
+        if (dungeonsOnly)
         {
             return new OutEnterResult.OtherLocation();
         }
 
-        return TryEnterInterior(executable, location);
+        return location >= OutExecutable.FirstLandmark
+            ? VisitLandmark(location)
+            : TryEnterInterior(executable, location);
     }
 
     private OutEnterResult TryEnterDungeon(OutExecutable executable, int location)
@@ -589,7 +623,9 @@ public sealed class OutSession
             _dungeonData,
             Position,
             _record.Seed,
-            _clock);
+            _clock,
+            _survival.Random);
+        _dungeon.MonsterKilled += OnDungeonMonsterKilled;
         return new OutEnterResult.Entered(OutZone.Dungeon, name);
     }
 
@@ -623,7 +659,8 @@ public sealed class OutSession
         if (InteriorVisit.Create(
                 executable,
                 layouts,
-                location) is not { } visit)
+                location,
+                name) is not { } visit)
         {
             return new OutEnterResult.Unavailable("Invalid OUT.EXE interior actor table.");
         }
@@ -642,10 +679,16 @@ public sealed class OutSession
             }
         }
 
+        if (visit.Zone == OutZone.Castle)
+        {
+            visit.RollKeyFit(_survival.Random);
+        }
+
+        // 2a73 suppresses NPC actions on the entry turn (previous zone differs).
         return new OutEnterResult.Entered(visit.Zone, name);
     }
 
-    /// <summary>Runs a navigation command underground, taking one turn even for blocked or failed attempts.</summary>
+    /// <summary>Runs a dungeon command, taking a turn for each completed attempt.</summary>
     public DungeonCommandResult NavigateDungeon(DungeonCommand command)
     {
         if (_dungeon is not { } dungeon || !CanDispatch)
@@ -664,6 +707,13 @@ public sealed class OutSession
             DungeonCommand.Search => dungeon.Search() ? DungeonCommandResult.FoundDoor : DungeonCommandResult.FoundNothing,
             DungeonCommand.Climb => dungeon.Climb(),
             DungeonCommand.Pass => DungeonCommandResult.Passed,
+            DungeonCommand.Attack => dungeon.Attack(
+                _record,
+                _survival.ReadiedWeaponRange(),
+                _dungeonMessages),
+            DungeonCommand.Open => dungeon.Open(_record, _dungeonMessages),
+            DungeonCommand.Unlock => dungeon.Unlock(_record, _dungeonMessages),
+            DungeonCommand.Cast => dungeon.Cast(_record, _dungeonMessages),
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
         if (result == DungeonCommandResult.Blocked)
@@ -673,11 +723,15 @@ public sealed class OutSession
 
         if (result == DungeonCommandResult.Exited)
         {
-            // The overworld position and vehicle never left the record. HP rewards belong to #13.
+            dungeon.AwardExitBonus(_record, _dungeonMessages);
             _dungeon = null;
         }
 
-        AfterCommand();
+        if (result != DungeonCommandResult.StalledRoll)
+        {
+            AfterCommand();
+        }
+
         return result;
     }
 
@@ -687,7 +741,7 @@ public sealed class OutSession
         return DungeonCommandResult.Turned;
     }
 
-    private void AfterCommand()
+    private void AfterCommand(bool enteringCastle = false)
     {
         // 9054–9075: check the zone after the command, not before it.
         _showPollTiles = false;
@@ -705,6 +759,14 @@ public sealed class OutSession
         {
             _survival.Act(_waterPhase);
             _survival.ConsumeFood();
+        }
+        else
+        {
+            _dungeon?.Act(_record, _dungeonMessages);
+            if (!enteringCastle && _interior is { Zone: OutZone.Castle } castle)
+            {
+                castle.Act(_record, _survival.Random);
+            }
         }
 
         CheckDeath();
@@ -774,7 +836,7 @@ public sealed class OutSession
     /// <summary>Records one DOS poll with no key. Returns true if it completed a command.</summary>
     public bool PollWithoutKey()
     {
-        if (IsDead || PendingSpaceDeparture is not null)
+        if (IsDead || IsDeparting)
         {
             return false;
         }
@@ -810,6 +872,8 @@ public sealed class OutSession
             return false;
         }
 
+        _dungeonMessages.Clear();
+        _interior?.ClearTurnMessage();
         AfterCommand();
         return true;
     }
@@ -818,6 +882,8 @@ public sealed class OutSession
 
     private void BeforeKeyCommand()
     {
+        _dungeonMessages.Clear();
+        _interior?.ClearTurnMessage();
         _pollTicks = 0;
         RecordMainPoll();
     }
@@ -843,10 +909,10 @@ public sealed class OutSession
         _showPollTiles = true;
     }
 
-    /// <summary>Starts A)ttack outdoors, or resolves the attack immediately if a shortcut supplied a direction.</summary>
+    /// <summary>Starts A)ttack outdoors or in a castle, optionally with a direction shortcut.</summary>
     public OutAttackResult BeginAttack(OutDirection? direction = null)
     {
-        if (!CanDispatch || Zone != OutZone.Overworld)
+        if (!CanDispatch || Zone is not (OutZone.Overworld or OutZone.Castle))
         {
             return OutAttackResult.Unavailable;
         }
@@ -873,16 +939,33 @@ public sealed class OutSession
 
         IsAiming = false;
         var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
-            ? _survival.AttackMonster(aim, _waterPhase)
+            ? AttackInZone(aim)
             : OutAttackResult.Cancelled;
         AfterCommand();
         return result;
     }
 
+    private OutAttackResult AttackInZone(OutDirection aim)
+    {
+        if (_interior is not { Zone: OutZone.Castle } castle)
+        {
+            return _survival.AttackMonster(aim, _waterPhase);
+        }
+
+        return _survival.RollWeaponDamage() is { } damage
+            ? castle.Attack(
+                aim,
+                _survival.ReadiedWeaponRange(),
+                damage,
+                _record,
+                _survival.Random)
+            : OutAttackResult.Unavailable;
+    }
+
     /// <summary>Advances one DOS INT 1Ch timer tick. Returns whether the host should redraw.</summary>
     public bool AdvanceDosTimerTick()
     {
-        if (PendingSpaceDeparture is not null)
+        if (IsDeparting)
         {
             return false;
         }

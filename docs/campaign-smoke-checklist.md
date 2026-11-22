@@ -35,8 +35,9 @@ of original game content.
 
 The synthetic record is not a GEN initializer or a safe save for a real DOS
 run. The OUT save tests write synthetic records only to disposable directories.
-These tests do not launch a WinForms process or exercise real assets, idle timing,
-interior progression, space combat or the finale.
+These tests do not launch WinForms or exercise real assets. Separate synthetic
+[MONDAIN tests](../src/WorldDomination.Ultima.One/DomainTests/MondainTests.cs)
+cover finale actions, terminal victory, and the defeat transfer.
 
 ## Windows smoke: prepare an authorized disposable copy
 
@@ -96,8 +97,9 @@ interior progression, space combat or the finale.
 | [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). |
 | [ ] OUT → town/castle → OUT | Follow the [town and castle recipe](#windows-smoke-town-and-castle-save-gate). Check indoor save refusal, edge exit, and the saved record. | **Pending / not run.** [Listing and synthetic evidence](exe/OUT.EXE.md#town-and-castle-navigation-port-10). |
 | [ ] OUT → dungeon → OUT | Follow the [seeded dungeon recipe](#windows-smoke-seeded-dungeon-save-gate). Check facing, the indoor save refusal and the exact record after exit. | Navigation available. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; Windows visual comparison is pending. |
-| [ ] OUT → SPACE → OUT | `B` at shuttle tile 17 now suspends OUT at an in-memory departure with the video, slot and boarded record. The DOS counterpart writes `inuse.u1` and reads it on return with `S`. | OUT-side departure tested synthetically; flight, docking and return remain pending. [Program flow](program-flow.md#files-used-as-state), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
-| [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
+| [ ] OUT dungeon combat | With controlled contents RNG, compare one failed attack and one kill, a physical chest trap and coffin ambush, readied spell consumption, and exit HP bonus. Check Ready and A/O/U/C routing and monster rendering by adapter. | Provisional [#13 listing and synthetic evidence](exe/OUT-dungeons.md#provisional-combat-port-13); original combat, loot and spell runs and Windows host checks are pending. |
+| [ ] OUT → SPACE → OUT | `B` at shuttle tile 17 suspends OUT and hands SPACE the video mode, slot, and boarded record in memory. The DOS counterpart writes `inuse.u1` and reads it on return with `S`. | A Domain fixture coasts into synthetic packed-pixel overlap and returns to OUT. WinForms wires the automatic zero-shield return, but nonfatal boarding stops at a diagnostic screen. Playable flight and a Windows smoke run are pending. See [SPACE notes](exe/SPACE.EXE.md#provisional-port-16). |
+| [ ] OUT → MONDAIN | `B` at time-machine tile 18 without all four gems boards but does not start the finale. With all four, the finale starts in-process. Victory stays on the ending; defeat hands HP and food zero back to OUT for recovery. Neither path writes a save. | **Windows smoke not run.** See the [finale keys and assets](exe/MONDAIN.EXE.md) and [synthetic tests](../src/WorldDomination.Ultima.One/DomainTests/MondainTests.cs). |
 
 ### Windows smoke: town and castle save gate
 

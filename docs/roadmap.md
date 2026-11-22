@@ -12,7 +12,7 @@ Status of what's done: [game-files.md](game-files.md).
 - Where to look: object table `DS:3b2c` (16-byte entries, see [formats.md](formats.md)), active monster count `[8b90]`.
 
 ### 2. Combat: the player attacking
-- [ ] `cmd_attack` (`10c2`) → **`FUN_1000_1072(dir, 7)`** for outdoors/towns, **`FUN_1000_0c52`** for dungeons. Is 7 the range?
+- [ ] Outdoors/towns branch of `cmd_attack` (`10c2`) → `FUN_1000_1072(dir, 7)`. Is 7 the range? Dungeon branch `0c52` is traced below.
 - [ ] Hit chance and damage formulas: which stats (Strength? Agility?) and weapon values.
 - [ ] Weapon tables: `DS:26de` (can-attack flag per weapon), `DS:2804` (names). Find damage/range tables near them.
 - [ ] Strings: `"Hit the "`, `"Missed the "`, `"Killed the "`, `" damage"`, `"Thou dost find: "`, `" copper!"`, `" silver!"`. Loot and experience rewards.
@@ -24,15 +24,18 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] Stealing, guards, the jester, the key, the jail and the princess: [exe/OUT.EXE.md](exe/OUT.EXE.md).
 - [x] [Interior movement, viewport and initial NPC placement](exe/OUT.EXE.md#town-and-castle-navigation-port-10).
 - [ ] Remaining town tile/marker meanings and shop types: shop name tables `DS:0553`…
-- [ ] Landmarks (pillars, signposts, grave, tower): the messages and stat/quest effects (`"Thou dost gain "`, the Latin signs).
+- [x] Provisional [#14 campaign paths](exe/OUT.EXE.md#provisional-campaign-port-14): landmark gains,
+  castle quests and gems, jail rescue, and the OUT time-machine checks. Native acceptance is still open.
 
-### 4. Dungeons: done, see [exe/OUT-dungeons.md](exe/OUT-dungeons.md)
+### 4. Dungeons: provisional, see [exe/OUT-dungeons.md](exe/OUT-dungeons.md#provisional-combat-port-13)
 - [x] Generator `generate_dungeon_level` (`4761`): fixed layout from (entrance, level, record seed), contents from the clock.
 - [x] Cell format, movement and turning, monster AI, attacks, ladders, coffins, secret doors, spells, leaving.
 - [x] RNG `random_range` reproduced exactly (returns `lo` only 1 time in 1,024).
-- [ ] Chests and traps: `cmd_open` chest path / `FUN_7b63`.
-- [ ] Pixel-exact wireframe: line coordinates in `draw_left_side`, `draw_right_side`, `3b25`, `3b65`, ladder sprites.
-- [ ] `FUN_0761` (coin rewards) and `FUN_08ee` (called on every kill: quest tracking?).
+- [x] Chests and traps: `cmd_unlock` (`7cf2`) rolls for the trap and calls `7b63`; `cmd_open` (`59d7`) handles coffins.
+- [x] Rewards: `0761` credits capped coins; `0953` rolls kill rewards and accumulates a trip HP bonus paid on exit (`56f7`).
+- [x] Kill notification: `0953` calls `08ee` before rewards. #14 consumes the raw monster type from #13.
+- [ ] Controlled DOS runtime comparison for combat, loot, spells and RNG continuation on exit; WinForms input
+  and adapter-specific visual parity, including wireframe, sprites and ladder strokes.
 
 ### 5. Other OUT.EXE pieces
 - [ ] `draw_world` (`FUN_c3ca`?) and the status area (hits, food, experience, coin display).

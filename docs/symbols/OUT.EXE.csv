@@ -96,8 +96,9 @@
 1000:4bb0,enter_dungeon,location=3; level 1; position (1 1) facing south (4); HP bonus 0; generate level
 1000:4761,generate_dungeon_level,Seeds from entrance+level (fixed layout) then reseeds from the clock (random contents); 11x11 grid of 8-byte cells at DS:ad56
 1000:45c8,seed_dungeon_layout,set_random_seed(entranceX*5 + entranceY*3 + level*17 + record[0x32])
-1000:4602,spawn_dungeon_monster,Random empty cell (not wall/secret door/field/chest/player); type = ((level-1)/2)*5 + unused 0-4; hp = random(1 level^2+1) + 10 + type
-1000:58f8,spawn_monster_at,spawn_monster_at(x y): same as spawn_dungeon_monster at a given cell (opening a coffin)
+1000:4602,spawn_dungeon_monster,Coordinate rolls (0..242 mod 9)+1; abort on player after filtering; allocate unused type and roll cell HP
+1000:58f8,spawn_monster_at,Coffin ambush on open or ladder terrain; at most 50 type rolls
+1000:7b63,unlock_dungeon_chest,Called by 7cf2 with trap roll; subtract floor HP or clear chest and award coins
 1000:a854,set_random_seed,DS:267c = seed (state of random_range)
 1000:ad24,clock_seed,DOS get time (INT 21h AH=2Ch) mixed into a 12-bit number
 # ============ dungeons: player ============
@@ -115,11 +116,16 @@
 1000:57df,climb_down,Level+1 and regenerate
 1000:13a8,cast_spell_effect,cast_spell_effect(spell): Ladder Down/Up write cell 6/7; Blink teleports; Create/Destroy add/remove a field (8)
 # ============ dungeons: monsters and combat ============
-1000:8ac9,dungeon_monsters_act,Every monster within 6 steps: adjacent -> attack; else step toward player (x first then y). +1000 in cell[+4] marks moved this turn
+1000:8ac9,dungeon_monsters_act,Column-major scan; adjacent -> attack; x then y with last-step carry; +1000 in cell[+4] marks moved this turn
 1000:8a04,dungeon_monster_step,Moves only the monster TYPE word to the next cell; its HP (cell +6) stays behind
 1000:873d,dungeon_monster_attack,Hit if random(1 255) > Stamina/2 + armour*8 + 56; damage = level + type^2; specials: Thief steals a weapon / Gelatinous cube eats armour / Gremlin halves food / Mind whipper halves Intelligence
-1000:0c52,dungeon_attack,Player attack: hit chance Agility+50 percent; damage random(2 Strength + weapon*8)
-1000:0953,attack_dungeon_cell,attack_dungeon_cell(sound chance damage x y): wound or kill; kill gives exp random(2 level^2+10) + coins; respawns a monster
+1000:0baa,find_dungeon_target,Ray along current facing stopping at a door or blocked terrain
+1000:0c52,dungeon_attack,Trace readied weapon range and roll damage(2 Strength+weapon*8) before hit resolution
+1000:0953,attack_dungeon_cell,Hit roll before terrain rejection; on kill notify then roll coins and XP then try replacement
+1000:0761,award_coins,Add amount to DS:3a9c with 9999 cap and display denominations
+1000:12f2,magic_missile_damage,Roll against Intelligence then apply readied weapon modifier
+1000:1351,loot_dungeon_container,Clear item and roll coins for Open or Unlock spell
+1000:1769,cast_prayer,Underground selects an effect randomly and maps Steal to Ladder Down
 1000:3c31,print_monster_name,print_monster_name(type): name from table DS:3930
 # ============ dungeons: 3D view ============
 1000:414a,draw_dungeon_view,Redraws the wireframe view after every dungeon turn: up to 5 cells deep

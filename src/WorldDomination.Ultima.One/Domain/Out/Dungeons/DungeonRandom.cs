@@ -5,13 +5,29 @@ internal sealed class DungeonRandom(ushort seed)
 {
     private ushort _seed = seed;
 
+    internal void Reseed(ushort value) => _seed = value;
+
     internal int Next(int low, int high)
     {
         int span = Math.Min(high, 255) - low;
+        int value = Draw();
+        return low + (value == 0 ? 0 : 1 + (value - 1) % span);
+    }
+
+    // b4e2 uses unsigned bounds. An equal bound with a nonzero draw would loop forever in DOS.
+    internal bool TryDamage(int low, int high, out int damage)
+    {
+        int span = unchecked((ushort)(Math.Min((int)(ushort)high, 255) - low));
+        int value = Draw();
+        damage = (low + (value == 0 || span == 0 ? 0 : 1 + (value - 1) % span)) & 0xff;
+        return span != 0 || value == 0;
+    }
+
+    private int Draw()
+    {
         int sum = unchecked((ushort)(_seed + 0x9248));
         _seed = unchecked((ushort)((sum >> 3) | (sum << 13)));
-        int value = _seed & 0x3ff;
-        return low + (value == 0 ? 0 : 1 + (value - 1) % span);
+        return _seed & 0x3ff;
     }
 
     internal static ushort ContentsSeed(DateTimeOffset localTime)

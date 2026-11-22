@@ -1,0 +1,380 @@
+using System.Diagnostics;
+using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Mondain;
+using WorldDomination.Ultima.One.Domain.Out;
+
+namespace WorldDomination.Ultima.One.Application;
+
+internal sealed partial class LauncherWindow
+{
+    private const int MondainPollTicks = 3, DirectionPollTicks = 3, LossTicks = 50;
+    private MondainSession? _mondain;
+    private MondainAssets? _mondainAssets;
+    private string? _mondainLoadError;
+    private string _mondainCommand = string.Empty;
+    private long _mondainClock, _mondainPolls;
+    private long? _mondainLossClock;
+    private Keys _mondainPrompt;
+    private MondainEquipment? _mondainEquipment;
+
+    private void AdvanceMondain(OutSession overworld, OutTransfer departure)
+    {
+        if (_mondainLoadError is not null)
+        {
+            return;
+        }
+
+        if (_mondain is null)
+        {
+            StartMondain(departure);
+            DrawFrame();
+            return;
+        }
+
+        if (_mondain.Outcome is MondainOutcome.Defeat loss)
+        {
+            _mondainLossClock ??= Stopwatch.GetTimestamp();
+            if (BiosTicksSince(_mondainLossClock.Value) >= LossTicks)
+            {
+                ResumeAfterMondain(overworld, loss);
+            }
+        }
+        else if (_mondain.Outcome is null)
+        {
+            PollMondain(_mondain);
+        }
+    }
+
+    private void StartMondain(OutTransfer departure)
+    {
+        Text = $"Ultima I - MONDAIN ({departure.Handoff.Adapter}, slot {departure.Handoff.Slot})";
+        try
+        {
+            var assets = MondainAssets.Load(departure.Handoff.Adapter, _outAssets.ReadFile);
+            _mondain = MondainSession.StartAt(
+                departure,
+                assets.Arena,
+                TimeProvider.System.GetLocalNow());
+            _mondainAssets = assets;
+            ResetMondainPollClock();
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // The entry transfer remains pending. Do not roll back, resume, or retry every timer tick.
+            _mondainLoadError = ex.Message;
+            Text = "Ultima I - MONDAIN asset load error";
+        }
+    }
+
+    private void ResumeAfterMondain(OutSession overworld, MondainOutcome.Defeat loss)
+    {
+        overworld.ResumeFromTransfer(loss.Outlook);
+        _mondain = null;
+        _mondainAssets = null;
+        _mondainLossClock = null;
+        _mondainPrompt = Keys.None;
+        _mondainEquipment = null;
+        _outClockStart = Stopwatch.GetTimestamp();
+        _processedOutTicks = 0;
+        _outCommand = string.Empty;
+        Text = $"Ultima I - Overworld ({loss.Outlook.Handoff.Adapter}, slot {loss.Outlook.Handoff.Slot})";
+        DrawFrame();
+    }
+
+    private void PollMondain(MondainSession encounter)
+    {
+        bool aiming = _mondainPrompt is Keys.A or Keys.C;
+        if (_mondainPrompt != Keys.None && !aiming)
+        {
+            return;
+        }
+
+        long polls = BiosTicksSince(_mondainClock) / (aiming ? DirectionPollTicks : MondainPollTicks);
+        var hazard = encounter.Hazard;
+        while (_mondainPolls < polls)
+        {
+            _mondainPolls++;
+            if (aiming)
+            {
+                encounter.PollDirectionPrompt();
+            }
+            else if (encounter.PollWithoutKey())
+            {
+                FinishMondainCommand(MondainAction.Passed);
+                return;
+            }
+        }
+
+        if (hazard != encounter.Hazard && _mondainEquipment is null)
+        {
+            DrawFrame();
+        }
+    }
+
+    private static long BiosTicksSince(long start) => (long)((Int128)Stopwatch.GetElapsedTime(start).Ticks * PitFrequency
+        / (TimeSpan.TicksPerSecond * BiosDivisor));
+
+    private void ResetMondainPollClock()
+    {
+        _mondainClock = Stopwatch.GetTimestamp();
+        _mondainPolls = 0;
+    }
+
+    private void PressMondainKey(Keys keyData)
+    {
+        if (_mondain is not { Outcome: null } encounter || (keyData & (Keys.Alt | Keys.Control)) != 0)
+        {
+            return;
+        }
+
+        // 20b1's normal-letter entries are uppercased; only unshifted 4/6/8/2 are attack aliases.
+        Keys key = keyData & ~Keys.Shift;
+        var direction = ToOutDirection(key);
+        if (_mondainPrompt != Keys.None)
+        {
+            ReplyToMondainPrompt(
+                encounter,
+                key,
+                direction);
+            return;
+        }
+
+        if (direction is { } heading)
+        {
+            FinishMondainCommand(encounter.Move(heading));
+        }
+        else if ((key == Keys.A && encounter.AttackNeedsDirection) ||
+                 (key == Keys.C && encounter.CastNeedsDirection) || key == Keys.R)
+        {
+            _mondainPrompt = key;
+            ResetMondainPollClock();
+            DrawFrame();
+        }
+        else if (keyData == key && MondainAttackShortcut(key) is { } attack)
+        {
+            FinishMondainCommand(encounter.Attack(attack));
+        }
+        else
+        {
+            var result = key switch
+            {
+                Keys.A => encounter.Attack(null),
+                Keys.C => encounter.Cast(),
+                Keys.G => encounter.Get(),
+                Keys.Space => encounter.Pass(),
+                _ => MondainAction.Ignored
+            };
+            if (result != MondainAction.Ignored)
+            {
+                FinishMondainCommand(result);
+            }
+        }
+    }
+
+    private static OutDirection? MondainAttackShortcut(Keys key) => key switch
+    {
+        Keys.D4 or Keys.NumPad4 => OutDirection.West,
+        Keys.D6 or Keys.NumPad6 => OutDirection.East,
+        Keys.D8 or Keys.NumPad8 => OutDirection.North,
+        Keys.D2 or Keys.NumPad2 => OutDirection.South,
+        _ => null
+    };
+
+    private void ReplyToMondainPrompt(
+        MondainSession encounter,
+        Keys key,
+        OutDirection? direction)
+    {
+        if (_mondainPrompt is Keys.A or Keys.C)
+        {
+            if (direction is not null || IsMondainPromptReply(key))
+            {
+                FinishMondainCommand(_mondainPrompt == Keys.A ? encounter.Attack(direction) : encounter.Cast(direction));
+            }
+
+            return;
+        }
+
+        if (_mondainEquipment is not { } equipment)
+        {
+            _mondainEquipment = key switch
+            {
+                Keys.W => MondainEquipment.Weapon,
+                Keys.A => MondainEquipment.Armour,
+                Keys.S => MondainEquipment.Spell,
+                _ => null
+            };
+            if (_mondainEquipment is null && (direction is not null || IsMondainPromptReply(key)))
+            {
+                FinishMondainCommand(encounter.ReadyWeapon(null));
+            }
+            else
+            {
+                DrawFrame();
+            }
+
+            return;
+        }
+
+        if (direction is null && !IsMondainPromptReply(key))
+        {
+            return;
+        }
+
+        int? index = key is >= Keys.A and <= Keys.P ? key - Keys.A : null;
+        FinishMondainCommand(equipment switch
+        {
+            MondainEquipment.Weapon => encounter.ReadyWeapon(index),
+            MondainEquipment.Armour => encounter.ReadyArmour(index),
+            _ => encounter.ReadySpell(index)
+        });
+    }
+
+    private static bool IsMondainPromptReply(Keys key) => key is Keys.Escape or Keys.Space or Keys.Enter or Keys.Back
+        or >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or >= Keys.NumPad0 and <= Keys.NumPad9;
+
+    private void FinishMondainCommand(MondainAction action)
+    {
+        _mondainPrompt = Keys.None;
+        _mondainEquipment = null;
+        _mondainCommand = action switch
+        {
+            MondainAction.Burned => "Burned.",
+            MondainAction.Hit => "Hit Mondain.",
+            MondainAction.NoGem => "No gem within reach.",
+            MondainAction.GemDestroyed => "The gem is destroyed!",
+            MondainAction.Unstocked => "No spell charges.",
+            MondainAction.SpellFailed => "The spell failed.",
+            MondainAction.SpellSucceeded => "The spell took effect.",
+            _ => action.ToString()
+        };
+        ResetMondainPollClock();
+        DrawFrame();
+    }
+
+    private void DrawMondainPixels(ReadOnlySpan<int> palette)
+    {
+        Array.Fill(_rgb, palette[0]);
+        if (_mondain is not { } encounter || _mondainAssets is not { } assets)
+        {
+            return;
+        }
+
+        if (encounter.Outcome is MondainOutcome.Victory)
+        {
+            var image = assets.Ending;
+            for (int i = 0; i < image.Length; i++)
+            {
+                _rgb[i] = palette[image[i] == 0 ? 0 : palette.Length - 1];
+            }
+        }
+        else if (encounter.Outcome is null)
+        {
+            DrawMondainArena(
+                encounter,
+                assets.Tiles,
+                palette);
+        }
+    }
+
+    private void DrawMondainArena(
+        MondainSession encounter,
+        MondainTiles tiles,
+        ReadOnlySpan<int> palette)
+    {
+        const int border = 8, size = MondainTiles.TileSize;
+        for (int y = 0; y < MondainArena.Height; y++)
+        {
+            for (int x = 0; x < MondainArena.Width; x++)
+            {
+                var position = new MondainPosition(x, y);
+                int tile = position == encounter.Boss ? encounter.BossTile : encounter.TileAt(position);
+                for (int row = 0; row < size; row++)
+                {
+                    int start = (y * size + row + border) * _frame.Width + x * size + border;
+                    for (int column = 0; column < size; column++)
+                    {
+                        _rgb[start + column] = palette[tiles.Pixel(
+                            tile,
+                            column,
+                            row)];
+                    }
+                }
+            }
+        }
+    }
+
+    private void DrawMondainText(Graphics graphics, ReadOnlySpan<int> palette)
+    {
+        int ink = palette[^1];
+        if (_mondainLoadError is { } error)
+        {
+            DrawText(graphics, new(1, 1, "Cannot load the finale.", 0), ink);
+            string problem = error.ReplaceLineEndings(" ");
+            for (int start = 0, row = 3; start < problem.Length && row < 24; start += 38, row++)
+            {
+                DrawText(graphics, new(1, row, problem.Substring(start, Math.Min(38, problem.Length - start)), 0), ink);
+            }
+        }
+        else if (_mondain is { Outcome: MondainOutcome.Victory })
+        {
+            DrawText(graphics, new(4, 24, "Victory. Close the window to exit.", 0), ink);
+        }
+        else if (_mondain is { Outcome: MondainOutcome.Defeat })
+        {
+            DrawText(graphics, new(5, 6, "Defeated by Mondain.", 0), ink);
+        }
+        else if (_mondain is { } encounter)
+        {
+            DrawMondainStatus(
+                graphics,
+                encounter,
+                ink);
+        }
+    }
+
+    private void DrawMondainStatus(
+        Graphics graphics,
+        MondainSession encounter,
+        int ink)
+    {
+        string prompt = _mondainPrompt switch
+        {
+            Keys.A => "Attack - direction?",
+            Keys.C => "Cast - direction?",
+            Keys.R => _mondainEquipment is { } equipment ? $"Ready {equipment}:" : "Ready: Weapon, Armour, Spell?",
+            _ => _mondainCommand
+        };
+        DrawText(graphics, new(1, 21, prompt, 0), ink);
+        DrawText(graphics, new(31, 21, $"Hits {encounter.Health,4}", 0), ink);
+        DrawText(graphics, new(31, 22, $"Food {encounter.Food,4}", 0), ink);
+        DrawText(graphics, new(31, 23, $"Exp. {encounter.Experience,4}", 0), ink);
+        DrawText(graphics, new(31, 24, $"Coin {encounter.Coins,4}", 0), ink);
+        if (_mondainEquipment is { } kind)
+        {
+            DrawMondainEquipment(
+                graphics,
+                encounter,
+                kind,
+                ink);
+        }
+    }
+
+    private void DrawMondainEquipment(
+        Graphics graphics,
+        MondainSession encounter,
+        MondainEquipment kind,
+        int ink)
+    {
+        using var fill = new SolidBrush(Color.Black);
+        graphics.FillRectangle(fill, 8, 8, 304, 144);
+        int shown = 0;
+        for (int index = 0; index < 16; index++)
+        {
+            if (encounter.ReadyOption(kind, index) is { } name)
+            {
+                DrawText(graphics, new(2, 2 + shown++, $"{(char)('A' + index)} {name}", 0), ink);
+            }
+        }
+    }
+}

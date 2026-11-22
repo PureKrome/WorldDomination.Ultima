@@ -8,13 +8,30 @@ when an issue changes a decision; split out longer records only when needed.
 | ID | Status | Decision | Why / follow-up |
 |---|---|---|---|
 | U1-01 | Accepted | Faithful DOS behavior in **one application**, with a module per original executable and typed handoffs. | Fidelity is about behavior and data, not spawning one process per DOS EXE. Separate binaries would be a different flavor, not the MVP. |
-| U1-02 | Accepted for M1 | Adopt the [Ultima I project layout](coding-standards.md#2-folder-structure). Keep WinForms, target .NET 11 and publish a Windows x64 single file. | Retains the working launcher while keeping Domain host-independent. MonoGame or another portable host is an open decision, not a rewrite of the rules. |
+| U1-02 | Accepted for M1 | Adopt the [Ultima I project layout](coding-standards.md#2-folder-structure). Keep WinForms, target .NET 11 and publish a Windows x64 single file. | Retains the working launcher while keeping Domain host-independent. In M2, [U1-08](#decisions-for-m2-and-m3) replaces the host and RIDs. |
 | U1-03 | Accepted | Ship no original assets. Load them from a user's own install; `--game-dir` overrides the Steam default. | Never write to the install. See [U1-07](#u1-07-m1-save-storage) for the separate save directory and import policy. |
-| U1-04 | Proposed | A portable JSON sidecar next to the app, with CLI overrides; consider a user-scoped fallback when the app folder is read-only. | Compared with plain text, JSON can represent separate asset/save paths and multiple games. Decide precedence and relative path semantics before implementing. No settings UI in this slice. |
-| U1-05 | Accepted / open | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | Decide whether the selector is optional and how each game can start directly once there is a second port. |
-| U1-06 | Deferred | Alternate flavors and authoritative multiplayer. Audio moved to U1-13. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. |
-| U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. |
-| U1-13 | Accepted (post-port) | **Faithful audio:** reproduce the original sound with its N)oise toggle. | Routines decoded in [OUT notes](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd). Host plays the pulse lists as square waves. Pitch calibrated to the Steam DOSBox setting (4 µs per delay loop) and playback does not freeze the game: both recorded in [known-bugs](known-bugs.md) as different from the original (owner-approved). Sound packs are not decided. |
+| U1-04 | Superseded | A portable JSON sidecar next to the app, with CLI overrides; consider a user-scoped fallback when the app folder is read-only. | Replaced by [U1-09](#decisions-for-m2-and-m3): the app folder is treated as read-only, so settings live in the per-user data root. |
+| U1-05 | Accepted for M1 | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | In M3, [U1-10](#decisions-for-m2-and-m3) adds a shared launcher before the intro; the intro itself is unchanged. |
+| U1-06 | Deferred | Alternate flavors and authoritative multiplayer. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. Audio moved to [U1-13](#decisions-for-m2-and-m3). |
+| U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. In M3, [U1-09](#decisions-for-m2-and-m3) moves the default directory; every other rule stands. |
+
+## Decisions for M2 and M3
+
+These take effect **after M1** (the faithful port) is complete; until then the M1 rows above apply.
+**M2** switches the host to MonoGame and cross-platform; **M3** adds the launcher, settings and enhancements.
+Owner decisions recorded in [PR #42](https://github.com/PureKrome/WorldDomination.Ultima/pull/42);
+the design detail and remaining open questions are in [enhancements.md](enhancements.md).
+
+| ID | Status | Decision | Why / follow-up |
+|---|---|---|---|
+| U1-08 | Accepted for M2 | **MonoGame DesktopGL replaces WinForms.** Publish single files for `win-x64`, `linux-x64`, `osx-arm64` and `osx-x64`. | Runs on Windows, Linux and macOS. Only the host changes; Domain does not reference WinForms. macOS 26 is the last Intel release, so revisit `osx-x64` when .NET drops it. Raylib-cs is the fallback if a MonoGame spike is blocked. |
+| U1-09 | Accepted for M3 | **Per-user data root, following each OS's convention**, holding `world-domination.ultima/settings.json` (launcher) and one folder per game (`ultima1/`) with that game's `settings.json`, saves and sidecars. Windows: `Documents\Games\`. Linux: settings under `$XDG_CONFIG_HOME`, saves under `$XDG_DATA_HOME`. macOS: `~/Library/Application Support/`. Nothing is written beside the app. | The app folder is treated as read-only. CLI flags override for one run without rewriting saved settings. OneDrive syncing Documents is an accepted risk. Saves in the M1 default directory move by manual copy only, per [U1-07](#u1-07-m1-save-storage). |
+| U1-10 | Accepted for M3 | **A shared launcher app starts separate game apps.** It finds each original install (Steam, then GOG, then player-chosen folders, which always win), validates the files, and disables unavailable games with the reason. Choosing a game shows that game's options menu unless the player has set "skip this menu" for it, then starts the game with `--game-dir`. An "Options" action on the highlighted game always reopens a skipped menu. | Keeps games isolated and separately releasable, and suits multiplayer being a separate codebase. Each game's DOS intro is unchanged and still runs first inside the game. "Skip this menu" is stored in the launcher's settings. |
+| U1-11 | Accepted for M3 | **In-game options overlay** on the physical key left of `1` (`~`). Changes apply live and auto-save; play pauses while it is open, including the 1,500-poll idle "Pass" counter. Free-text fields receive the key instead. | No inter-process communication: the running game owns its overlay. Recheck the key against SPACE and MONDAIN when they are mapped. |
+| U1-12 | Accepted for M3 | **Enhancements are opt-in; defaults are the faithful DOS settings.** Each is a game setting, including the dungeon map. Options that change gameplay, such as a wider overworld view (several sizes), are separate, clearly labelled toggles, off by default. | Faithful play stays the baseline and remains testable. Each gameplay-changing toggle is an accepted, intentional deviation. |
+| U1-13 | Accepted for M3 | **Faithful audio:** reproduce the same sound as the original, with its original on/off toggle (`cmd_noise`). | Routines decoded in [OUT notes](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd). Played through the host audio as square waves. Pitch is calibrated to the Steam DOSBox setting (4 µs per delay loop) and sounds play in the background; both are recorded in [known-bugs](known-bugs.md) as different from the original (owner-approved). Sound packs are not decided. |
+| U1-14 | Accepted for M3 | **Options use two JSON files:** a read-only options descriptor beside each game's executable (which options exist, their choices and faithful defaults), and the player's values in `settings.json` in that game's [U1-09](#decisions-for-m2-and-m3) folder. The launcher's options menu and the in-game overlay are both drawn from the descriptor. | The launcher needs the descriptor before the game has ever run, so it ships with the game. A file rather than shared code keeps the launcher independent of games in other codebases. A missing value means the faithful default. |
+| U1-15 | Accepted for M3 | **Per-slot sidecar files** hold data the 820-byte record cannot: `PLAYER1.U1.json` beside `PLAYER1.U1`, JSON with a `schemaVersion` and one section per feature (dungeon maps, quest history); unknown sections are kept on rewrite. Identity is the character name plus the record's seed word (`0x32`); on mismatch the sidecar is ignored, never deleted. Written with the record on OUT `Q` using the [U1-07](#u1-07-m1-save-storage) staging and backup rules; a replaced character starts a fresh sidecar. Optional: a slot without one loads with empty features. **The dungeon map and quest history are recorded even while their settings are off.** | Keeps the original record byte-compatible. Verify nothing writes the seed word after creation. Manual copy means copying both files. Detail: [enhancements.md](enhancements.md#slot-sidecar-files). |
 
 ## U1-07: M1 save storage
 
@@ -83,13 +100,13 @@ assets or live saves:
 [M1: Playable Ultima I](https://github.com/PureKrome/WorldDomination.Ultima/milestone/1)
 tracks the full campaign and the end-to-end Windows release check. Its
 [tracker (#1)](https://github.com/PureKrome/WorldDomination.Ultima/issues/1) links
-each gameplay slice. The safe-save decision belongs in M1; persistent settings
-and onboarding belong to
-[M2: Loader and UX](https://github.com/PureKrome/WorldDomination.Ultima/milestone/2).
+each gameplay slice. The safe-save decision belongs in M1. M2 switches the host to MonoGame and
+cross-platform; persistent settings, the launcher, onboarding and enhancements belong to M3
+([milestones](https://github.com/PureKrome/WorldDomination.Ultima/milestones)).
 Use GitHub's `Blocked by` relationships to route ready work. See the
 [agent workflow](workflow.md)
 and [role docs](agents/README.md) for ownership and review gates.
 
 Domain coverage can be collected with `dotnet test --coverage --coverage-output-format cobertura`
-from the repository root. Windows host coverage, the per-project CI coverage gate, and
-the repository-wide analyzer rollout are not established by this slice.
+from the repository root on Windows. [PR CI](pr-automation.md#asset-free-delivery-checks) gates
+Domain line coverage only; Windows host coverage and the repository-wide analyzer rollout are not established.

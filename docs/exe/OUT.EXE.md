@@ -96,11 +96,9 @@ actor placement outside the player record. A new visit starts from the layout an
 castle doors are reset on entry. Q still takes a turn but cannot save inside (`5b54`). The port checks
 the listing and synthetic fixtures, not a live DOS or WinForms interior.
 
-Scope limits: NPCs are placed, rendered and block movement, but do not take DOS actor turns (`2a73`,
-including wandering on later turns). The exact route can differ once DOS actors begin moving.
-Transactions and the castle key lifecycle (door-fit selection, key acquisition, and unlocking),
-princess following, and rescue on exit (`249d`/`4bd6`) are deferred. Only the observed
-rendering/passability classes are used for the remaining TCD markers.
+The original #10 slice used static NPCs. Castle turns and the rescue path are now covered by
+[provisional #14](#provisional-campaign-port-14); town NPC movement is still deferred.
+Only the observed rendering/passability classes are used for the remaining TCD markers.
 
 At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and
 `62f5`–`6304` compares it with Stamina (`DS:3a94`) divided by four. This records the observed
@@ -286,7 +284,9 @@ write the living pre-command state; no command is dispatched once the death sequ
 Vehicles are tiles 11–18. Horse and cart are "Mount"ed, the others "Board"ed. The vehicle object is removed
 from the table and becomes the player's vehicle. Tile 17 → `space.exe`. Tile 18 → `mondain.exe`, but
 only with all four gems; otherwise "Thou canst not determine how to operate the craft at this time."
-Both go through `exec_with_player`: copy object count and turn counter into the record, write `inuse.u1`, `execl`.
+Both successful departures go through `exec_with_player`: copy object count and turn counter into the
+record, write `inuse.u1`, `execl`. The missing-gem branch calls the acknowledgement at `12dd` before
+returning to the command loop. See [the provisional port](#provisional-campaign-port-14).
 
 ### Town supplies, Ready and transport — provisional #11
 
@@ -333,7 +333,9 @@ DOS `2141` polls for a key up to 10,001 times directly, without the timed waits 
 main command loop. The port requires an explicit key for shop acknowledgements rather
 than guessing a wall-clock duration. Exact prompt presentation and unchecked transport
 placement beyond world edges remain unverified; the port does not substitute a placement.
-Tavern and king transactions, casting, time-machine boarding and module gameplay remain out of scope.
+King transactions and time-machine boarding were outside #11; see
+[provisional #14](#provisional-campaign-port-14). Tavern transactions, casting outside dungeons
+and module gameplay are still out of scope here.
 
 The supplied DOS food observation is the `(39,39)` route that buys ten food for four
 coins and saves at turn 23. The automated food and horse cases recreate the supplied
@@ -377,7 +379,7 @@ or malformed maps instead of entering a nonterminating retry loop.
 Continue requires the supported local `OUT.EXE` image and its overworld rule tables.
 Missing or invalid input stops OUT startup with a load error; no balance defaults are substituted.
 `8e8a` calls `a854` to set the `DS:267c` state used by `b4c3` to the saved seed plus
-`clock_seed() % 999` (word wrap). The food counter and both RNG states are session-local.
+`clock_seed() % 999` (word wrap). The food counter and RNG are session-local.
 
 Independent DOS runtime checks supplied for #9 used disposable synthetic records. At
 `(57,22)` a successful east move, a blocked north move and Space each spent one turn.
@@ -397,12 +399,10 @@ control the poll count and seed to distinguish those cases.
 
 WinForms uses nominal BIOS cadence and omits the per-key wait, cursor animation, audio,
 projectile presentation and input-buffer flushing. No foreground host parity run was
-performed. DOS shares `DS:267c` across zones, but the port's independent dungeon
-generator does not return its reseeded state, and unported indoor steps (including
-dungeon placement and actor draws) make a partial handback insufficient. Exact RNG
-parity upon return outdoors remains a deviation requiring human review, not a fallback
-seed rule. Combat here is overworld weapon attack, not indoor attacks, F)ire, magic or
-the full DOS combat messages.
+performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
+shares `DS:267c` with the overworld, including the generator's reseeds. Controlled
+original-game verification of the resulting RNG sequence on exit is pending. F)ire,
+overworld magic and full DOS combat messages are not part of this port.
 
 ## Towns and castles: stealing (`cmd_steal`, `1000:5db1`)
 
@@ -532,11 +532,13 @@ never tests north-east.
 Reward:
 - +500 hit points, +500 coins (copper, so 5 gold) and +500 experience. "Thou hast saved the princess of *castle*.
   She giveth thee 500 hit points, pence and experience points."
-- **The time machine:** if you've destroyed at least 20 enemy vessels in space (record `0xa6`) and have at least
-  7,000 experience, she adds "thou art now ready for time travel, and that there is a time machine far to the
-  northwest!". A time machine (object tile 18) is then placed on a woods tile at x + 12..21, y + 11..15 from the
-  top-left corner of your current continent, as long as you own fewer than 9 of them (record `0xa4`). The placement
-  makes up to 500 random tries and can silently fail.
+- **The time machine:** `4bde`/`4beb` check at least 20 enemy vessels (record `0xa6`) and at least 7,000 XP
+  **before** the rescue payout. The hint is shown if both pass. If ownership (`0xa4`) is below nine,
+  `4ce5` increments it **before** trying placement. `4d38`–`4d9f` makes up to 500 pairs of draws
+  (X 12–21, Y 11–15), added to `(0 or 83, 0 or 77)` for the current continent. It uses the
+  object-inclusive tile probe, appends tile 18 on the first woods result and can silently fail.
+- Crossing the boundary calls rescue before changing zones (`2ea3`–`2eb3`). Adjacency alone is
+  sufficient; neither the held key nor the written-but-unread freed flag is a rescue prerequisite.
 
 ### Other castle rules
 
@@ -561,6 +563,8 @@ ask("Dost thou offer pence or service: ");
 
 Quests live in the record at **`0x3a + 2 × castle`** (so `0x3c`–`0x4a`; slot `0x3a` is never used).
 `−1` = in progress, `1` = done but not yet reported, `0` = none.
+The throne marker, not the king actor's position, is the transaction gate. `7526`, `769d`
+and `7738` mutate the record before waiting in `ab39` for Space or Enter.
 
 ### The eight quests
 
@@ -614,6 +618,48 @@ another 9 storeroom items.
 You can offer up to 4 digits (9,999) of coins. They're taken from the coin count at record `0x24`, which is stored in
 copper. You get `n × 3 / 2` hit points, so at most 14,998 per offer. If you don't have that much: "Thou hast not
 that much!".
+
+### Landmark gains and acknowledgement
+
+`50c6` uses the zero-based index (`location − 41`). After the quest check, it compares and updates
+the **last** landmark, not a set of visited places. `5106` reads the attribute selector from `DS:3708`;
+the corresponding record word is at `0x16 + 2 × selector`. For an attribute below 99, the gain is
+`(value + 8) / 10`, capped at 99. Index 2 with selector zero instead grants the lowest unowned weapon
+(nonzero IDs); index 6 gives no gain but still updates the last index. All landmark screens reach `2141`,
+including repeat visits and index 6.
+
+The supplied DOS fixture at `(98,88)` begins with quest #1 at −1, Stamina 10, last landmark 0,
+turn 0 and food 200. E then Space produces quest 1, Stamina 11, last landmark 7 and turn 1; Q
+snapshots that pre-Q turn. Without an intervening Q turn, the second E/Space leaves Stamina 11,
+advances to turn 2 and consumes one food. This is runtime evidence for that landmark only.
+
+### Provisional campaign port (#14)
+
+- `0953`/`0aa7` calls `08ee` with the raw monster type before rolling coins or XP. OUT consumes
+  the #13 notification at that point. `7738` increments the continent's gem **word** (not a bitset);
+  the white reward also sets the visit-local allowance to nine. G at an armour, food or weapon
+  counter uses `54fb`/`5492`–`54d8`; the next castle visit resets the allowance.
+- `11fe`–`1220` changes vehicle to 7 and removes the parked machine **before** the gem checks.
+  `1277`–`1291` rejects any zero among the four gem words. Failure leaves the player aboard and
+  calls `2141` at `12dd`. The port waits for an explicit key before applying the turn and its
+  post-command updates; X can then park the machine on supported terrain (`7d6b`). Success takes
+  the pre-turn `1135` path to MONDAIN. The port suspends OUT and the host starts the
+  [in-process finale](MONDAIN.EXE.md#winforms-key-mappings). Defeat resumes OUT;
+  victory does not. Neither departure writes a save or starts DOS. Press Q outdoors
+  before boarding either vehicle. See [transfer and synthetic SPACE return sources](../program-flow.md#files-used-as-state).
+- `4dbf` and `2a73` reload the visit, roll one key fit, and skip NPC moves on the entry turn.
+  `2b6d`, `7c31`, `2776` and `249d` govern key acquisition, unlock, following and exit. West is
+  still tested twice and northeast omitted. Opening the empty cell does not free the princess.
+- Synthetic fixtures use the real command/turn path, including injected dungeon encounters at the
+  corresponding depths and a scripted jail escape. Host prompts summarize the DOS text. For
+  `2141`, the port requires acknowledgement instead of simulating the uncalibrated 10,001 busy
+  polls; audio and exact text/visual timing are not reproduced.
+
+**Native acceptance still open:** #11 and #13 remain open dependencies (#10 is closed).
+The local fixtures do not establish a native end-to-end campaign: paired DOS/port runs are still
+needed for all king offers/reports and the raw dungeon targets, both live castle layouts with guard
+and princess movement, successful/failed time-machine placement, and four-gem boarding with a real
+SPACE-return record. No live DOS run beyond the supplied landmark evidence was performed here.
 
 ## Rendering
 

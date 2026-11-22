@@ -9,10 +9,11 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Saves;
+using WorldDomination.Ultima.One.Domain.Space;
 
 namespace WorldDomination.Ultima.One.Application;
 
-internal sealed class LauncherWindow : Form
+internal sealed partial class LauncherWindow : Form
 {
     // Nominal PC PIT clock and BIOS divisor. OUT counts timer callbacks, not seconds per turn.
     private const long PitFrequency = 1_193_182, BiosDivisor = 65_536;
@@ -45,6 +46,7 @@ internal sealed class LauncherWindow : Form
     private GenSession? _gen;
     private GenText? _genText;
     private OutSession? _out;
+    private SpaceSession? _space;
     private readonly byte[] _outPixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
     private string _outCommand = "Arrow keys to move";
     private readonly PcSpeakerPlayer _speaker = new();
@@ -94,8 +96,14 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
-            if (outSession.PendingSpaceDeparture is not null)
+            if (_space is not null || outSession.PendingSpaceDeparture is not null)
             {
+                return true;
+            }
+
+            if (outSession.PendingMondainDeparture is not null)
+            {
+                PressMondainKey(keyData);
                 return true;
             }
 
@@ -134,7 +142,8 @@ internal sealed class LauncherWindow : Form
         Keys letter = key & ~Keys.Shift;
         bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
             || letter is Keys.A or Keys.E or Keys.I or Keys.K or Keys.Q or Keys.Space
-                or Keys.Escape or Keys.Enter or Keys.Back;
+                or Keys.Escape or Keys.Enter or Keys.Back
+            || session.Zone == OutZone.Dungeon && letter is Keys.C or Keys.O or Keys.U;
         if (!isCommandKey)
         {
             // Ordinary printable input is dispatched by OnKeyPress, not by its key-down message.
@@ -175,7 +184,8 @@ internal sealed class LauncherWindow : Form
 
             _outCommand = DescribeAttack(session.FinishAttack(aim));
         }
-        else if (session.Zone == OutZone.Overworld && (letter == Keys.A || ToAttackShortcut(key) is not null))
+        else if (session.Zone is OutZone.Overworld or OutZone.Castle &&
+            (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
             _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)));
         }
@@ -184,6 +194,7 @@ internal sealed class LauncherWindow : Form
             _outCommand = session.Enter() switch
             {
                 OutEnterResult.Entered entered => entered.Name,
+                OutEnterResult.Landmark landmark => landmark.Name,
                 OutEnterResult.OtherLocation => "Location not supported.",
                 OutEnterResult.Unavailable unavailable => unavailable.Problem,
                 _ => "Nothing here."
@@ -209,6 +220,13 @@ internal sealed class LauncherWindow : Form
         else if (session.Zone == OutZone.Dungeon && ToDungeonCommand(letter) is { } command)
         {
             _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session.DungeonFloor);
+        }
+        else if (session.Zone == OutZone.Dungeon && ToAttackShortcut(key) is not null)
+        {
+            _outCommand = DescribeDungeonCommand(
+                session.NavigateDungeon(DungeonCommand.Attack),
+                DungeonCommand.Attack,
+                session.DungeonFloor);
         }
         else if (session.Zone != OutZone.Dungeon && ToOutDirection(key) is { } direction)
         {
@@ -256,6 +274,10 @@ internal sealed class LauncherWindow : Form
         Keys.Space => DungeonCommand.Pass,
         Keys.I => DungeonCommand.Search,
         Keys.K => DungeonCommand.Climb,
+        Keys.A => DungeonCommand.Attack,
+        Keys.O => DungeonCommand.Open,
+        Keys.U => DungeonCommand.Unlock,
+        Keys.C => DungeonCommand.Cast,
         _ => null
     };
 
@@ -276,12 +298,35 @@ internal sealed class LauncherWindow : Form
         DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {floor ?? 0}",
         DungeonCommandResult.Descended => $"Down to level {floor}",
         DungeonCommandResult.Passed => "Pass",
+        DungeonCommandResult.CannotAttack => "Cannot attack with that item.",
+        DungeonCommandResult.NoTarget => "Nothing there.",
+        DungeonCommandResult.Missed => "Missed.",
+        DungeonCommandResult.Hit => "Hit!",
+        DungeonCommandResult.Killed => "Killed!",
+        DungeonCommandResult.NothingToOpen => "Nothing opened.",
+        DungeonCommandResult.Ambushed => "A monster appeared!",
+        DungeonCommandResult.Trapped => "Thou hast set off a trap!",
+        DungeonCommandResult.Looted => "Thou dost find treasure!",
+        DungeonCommandResult.NoSpell => "Out of that spell.",
+        DungeonCommandResult.SpellFailed => "Spell failed.",
+        DungeonCommandResult.NoSpellEffect => "No effect.",
+        DungeonCommandResult.LadderCreated => "Ladder created!",
+        DungeonCommandResult.Teleported => "Teleported!",
+        DungeonCommandResult.FieldCreated => "Force field created!",
+        DungeonCommandResult.FieldDestroyed => "Force field destroyed!",
+        DungeonCommandResult.StalledRoll => "Damage roll cannot finish.",
         _ => ""
     };
 
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
+        if (_space is not null || _out?.PendingMondainDeparture is not null)
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_gen is null || (_out is not null && (ModifierKeys & (Keys.Alt | Keys.Control)) != 0))
         {
             return;
@@ -429,7 +474,19 @@ internal sealed class LauncherWindow : Form
     {
         if (_out is { } outSession)
         {
-            AdvanceOut(outSession);
+            if (outSession.PendingSpaceDeparture is { } departure)
+            {
+                AdvanceSpace(outSession, departure);
+            }
+            else if (outSession.PendingMondainDeparture is { } finale)
+            {
+                AdvanceMondain(outSession, finale);
+            }
+            else
+            {
+                AdvanceOut(outSession);
+            }
+
             return;
         }
 
@@ -464,6 +521,27 @@ internal sealed class LauncherWindow : Form
 
         if (redraw)
         {
+            DrawFrame();
+        }
+    }
+
+    private void AdvanceSpace(OutSession overworld, OutSpaceDeparture departure)
+    {
+        bool starting = _space is null;
+        _space ??= new SpaceSession(departure);
+        if (_space.PendingReturn is { } returned)
+        {
+            overworld.ResumeFromTransfer(returned);
+            _space = null;
+            _outClockStart = Stopwatch.GetTimestamp();
+            _processedOutTicks = 0;
+            _outCommand = overworld.IsDead ? string.Empty : "Landed.";
+            Text = $"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})";
+            DrawFrame();
+        }
+        else if (starting)
+        {
+            Text = $"Ultima I - SPACE draft ({departure.Transfer.Handoff.Adapter}, slot {departure.Transfer.Handoff.Slot})";
             DrawFrame();
         }
     }
@@ -549,7 +627,11 @@ internal sealed class LauncherWindow : Form
                 _rgb[i] = palette[indices[i]];
             }
         }
-        else if (_out is { } overworld)
+        else if (_space is null && _out is { PendingMondainDeparture: not null })
+        {
+            DrawMondainPixels(palette);
+        }
+        else if (_space is null && _out is { } overworld)
         {
             // OUT view starts at (8, 8) in the shared 320 × 200 frame.
             const int border = 8;
@@ -582,7 +664,17 @@ internal sealed class LauncherWindow : Form
 
         using var graphics = Graphics.FromImage(_frame);
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-        if (_gen is { } gen && _genText is { } genText)
+        if (_space is { } space)
+        {
+            DrawText(graphics, new(1, 1, "SPACE - provisional", 0), palette[^1]);
+            DrawText(graphics, new(1, 3, $"Fuel {space.Fuel}   Shields {space.Shields}", 0), palette[^1]);
+            DrawText(graphics, new(1, 5, "Flight controls and display not ready.", 0), palette[^1]);
+        }
+        else if (_out?.PendingMondainDeparture is not null)
+        {
+            DrawMondainText(graphics, palette);
+        }
+        else if (_gen is { } gen && _genText is { } genText)
         {
             using var border = new SolidBrush(ToColor(palette[gen.Adapter == VideoAdapter.Cga ? 2 : 1]));
             using var edge = new Pen(ToColor(palette[^1]));
@@ -598,6 +690,19 @@ internal sealed class LauncherWindow : Form
                 string command = !outSession.IsDead ? outSession.IsInteracting ? outSession.InteractionText : _outCommand
                     : outSession.HitPoints == 0 ? "Thou art dead." : "Attempting resurrection!";
                 DrawText(graphics, new(1, 21, command, 0), palette[^1]);
+                if (!outSession.IsDead && !outSession.IsInteracting)
+                {
+                    int row = 22;
+                    if (outSession.CastleTurnMessage.Length != 0)
+                    {
+                        DrawText(graphics, new(1, row++, outSession.CastleTurnMessage, 0), palette[^1]);
+                    }
+
+                    foreach (string message in outSession.DungeonTurnMessages.Take(3))
+                    {
+                        DrawText(graphics, new(1, row++, message[..Math.Min(message.Length, 29)], 0), palette[^1]);
+                    }
+                }
                 DrawText(graphics, new(31, 21, $"Hits {outSession.HitPoints,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);

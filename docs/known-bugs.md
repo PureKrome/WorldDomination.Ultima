@@ -18,7 +18,7 @@ corrupt a save is made safe, and the deviation needs `review:human` approval (se
 | # | EXE | Where | Detail | Crash risk | Status |
 |---|---|---|---|---|---|
 | 1 | OUT | `b4c3` `random_range` | [OUT-dungeons.md](exe/OUT-dungeons.md), [OUT.EXE.md](exe/OUT.EXE.md) | No | Kept (`DungeonRandomRangeTests`) |
-| 2 | OUT | `249d` `princess_adjacent` | [OUT.EXE.md](exe/OUT.EXE.md#rescuing-her-princess_reward-4bd6) | No | Not ported |
+| 2 | OUT | `249d` `princess_adjacent` | [OUT.EXE.md](exe/OUT.EXE.md#rescuing-her-princess_reward-4bd6) | No | Kept (`CampaignTests`) |
 | 3 | OUT | `8a04` `dungeon_monster_step` | [OUT-dungeons.md](exe/OUT-dungeons.md) | No | Not ported |
 | 4 | OUT | `4761` `generate_dungeon_level` | [below](#4-out-of-grid-write-in-dungeon-block-placement-refuted) | No | Refuted |
 | 5 | OUT | `0476` `play_sound` routines | [Sound notes](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd): pitch comes from CPU-speed delay loops. The port fixes 4 µs per loop (Steam DOSBox `cycles=500`). On other CPU speeds the original sounds higher or lower. Retune `OutSounds.LoopSeconds` if the owner finds the port sounds different. | No | Different |

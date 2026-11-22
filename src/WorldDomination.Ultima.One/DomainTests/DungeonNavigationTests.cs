@@ -101,6 +101,29 @@ public sealed class DungeonNavigationTests
         session.Turns.ShouldBe(103u);
     }
 
+    [Fact]
+    public void NavigateDungeon_Dos49SearchVector_RevealsDoorWithoutMoving()
+    {
+        // Arrange. The original observation pins terrain and command timing, not dungeon contents.
+        var session = StartDosVector();
+        session.EnterDungeon();
+        session.NavigateDungeon(DungeonCommand.Forward);
+        session.NavigateDungeon(DungeonCommand.TurnLeft);
+        session.NavigateDungeon(DungeonCommand.Forward);
+        session.NavigateDungeon(DungeonCommand.Forward);
+        var before = (session.DungeonPosition, session.DungeonFacing, session.Turns);
+
+        // Act.
+        var found = session.NavigateDungeon(DungeonCommand.Search);
+
+        // Assert.
+        before.ShouldBe(((3, 2), OutDirection.East, 105u));
+        found.ShouldBe(DungeonCommandResult.FoundDoor);
+        session.DungeonPosition.ShouldBe((3, 2));
+        session.DungeonFacing.ShouldBe(OutDirection.East);
+        session.Turns.ShouldBe(106u);
+    }
+
     [Theory]
     [InlineData(1, "11111111111 17000000001 12332311221 10000006001 13318322331 10000000001 13213213121 10000000001 13323331321 10000000001 11111111111")]
     [InlineData(2, "11111111111 10000000001 11321213131 10000007001 12321311221 10000000001 11121212121 10060000001 11331223831 10000000001 11111111111")]
@@ -140,8 +163,11 @@ public sealed class DungeonNavigationTests
     [Fact]
     public void NavigateDungeon_SearchAndRoundTrip_RegeneratesFloorAndChargesEachCommand()
     {
-        // Arrange.
-        var session = Start(DungeonDataFixture.Create());
+        // Arrange. This contents clock leaves the existing navigation route clear of actors.
+        var session = Start(
+            DungeonDataFixture.Create(),
+            record: null,
+            DungeonDataFixture.ClockAt(130));
 
         // Act.
         var entered = session.EnterDungeon();
@@ -292,6 +318,35 @@ public sealed class DungeonNavigationTests
         Pixel(pixels, 160, 100).ShouldBe((byte)0);
     }
 
+    [Theory]
+    [InlineData((byte)DungeonCell.Open, 15)]
+    [InlineData((byte)DungeonCell.Door, 0)]
+    public void DrawView_VisibleMonsterAtDepthOne_DrawsBehindItUnlessOnDoor(byte terrain, int expectedInk)
+    {
+        // Arrange.
+        const int ranger = 0;
+        var data = DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
+        var run = new DungeonRun(
+            data,
+            (0, 1),
+            PlayerRecordFixture.Seed,
+            DungeonDataFixture.Clock);
+        run.Grid[1, 2] = (DungeonCell)terrain;
+        run.Grid[2, 2] = DungeonCell.Open;
+        run.Grid.SetMonster((1, 2), ranger);
+        byte[] pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        var view = new DungeonView(
+            data,
+            pixels,
+            VideoAdapter.Ega);
+
+        // Act.
+        view.Draw(run);
+
+        // Assert. The depth-two open left side spans viewport x=68..100 at y=44.
+        pixels[44 * OutSession.ViewWidth + 82].ShouldBe((byte)expectedInk);
+    }
+
     private static byte Pixel(byte[] pixels, int x, int y) => pixels[(y - 8) * 304 + x - 8];
 
     private static OutSession StartDosVector()
@@ -306,7 +361,10 @@ public sealed class DungeonNavigationTests
         return Start(DungeonDataFixture.Create(49, 48, 11), record);
     }
 
-    private static OutSession Start(byte[] tables, byte[]? record = null) => OutSession.Start(
+    private static OutSession Start(
+        byte[] tables,
+        byte[]? record = null,
+        TimeProvider? clock = null) => OutSession.Start(
         new OutHandoff(VideoAdapter.Ega, 2),
         (file, _) => file switch
         {
@@ -314,5 +372,5 @@ public sealed class DungeonNavigationTests
             "OUT.EXE" => tables,
             _ => DungeonDataFixture.ReadAsset(file)
         },
-        DungeonDataFixture.Clock);
+        clock ?? DungeonDataFixture.Clock);
 }

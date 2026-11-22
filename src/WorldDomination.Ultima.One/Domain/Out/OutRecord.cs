@@ -15,6 +15,7 @@ internal sealed class OutRecord
     private const byte FootTile = 10;
     private const int SoundOffset = 0x38;
     private const int SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
+    private const int QuestBase = 0x3a, LastLandmarkOffset = 0xa8;
     private const int LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
     private const int ShuttleFuelOffset = 0xb0, ShuttleShieldsOffset = 0xb2, NewShuttleReserve = 1000;
     internal const int ObjectCapacity = 40;
@@ -49,6 +50,11 @@ internal sealed class OutRecord
     internal int Class => Word(_bytes, ClassOffset);
     internal bool IsFemale => Word(_bytes, SexOffset) != 0;
     internal int VesselsDestroyed => Word(_bytes, 0xa6);
+    internal int LastLandmark
+    {
+        get => Word(_bytes, LastLandmarkOffset);
+        set => WriteWord(_bytes, LastLandmarkOffset, value);
+    }
     internal int Weapon => Inventory.Readied(OutItemKind.Weapon);
     internal int Armour => Inventory.Readied(OutItemKind.Armour);
     internal ushort Seed { get; }
@@ -129,6 +135,20 @@ internal sealed class OutRecord
         WriteWord(_bytes, CoinsOffset, Math.Min(Coins + coins, StatusMaximum));
         WriteWord(_bytes, ExperienceOffset, Math.Min(Experience + experience, StatusMaximum));
     }
+
+    internal void SetIntelligence(int value) => WriteWord(_bytes, IntelligenceOffset, value);
+
+    internal int Quest(int castle) => Word(_bytes, QuestBase + 2 * castle);
+
+    internal void SetQuest(int castle, int state) => WriteWord(_bytes, QuestBase + 2 * castle, state);
+
+    // 50c6 indexes the words immediately following HP by the DS:3708 selector.
+    internal int Attribute(int selector) => Word(_bytes, HitPointsOffset + 2 * selector);
+
+    internal void AddAttribute(int selector, int amount) =>
+        WriteWord(_bytes, HitPointsOffset + 2 * selector, Attribute(selector) + amount);
+
+    internal void AddHitPoints(int amount) => SetVitals(unchecked((short)(HitPoints + amount)), Food);
 
     internal void TransactCoins(int delta) =>
         WriteWord(_bytes, CoinsOffset, Math.Min(unchecked((int)(short)(Coins + delta)), StatusMaximum));
