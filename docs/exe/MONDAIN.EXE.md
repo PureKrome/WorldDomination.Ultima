@@ -20,15 +20,15 @@ plane pairs. The boss is drawn separately from the grid (`13a3`).
 
 After 1,500 polls with no input, the dispatch loop substitutes Space (`2072–20ac`). Movement checks the destination arena cell and boss position (`0696`). Attacks use directional tracing and a hit roll (`0831`, `0944`). Cast reads the selected spell (`0x2c`) and stock (`0x80` onward) and spends a charge for a stocked nonzero spell before resolving its effect (`0ed3`). Boss HP/form, arena tiles, and encounter flags are local rather than player-record fields.
 
-### Verified host controls
+### WinForms key mappings
 
 The executable's table at `CS:20b1` selects the command, and `4aa5` maps the DOS cursor scan codes.
-The host wires the following subset:
+Source inspection confirms the host wiring for the following subset:
 
 | Keys | Action and evidence |
 |---|---|
 | Arrow keys | Move (`2129` → `0696`); supply a direction at the Attack or directional Cast prompt (`05db`). |
-| `A`; `4`, `6`, `8`, `2` | Attack with a direction prompt, or attack west, east, north, south directly (`2137–2167` → `0a0d`). |
+| `A`; `4`, `6`, `8`, `2` | `A` prompts for a direction if the readied weapon has positive range; the digits attack west, east, north, and south directly (`2137–2167` → `0a0d`). |
 | `C` | Cast the readied spell (`2179` → `0ed3`). Magic Missile, Create, and Destroy ask for direction when stocked. |
 | `G` | Get the encounter gem (`218d` → `1057`). |
 | `R`, then `W` / `A` / `S`, then an item letter | Ready a weapon, armour, or spell (`21b6` → `43c8`, `420b`). Only nonzero inventory entries can be selected. |
@@ -76,5 +76,5 @@ model the gem-lit retrace variant (`1b46`). The arena uses base boss and hazard 
 gem and boss animation, victory prelude, and exact status and prompt layout are not implemented. The host
 also omits non-core commands such as Inform, Noise, and Ztats, and the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
-checks plus synthetic fixtures establish the loader, pixel, command-boundary, and transfer behavior;
-they are not an original runtime comparison.
+checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
+No DOS runtime comparison or WinForms smoke check was run.
