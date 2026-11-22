@@ -42,6 +42,9 @@ public sealed class OutSession
     private int _polls;
     private int _pollTicks;
     private int _deathTicks;
+    private readonly List<string> _dungeonMessages = [];
+
+    internal event Action<int>? DungeonMonsterKilled;
 
     /// <summary>The active OUT zone.</summary>
     public OutZone Zone => _interior?.Zone ?? (_dungeon is null ? OutZone.Overworld : OutZone.Dungeon);
@@ -55,6 +58,8 @@ public sealed class OutSession
     public (int X, int Y)? DungeonPosition => _dungeon?.Position;
     /// <summary>Current compass direction, if underground.</summary>
     public OutDirection? DungeonFacing => _dungeon?.Facing;
+    /// <summary>Combat and reward messages from the last dispatched dungeon turn.</summary>
+    public IReadOnlyList<string> DungeonTurnMessages { get; }
     /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
     /// <summary>Displayed hit points.</summary>
@@ -89,6 +94,7 @@ public sealed class OutSession
         PlayerSlotStorage? storage,
         SlotReplacementSnapshot? occupant)
     {
+        DungeonTurnMessages = _dungeonMessages.AsReadOnly();
         _handoff = handoff;
         _record = record;
         _map = map;
@@ -206,6 +212,7 @@ public sealed class OutSession
             _executable,
             _clock.GetLocalNow());
         _dungeon = null;
+        _dungeonMessages.Clear();
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
@@ -568,7 +575,9 @@ public sealed class OutSession
             _dungeonData,
             Position,
             _record.Seed,
-            _clock);
+            _clock,
+            _survival.Random);
+        _dungeon.MonsterKilled += type => DungeonMonsterKilled?.Invoke(type);
         return new OutEnterResult.Entered(OutZone.Dungeon, name);
     }
 
@@ -624,7 +633,7 @@ public sealed class OutSession
         return new OutEnterResult.Entered(visit.Zone, name);
     }
 
-    /// <summary>Runs a navigation command underground, taking one turn even for blocked or failed attempts.</summary>
+    /// <summary>Runs a dungeon command, taking a turn for each completed attempt.</summary>
     public DungeonCommandResult NavigateDungeon(DungeonCommand command)
     {
         if (_dungeon is not { } dungeon || !CanDispatch)
@@ -643,15 +652,26 @@ public sealed class OutSession
             DungeonCommand.Search => dungeon.Search() ? DungeonCommandResult.FoundDoor : DungeonCommandResult.FoundNothing,
             DungeonCommand.Climb => dungeon.Climb(),
             DungeonCommand.Pass => DungeonCommandResult.Passed,
+            DungeonCommand.Attack => dungeon.Attack(
+                _record,
+                _survival.ReadiedWeaponRange(),
+                _dungeonMessages),
+            DungeonCommand.Open => dungeon.Open(_record, _dungeonMessages),
+            DungeonCommand.Unlock => dungeon.Unlock(_record, _dungeonMessages),
+            DungeonCommand.Cast => dungeon.Cast(_record, _dungeonMessages),
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
         if (result == DungeonCommandResult.Exited)
         {
-            // The overworld position and vehicle never left the record. HP rewards belong to #13.
+            dungeon.AwardExitBonus(_record, _dungeonMessages);
             _dungeon = null;
         }
 
-        AfterCommand();
+        if (result != DungeonCommandResult.StalledRoll)
+        {
+            AfterCommand();
+        }
+
         return result;
     }
 
@@ -679,6 +699,10 @@ public sealed class OutSession
         {
             _survival.Act(_waterPhase);
             _survival.ConsumeFood();
+        }
+        else
+        {
+            _dungeon?.Act(_record, _dungeonMessages);
         }
 
         CheckDeath();
@@ -752,6 +776,7 @@ public sealed class OutSession
             return false;
         }
 
+        _dungeonMessages.Clear();
         AfterCommand();
         return true;
     }
@@ -760,6 +785,7 @@ public sealed class OutSession
 
     private void BeforeKeyCommand()
     {
+        _dungeonMessages.Clear();
         _pollTicks = 0;
         RecordMainPoll();
     }

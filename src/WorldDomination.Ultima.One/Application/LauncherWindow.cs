@@ -133,7 +133,8 @@ internal sealed class LauncherWindow : Form
         Keys letter = key & ~Keys.Shift;
         bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
             || letter is Keys.A or Keys.E or Keys.I or Keys.K or Keys.Q or Keys.Space
-                or Keys.Escape or Keys.Enter or Keys.Back;
+                or Keys.Escape or Keys.Enter or Keys.Back
+            || session.Zone == OutZone.Dungeon && letter is Keys.C or Keys.O or Keys.U;
         if (!isCommandKey)
         {
             // Ordinary printable input is dispatched by OnKeyPress, not by its key-down message.
@@ -209,6 +210,13 @@ internal sealed class LauncherWindow : Form
         {
             _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session.DungeonFloor);
         }
+        else if (session.Zone == OutZone.Dungeon && ToAttackShortcut(key) is not null)
+        {
+            _outCommand = DescribeDungeonCommand(
+                session.NavigateDungeon(DungeonCommand.Attack),
+                DungeonCommand.Attack,
+                session.DungeonFloor);
+        }
         else if (session.Zone != OutZone.Dungeon && ToOutDirection(key) is { } direction)
         {
             _outCommand = DescribeMove(session.Move(direction), direction);
@@ -255,6 +263,10 @@ internal sealed class LauncherWindow : Form
         Keys.Space => DungeonCommand.Pass,
         Keys.I => DungeonCommand.Search,
         Keys.K => DungeonCommand.Climb,
+        Keys.A => DungeonCommand.Attack,
+        Keys.O => DungeonCommand.Open,
+        Keys.U => DungeonCommand.Unlock,
+        Keys.C => DungeonCommand.Cast,
         _ => null
     };
 
@@ -275,6 +287,23 @@ internal sealed class LauncherWindow : Form
         DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {floor ?? 0}",
         DungeonCommandResult.Descended => $"Down to level {floor}",
         DungeonCommandResult.Passed => "Pass",
+        DungeonCommandResult.CannotAttack => "Cannot attack with that item.",
+        DungeonCommandResult.NoTarget => "Nothing there.",
+        DungeonCommandResult.Missed => "Missed.",
+        DungeonCommandResult.Hit => "Hit!",
+        DungeonCommandResult.Killed => "Killed!",
+        DungeonCommandResult.NothingToOpen => "Nothing opened.",
+        DungeonCommandResult.Ambushed => "A monster appeared!",
+        DungeonCommandResult.Trapped => "Thou hast set off a trap!",
+        DungeonCommandResult.Looted => "Thou dost find treasure!",
+        DungeonCommandResult.NoSpell => "Out of that spell.",
+        DungeonCommandResult.SpellFailed => "Spell failed.",
+        DungeonCommandResult.NoSpellEffect => "No effect.",
+        DungeonCommandResult.LadderCreated => "Ladder created!",
+        DungeonCommandResult.Teleported => "Teleported!",
+        DungeonCommandResult.FieldCreated => "Force field created!",
+        DungeonCommandResult.FieldDestroyed => "Force field destroyed!",
+        DungeonCommandResult.StalledRoll => "Damage roll cannot finish.",
         _ => ""
     };
 
@@ -592,6 +621,14 @@ internal sealed class LauncherWindow : Form
                 string command = !outSession.IsDead ? outSession.IsInteracting ? outSession.InteractionText : _outCommand
                     : outSession.HitPoints == 0 ? "Thou art dead." : "Attempting resurrection!";
                 DrawText(graphics, new(1, 21, command, 0), palette[^1]);
+                if (!outSession.IsDead && !outSession.IsInteracting)
+                {
+                    int row = 22;
+                    foreach (string message in outSession.DungeonTurnMessages.Take(3))
+                    {
+                        DrawText(graphics, new(1, row++, message[..Math.Min(message.Length, 29)], 0), palette[^1]);
+                    }
+                }
                 DrawText(graphics, new(31, 21, $"Hits {outSession.HitPoints,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);

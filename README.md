@@ -46,14 +46,19 @@ block movement but do not take turns. At a town counter, press **T**, then
 weapons, spells, and transport (horse, cart, raft, frigate, aircar or shuttle
 as stock allows). Enter food lots in tens and press **Enter**; for other
 purchases pick the listed letter. Press a key to dismiss a shop acknowledgement.
-Taverns, king transactions, quests, firing, casting, castle keys, unlocking
-and rescue are not implemented. See the [shop and transport notes](docs/exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11).
+Taverns, king transactions, quests, firing, casting outside dungeons, castle
+keys and unlocking, and rescue are not implemented. See the
+[shop and transport notes](docs/exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11).
 
 On a dungeon entrance, press **E** to enter. Up steps forward, Left/Right turn,
 Down turns around, **I** searches ahead, and Space passes. Face north or south
 on a ladder and press **K** to climb; the first floor's up ladder returns to
-the overworld. **Q** does not save underground. See the [dungeon port notes](docs/exe/OUT-dungeons.md#navigation-port-12)
-for supported data and limits.
+the overworld. **A**, **2**, **4**, **6**, or **8** attacks in the direction
+you're facing without a direction prompt. **O** opens a coffin underfoot,
+**U** unlocks a chest underfoot, and **C** casts the readied spell. To ready a
+spell, press **R**, **S**, then the spell's letter. **Q** does not save
+underground. See the [provisional dungeon combat notes](docs/exe/OUT-dungeons.md#provisional-combat-port-13)
+for behavior and verification limits.
 To reload, restart the port and select the slot again through GEN Continue.
 Closing the window does not save. Press **A** to generate a character, or **Enter** on an empty
 Continue roster. GEN uses the first free slot, or asks which slot to replace

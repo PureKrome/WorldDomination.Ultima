@@ -120,6 +120,8 @@ internal sealed class OutRecord
         WriteWord(_bytes, ExperienceOffset, Math.Min(Experience + experience, StatusMaximum));
     }
 
+    internal void SetIntelligence(int value) => WriteWord(_bytes, IntelligenceOffset, value);
+
     internal void TransactCoins(int delta) =>
         WriteWord(_bytes, CoinsOffset, Math.Min(unchecked((int)(short)(Coins + delta)), StatusMaximum));
 

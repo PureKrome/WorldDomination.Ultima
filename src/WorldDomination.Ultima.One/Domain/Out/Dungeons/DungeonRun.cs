@@ -1,11 +1,13 @@
 namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
-internal sealed class DungeonRun
+internal sealed partial class DungeonRun
 {
     private readonly DungeonData _data;
     private readonly (int X, int Y) _entrance;
     private readonly ushort _characterSeed;
     private readonly TimeProvider _clock;
+    private readonly DungeonRandom _random;
+    private readonly bool[] _usedTypes = new bool[TypesPerFloor];
 
     internal int Level { get; private set; } = 1;
     internal (int X, int Y) Position { get; private set; } = (1, 1);
@@ -16,21 +18,34 @@ internal sealed class DungeonRun
         DungeonData data,
         (int X, int Y) entrance,
         ushort characterSeed,
-        TimeProvider clock)
+        TimeProvider clock,
+        DungeonRandom? random = null)
     {
         _data = data;
         _entrance = entrance;
         _characterSeed = characterSeed;
         _clock = clock;
+        _random = random ?? new DungeonRandom(0);
         Grid = Generate();
     }
 
-    private DungeonLevel Generate() => new(
-        _data,
-        _entrance,
-        _characterSeed,
-        Level,
-        DungeonRandom.ContentsSeed(_clock.GetLocalNow()));
+    private DungeonLevel Generate()
+    {
+        var grid = new DungeonLevel(
+            _data,
+            _entrance,
+            _characterSeed,
+            Level,
+            DungeonRandom.ContentsSeed(_clock.GetLocalNow()),
+            _random);
+        Array.Clear(_usedTypes);
+        for (int i = 0; i < InitialSpawns; i++)
+        {
+            Spawn(grid);
+        }
+
+        return grid;
+    }
 
     internal static (int X, int Y) Delta(OutDirection direction) => direction switch
     {
@@ -40,15 +55,18 @@ internal sealed class DungeonRun
         _ => (0, 1)
     };
 
-    private DungeonCell Current => Grid[Position.X, Position.Y];
+    private DungeonCell Current => Grid.TerrainAt(Position);
+
+    private (int X, int Y) Ahead(int distance = 1)
+    {
+        var (dx, dy) = Delta(Facing);
+        return (Position.X + dx * distance, Position.Y + dy * distance);
+    }
 
     internal bool Forward()
     {
-        var (dx, dy) = Delta(Facing);
-        var target = (X: Position.X + dx, Y: Position.Y + dy);
-        var cell = Grid[target.X, target.Y];
-        if (cell is DungeonCell.Wall or DungeonCell.SecretDoor or DungeonCell.Field
-            || (cell == DungeonCell.Door && Current == DungeonCell.Door))
+        var target = Ahead();
+        if (!Grid.IsFree(target) || (Grid.TerrainAt(target) == DungeonCell.Door && Current == DungeonCell.Door))
         {
             return false;
         }

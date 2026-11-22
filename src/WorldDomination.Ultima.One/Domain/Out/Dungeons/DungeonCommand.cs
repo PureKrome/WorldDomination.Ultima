@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
-/// <summary>Supported dungeon navigation commands.</summary>
+/// <summary>Supported commands underground.</summary>
 public enum DungeonCommand
 {
     /// <summary>Up arrow.</summary>
@@ -16,5 +16,13 @@ public enum DungeonCommand
     /// <summary>K)limb the ladder in the current cell.</summary>
     Climb,
     /// <summary>Space: take a turn without moving.</summary>
-    Pass
+    Pass,
+    /// <summary>A)ttack in the direction faced.</summary>
+    Attack,
+    /// <summary>O)pen a coffin at the current cell.</summary>
+    Open,
+    /// <summary>U)nlock a chest at the current cell.</summary>
+    Unlock,
+    /// <summary>C)ast the readied spell.</summary>
+    Cast
 }

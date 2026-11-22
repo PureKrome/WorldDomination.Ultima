@@ -1,8 +1,11 @@
+using System.Text;
+
 namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
 internal sealed class DungeonData(OutExecutable executable)
 {
     private const int SpritePointers = 0x2480, SpriteOrigins = 0x24bc;
+    private const int MonsterNames = 0x3930;
     private const int ViewX = 0x3808, ViewY = 0x3814, BlockX = 0x3820, BlockY = 0x3840;
     internal const int BlockCount = 16;
     internal const int Chest = 11, Coffin = 25, Up = 26, Down = 27, Vertical = 28, Horizontal = 29;
@@ -52,7 +55,14 @@ internal sealed class DungeonData(OutExecutable executable)
             && ValidSprite(Down) && ValidSprite(Vertical) && ValidSprite(Horizontal);
     }
 
-    private bool ValidSprite(int id)
+    internal string MonsterName(int type)
+    {
+        var bytes = executable.FromPointer(MonsterNames, type);
+        int end = bytes.IndexOf((byte)0);
+        return end is > 0 and <= 40 ? Encoding.ASCII.GetString(bytes[..end]) : "Monster";
+    }
+
+    internal bool ValidSprite(int id)
     {
         var bytes = Sprite(id);
         if (bytes.IsEmpty || bytes[0] != PenUp)

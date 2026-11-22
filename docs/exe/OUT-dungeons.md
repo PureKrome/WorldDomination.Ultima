@@ -46,12 +46,25 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   (48,11) in both position fields (record and object zero); Q while inside was denied.
   Synthetic tests use independently invented tables and include these observed seed/facing/save
   vectors, exact column-major terrain at floors 1, 2 and 10, a descend/ascend route, and selected
-  perspective pixels. DOS runtime screenshots, traversal through a door and deeper ladder transitions
-  were **not** independently observed; their rules come from the listing.
-- **Deferred.** #13 owns dungeon monster spawning, sight/collision/turns with monsters, combat, loot actions,
-  spells, progression and the exit HP bonus. #9 supplies the shared idle-poll turn dispatch and the
-  overworld actor/food loop. The [RNG state returned from indoors](OUT.EXE.md#verification-and-limits-9)
-  does not yet match DOS.
+  perspective pixels.   In a separate observation with the same seed, coordinates and initial turn, **E, Up, Left, Up, Up**
+  ended at (3,2), east, turn 105. **I** made (4,2) a door (type 3) without moving or turning the player,
+  ending at turn 106. This validates search, not combat, treasure, magic or monster placement.
+  DOS runtime screenshots, traversal through a door and deeper ladder transitions were **not**
+  independently observed; their rules come from the listing.
+
+## Provisional combat port (#13)
+
+The rules below were checked against the local OUT listing. Synthetic tests exercise the shared post-command actor
+path (including entry, blocked movement and idle Pass), exact reward and damage draws, monster and item cell writes,
+spell consumption, and byte-for-byte saves after an underground kill. The #12 layout and the #37 block-index
+correction are unchanged. The #9 RNG instance represents `DS:267c`: `45c8` seeds layout; `4915` reseeds contents;
+item rolls and initial spawns share the stream with commands, replacements and actor turns. `56f7` doesn't reseed
+on the exit to the overworld, so the exiting command's outdoor phase continues that stream.
+
+**Verification gates:** The supplied DOS run covers only #49 search. A controlled original-game comparison of
+combat/loot/spell branches and the RNG continuation on exit, and a host smoke check of A/O/U/C/Ready input and
+monster sprites across adapters, are still pending. The host uses compact messages and no DOS sound or denomination
+display; the record receives the traced coin amount. No quests, princess, gems or SPACE behavior is introduced.
 
 ## The big picture
 
@@ -257,6 +270,9 @@ right side walls per depth (`draw_left_side` / `draw_right_side`), the edges bet
 
 - **Monsters you can see through** (`visible_monster_at`, `4013`): Gelatinous cube (9), Mimic (11) and Invisible seeker (20)
   don't stop the view.
+- **Sides behind a visible monster:** when the far cell is at depth 1–4 and contains a visible monster that is
+  not on a door, `4420`–`4455` select one extra pair of side strokes at depth + 1 (`44b9`, `44c9`), using the
+  cells flanking the monster. `44ce`–`44f7` add an edge at the monster's depth on each open side.
 - **The Gelatinous cube is drawn as a wall** (`draw_dungeon_monster`, `3ba5`). The Mimic's name in the table is "Chest".
 - Standing in a doorway changes the view: your own cell's side walls aren't drawn, and if the next cell is a wall,
   secret door or door you see only a wall.
@@ -280,9 +296,11 @@ table `DS:3930`.
 
 ### Spawning: `spawn_dungeon_monster` (`4602`)
 
-- **3 monsters per level** when it's generated, and **a new one after every kill**, so the count stays about 3.
-- A random cell 1–9 × 1–9 that has no monster, isn't a wall, secret door, force field or chest, and isn't your cell. It
-  gives up after 500 tries.
+- `4a2a`–`4a30` make **three spawn attempts** after items and ladders; `0b5a` makes one replacement attempt per kill.
+- `4614`/`462a`: each coordinate is `random_range(0,242) % 9 + 1`. Reject monsters, walls, secret doors, fields
+  and chests. The loop can draw a 501st pair but cannot place after 500 failures (`46b6`–`46cb`).
+  A valid candidate on the player's cell **aborts** (`46ce`–`46de`) rather than retrying.
+- `46e0`–`4702`: draw `random_range(0,49) / 10` until the index's flag is clear, then set the flag.
 - **HP = `random_range(1, level² + 1) + 10 + type`.**
 - Opening a coffin can also spawn one in front of you (`spawn_monster_at`, `58f8`).
 
@@ -296,11 +314,12 @@ for each cell with a monster that hasn't moved this turn:
     d = |dx| + |dy|                              // distance to the player in steps
     if (d == 1)      dungeon_monster_attack();   // next to you
     else if (d < 7)  step toward the player: try along x first; if that's blocked, try along y
-    stop early if the player is dead
+    if the player is dead: break the inner (y) loop only
 afterwards: subtract 1000 from every cell[+4] >= 1000
 ```
 
-- **No pathfinding.** A monster walks straight at you and gets stuck behind walls.
+- **No pathfinding.** The x step writes a result reused by the y fallback. A purely vertical chaser inherits the
+  previous result, so a prior success can suppress its y step (`8acf`, `8b81`–`8bb7`).
 - Monsters walk through doors, but not through walls, secret doors or force fields (`dungeon_monster_step`, `8a04`).
 - **"Moved this turn" is stored by adding 1000 to the destination's item field** (`+4`), so a monster can't move twice
   in one scan. The flags are cleared at the end.
@@ -308,32 +327,42 @@ afterwards: subtract 1000 from every cell[+4] >= 1000
 **Quirk: a monster's hit points don't move with it.** `dungeon_monster_step` copies only the monster type (`+2`) to the
 new cell. The HP (`+6`) stays in the old cell (listing `8a9a`–`8aa6`). Since a fresh cell has HP 0 and the kill test is
 `damage >= cell HP`, **a monster that has taken even one step dies to the next hit**, unless it walked onto a cell where
-another monster's HP was left behind. That's the original's behaviour, so decide whether "original mode" should keep it.
+another monster's HP was left behind. The port preserves this.
 
 ### Monster attacks: `dungeon_monster_attack` (`873d`)
 
 "Attacked by <name>!" then:
 
 - **Hit** if `random_range(1,255) > Stamina/2 + armour × 8 + 56`; otherwise "Missed!". Armour is the *readied* armour's index.
-- **Damage = level + type²**. If that's over 255, it's `random_range(type+1, 255)` instead.
+- After a successful hit, `8853` consumes `random_range(1,255)` even for monsters without a special.
+  **Damage = level + type²**; if greater than 255, `8879` rolls `random_range(type+1,255)` before specials.
 - **Special attacks, which replace the damage:**
   - Gelatinous cube (9) with armour readied: "Armor destroyed!", one of that armour is lost and nothing is readied.
   - Gremlin (16): "A gremlin stole some food!", food halved.
-  - Mind whipper (21), on half its hits: "Mental attack!", Intelligence = Intelligence/2 + 5.
+  - Mind whipper (21), if the special roll is below 128: "Mental attack!", Intelligence = Intelligence/2 + 5.
 - **Thief (2)** steals your first un-readied weapon ("Thief stole a …") *and* still does damage.
-- You can't be attacked while standing in a force field. Monsters can't attack through some door combinations.
+- No attack draw if you stand in a force field, or if the monster is in a door and you stand in a door, wall
+  or secret door (`873d`).
 
 ## Your attacks: `dungeon_attack` (`0c52`) → `attack_dungeon_cell` (`0953`)
 
-- **Hit chance = Agility + 50** (%). You always miss when standing in a wall, secret door or force field. From a door
-  cell you can only hit open or ladder cells.
-- **Damage = `random_range(2, Strength + weapon × 8)`**, where weapon is the readied weapon's index.
+- `10c2` rejects zero weapon range at `DS:26de`; dungeon weapons fire along current facing. `0baa` finds the first
+  monster along that range, stopping at a wall, secret door, field or door (a monster on a door can be targeted).
+  No target means no damage or hit draw for A.
+- **Damage = `random_range(2, Strength + weapon × 8)`** (`0ca8`), using the readied weapon ID, **before**
+  `09c6` rolls `random_range(1,100)` against Agility + 50. The hit draw is used even if terrain prevents the hit:
+  wall/secret door/field under the player always blocks, and from a door only open or ladder cells can be hit.
 - If damage < monster HP: "Hit! n damage!". Otherwise it's killed:
-  - experience += `random_range(2, level² + 10)`;
-  - **the HP bonus `[ad54]` += 2 × that experience**;
-  - coins: "Thou dost find: " `random_range(2, level×3 + 10 + type)` (`FUN_0761`);
-  - a replacement monster spawns.
-- Magic Missile goes through the same function with a 101% hit chance (`cast_spell_effect`).
+  1. `0aa7` calls `08ee` with the raw monster type, **before** any reward. `08ee` probes its type table at
+     `CS:090b` and uses `5085` for a matching campaign notification (see [quests](OUT.EXE.md#the-eight-quests)).
+     The port exposes this point as `OutSession.DungeonMonsterKilled`; #14 owns the consumer and all quest effects.
+  2. Draw coins `random_range(2, level × 3 + 10 + type)` (`0ad9`); `0761` adds that amount, capped at 9,999.
+  3. Clear the type flag and cell type/HP, then at `0b45` roll XP `random_range(2, level² + 10)`.
+     Cap displayed XP at 9,999 (`bd65`); add twice the **roll**, not twice the clamped XP delta, to `[ad54]`.
+  4. Try a replacement spawn.
+- `b4ed` cannot finish an equal-bound damage roll when its masked draw is nonzero (weapon upper bound 2
+  or missile Intelligence 1). The port returns `StalledRoll` without post-command actors or a completed turn,
+  retaining the draw (and any spell charge already consumed); it does not invent damage.
 
 ## Ladders, coffins, secret doors and spells
 
@@ -342,20 +371,29 @@ another monster's HP was left behind. That's the original's behaviour, so decide
   Going back gives the same walls but new monsters and items.
 - **Leaving**: climbing up from level 1 adds the trip's HP bonus to your hit points (capped so HP ≤ 9,999),
   "Thou dost gain n hit points", and returns you to the overworld.
-- **Coffins** (O)pen, `cmd_open`): if `random_range(1,255) < 104` and the cell ahead is free, a monster appears
-  (`spawn_monster_at`). Otherwise you get coins `random_range(3, level² + 9)`. (The chest and trap path is in
-  `FUN_7b63` and not yet read.)
+- **Coffins** (O)pen, `59d7`): requires item 5 underfoot. If `random_range(1,255) < 104` and the cell ahead
+  contains no monster and is neither a wall nor a secret door, call `58f8` without clearing the coffin.
+  `58f8` further requires open/ladder terrain, so a door or field can give neither monster nor coins.
+  Its type draw allows the last candidate even after 50 occupied rolls. Otherwise, `5afb` clears the item and
+  draws `random_range(3, level² + 9)` coins.
+- **Chests** (U)nlock, `7cf2` → `7b63`): first draw `random_range(1,75)` even without a chest.
+  For item 4 underfoot, Agility below the roll and class other than Thief (3) takes level damage and leaves
+  the chest in place. Otherwise clear it and draw `random_range(3, level² + 9)` coins (`7c1e`).
 - **Secret doors**: I)nform and search (`dungeon_search`, `55b1`) turns a secret door straight ahead into a door. It doesn't
   work from a door cell.
-- **Spells** (`cast_spell_effect`, `13a8`), using the spell numbers from the inventory:
+- **Spells**: `19ff` consumes one owned instance of the readied spell before testing its effect;
+  zero stock does not cast. `13a8` dispatches the effect:
 
 | # | Spell | In a dungeon |
 |---|---|---|
-| 1 / 2 | Open / Unlock | Opens a coffin / chest you're standing on |
-| 3 | Magic Missile | Always hits the cell ahead |
+| 0 | Prayer | No charge; `1769` rolls `random_range(1,10)`, mapping 4 to 5 |
+| 1 / 2 | Open / Unlock | Clear matching item underfoot and roll treasure via `1351`; no ambush/trap roll |
+| 3 | Magic Missile | `0baa` range 5; `12f2` rolls `random_range(1, Intelligence)`, then weapon IDs 8, 9, 10/11 multiply by 3/2 (truncated), 2, 3 respectively. `0953` still rolls to hit at chance 101 and applies terrain restrictions |
+| 4 | Steal | No dungeon effect |
 | 5 / 6 | Ladder Down / Up | Turns your cell into a ladder ("Ladder created!"). Not on a cell where x and y are both even, not on a force field, and no Ladder Down on level 10 |
-| 7 | Blink | Teleports you to a random free cell ("Teleported!") |
-| 8 / 9 | Create / Destroy | Puts a force field in front of you / removes one |
+| 7 | Blink | Roll x/y with `random_range(1,9)` until the cell is free, passable and different from the current one; keep facing |
+| 8 / 9 | Create / Destroy | Create needs open terrain with no item or monster immediately ahead; Destroy changes a field immediately ahead to open |
+| 10 | Kill | Attack an adjacent monster ahead via `0953` with chance 101 and damage 10,000; terrain can still block |
 
 ## What isn't saved
 
@@ -381,8 +419,5 @@ drops underground when a Gremlin steals it.
 
 ## Open questions
 
-- The chest path in `cmd_open` / `FUN_7b63`: traps ("Thou hast set off a trap!") and chest gold.
 - Adapter-specific on-screen comparison of the port's [traced wall and door geometry](#navigation-port-12)
-  against real DOS frames.
-- `FUN_0761` (coins: how the amount is split into gold/silver/copper and printed).
-- `FUN_08ee`, called on every kill (probably quest tracking: "kill a <monster>" quests).
+  and monster rendering against real DOS frames.
