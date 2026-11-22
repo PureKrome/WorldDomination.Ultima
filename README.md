@@ -22,6 +22,11 @@ Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu
 A missing slot stays blank; a malformed or unreadable save counts as occupied
 but cannot be continued. A playable slot opens the overworld in the
 same window. Press **Q** outdoors to save to that slot and keep playing.
+On a dungeon entrance, press **E** to enter. Up steps forward, Left/Right turn,
+Down turns around, **I** searches ahead, and Space passes. Face north or south
+on a ladder and press **K** to climb; the first floor's up ladder returns to
+the overworld. **Q** does not save underground. See the [dungeon port notes](docs/exe/OUT-dungeons.md#navigation-port-12)
+for supported data and limits.
 To reload, restart the port and select the slot again through GEN Continue.
 Closing the window does not save. Press **A** to generate a character, or **Enter** on an empty
 Continue roster. GEN uses the first free slot, or asks which slot to replace

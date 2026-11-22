@@ -4,6 +4,55 @@
 spells and leaving. Function names: [../symbols/OUT.EXE.csv](../symbols/OUT.EXE.csv) (section "dungeons").
 Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read any of them.
 
+## Navigation port (#12)
+
+- **Entry and storage.** `52ab`/`a3ba` find the first matching overworld coordinate in the two 84-byte tables,
+  regardless of map tile or vehicle, and enter only locations 49–84 in this slice. `4bb0` starts at floor 1,
+  cell (1,1), facing south. The dungeon is session-only: OUT retains the numbered-slot handoff, overworld
+  coordinates, vehicle and object zero. `5b54` refuses Q underground without writing the slot or making a backup.
+- **Generation and commands.** `b4c3`, `45c8`, and `4761` determine the terrain and ladders; the
+  `ad24` clock mix reseeds passive chest/coffin placement via an injected local clock. The generator's rare
+  lowest roll for the 16-entry block table indexes one word before each table in DOS. The adjacent words in the
+  supported build produce a write outside its grid (odd: `DS:c646`, even: `DS:b1a6`). The port intentionally
+  suppresses that out-of-grid memory write while consuming both random draws. This DOS deviation requires
+  human review. `3f7f`/`4b73` govern arrows;
+  `55b1` reveals only the secret door immediately ahead and not while standing in a doorway.
+  `581a` checks the current cell before requiring north/south facing; `56f7`/`57df` rebuild the destination
+  floor without moving or turning the player. The floor-1 up ladder leaves the dungeon (`56f7`).
+  Each routed command, including refused Q, failed moves/climbs and explicit Space/Pass, takes one turn
+  (`9054` increments after dispatch). Food does not tick underground.
+- **First-person view.** `40d4`/`414a` cap the forward view at five cells and draw back to front. Side
+  walls/secret doors use sloped edges (`33b0`/`3430`); openings use horizontal edges (`355a`/`35dc`),
+  side doors add jamb and hinge strokes (`37db`/`390d`), and transitions use the vertical edges
+  (`3b25`/`3b65`). `34b0` and `3a54` draw front walls and doors (no front door at depth five).
+  A doorway suppresses the player's immediate sides, and a solid cell directly ahead from the doorway
+  yields the near-wall view. `3722` draws fields without stopping sight. `365e`–`36f1` and
+  `ac91`/`ad06` provide the facing-specific ladder strokes: the renderer scales signed coordinate
+  pairs by shifts 0, 1, 2, 3, 5, uses `7e` for a pen move/plot and `7f` for end, and applies the
+  integer line stepping in `a8ac`. `3df5` passes cell depth + 1 via `3bf5`/`3c13` without a depth
+  guard: at five cells ahead, `ac91` clamps chest/coffin depth 6 to the farthest origin (index 4)
+  and shift 5 (`aca2`–`acc4`). The ladder helpers instead skip depth 6 before calling `ac91`.
+- **Data is read at runtime.** E loads tables from the user's read-only 69,858-byte MZ `OUT.EXE`; the
+  supported build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
+  CS `1000` and DS `1d48`). The loader uses the coordinate and name tables (`18c8`/`191c`, `307c`),
+  block and perspective word tables (`3820`/`3840`, `3808`/`3814`) and sprite pointers/origins
+  (`2480`/`24bc`). Missing or malformed data is a typed E failure and does not prevent existing
+  overworld play. No DOS code runs and no asset bytes are bundled. The port's direct palette-index raster
+  has no DOS hardware framebuffer, sound or BIOS text, and message layout is not pixel-exact.
+  The port draws visible chest and coffin sprites but omits their DOS item-name announcements.
+- **Independent DOS observation.** At location 49, overworld (48,11), record seed 0 and turn 100:
+  E gave floor 1, (1,1), south, turn 101 with open terrain ahead. Left/east faced a door; right/west
+  and Down/north faced walls (turn 102). Up after Down was blocked at (1,1) on turn 103.
+  K exited while facing south or north, but not east or west. E then K then Q saved turn 102 at
+  (48,11) in both position fields (record and object zero); Q while inside was denied.
+  Synthetic tests use independently invented tables and include these observed seed/facing/save
+  vectors, exact column-major terrain at floors 1, 2 and 10, a descend/ascend route, and selected
+  perspective pixels. DOS runtime screenshots, traversal through a door and deeper ladder transitions
+  were **not** independently observed; their rules come from the listing.
+- **Deferred.** #13 owns monster spawning, sight/collision/turns with monsters, combat, loot actions, spells,
+  progression and the exit HP bonus. Other interiors, the overworld actor/food loop and DOS idle-poll
+  timing are not implemented here.
+
 ## The big picture
 
 ```mermaid
@@ -333,7 +382,7 @@ drops underground when a Gremlin steals it.
 ## Open questions
 
 - The chest path in `cmd_open` / `FUN_7b63`: traps ("Thou hast set off a trap!") and chest gold.
-- Exactly what `draw_left_side` / `draw_right_side` and the edge helpers `3b25` / `3b65` draw for each cell type
-  (the line coordinates), if you want a pixel-exact view.
+- Adapter-specific on-screen comparison of the port's [traced wall and door geometry](#navigation-port-12)
+  against real DOS frames.
 - `FUN_0761` (coins: how the amount is split into gold/silver/copper and printed).
 - `FUN_08ee`, called on every kill (probably quest tracking: "kill a <monster>" quests).

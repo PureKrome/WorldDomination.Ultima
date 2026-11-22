@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Saves;
 using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
@@ -10,6 +11,72 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class OutSaveTests : IDisposable
 {
     private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-out-save-");
+
+    [Theory]
+    [InlineData(false, 102u)]
+    [InlineData(true, 103u)]
+    public void Save_DungeonRefusalAndExit_PreservesVehicleAndSelectedSlotBytes(bool attemptInside, uint savedTurns)
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] original = PlayerRecordFixture.Create();
+        WriteWord(original, 0x30, 2); // Cart.
+        WriteWord(original, 0x32, 0);
+        WriteWord(original, 0x34, 48);
+        WriteWord(original, 0x36, 11);
+        WriteWord(original, 0xb4, 12);
+        WriteWord(original, 0xb8, 48);
+        WriteWord(original, 0xba, 11);
+        WriteTurns(original, 100);
+        string selected = Seed(storage, 2, original);
+        byte[] untouched = PlayerRecordFixture.Create();
+        string other = Seed(storage, 4, untouched);
+        byte[] tiles = OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega);
+        tiles.AsSpan(0, 128).Clear(); // Make the overworld water phase invisible in this test.
+        tiles[12 * 128] = 0x80;
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            storage,
+            (file, _) => file switch
+            {
+                "OUT.EXE" => DungeonDataFixture.Create(49, 48, 11),
+                "EGATILES.BIN" => tiles,
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock);
+        byte[] beforeView = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        byte[] afterView = new byte[beforeView.Length];
+        session.DrawView(beforeView);
+        byte[] expected = (byte[])original.Clone();
+        WriteTurns(expected, savedTurns);
+
+        // Act.
+        session.EnterDungeon();
+        var refusal = attemptInside ? session.Save() : null;
+        byte[] whileInside = File.ReadAllBytes(selected);
+        bool backupWhileInside = File.Exists(selected + ".bak");
+        var exit = session.NavigateDungeon(DungeonCommand.Climb);
+        var transfer = session.CaptureTransfer();
+        session.DrawView(afterView);
+        var save = session.Save();
+
+        // Assert.
+        refusal.ShouldBe(attemptInside ? "Only allowed outdoors." : null);
+        whileInside.ShouldBe(original);
+        backupWhileInside.ShouldBeFalse();
+        exit.ShouldBe(DungeonCommandResult.Exited);
+        session.Zone.ShouldBe(OutZone.Overworld);
+        session.DungeonPosition.ShouldBeNull();
+        session.Position.ShouldBe((48, 11));
+        afterView.ShouldBe(beforeView);
+        transfer.Handoff.ShouldBe(new OutHandoff(VideoAdapter.Ega, 2));
+        transfer.Record.Bytes.ToArray().ShouldBe(expected);
+        save.ShouldBeNull();
+        File.ReadAllBytes(selected).ShouldBe(expected);
+        File.ReadAllBytes(selected + ".bak").ShouldBe(original);
+        File.ReadAllBytes(other).ShouldBe(untouched);
+        session.Turns.ShouldBe(savedTurns + 1);
+    }
 
     [Fact]
     public void Save_WestAcrossSeam_WritesExactRecordAndReloadsThroughGen()

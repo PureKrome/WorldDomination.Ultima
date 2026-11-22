@@ -27,7 +27,8 @@ of original game content.
 | Input | Expected observable result | Status / evidence |
 |---|---|---|
 | `PlayerRecordFixture.Create()` as slot 4, other slots absent; Tandy; press `B`, `4` | The record is selectable and GEN emits Tandy and one-based slot 4, without Enter. | CI checks the typed handoff from actual record bytes. [GEN notes](exe/GEN.EXE.md), `1000:13b2`, `1000:16dc`, `1000:1643`. |
-| Same record and `OverworldDataFixture.CreateMap()` | At `(0,1)`, Right checks mountains and Down checks water (both block walking). Left checks grass at `(167,1)` but commits to `(167,78)` after the longitude seam's Y shift. The north-row landmark, town and dungeon markers are map tiles, not playable interiors. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover blocked arrows, seam movement and turn costs; the [save test](../src/WorldDomination.Ultima.One/DomainTests/OutSaveTests.cs) verifies the exact seam result through a save and GEN reload. [OUT movement](exe/OUT.EXE.md#moving-cmd_move--can_move_overworlddir-100004af). |
+| Same record and `OverworldDataFixture.CreateMap()` | At `(0,1)`, Right checks mountains and Down checks water (both block walking). Left checks grass at `(167,1)` but commits to `(167,78)` after the longitude seam's Y shift. Map markers alone do not determine entry. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover blocked arrows, seam movement and turn costs; the [save test](../src/WorldDomination.Ultima.One/DomainTests/OutSaveTests.cs) verifies the exact seam result through a save and GEN reload. [OUT movement](exe/OUT.EXE.md#moving-cmd_move--can_move_overworlddir-100004af). |
+| `DungeonDataFixture.Create()` and the seeded QA record | E starts a first-person level 1 facing south; arrows rotate or step, I can reveal a door, and K changes floors only on a ladder with the correct facing. Q inside takes a turn but cannot write. | [Dungeon tests](../src/WorldDomination.Ultima.One/DomainTests/DungeonNavigationTests.cs) and [save tests](../src/WorldDomination.Ultima.One/DomainTests/OutSaveTests.cs); [traces and independent DOS observations](exe/OUT-dungeons.md#navigation-port-12). |
 | Adapter-specific synthetic tile rows | OUT selects `CGATILES.BIN` (3,328 bytes), `EGATILES.BIN` (6,656) or `T1KTILES.BIN` (6,656), then decodes rows to palette indices. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover file selection and pixel decoding for all three adapters. [Pixel layouts](formats.md), OUT `draw_tile16` (`1000:a5cf`). This does not verify adapter rendering in WinForms. |
 
 The synthetic record is not a GEN initializer or a safe save for a real DOS
@@ -47,7 +48,8 @@ interior progression, space combat or the finale.
   EGA/Tandy palettes, and launcher text; `GEN.EXE` supplies menu and prompt
   strings. The castle background is separate: copy `CASTLE.4` for CGA or
   `CASTLE.16` for EGA/Tandy. When checking an OUT build, also copy the required
-  map/tile inputs listed in [program flow](program-flow.md#what-each-program-loads). Do not bulk-copy
+  map/tile inputs listed in [program flow](program-flow.md#what-each-program-loads) and `OUT.EXE` for
+  the dungeon table reads. Do not bulk-copy
   saves. Create a separate disposable save directory alongside the asset
   copy, not inside it. Always pass it with `--save-dir`; never use the port
   default or the install. For read-only Continue, seed only that disposable
@@ -89,9 +91,30 @@ interior progression, space combat or the finale.
 | [ ] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) is added. `B`, `1` continues that slot. | Available. [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). |
 | [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions.md#u1-07-m1-save-storage). |
 | [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | Available. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
-| [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). Interior gameplay is not in the port slice. |
+| [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). |
+| [ ] OUT → dungeon → OUT | Follow the [seeded dungeon recipe](#windows-smoke-seeded-dungeon-save-gate). Check facing, the indoor save refusal and the exact record after exit. | Navigation available. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; Windows visual comparison is pending. |
 | [ ] OUT → SPACE → OUT | Checkpoint for later: `B` at shuttle tile 17. The documented DOS boundary carries video and slot with `inuse.u1`, and OUT reads `inuse.u1` on return with `S`. | Pending #15 and a port; no flight, combat or return-trigger expectations yet. [Program flow](program-flow.md#call-sites-evidence), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
 | [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
+
+### Windows smoke: seeded dungeon save gate
+
+1. Prepare a disposable playable slot with record seed `0` (`0x32`), turn `100`
+   (`0xac`), and dungeon #49 at `(48,11)`. Set both the record position
+   (`0x34`/`0x36`) and object-zero position (`0xb8`/`0xba`) to `(48,11)`.
+   Inventory save filenames and SHA-256 hashes, including any `.bak` files.
+2. Continue the slot and press **E**: expect floor 1, facing south. Press **Q**
+   while inside: expect an outdoors-only refusal and no exit. Before any
+   outdoor save, repeat the inventory and compare it with step 1. No slot or
+   backup filename should be added, removed, or renamed, and all hashes must
+   match. Close without saving.
+3. Reopen the unchanged slot and press **E**, **K**, **Q** (no other
+   commands). K must return to the overworld; Q must write turn **102** and
+   leave both the record and object-zero positions at **(48,11)**. Check that
+   only the active slot and its `.bak` changed and the backup matches the
+   pre-run slot bytes.
+4. On a fresh copy of the starting record, try **E**, **Left**, **K**: east
+   facing must refuse the climb. **Right**, **K** should then exit facing
+   south. Close without Q; save and backup inventories must still match.
 
 ### Windows smoke: OUT save and reload
 
