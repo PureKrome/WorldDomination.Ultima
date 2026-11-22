@@ -1,0 +1,292 @@
+# Post-port enhancements
+
+**Status: planning only.** Nothing here starts until the faithful port is complete. Every item
+is a deliberate deviation from DOS behaviour, so each one needs `review:human` approval and an
+entry in [decisions.md](decisions.md) before implementation (see [workflow.md](workflow.md)).
+
+## Ground rules
+
+These apply to every enhancement below.
+
+1. **Faithful by default.** The game starts as a 1:1 port. Each enhancement is an opt-in setting,
+   so faithful play stays available and testable.
+2. **Domain rules stay untouched.** Enhancements read Domain state; they do not change game rules,
+   formulas, RNG use or timing. A feature that would change gameplay, such as a wider view, is
+   called out as such.
+3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
+   goes in a per-slot sidecar file next to the slot in the save directory. The sidecar follows the
+   same copy, replace and overwrite rules as its slot ([U1-07](decisions.md#u1-07-m1-save-storage)).
+   A slot without a sidecar still loads.
+4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
+   EXE behaviour ([docs/exe/](exe/)). Where the evidence is missing, the text is missing too.
+5. **No shipped assets.** Higher-resolution art, sound packs and similar are user-supplied or
+   generated at runtime from the user's own install ([U1-03](decisions.md)).
+
+## Deviations already in the port
+
+| Area | DOS behaviour | Port behaviour |
+|---|---|---|
+| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves` rather than the home directory itself ([U1-07](decisions.md#u1-07-m1-save-storage)). |
+
+## Summary
+
+| # | Enhancement | Changes gameplay? | Depends on | Suggested order |
+|---|---|---|---|---|
+| 1 | [Cross-platform](#1-cross-platform) | No | Host choice | 1st: everything else is drawn by the host |
+| 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [U1-04](decisions.md) | 2nd: holds the toggles for the rest |
+| 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | Stage 1 with #1; later stages as wanted |
+| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | Any time after #2 |
+| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | Any time after #2; cheapest win |
+| 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | After #5 |
+| 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | Faithful sound is port work; extras after |
+| 8 | [Quest log](#8-quest-log) | No | Sidecar format | After #6 (same sidecar) |
+| 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
+
+---
+
+## 1. Cross-platform
+
+**Goal:** run on Windows, Linux and macOS.
+
+**Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` draws
+a 320×200 `Bitmap` scaled to 4:3 with nearest-neighbour filtering on a 15 ms WinForms timer.
+`Domain` is already host-independent, so only the host is replaced. [U1-02](decisions.md) already
+lists "MonoGame or another portable host" as an open decision.
+
+**What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
+the screen, read the keyboard, run a timer, and (for #7) play generated audio. It does not need a
+scene graph, physics or an editor. That favours a thin library over a full engine.
+
+### Options
+
+| Option | What it is | Pros | Cons |
+|---|---|---|---|
+| **MonoGame (DesktopGL)** | XNA-style framework on SDL + OpenGL | Mature, used by many shipped games on all three OSes. Built-in texture blit, keyboard, and `DynamicSoundEffectInstance` for generated PC-speaker audio. NuGet only; the content pipeline is not needed because we load the original files at runtime. Already named in U1-02. | OpenGL is deprecated on macOS (still works; a Vulkan/Metal backend is in progress). Fixed-function game-loop style. No UI widgets, so the launcher is drawn by hand. |
+| **FNA** | Exact XNA 4 reimplementation, now on SDL3 | Very stable, excellent Linux/macOS record, SDL3 GPU backends (Metal/Vulkan/D3D). | Usually consumed as source/submodule plus native libs (fnalibs) rather than a single NuGet; more build setup. No UI widgets. |
+| **Raylib-cs** | C# bindings for raylib | Smallest API: window, texture, input and audio in a few calls. Native libs come in the NuGet. Quick to learn. | Thinner ecosystem in .NET; immediate-mode only; bindings lag raylib releases. No UI widgets beyond raygui. |
+| **SDL3 bindings (SDL3-CS / Silk.NET)** | Direct access to SDL3 | The cross-platform standard underneath most options; full control; GPU API on Metal/Vulkan/D3D12. | We write the plumbing (texture upload, audio stream, loop) ourselves. More code to own. |
+| **Avalonia UI** | Cross-platform XAML UI toolkit | Real widgets, so a rich launcher and settings screens are easy. `WriteableBitmap` can show the framebuffer. Closest to today's WinForms model. | Not a game framework: no audio, frame pacing is less precise, and fullscreen/game input needs care. Audio would need a second library (e.g. OpenAL/SDL). |
+| **Godot (.NET)** | Full game engine with editor | Strong export pipeline for all OSes, audio, shaders. | Heavy for a 320×200 framebuffer. Editor/scene workflow fights the code-first, test-first layout. .NET export to macOS/Linux has rough edges. |
+| **.NET MAUI** | Microsoft's cross-platform UI | First-party. | No Linux desktop support. Ruled out. |
+
+### Recommendation
+
+Spike **MonoGame DesktopGL** first, with **Raylib-cs** as the lighter fallback. Both cover window,
+input, scaling and audio in one dependency, which a game needs and a UI toolkit does not. Draw the
+launcher and settings in-game with the same renderer (in keeping with the retro look) rather than
+adding a second UI toolkit. Choose **Avalonia** instead only if the launcher grows into a
+substantial desktop UI.
+
+Shape the host so the choice is swappable:
+
+```text
+Domain           rules, state, formats (unchanged)
+Application      host-neutral: frame composition into a 320×200 indexed buffer, input mapping, audio events
+Host.<Library>   window, texture upload, scaling, keyboard, audio output, packaging
+```
+
+### Cross-platform details to settle
+
+- **Per-OS defaults.** `--game-dir` defaults to the Steam path; find the Linux and macOS
+  equivalents (Steam/Proton, GOG). The save default uses `Environment.SpecialFolder.LocalApplicationData`,
+  which maps to `~/.local/share` on Linux and `~/Library/Application Support` on macOS (verify on
+  .NET 11). The Windows-only error text in `Program.cs` needs a neutral wording.
+- **File names.** DOS names are case-insensitive (`CASTLE.16`, `inuse.u1`). Linux file systems are
+  not, so asset lookup must match names case-insensitively.
+- **Packaging.** Single-file publish per RID (`win-x64`, `linux-x64`, `osx-arm64`, `osx-x64`) with
+  native libraries included. macOS needs an `.app` bundle, code signing and notarisation to avoid
+  Gatekeeper warnings; Linux could ship as a tarball or AppImage.
+- **CI.** Build and test on all three OSes (test only the application, not the CI itself).
+
+### Decision needed
+
+Replace or extend [U1-02](decisions.md): which host library, which RIDs ship, and whether WinForms
+is kept during the transition or dropped.
+
+---
+
+## 2. Launcher and settings
+
+**Goal:** one place to configure and start the game.
+
+**Today:** the DOS intro is the launcher ([U1-05](decisions.md)), and configuration is CLI-only
+(`--game-dir`, `--save-dir`, `--video cga|ega|tandy`). [U1-04](decisions.md) proposes a JSON
+settings sidecar but explicitly defers a settings UI.
+
+**Scope:**
+
+- Game directory (with validation that the expected files exist) and save directory.
+- Video adapter: CGA, EGA, Tandy.
+- Display: window scale, fullscreen, aspect handling, filters (#3).
+- Enhancement toggles (#3–#8), all off by default.
+- Audio volume and mute (#7).
+- Later: choosing among multiple ported games, which U1-05 already defers.
+
+**Approach:** settings persist per U1-04, with CLI arguments overriding the file. The launcher is
+either a screen before the DOS intro or an overlay reachable from any screen. CLI flags keep working
+for scripted starts.
+
+**Open questions:**
+
+- Separate screen before the intro, or an in-game overlay (for example on a function key)?
+- Does the launcher replace the DOS intro as the first thing shown, or sit in front of it?
+- Resolve U1-04's precedence and relative-path questions first.
+
+---
+
+## 3. Higher resolution
+
+**Goal:** a sharper, larger picture on modern screens.
+
+**Why this is not one setting:** the original renders everything into a **320×200** frame with
+16-colour palettes. The pieces are built differently, so "higher resolution" means different things
+for each:
+
+| Piece | How it is made | What higher resolution can mean |
+|---|---|---|
+| Overworld | 16×16 tile bitmaps (`*TILES.BIN`), 19×9 view (304×144) | Scaling and filtering; optional user tile packs; a wider view changes gameplay |
+| Towns and castles | 8×8 tile bitmaps (`*TOWN.BIN`), 38×18 maps | Same as overworld |
+| Title picture | `CASTLE.16` / `CASTLE.4`: a fixed 320×200 bitmap | Scaling and filtering only; there are no more pixels to show |
+| Ending | `NIF.BIN`: a 320×168 1-bpp bitmap | Scaling and filtering only |
+| Dungeons | Wireframe **drawn from line coordinates** at runtime | Can be redrawn natively at any resolution with crisp lines |
+| Text | 8×8 bitmap font | Scaling, or an optional modern font |
+| Space (SPACE.EXE) | Not yet reverse-engineered | Decide once the renderer is understood |
+
+Also note that 320×200 on a 4:3 display uses **non-square pixels** (each pixel is 1.2 times taller
+than it is wide); the current host already corrects for this. Exact integer scaling needs different
+horizontal and vertical factors (for example 5×6 gives 1600×1200).
+
+### Stages
+
+1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
+   fit-to-screen scaling, correct 4:3 or square-pixel modes. Ships with #1.
+2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
+   shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
+3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
+   from the same line geometry. Depends on the
+   [pixel-exact wireframe work](roadmap.md#4-dungeons-done-see-exeout-dungeonsmd) being documented.
+   Check whether dungeon monsters are line-drawn too.
+4. **Wider view / widescreen** (**changes gameplay**): showing more than 19×9 tiles reveals monsters
+   and terrain the original hides. Needs a clear design decision; probably a separate toggle.
+5. **User tile packs** (optional): load replacement high-resolution tiles from a user folder, falling
+   back to the originals. We never ship art.
+
+**Open question:** how far past stage 2 to go. Stages 1–2 deliver most of the visible gain.
+
+---
+
+## 4. Character creation info
+
+**Goal:** explain choices while creating a character in GEN.
+
+**Ideas:**
+
+- What each stat (Strength, Agility, Stamina, Charisma, Wisdom, Intelligence) affects in play, for
+  example hit chance, damage, prices or spell success.
+- What each race, class and sex changes (stat bonuses, allowed weapons and spells).
+- Remaining points and a live preview of the resulting stats.
+
+**Constraint:** every explanation must trace to a documented formula. The
+[roadmap](roadmap.md#other-programs) still lists finishing GEN's creation rules, and combat, shop
+and spell formulas in OUT. Items without evidence show nothing rather than a guess.
+
+---
+
+## 5. Save slot details
+
+**Goal:** show what is in each of the four slots before choosing Continue.
+
+**Shown from the 820-byte record** ([formats.md](formats.md)): name, race, class, sex, hit points,
+food, experience, coins, the six stats, equipment and spells owned, quests completed, gems, and
+whether the character is alive. The file's modified time can stand in for "last played"; the original
+does not record play time.
+
+**Notes:** this is the cheapest enhancement because the record layout is already documented and
+`tools/U1Save.cs` already decodes it. Derived values such as "level" must use the game's own formula.
+Pure read: selecting a slot must not write anything.
+
+---
+
+## 6. Dungeon map
+
+**Goal:** an automap that only shows what the player has actually seen, remembered between visits.
+
+**Why it works cleanly:** a dungeon's **walls are fixed** for a given character. The layout seed is
+`entranceX*5 + entranceY*3 + level*17 + record.seed`; only chests, coffins and monsters are re-rolled
+from the clock on each visit ([OUT-dungeons.md](exe/OUT-dungeons.md)). So a remembered map stays
+correct across visits.
+
+**Design:**
+
+- Record cells as they appear in the first-person view (within its visible depth), not the whole
+  level. A cell is "seen" once drawn.
+- Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
+  monsters, because they change every visit. Secret doors appear only once discovered.
+- Key the map by character, dungeon (entrance position) and level.
+- Persist in the slot sidecar. A new character in that slot starts with no map.
+- Show as a toggled overlay, or a side panel if #3 provides extra screen space.
+
+**Open questions:** is the map always available, or only after an in-game condition? Show the
+player's facing direction? Mark ladders up/down distinctly?
+
+---
+
+## 7. Sound
+
+**Goal:** sound on all platforms, faithful first.
+
+**Today:** the [roadmap](roadmap.md#5-other-outexe-pieces) lists sound as **not yet looked at**:
+how `cmd_noise` toggles it and how it is produced (PC speaker through ports 42h/43h/61h, or BIOS).
+Tandy machines may also use their three-voice sound chip; this is unverified.
+
+**Stages:**
+
+1. **Faithful sound (port work, not an enhancement):** reverse-engineer the sound routines and
+   synthesise the same tones (square waves at the programmed frequencies and durations) through the
+   host's audio stream. `cmd_noise` keeps its original toggle.
+2. **Enhancements:** volume control, and optional user-supplied sound or music packs mapped to game
+   events. Nothing is shipped.
+
+[U1-06](decisions.md) currently defers audio; stage 1 needs that revisited.
+
+---
+
+## 8. Quest log
+
+**Goal:** list quests when given and cross them off when done.
+
+**What the save already holds:** one quest slot per castle (8 kings) at record offset `0x3a`:
+`-1` = on a quest, `1` = done and awaiting the reward, `0` = none
+([OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests)). Active and completed quests can be shown straight
+from the record.
+
+**What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
+the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
+when the reward is given.
+
+**Content:** the quest wording must come from the game's own strings (which king, what was asked).
+Other long-term goals (gems, the princess, space) could be added only where the save tracks them.
+
+---
+
+## 9. Multiplayer
+
+**Out of scope for this codebase.** Multiplayer will be a separate project built from what this port
+learns, and needs its own plan and decisions. [U1-06](decisions.md) already defers it.
+
+What this port can do now to help later: keep Domain free of host and I/O concerns, and keep the
+documented formats and rules accurate so they can be reused.
+
+---
+
+## Decisions to record before implementation
+
+| Proposed | Topic |
+|---|---|
+| Extend U1-02 | Cross-platform host library, shipped RIDs, fate of WinForms |
+| Resolve U1-04 | Settings file precedence and paths (needed by #2) |
+| Revisit U1-05 | Launcher position relative to the DOS intro |
+| Revisit U1-06 | Faithful audio in scope; packs optional |
+| New | Enhancement policy: opt-in toggles, faithful default |
+| New | Slot sidecar format, naming, and copy/replace rules alongside U1-07 |
+| New | Gameplay-changing options (wider view, map availability) |
