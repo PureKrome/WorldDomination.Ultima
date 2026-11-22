@@ -43,3 +43,12 @@ read before their start, so there is no out-of-grid write. The port's `index < 0
 2. State whether it can crash, hang, or corrupt state or a save.
 3. Record the port's handling and link the test or PR.
 4. If the port deviates from DOS, mark it `review:human`.
+
+## Deliberate port differences
+
+Not bugs in the original: places where the port intentionally differs from DOS for usability. Each needs human
+approval (`review:human`); record the approval here.
+
+| # | EXE | Where | Original | Port | Approval |
+|---|---|---|---|---|---|
+| D1 | ULTIMA | `0586` `draw_loading_screen` ([ULTIMA.EXE.md](exe/ULTIMA.EXE.md#the-loading-screen)) | On screen only while the castle picture loads from disk (a few ms on modern storage, so effectively invisible) | Held for at least 3 seconds; any key skips the wait and is not passed on to the intro. Host-only change in `LauncherWindow` | Project owner, in session |
