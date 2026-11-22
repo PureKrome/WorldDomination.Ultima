@@ -36,6 +36,24 @@ src\
 - Use the SDK defaults for `AssemblyName` and `RootNamespace`, derived from the csproj file name. Do not set either explicitly.
 - The project root namespace matches the full project name. Append any subfolders within the project as namespace segments (e.g. `WorldDomination.Ultima.One.Domain.Gen`).
 
+### File naming
+
+Use `all_lowercase.ext` for new files: lowercase every character and replace
+spaces and dashes with underscores (`migration_plan.md`, `export_commits.ps1`).
+Keep existing paths unless renaming them is part of the issue.
+
+- Keep conventional names: `README.md`, `AGENTS.md`, `CLAUDE.md`, `SKILL.md`,
+  `CODEOWNERS`, and `LICENSE`.
+- Preserve dotfile and tool configuration names, including `.editorconfig`,
+  `.gitignore`, `global.json`, `nuget.config`, `settings.json`,
+  `Directory.Build.props`, `Directory.Packages.props`, `docker-compose.yml`,
+  `nginx.conf`, `config.yml`, and `pull_request_template.md`. This rule does
+  not apply under `.github/workflows/`. Keep solution and project filenames
+  as specified above and tool-discovered filenames as expected by the tool.
+- Keep `.claude/skills/<name>/` folder names lowercase with dashes; the
+  folder name is the invocation name.
+- C# types use `PascalCase.cs`. Generated files retain their generator's names.
+
 ## 3. Toolchain
 
 - **.NET 11** (released) pinned in `global.json` (`rollForward: latestFeature`, no prerelease SDKs).
@@ -45,11 +63,11 @@ src\
 
 ## 4. Language style
 
+Follow [`.editorconfig`](../.editorconfig) and the configured analyzers. The
+repository-specific rules are:
+
 - File-scoped namespaces. One top-level type per file; file name = type name.
 - Nullable reference types on; no `!` (null-forgiving) without a comment explaining why.
-- Prefer `record` / `readonly struct` for immutable data; `sealed` by default; `internal` by default.
-- `async` methods end in `Async`, take a `CancellationToken`, never `.Result` / `.Wait()`.
-- No `static` mutable state. Inject time (`TimeProvider`), randomness (`Random` abstraction seeded for determinism), and file access.
 - Always brace control-flow bodies: every `if` / `else` / `for` / `foreach` / `while` body uses `{ }`, even for a single statement (enforced by `csharp_prefer_braces` in `.editorconfig`).
 
 ```csharp
@@ -63,8 +81,32 @@ if (problem is not null)
     something;
 }
 ```
+- Write comments in English and end them with a period. Add XML documentation
+  comments to public APIs.
+- Put each argument or parameter on its own line when there are three or more,
+  or when the argument or parameter list spans multiple lines.
+- Use records for DTOs and immutable data; `sealed` by default; `internal` by default.
+- `async` methods end in `Async`, take a `CancellationToken`, never `.Result` / `.Wait()`.
+- Return expected failures, such as an invalid save or a missing asset, as
+  explicit values. Use C# 15 `union` types with one record per case where
+  supported by the pinned toolchain; use typed record cases otherwise. Do not
+  enable preview features solely for this rule. Reserve exceptions for
+  unexpected failures and throw from guard clauses only for programmer errors.
+- Where logging is needed, use structured `ILogger` templates with named
+  properties and relevant context, not string interpolation.
+- No `static` mutable state. Inject time (`TimeProvider`), randomness (`Random` abstraction seeded for determinism), and file access.
+- Use named constants for magic numbers and strings. Cite the original-game
+  evidence for record layouts, tables, and other DOS constants in the relevant
+  documentation (for example [formats.md](formats.md)).
 
-- Original-game faithfulness: byte layouts, tables and magic numbers get named constants with a doc reference to the relevant file in `docs\` (e.g. `docs\formats.md`).
+### Avoid
+
+- Do not suppress CA warnings without a justification.
+- Do not commit commented-out code, use regions or `dynamic`, or use static
+  classes for stateful operations.
+- Do not catch generic exceptions unless rethrowing.
+- Keep methods to roughly 50 lines or fewer. Prefer clarity over cleverness.
+- Do not introduce AutoMapper or MediatR.
 
 ## 5. Testing
 
@@ -77,6 +119,7 @@ if (problem is not null)
 - Tests must **not** need the copyrighted original game files. Use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
 - **Code coverage for all projects** via `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output). Minimum **90%** line coverage per project, enforced in CI.
 - CI runs the full suite on Windows, Linux and macOS; all three must be green and produce identical results.
+- Follow `.claude/skills/testing/SKILL.md` when available; otherwise use this section.
 
 ## 6. Packaging and publishing
 
@@ -87,5 +130,6 @@ if (problem is not null)
 
 ## 7. Process
 
-- Small, focused PRs. Build, tests and coverage must pass before merge.
+- Small, focused PRs. Build, tests and coverage must pass before merge. Follow
+  the [PR workflow](workflow.md), including its review and commit-message rules.
 - Public behavior changes update the relevant doc in `docs\`.

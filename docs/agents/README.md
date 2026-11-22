@@ -15,8 +15,10 @@ To change tools or model, edit the wrappers (keep both tools in step).
 
 ## Model tiers
 
-Tiers are the shared vocabulary; wrappers map them to a concrete model. Use `light` for routine,
-low-risk work; `standard` for reasoning about the port.
+Tiers are the shared vocabulary; wrappers map them to a concrete model. Use the lowest-cost
+available model that can reliably complete the task. Prefer a light model such as Haiku or Luna
+for routine Git, GitHub operations, and documentation when the client offers it. Escalate when
+the task requires deeper reasoning or the light model cannot reliably verify its work.
 
 | Tier | Claude Code (`model:`) | GitHub Copilot (`model:`) |
 |---|---|---|
