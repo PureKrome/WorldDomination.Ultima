@@ -47,12 +47,6 @@ internal sealed class DungeonLevel
         {
             var cell = rng.Next(1, 255) < 161 ? DungeonCell.Wall : DungeonCell.Field;
             int index = rng.Next(1, DungeonData.BlockCount) - 1;
-            if (index < 0)
-            {
-                // OUT reads the preceding words here; the resulting write is outside the level.
-                continue;
-            }
-
             var (x, y) = data.Block(index);
             if ((level & 1) == 0)
             {

@@ -1,0 +1,45 @@
+# Known bugs in the original game
+
+Index of bugs and quirks in the DOS originals and what the port does about each. The behaviour itself is documented
+once, at the linked address-backed note; this file only records the verdict and the port's handling. Every entry needs
+DOS evidence; do not add entries from memory or hearsay.
+
+**Policy.** A bug that does not crash is kept as-is (faithful port). A bug that would crash, hang, corrupt memory or
+corrupt a save is made safe, and the deviation needs `review:human` approval (see [workflow.md](workflow.md)).
+
+| Status | Meaning |
+|---|---|
+| Kept | Original behaviour reproduced; harmless |
+| Fixed | Port deviates to avoid a crash or corruption |
+| Not ported | The affected feature is not in the port yet; keep the behaviour when it is |
+| Refuted | Reported, but the disassembly shows it does not happen |
+
+| # | EXE | Where | Detail | Crash risk | Status |
+|---|---|---|---|---|---|
+| 1 | OUT | `b4c3` `random_range` | [OUT-dungeons.md](exe/OUT-dungeons.md), [OUT.EXE.md](exe/OUT.EXE.md) | No | Kept (`DungeonRandomRangeTests`) |
+| 2 | OUT | `249d` `princess_adjacent` | [OUT.EXE.md](exe/OUT.EXE.md#rescuing-her-princess_reward-4bd6) | No | Not ported |
+| 3 | OUT | `8a04` `dungeon_monster_step` | [OUT-dungeons.md](exe/OUT-dungeons.md) | No | Not ported |
+| 4 | OUT | `4761` `generate_dungeon_level` | [below](#4-out-of-grid-write-in-dungeon-block-placement-refuted) | No | Refuted |
+
+## 4. Out-of-grid write in dungeon block placement: refuted
+
+Claimed in the dungeon-navigation PR (#35): the lowest roll of the 16-entry block table indexes one word before
+`DS:3820`/`DS:3840` and writes outside the 11x11 grid. It does not happen.
+
+```
+48aa  MOV AX,0x10 ; PUSH AX        hi = 16
+48ae  MOV AX,0x1  ; PUSH AX        lo = 1
+48b2  CALL b4c3                    random_range(1,16)
+48b7  DEC AX                       k = result - 1
+48c3  SHL AX,1 ; MOV SI,AX         word index into 3820 / 3840
+```
+
+`b4c3` returns a value in `lo..hi`, so `k` is always 0..15 (checked over all 1,024 masked states). The tables are never
+read before their start, so there is no out-of-grid write. The port's `index < 0` skip was dead code and was removed.
+
+## Adding an entry
+
+1. Document the behaviour at its address in `docs/exe/`, then add a row here that links to it.
+2. State whether it can crash, hang, or corrupt state or a save.
+3. Record the port's handling and link the test or PR.
+4. If the port deviates from DOS, mark it `review:human`.
