@@ -116,21 +116,67 @@ settings sidecar but explicitly defers a settings UI.
 ### Flow (owner's direction, 2026-11-22)
 
 ```text
-Launcher: choose a game  ──►  Game options  ──►  Game intro (DOS, unchanged)  ──►  Play
-                                    ▲                                               │
-                                    └──────────── in-game overlay ◄─────────────────┘
+ Launcher app (shared)                 Game app (e.g. Ultima I)
+┌──────────────────────┐   starts    ┌────────────────────────────────────────────────────────┐
+│ choose a game        │ ──────────► │ game options ──► DOS intro (unchanged) ──► play         │
+│ (finds installs)     │ --game-dir  │                       ▲                      │          │
+└──────────────────────┘             │                       └── `~` overlay ◄──────┘          │
+                                     └────────────────────────────────────────────────────────┘
 ```
 
-1. **Game selection screen.** A separate screen shown **before** the game's intro. It does not
-   replace the intro. Today it lists only Ultima I; later entries may include U1 Multiplayer, U2,
-   U3, U4 and U4 Multiplayer. This supersedes U1-05's deferral of a multi-game selector.
-2. **Game-specific options screen.** Shown after choosing a game. Defaults are the faithful 1:1 DOS
-   settings, so pressing start without changing anything gives the original game.
-3. **In-game overlay.** The same game-specific options, opened from inside the game. Changes apply
-   **live**: changing the display size resizes the window immediately, and toggling an enhancement
-   takes effect immediately.
+1. **Launcher: game selection.** A **separate, shared app** shown before any game. It does not
+   replace a game's intro. Today it lists only Ultima I; later entries may include U1 Multiplayer,
+   U2, U3, U4 and U4 Multiplayer, each its own app. This supersedes U1-05's deferral of a
+   multi-game selector. See [launcher](#launcher-finding-games).
+2. **Game-specific options screen.** Shown after choosing a game, before its intro. Defaults are
+   the faithful 1:1 DOS settings, so starting without changing anything gives the original game.
+3. **In-game overlay.** The same game-specific options, opened with the **`~` (tilde)** key. Changes
+   apply **live**: changing the display size resizes the window immediately, and toggling an
+   enhancement takes effect immediately.
 4. **Auto-save.** Every settings change is saved straight away to the
    [data folder](#data-folder-layout). There is no separate "save settings" step.
+
+Splitting launcher and games keeps each game isolated (a crash or update in one does not affect
+the others), lets games ship separately, and suits multiplayer being a separate codebase. Memory
+savings are minor; each game is small.
+
+### Where the options screen and overlay live
+
+The launcher and game are separate processes, so something has to carry live changes into the
+running game.
+
+| Option | How | Pros | Cons |
+|---|---|---|---|
+| **A. Game owns its options and overlay** (proposed) | The launcher only finds and starts games. The game app draws its own options screen (step 2) and overlay (step 3), reading and writing its own `settings.json`. | No inter-process communication; live changes are just in-process calls. Game-specific options stay with the game. A game can also be started without the launcher. | The step 2 screen is drawn by the game, not the launcher (invisible to the player). |
+| B. Launcher stays running and pushes changes | Local socket or named pipe | Options code in one place | Two windows competing for focus; a protocol to design and version; a socket can trigger firewall prompts |
+| C. Game watches its settings file | Launcher edits, game reloads on change | Simple | Same two-window problem; races on half-written files |
+
+**Proposed: A.** The launcher passes the chosen game's location on the command line
+(`--game-dir`), which the game already accepts.
+
+**Pausing:** proposed that the game freezes while the overlay is open and keystrokes go to the
+overlay. Verify against the EXEs whether the original advances turns when the player is idle; if
+so, the overlay must stop that timer too.
+
+**What needs a restart:** with option A, nearly nothing.
+
+| Kind | Examples | In the overlay |
+|---|---|---|
+| Live | Window size, fullscreen, filters, volume, enhancement toggles | Applies immediately |
+| Live with reload | Video adapter (CGA/EGA/Tandy): reload tile, town and castle graphics | Applies immediately, after a brief reload |
+| Launcher only | Game directory, save directory | Shown greyed out with "change from the launcher" |
+
+### Launcher: finding games
+
+The launcher has its own settings, chiefly **where each original game is installed**.
+
+- **Auto-detect** in order: Steam (library folders), then GOG (Galaxy/installer locations), per OS.
+- **Custom folders:** the player can point any game at any folder; a custom choice always wins over
+  auto-detection and is remembered.
+- **Validate** each location by checking for the files that game needs.
+- **Disabled entries with a reason**, for example: "Original game files not found. Set the folder
+  in Settings.", "Folder is missing CASTLE.16", or "Not yet available" for unported games.
+- Starts the chosen game's app with its location. The game apps ship beside the launcher.
 
 ### Game-specific options (Ultima I)
 
@@ -153,22 +199,22 @@ and a folder per game:
 
 ```text
 <data root>/world-domination.ultima/
-    settings.json          launcher-wide: last game chosen, launcher preferences
+    settings.json          launcher: game install locations, last game chosen, preferences
     ultima1/
         settings.json      Ultima I options (faithful defaults)
         PLAYER1.U1 …       save slots, plus their sidecar files (#6, #8)
     ultima2/ …             future games
 ```
 
-The owner's suggested root is `Documents/Games/` (on Windows, under *My Documents*). Points to settle:
+**Data root per OS** (each follows its platform's convention):
 
-- **Per-OS root.** Windows `Documents`, macOS `~/Documents` and Linux `~/Documents` (via
-  `xdg-user-dirs`) all exist, but Linux convention prefers `~/.local/share`. Decide whether to use
-  Documents everywhere for consistency.
-- **OneDrive.** On many Windows machines Documents is synced by OneDrive, which can briefly lock or
-  duplicate files while the game writes saves. Saves must already be written safely
-  ([U1-07](decisions.md#u1-07-m1-save-storage)); confirm this is acceptable or choose a non-synced root.
-- **One settings file per game** (as above) keeps each game folder self-contained when copied.
+| OS | Root | Notes |
+|---|---|---|
+| Windows | `Documents\Games\` | Owner's choice. Common in practice (`Documents\My Games\…`). Microsoft's own designated folder for saves is `%USERPROFILE%\Saved Games`, rarely used. OneDrive may sync Documents; that risk is accepted. |
+| Linux | `$XDG_DATA_HOME` (default `~/.local/share/`) | XDG convention. Strict XDG would put `settings.json` files under `$XDG_CONFIG_HOME` (`~/.config/`); decide whether to split or keep the tree together. |
+| macOS | `~/Library/Application Support/` | Platform convention; inferred from "follow the OS convention", confirm. |
+
+- **One settings file per game** keeps each game folder self-contained when copied.
 - `--save-dir` overrides the game's folder for that run.
 
 This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, and changes
@@ -177,11 +223,10 @@ This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, a
 
 ### Open questions
 
-- **One app or several?** Multiplayer will be a separate codebase (#9), and later games may be too.
-  Is the launcher a shared app that starts each game's own executable, or one app that hosts every
-  game as a module?
-- How is the overlay opened (a key such as F1 or Esc), and does the game pause while it is open?
-- Which options, if any, cannot be applied live and need a restart, and how is that shown?
+- Confirm option A (game owns its options and overlay) and pausing while the overlay is open.
+- Linux: keep settings with saves, or split them into `~/.config` per strict XDG?
+- macOS: confirm `~/Library/Application Support/`.
+- Does `~` clash with any original key binding? Check the command table in [OUT.EXE.md](exe/OUT.EXE.md).
 
 ---
 
@@ -336,7 +381,7 @@ documented formats and rules accurate so they can be reused.
 |---|---|
 | Extend U1-02 | MonoGame chosen; shipped RIDs and fate of WinForms still open |
 | Replace U1-04 | Settings live in the per-user data root, not next to the app ([layout](#data-folder-layout)) |
-| Revise U1-05 | Game selector, then game options, both before the DOS intro; live in-game overlay |
+| Revise U1-05 | Shared launcher app selects and starts separate game apps; game options before the DOS intro; live `~` overlay owned by the game |
 | Revise U1-07 | Default save directory moves to `<data root>/world-domination.ultima/ultima1/` |
 | Revisit U1-06 | Faithful audio in scope; packs optional |
 | New | Enhancement policy: opt-in toggles, faithful default |
