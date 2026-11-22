@@ -13,6 +13,55 @@ public sealed class OutSaveTests : IDisposable
     private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-out-save-");
 
     [Theory]
+    [InlineData(9, 2, OutZone.Town, OutDirection.South)]
+    [InlineData(33, 0, OutZone.Castle, OutDirection.West)]
+    public void Save_TownOrCastleRefusalThenExit_WritesOnlyOutdoors(
+        int location,
+        int layout,
+        OutZone zone,
+        OutDirection exitDirection)
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] original = InteriorDataFixture.Player(88, 80);
+        string selected = Seed(storage, 2, original);
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            storage,
+            (file, _) => file switch
+            {
+                "OUT.EXE" => InteriorDataFixture.Executable(
+                    location,
+                    88,
+                    80,
+                    layout),
+                "TCD.BIN" => InteriorDataFixture.Layouts(),
+                "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
+                _ => DungeonDataFixture.ReadAsset(file)
+            });
+        byte[] expected = (byte[])original.Clone();
+        WriteTurns(expected, PlayerRecordFixture.Turns + 3);
+
+        // Act.
+        var entry = session.Enter();
+        var refusal = session.Save();
+        byte[] whileInside = File.ReadAllBytes(selected);
+        bool backupWhileInside = File.Exists(selected + ".bak");
+        var exit = session.Move(exitDirection);
+        var save = session.Save();
+
+        // Assert.
+        entry.ShouldBe(new OutEnterResult.Entered(zone, "QA Interior"));
+        refusal.ShouldBe("Only allowed outdoors.");
+        whileInside.ShouldBe(original);
+        backupWhileInside.ShouldBeFalse();
+        exit.ShouldBe(OutMoveResult.ExitedInterior);
+        save.ShouldBeNull();
+        File.ReadAllBytes(selected).ShouldBe(expected);
+        File.ReadAllBytes(selected + ".bak").ShouldBe(original);
+    }
+
+    [Theory]
     [InlineData(false, 102u)]
     [InlineData(true, 103u)]
     public void Save_DungeonRefusalAndExit_PreservesVehicleAndSelectedSlotBytes(bool attemptInside, uint savedTurns)

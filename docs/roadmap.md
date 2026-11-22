@@ -19,12 +19,11 @@ Status of what's done: [game-files.md](game-files.md).
 - [ ] `cmd_fire` (`53da`): ship cannons / aircar lasers (`"cannons: "`, `"lasers: "`).
 
 ### 3. Entering locations: `cmd_enter` (`52ab`)
-- [ ] How a map position (tile 4 castle / 6 landmark / 7 town / 9 dungeon) is turned into a location index.
-      Probably a coordinate table, or the order of appearance in MAP.BIN.
-- [ ] Name tables: towns (`DS:2b6e` "Britian"…), castles (`DS:2c55`…), landmarks (`DS:2d15`…), dungeons (`DS:2dd2`…).
+- [x] [Coordinate lookup and name pointer table](exe/OUT.EXE.md#location-type-8b9a).
 - [x] Layouts: castles use `(location − 1) % 2` (layouts 0–1), towns `(location − 1) % 8 + 2` (2–9). Type 1 = town, 2 = castle.
 - [x] Stealing, guards, the jester, the key, the jail and the princess: [exe/OUT.EXE.md](exe/OUT.EXE.md).
-- [ ] Town tile IDs (what each of the 51 town tiles is) and how NPCs/shops are placed: shop name tables `DS:0553`…
+- [x] [Interior movement, viewport and initial NPC placement](exe/OUT.EXE.md#town-and-castle-navigation-port-10).
+- [ ] Remaining town tile/marker meanings and shop types: shop name tables `DS:0553`…
 - [ ] Landmarks (pillars, signposts, grave, tower): the messages and stat/quest effects (`"Thou dost gain "`, the Latin signs).
 
 ### 4. Dungeons: done, see [exe/OUT-dungeons.md](exe/OUT-dungeons.md)

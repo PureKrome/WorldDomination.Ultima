@@ -107,18 +107,18 @@ internal sealed class LauncherWindow : Form
         Keys letter = key & ~Keys.Shift;
         if (letter == Keys.E)
         {
-            _outCommand = session.EnterDungeon() switch
+            _outCommand = session.Enter() switch
             {
-                DungeonEnterResult.Entered entered => entered.Name,
-                DungeonEnterResult.OtherLocation => "Location not supported.",
-                DungeonEnterResult.Unavailable => "OUT dungeon data unavailable.",
+                OutEnterResult.Entered entered => entered.Name,
+                OutEnterResult.OtherLocation => "Location not supported.",
+                OutEnterResult.Unavailable unavailable => unavailable.Problem,
                 _ => "Nothing here."
             };
         }
         else if (letter == Keys.Q)
         {
             string? problem = session.Save();
-            _outCommand = session.Zone == OutZone.Dungeon ? "Quit - only allowed outdoors!"
+            _outCommand = session.Zone != OutZone.Overworld ? "Quit - only allowed outdoors!"
                 : problem is null ? "Game saved." : "Save failed.";
             if (problem is not null && session.Zone == OutZone.Overworld)
             {
@@ -136,7 +136,7 @@ internal sealed class LauncherWindow : Form
         {
             _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session.DungeonFloor);
         }
-        else if (session.Zone == OutZone.Overworld && ToOutDirection(key) is { } direction)
+        else if (session.Zone != OutZone.Dungeon && ToOutDirection(key) is { } direction)
         {
             _outCommand = DescribeMove(session.Move(direction), direction);
         }
@@ -237,6 +237,8 @@ internal sealed class LauncherWindow : Form
     private static string DescribeMove(OutMoveResult result, OutDirection direction) => result switch
     {
         OutMoveResult.Moved => direction.ToString(),
+        OutMoveResult.InteriorBlocked => "Blocked!",
+        OutMoveResult.ExitedInterior => string.Empty,
         OutMoveResult.Monster => "A monster blocks the way.",
         OutMoveResult.Mountains => "Mountains are impassable.",
         OutMoveResult.Water => "Cannot cross water.",

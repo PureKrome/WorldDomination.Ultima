@@ -56,8 +56,37 @@ for (;;) {
 | 2 | Castle (the castle entry code sets 2; G)et only works in 2) | `FUN_2e22` | `town_monsters_act` (`2a73`) |
 | 3 | Dungeon | `dungeon_move` (`4b73`) | `dungeon_monsters_act` (`8ac9`) |
 
-`cmd_enter` uses `location_at(x, y)` (`a3ba`) to turn the overworld position into a location number:
-1–32 towns, 33–40 castles, 41–48 landmarks, 49–84 dungeons (coordinate tables `DS:18c8` / `DS:191c`).
+`cmd_enter` (`52ab`) uses `location_at(x, y)` (`a3ba`): compares both coordinate bytes in parallel
+84-byte tables (`DS:18c8` / `DS:191c`), returns the first matching index plus one, or zero.
+Only zone 0 can enter: 1–32 towns, 33–40 castles, 41–48 landmarks, 49–84 dungeons.
+The location number indexes the name pointers at `DS:307c`. The overworld terrain/object tile
+does not choose the location.
+
+## Town and castle navigation (port #10)
+
+| DOS address | Evidence from the listing |
+|---|---|
+| `4e63` | Town: select `2 + (location − 1) % 8`; set zone 1 and local coordinates `(19,17)`. |
+| `4dbf` | Castle: select `(location − 1) % 2`; set zone 2 and local coordinates `(0,9)`. Relock both doors with tile `0x0b`, at `x=31` and `x=35`, `y=14` for layout 0 or `y=4` for layout 1. |
+| `20fc` | Reload all 15 actor slots from the selected `DS:31dc + layout × 0x78` template into `DS:acc6` each visit. The placement and initial overlay are not random. |
+| `2231`, `22b8`, `b34f` | Paint the whole fixed 38 × 18 layout, not a player-centered window. Draw 8 × 8 tiles from the adapter's town bank at the common `(8,8)` screen origin. Map bytes `>= 0x33` draw floor (`1`). Draw player tile `0x12`, then nonempty actors in slot order. See [asset formats](../formats.md#town-and-castle-layouts-tcdbin-6840-bytes). |
+| `066f`, `2e22`, `2355`, `23e7` | Both zones share cardinal movement. A target actor blocks even on floor. Otherwise tile `1` or bytes `>= 0x33` are walkable (`0x3f` returns a distinct probe result but is also allowed by `2e22`); other tiles block. A successful step paints floor over the previous player tile without altering the TCD byte. |
+| `2e9c`–`2eb3` | Any arrow crossing a map bound exits; not a special exit tile or X)it. The ordinary exit sets zone 0 and leaves record coordinates `DS:3aac/3aae` untouched. |
+
+The port lazily reads the two interior assets on first entry and keeps local coordinates, draw state and
+actor placement outside the player record. A new visit starts from the layout and actor templates;
+castle doors are reset on entry. Q still takes a turn but cannot save inside (`5b54`). The port checks
+the listing and synthetic fixtures, not a live DOS or WinForms interior.
+
+Scope limits: NPCs are placed, rendered and block movement, but do not take DOS actor turns (`2a73`,
+including wandering on later turns). The exact route can differ once DOS actors begin moving.
+Transactions and the castle key lifecycle (door-fit selection, key acquisition, and unlocking),
+princess following, and rescue on exit (`249d`/`4bd6`) are deferred. Only the observed
+rendering/passability classes are used for the remaining TCD markers.
+
+At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and
+`62f5`–`6304` compares it with Stamina (`DS:3a94`) divided by four. This records the observed
+operations only; the port does not model this state or the tavern interaction.
 
 ## Commands (`CS:8f13`)
 
@@ -287,7 +316,7 @@ Each turn, while the guards aren't alerted, the jester takes a random step. If t
 
 The song is the hint: **killing the jester in a castle** gives "Thou hast found a key!" and sets `[8ba0]` = 1. He has
 1 HP. Like any attack in a town, it also alerts the guards (`[ad46]`). The key is never saved: it's cleared whenever
-you enter a castle.
+you enter a castle (`4dfa` clears the held-key word at `DS:8ba0`).
 
 ### The jail (`unlock_cell`, `7c31`, called from U)nlock)
 
@@ -295,8 +324,9 @@ Each castle layout has **two cells** side by side, with doors (tile `0x0b`) at x
 y = 14 in layout 0, y = 4 in layout 1. To unlock one, stand on the tile just south of its door. That tile is
 `0x3c` for the west door and `0x3d` for the east door.
 
-On entry, `enter_castle` (`4dbf`) puts both doors back (unlocking changes the layout in memory) and **flips a coin**:
-`[ad4e]` = `0x3c` or `0x3d` is the door your key fits.
+On entry, `enter_castle` (`4dbf`) puts both doors back (unlocking changes the layout in memory).
+Separately, `4e3e`–`4e5e` chooses which door the key fits: a random draw sets `DS:ad4e` to `0x3c` or
+`0x3d`. `7c31` checks the held key and the door fit, then unlocks on a match without consuming the key.
 
 ```c
 if (!hasKey)                 print("Thou hast not a key!");
@@ -413,5 +443,5 @@ that much!".
 ## Next to map
 
 1. `monsters_act` on the overworld (`FUN_8600`): how monsters move and attack.
-2. Towns and castles: which `TCD.BIN` layout each location uses, and how people are placed.
+2. Towns and castles: meanings and uses of the remaining layout markers.
 3. Outdoor combat (`FUN_1072`): hit chance and damage formulas (the dungeon versions are done).

@@ -22,6 +22,14 @@ Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu
 A missing slot stays blank; a malformed or unreadable save counts as occupied
 but cannot be continued. A playable slot opens the overworld in the
 same window. Press **Q** outdoors to save to that slot and keep playing.
+
+At a town or castle entrance, press **E** to enter. Use the **arrow keys** to
+walk around the fixed map; step off its edge to return to the same overworld
+coordinate. **Q** takes a turn indoors but does not save. NPCs appear and
+block movement but do not take turns. Shops, quests, and the castle key,
+unlocking, and rescue are not implemented. See the
+[interior port notes](docs/exe/OUT.EXE.md#town-and-castle-navigation-port-10).
+
 On a dungeon entrance, press **E** to enter. Up steps forward, Left/Right turn,
 Down turns around, **I** searches ahead, and Space passes. Face north or south
 on a ladder and press **K** to climb; the first floor's up ladder returns to
