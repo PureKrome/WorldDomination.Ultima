@@ -9,6 +9,8 @@ internal sealed class OutTileSet
     internal const int Count = 52;
     private const int PlaneCount = 4;
     private readonly byte[] _pixels = new byte[Count * Size * Size];
+    private readonly byte[] _packed;
+    private readonly int _rowBytes;
 
     internal static string FileName(VideoAdapter adapter) => adapter switch
     {
@@ -31,6 +33,8 @@ internal sealed class OutTileSet
             throw new InvalidDataException($"{FileName(adapter)}: expected exactly {expected} bytes.");
         }
 
+        _packed = bytes.ToArray();
+        _rowBytes = rowBytes;
         for (int row = 0; row < Count * Size; row++)
         {
             var source = bytes.Slice(row * rowBytes, rowBytes);
@@ -42,6 +46,17 @@ internal sealed class OutTileSet
                     x);
             }
         }
+    }
+
+    internal byte PackedByte(int offset, int waterPhase)
+    {
+        if (offset < Size * _rowBytes)
+        {
+            int row = (offset / _rowBytes + Size - waterPhase) % Size;
+            offset = row * _rowBytes + offset % _rowBytes;
+        }
+
+        return _packed[offset];
     }
 
     internal static byte DecodePixel(
@@ -67,7 +82,7 @@ internal sealed class OutTileSet
 
     internal ReadOnlySpan<byte> Row(byte tile, int row, int waterPhase)
     {
-        // a554 rotates the last water row to the top once per command.
+        // Each a554 call rotates the last water row to the top.
         if (tile == OutMap.Water)
         {
             row = (row + Size - waterPhase) % Size;

@@ -7,7 +7,7 @@ internal sealed class OutMap
     internal const int Width = 168;
     internal const int Height = 156;
     internal const int FileSize = Width * Height / 2;
-    internal const byte Water = 0, Woods = 2, Mountains = 3;
+    internal const byte Water = 0, Grass = 1, Woods = 2, Mountains = 3;
     private readonly byte[] _tiles = new byte[Width * Height];
 
     internal OutMap(ReadOnlySpan<byte> packed)
@@ -43,4 +43,23 @@ internal sealed class OutMap
     internal static (int X, int Y) Wrap(int x, int y) => ((x + Width) % Width, (y + Height) % Height);
 
     internal byte TileAt((int X, int Y) point) => _tiles[point.Y * Width + point.X];
+
+    // a37d does not wrap a projectile's map lookup. Its packed byte address can alias the
+    // adjacent player or tile data; for an in-map address the parity of X still selects the nibble.
+    internal byte ProjectileTerrain(
+        (int X, int Y) point,
+        OutRecord record,
+        OutTileSet tiles,
+        int waterPhase)
+    {
+        int offset = point.Y * (Width / 2) + (point.X >> 1);
+        if (offset is >= 0 and < FileSize)
+        {
+            return _tiles[2 * offset + (point.X & 1)];
+        }
+
+        int packed = offset < 0 ? record.ByteBeforeMap(offset) : tiles.PackedByte(offset - FileSize, waterPhase);
+        int nibble = (point.X & 1) == 0 ? packed >> 4 : packed & 15;
+        return (byte)(nibble switch { <= 4 => nibble, 7 => 9, _ => nibble + 1 });
+    }
 }

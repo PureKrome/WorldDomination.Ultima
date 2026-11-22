@@ -45,7 +45,12 @@ for (;;) {
 }
 ```
 
-**Time passes whether or not you act**: if no key comes within 1,500 polls, the game passes your turn.
+**Time passes whether or not you act**: `8ec8–8ef3` substitutes Space on the 1,500th empty
+poll. `b97f` waits three `INT 1Ch` callbacks after an empty input read and one after a key.
+The overworld poll calls `af57` (including a water rotation) even when a key was found.
+`9054–9075` then runs after the command: rotate water, check spawn, increment the 32-bit
+turn counter, run actors, then consume food. The port counts polls in Domain; WinForms
+supplies nominal PC BIOS callbacks (PIT clock ÷ 65,536), not a separate seconds-per-turn rule.
 
 ### Location type: `[8b9a]`
 
@@ -139,11 +144,13 @@ crossed into another continent, `despawn_continent_monsters(old)` removes the mo
 
 ### Food: `consume_food` (`1000:7e80`)
 
-Overworld only. Every N turns, food goes down by 1, where N depends on the vehicle (word table `DS:36f8`):
+Overworld only. Startup sets `DS:8b8e` to 1 (`8e5e`), independently of the saved turn count.
+`7e80` compares the counter against the vehicle word in `DS:36f8`, decrements food and resets
+the counter if the threshold was met, then increments the counter. Indoors it does neither.
 
-| Foot | Horse | Cart | Raft | Frigate | Aircar | Shuttle |
-|---|---|---|---|---|---|---|
-| 2 | 3 | 3 | 4 | 5 | 6 | 11 |
+| Foot | Horse | Cart | Raft | Frigate | Aircar | Shuttle | Time machine |
+|---|---|---|---|---|---|---|---|
+| 2 | 3 | 3 | 4 | 5 | 6 | 11 | 0 (every command) |
 
 ### Monster spawning: `spawn_overworld_monster` (`1000:7f0f`)
 
@@ -151,12 +158,17 @@ Called after each overworld turn while fewer than 11 monsters are active (`[8b90
 
 1. **Chance:** `random(1,255) < spawnChance[exp / 1000]`, table `DS:16cc`:
    35, 55, 75, 95, 115, 135, 155, 175, 195, 205. About 14% per turn at level 1, about 80% at level 10.
-2. **Type:** `random(0,148) / 10` → 0–14. Types 0–3 live on water, 4–8 in woods, 9–14 on grass.
-3. **Place:** random offset ±10–15 columns and ±5–15 rows from the player (just outside the view). Two conditions:
+2. **Type:** draw `random(1,8)` first (the capped doubled result is unused), then
+   `random(0,149) / 10` → 0–14. Types 0–3 live on water, 4–8 in woods, 9–14 on grass.
+3. **Place:** draw x magnitude `random(10,15)`, y magnitude `random(5,15)`, then two
+   `random(1,16)` sign rolls (odd negates, x first). Two conditions:
    the tile matches the monster's terrain, and the spot is at least 9 columns / 6 rows from its continent's
-   west/north edge (`x mod 84 > 8`, `y mod 78 > 5`). The loop retries until *either* holds.
+   west/north edge (`x mod 84 > 8`, `y mod 78 > 5`). The retry local tested at `8060` is initialized
+   to zero and never incremented: repeat the four placement draws only while *neither* holds.
 4. **Create** only if *both* hold (otherwise this turn's spawn silently fails):
    `add_object(tile = 19 + 2·type, terrain, x, y, hp = 10·strength[type] + level + 1)`.
+   `8099` advances the spawn count even if the object table is already full. Startup's
+   `b5e1` counts tiles `>=19`, which is not the actor scheduling range.
 
 | Type | Monster | Terrain | Strength (`DS:3698`) | Tiles |
 |---|---|---|---|---|
@@ -177,6 +189,26 @@ Called after each overworld turn while fewer than 11 monsters are active (`[8b90
 | 14 | Wandering warlock | grass | 10 | 47–48 |
 
 Names: pointer table `DS:2ab8` (the Thief entry reuses the class name "Thief").
+
+### Monster turns: `8600`
+
+- Scan occupied entries from 1, acting only on actual tile IDs 19–47. `8194` uses
+  Chebyshev distance from the unwrapped coordinate difference: reach 3 for tiles 23,
+  25, 31 and 47, otherwise 1. Monsters in reach queue for attack; others try to move immediately.
+- `8598` uses the low bit of a **separate** state word (`DS:17a4`, initially 1):
+  `91d4` returns `(state * 0xe5d + 3) & 0x7fff`. Odd tries vertical first; even tries
+  horizontal first. If the first axis cannot move, try the other. A zero component
+  does not draw; each actual step attempt first consumes `random(1,100)` against
+  the vehicle's `DS:36e8` threshold, then checks the wrapped object-over-terrain
+  tile including object zero. Tiles 19–25 need water, 31 and 35 need woods,
+  others take grass/woods (all require the spawn margin) or tile 4–9 (margin bypassed).
+  Movement writes actual map terrain and coordinates at `8479`; no second action is queued.
+- Run queued attacks in reverse order; stop at HP zero. `81fc` steps along the
+  signed components toward the player, stopping at a mountain, at the player, or at
+  the reach limit. Then draw `random(1,255)` **even if the ray did not reach**.
+  On reaching the player and rolling below `200 − stamina/2 − 8·armour`, draw
+  `random(1,2·factor+1)` and subtract it from HP. Use the word read at
+  `DS:368c + 2·((tile−19)/2)`, not the spawn-strength lookup at `DS:3698`.
 
 ### Objects
 
@@ -205,8 +237,9 @@ The castle restriction follows from the assembly gate alone.
 
 The port preserves the loaded bytes except for verified changes. Overworld movement updates header
 X/Y, then copies them to object zero at `071b–0725`. When objects are removed, `b58e–b5d8` compacts
-the table by copying full 16-byte entries and does **not** clear the now-unused tail entry. Q runs
-only the implemented post-command work (water animation outdoors and turn increment). Writes follow
+the table by copying full 16-byte entries and does **not** clear the now-unused tail entry. Q writes
+before its turn's spawn, actor action and food update. A Q that causes starvation can still
+write the living pre-command state; no command is dispatched once the death sequence has started. Writes follow
 [U1-07](../decisions.md#u1-07-m1-save-storage); there is no save on movement or host close.
 
 ### Boarding: `cmd_board` (`1000:118d`)
@@ -218,8 +251,49 @@ Both go through `exec_with_player`: copy object count and turn counter into the 
 
 ### Attacking: `cmd_attack` (`1000:10c2`)
 
-"Attack with " + weapon name (pointer table `DS:2804`, indexed by readied weapon). If the weapon can't attack
-(table `DS:26de` = 0), refuses. In a dungeon → `FUN_0c52`; otherwise `FUN_1072(dir, 7)`.
+`10c2` refuses a zero weapon range at `DS:26de`, otherwise dispatches overworld attacks through
+`1072` and `0fef`. A waits for an arrow (1,500 empty polls in `b9b9`, without the main poll's
+water rotation); an invalid choice or timeout still spends the turn. The numeric shortcuts
+8/2/6/4 supply North/South/East/West directly.
+
+`0fef` draws `random(2,strength+8·weapon)` **before** tracing the `DS:26de`-length cardinal ray.
+`0cf3` stops at a mountain, the first object tile `>=19`, or the end of range. Only when there
+is a target does it draw `random(1,100)` and compare `<= agility+50`. A hit subtracts damage from
+the object's word at `+8`; on death, compact, decrement the spawn count, draw coins
+`10+random(1,4·factor)` and then XP `random(2,5·factor)`, and apply the 9,999 caps.
+Projectile map reads pass raw coordinates to `a37d`; unlike movement, they do not wrap at the
+seams. The packed byte address can alias the adjacent record or tile data.
+
+### Death and recovery (`c47c`, `8c20`)
+
+`8e8f/8ea8` check HP and food before entering the key loop. `c47c` starts by clearing HP,
+food and coins, sets the overworld zone, waits 80 timer callbacks (after presentation/sound),
+and adds 99 HP over 99 callbacks. It purges monsters on all four continents, then adds
+99 food over 99 callbacks. It removes one carried instance of the ridden vehicle, returns
+to foot, clears owned weapons 1–15 and sets readied weapon, spell and armour to zero.
+It retains XP and takes no command turn. `8c20` draws x then y offsets with `random(3,23)-13`,
+clamps each out-of-range axis back to the old coordinate, and retries until it finds a
+grass/woods tile on the same continent, testing objects from index 1. No Q is accepted during
+this non-interactive sequence. The port checks that a legal destination exists on synthetic
+or malformed maps instead of entering a nonterminating retry loop.
+
+### Verification and limits (#9)
+
+The port reads the rule tables from the local `OUT.EXE` image. `8e7b–8e8a` seeds `b4c3`
+with the saved seed plus `clock_seed() % 999` (word wrap); the food counter and both RNG states are
+session-local. Synthetic tests check poll and vehicle cadence, movement-before-reaction,
+spawn/chase and reverse attack draw order, fatal hits and reward order, stale bytes, starvation,
+and the pre-Q snapshot boundary. Independent DOS runtime checks supplied for #9 cover
+explicit movement/pass, Q, foot and horse cadence, movement before actor reaction, kill
+compaction/rewards and the death input gate. They do not establish exact reward values or
+resurrection presentation; those rule paths are based on the listing.
+
+WinForms uses nominal BIOS cadence and omits the per-key wait, cursor/actor animation,
+audio, projectile presentation and input-buffer flushing. No foreground host parity run was
+performed. The overworld RNG stream does not yet incorporate draw consumption/reseeds by
+unported indoor actions (including dungeon actor turns and dungeon generation's shared DOS
+RNG handback), so exact post-interior RNG parity is not established. Combat here is overworld
+weapon attack, not indoor attacks, F)ire, magic or redrawing the DOS combat messages.
 
 ## Towns and castles: stealing (`cmd_steal`, `1000:5db1`)
 

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
 
@@ -26,7 +27,13 @@ public sealed class OutOverworldTests
         var session = OutSession.Start(handoff, (file, length) =>
         {
             reads.Add((file, length));
-            return file == "PLAYER3.U1" ? player : file == "MAP.BIN" ? Grass() : new byte[length];
+            return file switch
+            {
+                "PLAYER3.U1" => player,
+                "MAP.BIN" => Grass(),
+                "OUT.EXE" => DungeonDataFixture.Create(),
+                _ => new byte[length]
+            };
         });
         var startState = (session.Zone, session.Position, session.Turns, session.HitPoints, session.Food,
             session.Experience, session.Coins);
@@ -35,7 +42,7 @@ public sealed class OutOverworldTests
         ushort savedX = BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x34));
 
         // Assert.
-        reads.ShouldBe(new[] { ("PLAYER3.U1", 820), (tiles, size), ("MAP.BIN", 13104) });
+        reads.ShouldBe(new[] { ("PLAYER3.U1", 820), (tiles, size), ("MAP.BIN", 13104), ("OUT.EXE", 69858) });
         startState.ShouldBe((OutZone.Overworld, (20, 30), 0x1234ffffU, 500, 80, 37, 254));
         turnsAfterMove.ShouldBe(0x12350000U);
         savedX.ShouldBe((ushort)20);
@@ -195,11 +202,11 @@ public sealed class OutOverworldTests
     }
 
     [Fact]
-    public void DrawView_BlockedArrow_RotatesWaterLastRowToTop()
+    public void DrawView_BlockedArrow_RotatesWaterForKeyPollAndAfterCommand()
     {
         // Arrange.
         var tiles = EgaTiles();
-        tiles[15 * 8] = 0x80;
+        tiles[14 * 8] = 0x80;
         var session = Start(map: new byte[13104], tiles: tiles);
         byte first = Pixel(Render(session), 0, 0);
 
@@ -214,8 +221,6 @@ public sealed class OutOverworldTests
 
     [Theory]
     [InlineData(0, 0, "Invalid name")]
-    [InlineData(0x16, 0xffff, "death/respawn")]
-    [InlineData(0x28, 0, "death/respawn")]
     [InlineData(0x30, 8, "invalid vehicle ID")]
     [InlineData(0x34, 168, "position")]
     [InlineData(0xaa, 40, "invalid object count")]
@@ -333,6 +338,7 @@ public sealed class OutOverworldTests
     {
         "PLAYER2.U1" => player ?? Player(),
         "MAP.BIN" => map ?? Grass(),
+        "OUT.EXE" => DungeonDataFixture.Create(),
         _ => tiles ?? EgaTiles()
     });
 
