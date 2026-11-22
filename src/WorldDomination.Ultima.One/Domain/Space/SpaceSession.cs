@@ -1,0 +1,208 @@
+using System.Buffers.Binary;
+using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Saves;
+
+namespace WorldDomination.Ultima.One.Domain.Space;
+
+/// <summary>Owns the player record and verified transitions for one provisional SPACE visit.</summary>
+public sealed class SpaceSession
+{
+    private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
+    private const int ArmorOffset = 0x2e, MinimumDockingArmor = 4, DockingCost = 500;
+    private const int KillsOffset = 0xa6, ShuttleFuelOffset = 0xb0, ShuttleShieldsOffset = 0xb2;
+    private const int Shuttle = 0, EarthSector = 3, EarthX = 60, EarthY = 75, LandingRadius = 25;
+    private const int MinimumSpeed = 1, MaximumSpeed = 8, FuelPerSpeedStep = 4;
+    private const int InitialSpeed = 5, RotationCost = 2, ThrustCost = 5, ShieldDamageDivisor = 4, ShieldDamageBase = 5;
+    private const int ShotCost = 10, KillExperience = 100, AceKills = 20;
+    private const short MaximumExperience = 9999;
+    private readonly OutTransfer _departure;
+    private readonly byte[] _record;
+
+    /// <summary>Starts aboard the shuttle and checks the initial shields as SPACE does before the key loop.</summary>
+    public SpaceSession(OutSpaceDeparture departure)
+    {
+        ArgumentNullException.ThrowIfNull(departure);
+        _departure = departure.Transfer;
+        _record = _departure.Record.Bytes.ToArray();
+        Fuel = ReadWord(ShuttleFuelOffset);
+        Shields = ReadWord(ShuttleShieldsOffset);
+        CheckShields();
+    }
+
+    /// <summary>Gets the current ship's fuel, not the stored shuttle reserve.</summary>
+    public short Fuel { get; private set; }
+
+    /// <summary>Gets the current ship's shields.</summary>
+    public short Shields { get; private set; }
+
+    /// <summary>Gets the completed SPACE-to-OUT transfer, or null while in SPACE.</summary>
+    public OutTransfer? PendingReturn { get; private set; }
+
+    internal int ShipType { get; set; } = Shuttle;
+    internal bool FrontView { get; set; }
+    internal int Speed { get; private set; } = InitialSpeed;
+    internal SpaceFlight Flight { get; } = new();
+    internal int Enemies { get; set; }
+    internal short Experience => ReadWord(ExperienceOffset);
+    internal short Kills => ReadWord(KillsOffset);
+
+    // SPACE 3be1: exact zero, not a signed <= comparison.
+    internal void CheckShields()
+    {
+        if (PendingReturn is null && Shields == 0)
+        {
+            Return(fatal: true, clearReserve: true);
+        }
+    }
+
+    // SPACE 16d3–1775: the station approach is resolved by 3741 before steering can spend fuel.
+    internal bool SteerFlight(byte key, bool atBerth)
+    {
+        if (PendingReturn is not null || FrontView || Fuel == 0)
+        {
+            return false;
+        }
+
+        SpaceCommand command = SpaceKeyboard.Decode(key, frontView: false);
+        int cost = command switch
+        {
+            SpaceCommand.Left or SpaceCommand.Right => RotationCost,
+            SpaceCommand.Up or SpaceCommand.Down => ThrustCost,
+            _ => 0
+        };
+        if (cost == 0)
+        {
+            return false;
+        }
+
+        if (atBerth && command != SpaceCommand.Down)
+        {
+            int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
+            Shields = (short)Math.Max(0, Shields - damage);
+            if (Shields == 0)
+            {
+                Return(fatal: true, clearReserve: false);
+            }
+
+            return false;
+        }
+
+        Fuel -= (short)Math.Min(Fuel, cost);
+        Flight.ApplySteering(command);
+        return true;
+    }
+
+    // SPACE 3c49 and 1690–16c9.
+    internal bool SetSpeed(int speed)
+    {
+        if (PendingReturn is not null || !FrontView || speed is < MinimumSpeed or > MaximumSpeed)
+        {
+            return false;
+        }
+
+        int cost = FuelPerSpeedStep * Math.Abs(speed - Speed);
+        if (Fuel < cost)
+        {
+            return false;
+        }
+
+        Speed = speed;
+        Fuel -= (short)cost;
+        return true;
+    }
+
+    // SPACE 163c, 2252 and 2360–23b2. The combat frame supplies the current target hit test.
+    internal SpaceShot Fire(short aimDeltaX, short aimDeltaY, SpaceHitBox? target)
+    {
+        if (PendingReturn is not null || !FrontView || Fuel < ShotCost)
+        {
+            return SpaceShot.Blocked;
+        }
+
+        Fuel -= ShotCost;
+        if (Enemies == 0 || target is not { } box || !box.Contains(aimDeltaX, aimDeltaY))
+        {
+            return SpaceShot.Missed;
+        }
+
+        // The add wraps as a DOS word before the status helper's signed cap.
+        short experience = unchecked((short)(Experience + KillExperience));
+        WriteWord(ExperienceOffset, Math.Min(experience, MaximumExperience));
+        short kills = unchecked((short)(Kills + 1));
+        WriteWord(KillsOffset, kills);
+        Enemies--;
+        return kills == AceKills ? SpaceShot.Ace : SpaceShot.Hit;
+    }
+
+    // SPACE 3951 -> 350a -> 2731. The flight renderer supplies the overlap; this is only the Earth branch.
+    internal void ResolveEarthApproach(
+        int sectorX,
+        int sectorY,
+        int localX,
+        int localY,
+        bool overlap)
+    {
+        if (PendingReturn is not null || FrontView || !overlap ||
+            sectorX != EarthSector || sectorY != EarthSector ||
+            localX is <= EarthX - LandingRadius or >= EarthX + LandingRadius ||
+            localY is <= EarthY - LandingRadius or >= EarthY + LandingRadius)
+        {
+            return;
+        }
+
+        Return(fatal: ShipType != Shuttle, clearReserve: ShipType != Shuttle);
+    }
+
+    // SPACE 35df–3656. Call only after station contact has been resolved; ship selection follows separately.
+    internal bool ServiceAtStation()
+    {
+        if (PendingReturn is not null || FrontView)
+        {
+            return false;
+        }
+
+        if (ReadWord(ArmorOffset) < MinimumDockingArmor)
+        {
+            Return(fatal: true, clearReserve: false);
+            return false;
+        }
+
+        short coins = ReadWord(CoinsOffset);
+        if (coins < DockingCost)
+        {
+            return false;
+        }
+
+        WriteWord(CoinsOffset, (short)(coins - DockingCost));
+        (Fuel, Shields) = ShipType switch
+        {
+            Shuttle => ((short)1000, (short)1000),
+            1 => ((short)5000, (short)1000),
+            2 => ((short)2500, (short)5000),
+            _ => ((short)0, (short)0)
+        };
+        return true;
+    }
+
+    private void Return(bool fatal, bool clearReserve)
+    {
+        if (!fatal || clearReserve)
+        {
+            WriteWord(ShuttleFuelOffset, fatal ? (short)0 : Fuel);
+            WriteWord(ShuttleShieldsOffset, fatal ? (short)0 : Shields);
+        }
+
+        if (fatal)
+        {
+            WriteWord(HitPointsOffset, 0);
+            WriteWord(FoodOffset, 0);
+        }
+
+        PendingReturn = _departure with { Record = new PlayerRecord(_record) };
+    }
+
+    private short ReadWord(int offset) => BinaryPrimitives.ReadInt16LittleEndian(_record.AsSpan(offset));
+
+    private void WriteWord(int offset, short value) =>
+        BinaryPrimitives.WriteInt16LittleEndian(_record.AsSpan(offset), value);
+}
