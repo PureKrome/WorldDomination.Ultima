@@ -75,6 +75,8 @@ public sealed class OutSession
     public string InteractionText => IsInteracting ? _dialogue.Prompt : _dialogue.Message;
     /// <summary>Menu or statistics rows for the active prompt.</summary>
     public IReadOnlyList<string> InteractionLines => _dialogue.Lines;
+    /// <summary>The SPACE departure, if OUT is suspended at the shuttle handoff.</summary>
+    public OutSpaceDeparture? PendingSpaceDeparture { get; private set; }
 
     private OutSession(
         OutHandoff handoff,
@@ -212,6 +214,7 @@ public sealed class OutSession
         _pollTicks = 0;
         IsDead = false;
         IsAiming = false;
+        PendingSpaceDeparture = null;
         PrepareRecord();
     }
 
@@ -222,7 +225,7 @@ public sealed class OutSession
         _record.ClampStatus();
     }
 
-    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting;
+    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && PendingSpaceDeparture is null;
 
     /// <summary>Dispatches B, X, R, Z and T, or supplies a DOS key byte to the current prompt.</summary>
     public bool Interact(char key)
@@ -251,7 +254,7 @@ public sealed class OutSession
             'T' => Transact(),
             _ => throw new InvalidOperationException("Not an immediate interaction.")
         });
-        if (!IsInteracting)
+        if (!IsInteracting && PendingSpaceDeparture is null)
         {
             AfterCommand();
         }
@@ -271,14 +274,23 @@ public sealed class OutSession
         {
             >= 11 and <= 14 => (OutVehicle)(tile - 10),
             15 or 16 => (OutVehicle)(tile - 11),
+            17 => OutVehicle.Shuttle,
             _ => OutVehicle.Foot
         };
         if (vehicle == OutVehicle.Foot)
         {
-            return tile is 17 or 18 ? "Module handoff not supported." : "Nothing to board.";
+            return tile == 18 ? "Module handoff not supported." : "Nothing to board.";
         }
 
         _record.Board(tile, vehicle);
+        if (vehicle == OutVehicle.Shuttle)
+        {
+            // 126a enters 1135 before returning to the OUT loop at 9054.
+            PendingSpaceDeparture = new(CaptureTransfer());
+            _showPollTiles = false;
+            return "Shuttle boarded. No SPACE yet.";
+        }
+
         return _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
     }
 
@@ -322,11 +334,11 @@ public sealed class OutSession
         return null;
     }
 
-    private string BuyTransport(InteriorVisit visit, int index)
+    private string? BuyTransport(InteriorVisit visit, int index)
     {
         if (_record.Coins < _shops.TransportPrice(index))
         {
-            return OutShops.NoMoney;
+            return _dialogue.Acknowledge(OutShops.NoMoney);
         }
 
         byte terrain = OutShops.TransportTerrain(visit, index);
@@ -336,19 +348,21 @@ public sealed class OutSession
             {
                 if (!OutMap.Contains(point))
                 {
-                    return "Transport placement outside the map is not supported.";
+                    return _dialogue.Acknowledge("Off-map placement unsupported.");
                 }
 
-                _shops.BuyTransport(
-                    visit,
-                    index,
-                    point,
-                    terrain);
-                return _itemNames.Get(OutItemKind.Vehicle, index);
+                _shops.ChargeForTransport(index);
+                return _dialogue.Acknowledge(
+                    _itemNames.Get(OutItemKind.Vehicle, index),
+                    () => _shops.DeliverTransport(
+                        visit,
+                        index,
+                        point,
+                        terrain));
             }
         }
 
-        return "No supported transport placement.";
+        return _dialogue.Acknowledge("No supported parking tile.");
     }
 
     // 6fa3 searches rows first; 52ab and 7d6b only use the counts or presence.
@@ -381,6 +395,11 @@ public sealed class OutSession
     {
         if (!CanDispatch)
         {
+            if (PendingSpaceDeparture is not null)
+            {
+                return "OUT is suspended at the SPACE handoff.";
+            }
+
             return IsDead ? "The death sequence is still in progress."
                 : IsAiming ? "Choose an attack direction first." : "Finish the current prompt first.";
         }
@@ -697,7 +716,7 @@ public sealed class OutSession
     /// <summary>Records one DOS poll with no key. Returns true if it completed a command.</summary>
     public bool PollWithoutKey()
     {
-        if (IsDead)
+        if (IsDead || PendingSpaceDeparture is not null)
         {
             return false;
         }
@@ -805,6 +824,11 @@ public sealed class OutSession
     /// <summary>Advances one DOS INT 1Ch timer tick. Returns whether the host should redraw.</summary>
     public bool AdvanceDosTimerTick()
     {
+        if (PendingSpaceDeparture is not null)
+        {
+            return false;
+        }
+
         if (IsDead)
         {
             return AdvanceDeath();

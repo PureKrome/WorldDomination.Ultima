@@ -8,9 +8,11 @@ internal sealed class OutShops(OutRecord record)
     internal const string Nothing = "None.";
     internal const string NoMoney = "Not enough coins.";
     internal const int FoodPerLot = 10;
-    private const uint AdvancedStockTurn = 3000;
+    private const int AdvancedStockTurn = 3000;
     private const int TransportLimit = 15;
     private int _transportCount = record.Objects.Count(item => item.Tile < 18);
+    private bool AtTransportLimit => _transportCount == TransportLimit;
+    private bool OwnsShuttle => record.Inventory.Owned(OutItemKind.Vehicle, (int)OutVehicle.Shuttle) != 0;
 
     internal int FoodPrice => 5 - record.Intelligence / 20;
 
@@ -110,29 +112,50 @@ internal sealed class OutShops(OutRecord record)
         return true;
     }
 
+    internal bool TransportClosed(InteriorVisit visit) =>
+        !visit.TransportTerrain.Any(count => count != 0) ||
+        AtTransportLimit && (OwnsShuttle || visit.TransportTerrain[OutMap.Grass] == 0);
+
+    // 7292 sets the F selection flag even when 7280 skips the displayed offer.
+    internal bool AcceptsShuttleChoice(InteriorVisit visit, uint turns) =>
+        !TransportClosed(visit) && AdvancedTransportStock(visit, turns);
+
+    private static bool AdvancedTransportStock(InteriorVisit visit, uint turns) =>
+        unchecked((int)turns) > AdvancedStockTurn && visit.TransportTerrain[OutMap.Grass] != 0;
+
     internal IEnumerable<int> TransportStock(InteriorVisit visit, uint turns)
     {
-        if (_transportCount == TransportLimit)
+        if (TransportClosed(visit))
         {
             yield break;
         }
 
         var counts = visit.TransportTerrain;
-        if (counts[OutMap.Grass] != 0 || counts[OutMap.Woods] != 0)
+        if (!AtTransportLimit && (counts[OutMap.Grass] != 0 || counts[OutMap.Woods] != 0))
         {
             yield return (int)OutVehicle.Horse;
             yield return (int)OutVehicle.Cart;
         }
 
-        if (counts[OutMap.Water] != 0)
+        if (!AtTransportLimit && counts[OutMap.Water] != 0)
         {
             yield return (int)OutVehicle.Raft;
             yield return (int)OutVehicle.Frigate;
         }
 
-        if (turns > AdvancedStockTurn && counts[OutMap.Grass] != 0)
+        if (!AdvancedTransportStock(visit, turns))
+        {
+            yield break;
+        }
+
+        if (!AtTransportLimit)
         {
             yield return (int)OutVehicle.Aircar;
+        }
+
+        if (!OwnsShuttle)
+        {
+            yield return (int)OutVehicle.Shuttle;
         }
     }
 
@@ -145,16 +168,25 @@ internal sealed class OutShops(OutRecord record)
         _ => OutMap.Grass
     };
 
-    internal void BuyTransport(
+    internal void ChargeForTransport(int index)
+    {
+        record.TransactCoins(-TransportPrice(index));
+        _transportCount++;
+    }
+
+    internal void DeliverTransport(
         InteriorVisit visit,
         int index,
         (int X, int Y) point,
         byte terrain)
     {
-        record.TransactCoins(-TransportPrice(index));
+        if (index == (int)OutVehicle.Shuttle)
+        {
+            record.InitializeShuttle();
+        }
+
         record.Inventory.ChangeOwned(OutItemKind.Vehicle, index, 1);
         visit.TransportTerrain[terrain]--;
-        _transportCount++;
         int tile = index + 10 + (index > (int)OutVehicle.Frigate ? 1 : 0);
         record.AddObject(new((byte)tile, point, 0), terrain);
     }

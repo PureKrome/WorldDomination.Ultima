@@ -141,7 +141,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     internal void Transact(
         InteriorVisit visit,
         uint turns,
-        Func<int, string> buyTransport)
+        Func<int, string?> buyTransport)
     {
         _ = Ask(
             "Transact: Buy or Sell?",
@@ -157,7 +157,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         InteriorVisit visit,
         uint turns,
         bool selling,
-        Func<int, string> buyTransport)
+        Func<int, string?> buyTransport)
     {
         if (visit.CounterTile is 0x38 or 0x39)
         {
@@ -176,12 +176,32 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
                 selling);
         }
 
-        return selling ? Acknowledge("This shop only sells transport.") : Offer(
-            OutItemKind.Vehicle,
-            shops.TransportStock(visit, turns).ToArray(),
-            shops.TransportPrice,
-            buyTransport,
-            false);
+        return selling ? Acknowledge("This shop only sells transport.") : Transport(
+            visit,
+            turns,
+            buyTransport);
+    }
+
+    private string? Transport(
+        InteriorVisit visit,
+        uint turns,
+        Func<int, string?> buy)
+    {
+        if (shops.TransportClosed(visit))
+        {
+            return Acknowledge("Nothing available.");
+        }
+
+        var stock = shops.TransportStock(visit, turns).ToArray();
+        return Ask(
+            "Buy Vehicle:",
+            key =>
+            {
+                int index = Upper(key) - 'A' + 1;
+                return stock.Contains(index) || index == (int)OutVehicle.Shuttle && shops.AcceptsShuttleChoice(visit, turns)
+                    ? buy(index) : OutShops.Nothing;
+            },
+            stock.Select(index => FormattableString.Invariant($"{Option(OutItemKind.Vehicle, index)} {shops.TransportPrice(index)}")));
     }
 
     private string? Offer(
@@ -195,7 +215,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
             $"{(selling ? "Sell" : "Buy")} {kind}:",
             key =>
             {
-                int index = Upper(key) - 'A' + (kind == OutItemKind.Vehicle ? 1 : 0);
+                int index = Upper(key) - 'A';
                 return stock.Contains(index) ? Acknowledge(trade(index)) : OutShops.Nothing;
             },
             // 6c53 omits Steal from display but applies the same parity check to its letter.
@@ -238,7 +258,14 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         return lots == 0 ? message : Acknowledge(message);
     }
 
-    private string? Acknowledge(string message) => Ask(message, _ => message, timeout: 10001);
+    // 2141 polls directly without a BIOS tick wait. The host requires a key instead of timing the busy poll loop.
+    internal string? Acknowledge(string message, Action? complete = null) => Ask(
+        $"{message} [key]",
+        _ =>
+        {
+            complete?.Invoke();
+            return message;
+        });
 
     private string Option(OutItemKind kind, int index) =>
         $"{(char)('A' + index - (kind == OutItemKind.Vehicle ? 1 : 0))}) {names.Get(kind, index)}";

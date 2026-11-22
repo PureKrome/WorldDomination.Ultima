@@ -147,6 +147,207 @@ public sealed class OutTradeTests
         Read(sold, 0x2a).ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(14)]
+    [InlineData(15)]
+    public void Interact_ArmourAndShuttleRoute_StopsAtFundedSpaceDeparture(int parkedCount)
+    {
+        // Arrange.
+        byte[] player = ShuttleBuyer(3001, 2100, parkedCount);
+        var session = Start(
+            player,
+            GrassMap(),
+            0x36,
+            northCounter: 0x3e);
+
+        // Act.
+        var entered = session.Enter();
+        Keys(session, "TBE RAE");
+        var north = session.Move(OutDirection.North);
+        Keys(session, "TB");
+        var offers = session.InteractionLines;
+        Keys(session, "F");
+        byte[] beforeAcknowledgement = session.CaptureTransfer().Record.Bytes.ToArray();
+        for (int i = 0; i < 30003; i++)
+        {
+            _ = session.AdvanceDosTimerTick();
+        }
+
+        bool stillWaiting = session.IsInteracting;
+        Keys(session, " ");
+        byte[] purchased = session.CaptureTransfer().Record.Bytes.ToArray();
+        _ = session.Move(OutDirection.South);
+        var exited = session.Move(OutDirection.South);
+        _ = session.Move(OutDirection.West);
+        _ = session.Move(OutDirection.North);
+        uint boardingTurn = session.Turns;
+        Keys(session, "B");
+        var departure = session.PendingSpaceDeparture.ShouldNotBeNull();
+        var moveWhilePending = session.Move(OutDirection.East);
+        bool tickWhilePending = session.AdvanceDosTimerTick();
+        var saveWhilePending = session.Save();
+
+        // Assert.
+        entered.ShouldBeOfType<OutEnterResult.Entered>();
+        north.ShouldBe(OutMoveResult.Moved);
+        offers.Count.ShouldBe(parkedCount == 14 ? 1 : 4);
+        offers.ShouldContain("F) QA Shuttle 1260");
+        stillWaiting.ShouldBeTrue();
+        Read(beforeAcknowledgement, 0x24).ShouldBe(668);
+        Read(beforeAcknowledgement, 0xa2).ShouldBe(0);
+        Read(beforeAcknowledgement, 0xb0).ShouldBe(123);
+        Read(beforeAcknowledgement, 0xb2).ShouldBe(456);
+        Read(purchased, 0xa2).ShouldBe(1);
+        Read(purchased, 0xaa).ShouldBe(parkedCount + 1);
+        int parked = ObjectOne + parkedCount * 16;
+        Read(purchased, parked).ShouldBe(17);
+        Read(purchased, parked + 2).ShouldBe(1);
+        Read(purchased, parked + 4).ShouldBe(38);
+        Read(purchased, parked + 6).ShouldBe(38);
+        exited.ShouldBe(OutMoveResult.ExitedInterior);
+        AssertDeparture(departure, boardingTurn, parkedCount);
+        moveWhilePending.ShouldBe(OutMoveResult.Unavailable);
+        tickWhilePending.ShouldBeFalse();
+        saveWhilePending.ShouldBe("OUT is suspended at the SPACE handoff.");
+        session.Turns.ShouldBe(boardingTurn);
+        session.InteractionText.ShouldBe("Shuttle boarded. No SPACE yet.");
+    }
+
+    private static void AssertDeparture(
+        OutSpaceDeparture departure,
+        uint boardingTurn,
+        int parkedCount)
+    {
+        departure.Transfer.Handoff.ShouldBe(new OutHandoff(VideoAdapter.Ega, 2));
+        var record = departure.Transfer.Record.Bytes;
+        BinaryPrimitives.ReadUInt32LittleEndian(record[0xac..]).ShouldBe(boardingTurn);
+        Read(record, 0x24).ShouldBe(668); // Leaves at least the later 500-coin docking fee.
+        Read(record, 0x2e).ShouldBe(4); // Readied vacuum suit.
+        Read(record, 0x30).ShouldBe(6);
+        Read(record, 0xa2).ShouldBe(1);
+        Read(record, 0xaa).ShouldBe(parkedCount);
+        Read(record, 0xb0).ShouldBe(1000);
+        Read(record, 0xb2).ShouldBe(1000);
+        Read(record, ObjectZero).ShouldBe(17);
+        Read(record, ObjectZero + 4).ShouldBe(38);
+        Read(record, ObjectZero + 6).ShouldBe(38);
+    }
+
+    [Theory]
+    [InlineData(2999, 2100, 0, 0x11, 'F', "None.")]
+    [InlineData(3001, 1259, 0, 0x11, 'F', "Not enough coins.")]
+    [InlineData(3001, 2100, 0, 0x22, 'F', "None.")]
+    [InlineData(3001, 2100, 14, 0x11, 'A', "None.")]
+    [InlineData(3001, 2100, 14, 0x22, 'F', "Nothing available.")]
+    public void Interact_DeniedTransportSelection_ChangesOnlyTheTurn(
+        uint turns,
+        int coins,
+        int parkedCount,
+        byte packedTerrain,
+        char choice,
+        string message)
+    {
+        // Arrange.
+        byte[] player = ShuttleBuyer(turns, coins, parkedCount);
+        byte[] map = GrassMap();
+        Array.Fill(map, packedTerrain);
+        var session = Start(player, map, 0x3e);
+        _ = session.Enter();
+        byte[] expected = session.CaptureTransfer().Record.Bytes.ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(expected.AsSpan(0xac), turns + 2);
+
+        // Act.
+        Keys(session, "TB");
+        Keys(session, choice.ToString());
+        if (session.IsInteracting)
+        {
+            Keys(session, " ");
+        }
+
+        // Assert.
+        session.InteractionText.ShouldBe(message);
+        session.CaptureTransfer().Record.Bytes.ToArray().ShouldBe(expected);
+        session.PendingSpaceDeparture.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(14, 1)]
+    public void Interact_OwnedShuttle_FIsUnlistedAndAcceptedOnlyOutsideCap(int parkedCount, int resultingOwned)
+    {
+        // Arrange.
+        byte[] player = ShuttleBuyer(3001, 2100, parkedCount);
+        Word(player, 0xa2, 1);
+        var session = Start(player, GrassMap(), 0x3e);
+
+        // Act.
+        _ = session.Enter();
+        Keys(session, "TB");
+        var offers = session.InteractionLines;
+        Keys(session, "F");
+        if (session.IsInteracting)
+        {
+            Keys(session, " ");
+        }
+
+        // Assert.
+        offers.ShouldNotContain("F) QA Shuttle 1260");
+        var snapshot = session.CaptureTransfer().Record.Bytes;
+        Read(snapshot, 0xa2).ShouldBe(resultingOwned);
+        Read(snapshot, 0x24).ShouldBe(resultingOwned == 2 ? 840 : 2100);
+        Read(snapshot, 0xb0).ShouldBe(resultingOwned == 2 ? 1000 : 123);
+    }
+
+    [Fact]
+    public void Interact_ShuttleWithFollowingObject_CompactsOpaqueEntryAndKeepsTail()
+    {
+        // Arrange.
+        byte[] player = ShuttleBuyer(3001, 2100, 2);
+        Word(player, ObjectOne, 17);
+        Word(player, ObjectOne + 4, 39);
+        Word(player, ObjectOne + 6, 39);
+        int tail = ObjectOne + 16;
+        player.AsSpan(tail + 10, 6).Fill(0x6d);
+        var session = Start(player, GrassMap());
+        byte[] expected = (byte[])player.Clone();
+        player.AsSpan(tail, 16).CopyTo(expected.AsSpan(ObjectOne));
+        Word(expected, 0x30, 6);
+        Word(expected, 0xaa, 1);
+        Word(expected, ObjectZero, 17);
+
+        // Act.
+        Keys(session, "B");
+
+        // Assert.
+        var departure = session.PendingSpaceDeparture.ShouldNotBeNull();
+        departure.Transfer.Record.Bytes.ToArray().ShouldBe(expected);
+    }
+
+    private static byte[] ShuttleBuyer(
+        uint turns,
+        int coins,
+        int parkedCount)
+    {
+        byte[] player = InteriorDataFixture.Player(39, 39);
+        Word(player, 0x22, 25);
+        Word(player, 0x24, coins);
+        Word(player, 0xaa, parkedCount);
+        BinaryPrimitives.WriteUInt32LittleEndian(player.AsSpan(0xac), turns);
+        Word(player, 0xb0, 123);
+        Word(player, 0xb2, 456);
+        for (int i = 0; i < parkedCount; i++)
+        {
+            int offset = ObjectOne + i * 16;
+            Word(player, offset, 11);
+            Word(player, offset + 2, 1);
+            Word(player, offset + 4, 70 + i);
+            Word(player, offset + 6, 70);
+        }
+
+        return player;
+    }
+
     private static void Keys(OutSession session, string keys)
     {
         foreach (char key in keys)
@@ -165,10 +366,12 @@ public sealed class OutTradeTests
     private static OutSession Start(
         byte[] player,
         byte[] map,
-        byte counter = 0)
+        byte counter = 0,
+        byte northCounter = 0x3f)
     {
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(2 * 38 + 19) * 18 + 17] = counter;
+        layouts[(2 * 38 + 19) * 18 + 16] = northCounter;
         return OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
             (file, _) => file switch
@@ -195,11 +398,13 @@ public sealed class OutTradeTests
         "QA Hands\0QA Dagger\0"u8.CopyTo(executable.AsSpan(data + 0x3740));
         Word(executable, data + 0x277e, 0x3740);
         Word(executable, data + 0x2780, 0x3749);
+        "QA Shuttle\0"u8.CopyTo(executable.AsSpan(data + 0x3760));
+        Word(executable, data + 0x29ae + 6 * 2, 0x3760);
         return executable;
     }
 
-    private static int Read(byte[] bytes, int offset) =>
-        BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(offset));
+    private static int Read(ReadOnlySpan<byte> bytes, int offset) =>
+        BinaryPrimitives.ReadInt16LittleEndian(bytes[offset..]);
 
     private static void Word(byte[] bytes, int offset, int value) =>
         BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(offset), (short)value);

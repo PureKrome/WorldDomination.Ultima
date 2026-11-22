@@ -93,6 +93,11 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
+            if (outSession.PendingSpaceDeparture is not null)
+            {
+                return true;
+            }
+
             if ((keyData & (Keys.Alt | Keys.Control)) != 0)
             {
                 return base.ProcessCmdKey(ref msg, keyData);

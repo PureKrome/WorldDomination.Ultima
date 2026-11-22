@@ -15,6 +15,7 @@ internal sealed class OutRecord
     private const byte FootTile = 10;
     private const int SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
     private const int LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
+    private const int ShuttleFuelOffset = 0xb0, ShuttleShieldsOffset = 0xb2, NewShuttleReserve = 1000;
     internal const int ObjectCapacity = 40;
     private const int ObjectTable = 0xb4, ObjectStride = 16, ObjectTerrain = 2, ObjectX = 4, ObjectY = 6, ObjectHits = 8;
     private readonly byte[] _bytes;
@@ -154,6 +155,12 @@ internal sealed class OutRecord
         SetPlayerTile(tile);
         RemoveObjectAt(Position);
         Inventory.SetReadied(OutItemKind.Vehicle, (int)vehicle);
+    }
+
+    internal void InitializeShuttle()
+    {
+        WriteWord(_bytes, ShuttleFuelOffset, NewShuttleReserve);
+        WriteWord(_bytes, ShuttleShieldsOffset, NewShuttleReserve);
     }
 
     internal void Disembark(byte parkedTerrain)
