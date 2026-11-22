@@ -11,11 +11,10 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   cell (1,1), facing south. The dungeon is session-only: OUT retains the numbered-slot handoff, overworld
   coordinates, vehicle and object zero. `5b54` refuses Q underground without writing the slot or making a backup.
 - **Generation and commands.** `b4c3`, `45c8`, and `4761` determine the terrain and ladders; the
-  `ad24` clock mix reseeds passive chest/coffin placement via an injected local clock. The generator's rare
-  lowest roll for the 16-entry block table indexes one word before each table in DOS. The adjacent words in the
-  supported build produce a write outside its grid (odd: `DS:c646`, even: `DS:b1a6`). The port intentionally
-  suppresses that out-of-grid memory write while consuming both random draws. This DOS deviation requires
-  human review. `3f7f`/`4b73` govern arrows;
+  `ad24` clock mix reseeds passive chest/coffin placement via an injected local clock. The block-table index
+  (`48b7`, `random_range(1,16) - 1`) is always 0–15, so DOS never reads outside the 16-entry tables or writes outside
+  the grid (see [known-bugs.md](../known-bugs.md#4-out-of-grid-write-in-dungeon-block-placement-refuted)).
+  `3f7f`/`4b73` govern arrows;
   `55b1` reveals only the secret door immediately ahead and not while standing in a doorway.
   `581a` checks the current cell before requiring north/south facing; `56f7`/`57df` rebuild the destination
   floor without moving or turning the player. The floor-1 up ladder leaves the dungeon (`56f7`).
