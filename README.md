@@ -34,11 +34,19 @@ terrain permits. Boarding a time machine without all four gems leaves you
 aboard: press a key to dismiss the warning and finish the turn, then use **X**
 to get out where terrain permits. Boarding a shuttle, or a time machine with
 all four gems, suspends OUT at an in-memory handoff before the turn ends.
-Neither handoff writes a save or starts a DOS process. The shuttle still has
-a diagnostic-only flight view; the time machine starts the in-process
+Neither handoff writes a save or starts a DOS process. The time machine starts the in-process
 [finale](docs/exe/MONDAIN.EXE.md#winforms-key-mappings). Defeat returns to OUT;
 victory leaves the ending on screen. Save outdoors with **Q** before boarding
 either vehicle to keep your progress.
+
+Shuttle flight requires a supported **SPACE.EXE** and the flight sprite bank for
+your adapter in the local game directory: **CGASPACE.BIN**, **EGASPACE.BIN**, or
+**T1KSPACE.BIN**. **Left/Right** turn without changing your drift, **Up** thrusts,
+**Down** applies reverse thrust, and **Space** passes. Steer into Earth to land
+the shuttle and return to OUT; **Esc** does not land. After successful docking
+service, choose an occupied berth with **1–4** before using **Down** to back out.
+This slice covers the [center sector](docs/exe/SPACE.EXE.md#playable-center-sector-flight-16)
+only; combat and inter-sector travel are not playable.
 
 Press **R**, then **W** (weapon), **A** (armour), or **S** (spell), and choose an
 owned item by its letter. Press **Z** to inspect your statistics, inventory

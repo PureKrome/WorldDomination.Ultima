@@ -45,6 +45,12 @@ The flight view calls the collision handler when the renderer reports an overlap
 
 The fatal helper (`0f25`) zeros HP and food (`0x16/0x28`). Both routes write all 820 bytes to `inuse.u1` (`0ee8`) and launch OUT with the original arguments plus `S` (`0f01`). If launching returns, the code waits for acknowledgement and retries. Coins (`0x24`), XP (`0x26`), sound (`0x38`), and kills (`0xa6`) can also change. Active ship fuel/shields are otherwise module-local.
 
+### Original DOS runtime landing evidence
+
+The #16 follow-up supplied four original DOS replays. In center sector `(3,3)`, the shuttle started at local `(260,90)` facing left with 321 fuel and 654 shields. It flew around the blocker via `(260,30)`, `(92,30)`, and `(92,75)`, then landed at local `(80,75)`.
+
+Comparing the SPACE entry and landing-return records, only the shuttle fuel word (`0xb0`) changed, from 321 to 248. Shields stayed at 654, overworld coordinates at `(48,11)`, and HP/food at 300/500. The numbered player slot was unchanged in all four replays. These record comparisons apply to DOS only.
+
 ## Asset-free expectations for #16
 
 | Synthetic setup | Expected result |
@@ -57,13 +63,26 @@ The fatal helper (`0f25`) zeros HP and food (`0x16/0x28`). Both routes write all
 
 ## Playable center-sector flight (#16)
 
-- Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (SPACE audio is not ported). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap; if service succeeds, use `1`–`4` to select an occupied berth and Down to back out.
+- Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (SPACE audio is not ported). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap. After successful service, Down backs out only after a valid `1`–`4` selection of an occupied berth.
 - WinForms samples a queued key after the scene update and dispatches it after two BIOS timer callbacks. No input for 1,500 flight polls invokes Pass. The host uses its existing font and adds an arrow-key hint; DOS text, acknowledgement/presentation timing, and sound are not reproduced exactly.
 - OUT remains paused until a typed `OutTransfer` returns, including the asset-free zero-shield path. The same OUT session owns death and resurrection after a fatal return. Missing/unsupported assets show an error and leave the departure pending. No DOS process, numbered save access, or `inuse.u1` access is involved in the handoff.
-- Verification: Windows SDK 11.0.100 Debug and Release solution builds and 109 focused synthetic tests (SPACE, OUT trade/boarding, and MONDAIN) passed. Synthetic tests fly from boarding through overlap to OUT and drive berth contact and ship selection. A separate read-only geometry check using the local CGA/EGA/Tandy banks found a steered approach whose first overlap is Earth on all three. Neither a WinForms nor a DOS playthrough was performed.
+- Build and synthetic verification of `30f32b7`: Windows SDK 11.0.100 Debug and Release solution builds and 109 focused tests (SPACE, OUT trade/boarding, and MONDAIN) passed. Synthetic tests fly from boarding through overlap to OUT and drive berth contact and ship selection. A separate read-only geometry check using the local CGA/EGA/Tandy banks found a steered approach whose first overlap is Earth on all three.
+
+### Independent WinForms CGA landing smoke
+
+Two runs on `30f32b7` continued slot 4 through GEN, boarded with `B` in OUT, and coasted via `(260,30)`, `(92,30)`, and `(92,75)`. The last rendered flight position was `(81,75)`; the next step landed. The observed SPACE status was 248 fuel and 654 shields, and both runs resumed OUT in the same window on slot 4. No write to the numbered slot, its backup, or `inuse.u1` was observed. The returned record was not inspected in memory, so the DOS byte comparison above is not a WinForms assertion.
 
 ### Remaining acceptance and stack
 
-1. Review and smoke-test this center-sector slice on Windows: board, confirm the intended adapter's palette and keyboard behavior, fly to Earth, check the same OUT slot/position/turn and returned shuttle reserves, and verify real docking contact, selection, and fatal paths. Do not use a live save.
+1. Extend Windows smoke beyond the CGA landing route: check EGA/Tandy display and input, compare the returned in-memory record (including OUT position, turn and shuttle reserves), and verify real docking contact, selection, and fatal paths. Do not use a live save.
 2. Build front view on top of flight: implement view transitions (`10b3`), the front poll (`3330`), ordered star/crosshair and target drawing, mode-specific `*FIGHT.BIN` frame selection, live targeting and enemy attacks, and digit speed/aim/fire dispatch. The existing hit-box, damage/progression and speed fixtures alone do not make combat playable.
 3. Add the rest of the seeded grid (`09af`/`0d88`), sector travel, encounter initialization, scan (`14e5`), hyperjump (`2003`), and docking outside the center. Verify Ace presentation and a full genuine combat-to-OUT rescue progression: kills and XP persist across visits, the exact twentieth kill presents Ace, and OUT still requires both at least 20 kills and 7,000 XP. Reproduce stats (`662f`), DOS presentation and acknowledgement timing, and SPACE audio where verified. `V`, `I`, and `Z` currently report unavailable; no fake encounters or sector transitions are exposed.
+
+#### Source and evidence dependencies
+
+| Follow-up | Existing port seams | DOS evidence to use |
+|---|---|---|
+| Front view and combat | `Domain/Space/SpaceFlightSession.cs` (`BeginPoll`, `FinishPoll`, command dispatch), `SpaceKeyboard.cs`, and `Application/LauncherWindow.Space.cs` (currently fixed flight cadence). Extend `SpaceAssets.cs` and `SpaceFlightScene.cs` for the combat bank and drawing; reuse the rule fixtures around `SpaceSession.SetSpeed`, `SpaceSession.Fire`, and `SpaceHitBox`. | View/berth/enemy checks `10b3`, velocity-to-speed `111f–11b3`, flight/front branch `386b` and `3c08–3c45` (no two-callback wait in front view). Trace star setup/update `1dda`/`1c2a`, crosshair `1be9`, aim `1919`, speed `165c`, target spawn/reposition `254b`, target and enemy attack poll `3330` → `31d7`. Load the mode-specific 3,192-byte `*FIGHT.BIN` (`3b61`); trace `614e` with `DS:1318/1324/132a` rather than assuming the flight XOR renderer. Fire `2252`, frame bounds `2326–234c`, XP and kills `2360–236c`, Ace `21fc`. |
+| Grid and sector travel (on top of front view) | Replace center-only state in `Domain/Space/SpaceFlightSession.cs` and `SpaceFlightSession.Station.cs` with sector-owned features, encounter count, and ship slots. Reuse the flight surface and berth tables in `SpaceFlightScene.cs`/`SpaceAssets.cs`; keep `SpaceFlight.Advance` local wrapping separate from travel. Preserve `OutTransfer` and the gate in `Domain/Out/OutSession.Campaign.cs` (`RescuePrincess`). | Grid seed/override `0d88`, generation order and spawn checks `09af`, RNG `5803`/`5fff` (use the 16-bit assembly at `6006–6033`, not the decompiler's rotate expression). `DS:26c0` stores sectors (`X * 0x196 + Y * 0x3a`), with slot entries beginning at `+0x0a`. Hyperjump `2003` calls front poll `3330` during the jump, then `1e1c` moves by velocity signs (heading fallback at rest), wraps the 7×7 grid, transfers the active slot to the destination, resets local position to `(260,90)` and initializes its encounter via `254b` when needed. Use `14e5`/`142b` for scan, `259e` for redraw, `3741`/`3567`/`37e0` for docking, and OUT `4bd6` for the unchanged rescue gate. |
+
+Use the local SPACE listing and read-only MZ inspection for these addresses. Before claiming parity, capture original runtime traces of front-view entry and exit, hit/miss and enemy attack timing, a seeded grid and hyperjump including an encounter, and return to OUT with durable kills/XP. Combat poll pacing must not be inferred from the flight wait alone. No original assets or exports belong in fixtures.
