@@ -13,7 +13,7 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
 - **Generation and commands.** `b4c3`, `45c8`, and `4761` determine the terrain and ladders; the
   `ad24` clock mix reseeds passive chest/coffin placement via an injected local clock. The block-table index
   (`48b7`, `random_range(1,16) - 1`) is always 0–15, so DOS never reads outside the 16-entry tables or writes outside
-  the grid (see [known-bugs.md](../known-bugs.md#4-out-of-grid-write-in-dungeon-block-placement-refuted)).
+  the grid (see [bugs and differences](../bugs_and_differences.md#4-out-of-grid-write-in-dungeon-block-placement-refuted)).
   `3f7f`/`4b73` govern arrows;
   `55b1` reveals only the secret door immediately ahead and not while standing in a doorway.
   `581a` checks the current cell before requiring north/south facing; `56f7`/`57df` rebuild the destination
@@ -31,8 +31,8 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   integer line stepping in `a8ac`. `3df5` passes cell depth + 1 via `3bf5`/`3c13` without a depth
   guard: at five cells ahead, `ac91` clamps chest/coffin depth 6 to the farthest origin (index 4)
   and shift 5 (`aca2`–`acc4`). The ladder helpers instead skip depth 6 before calling `ac91`.
-- **Data is read at runtime.** Continue loads the user's read-only 69,858-byte MZ `OUT.EXE`; the
-  supported build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
+- **Data is read at runtime.** Continue reads the user's MZ `OUT.EXE`. The 69,858-byte
+  reference build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
   CS `1000` and DS `1d48`). The loader uses the coordinate and name tables (`18c8`/`191c`, `307c`),
   block and perspective word tables (`3820`/`3840`, `3808`/`3814`) and sprite pointers/origins
   (`2480`/`24bc`). Missing or malformed executable/overworld data prevents Continue; invalid

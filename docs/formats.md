@@ -42,7 +42,7 @@ sequencer map mask), so OUT does no conversion (`draw_tile16`, `1000:a5cf`).
 ## Map tiles: `CGATILES.BIN` / `EGATILES.BIN` / `T1KTILES.BIN`
 
 **52 tiles, 16×16 pixels**, stored one after another. 64 bytes per tile (CGA) or 128 bytes (EGA/Tandy).
-Loaded whole by `load_tiles` (`1000:0441`) to `DS:70dc`.
+Read as a fixed 52-tile span by `load_tiles` (`1000:0441`) to `DS:70dc`.
 
 | ID | Tile | ID | Tile |
 |---|---|---|---|

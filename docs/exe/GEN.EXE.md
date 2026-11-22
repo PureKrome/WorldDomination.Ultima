@@ -18,7 +18,8 @@ and the installed Steam DOS build. The generated exports are local; see
 
 The port reads menu strings from the local `GEN.EXE` as data. The supported
 Steam layout has a `0x200`-byte MZ header and initialized data starting
-`0x4260` bytes into the load image. The menu and roster coordinates follow the
+`0x4260` bytes into the load image. The port needs the referenced strings and
+their NUL terminators, not the rest of the executable. The menu and roster coordinates follow the
 listing; the host reuses its existing text renderer, so DOS font, cursor and
 frame decoration are not pixel-exact.
 

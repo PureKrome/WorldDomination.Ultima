@@ -244,7 +244,7 @@ public sealed class OutOverworldTests
     [Theory]
     [InlineData("PLAYER2.U1", 819)]
     [InlineData("PLAYER2.U1", 821)]
-    [InlineData("MAP.BIN", 13105)]
+    [InlineData("MAP.BIN", 13103)]
     [InlineData("EGATILES.BIN", 6655)]
     public void Start_WrongFileSize_IdentifiesOffendingFile(string badFile, int badSize)
     {
@@ -261,18 +261,57 @@ public sealed class OutOverworldTests
     }
 
     [Fact]
-    public void Start_InvalidTerrainNibble_RejectsMap()
+    public void Start_PaddedOverworldAssets_RendersOnlyDosPrefixes()
     {
         // Arrange.
         var map = Grass();
-        map[^1] = 0x18;
+        var tiles = EgaTiles();
+        var executable = DungeonDataFixture.Create();
+        var handoff = new OutHandoff(VideoAdapter.Ega, 2);
 
         // Act.
-        var ex = Record.Exception(() => Start(map: map));
+        var padded = OutSession.Start(handoff, (file, _) => file switch
+        {
+            "PLAYER2.U1" => Player(),
+            "MAP.BIN" => [.. map, 255],
+            "EGATILES.BIN" => [.. tiles, 255],
+            "OUT.EXE" => [.. executable, 255],
+            _ => throw new InvalidOperationException(file)
+        });
 
         // Assert.
-        var invalid = ex.ShouldBeOfType<InvalidDataException>();
-        invalid.Message.Contains("invalid terrain nibble 8", StringComparison.Ordinal).ShouldBeTrue();
+        Render(padded).ShouldBe(Render(Start()));
+    }
+
+    [Fact]
+    public void Read_OutExecutableThroughLastFixedTable_DoesNotRequireUnusedTail()
+    {
+        // Arrange.
+        var executable = DungeonDataFixture.Create();
+        int end = 0xd680 + 0x3930 + 25 * sizeof(short);
+
+        // Act.
+        var minimum = OutExecutable.Read(executable.AsSpan(0, end));
+        var truncated = OutExecutable.Read(executable.AsSpan(0, end - 1));
+
+        // Assert.
+        minimum.ShouldNotBeNull().LocationName(49).ShouldBe("QA Cellar");
+        truncated.ShouldBeNull();
+    }
+
+    [Fact]
+    public void TileAt_PackedNibbleAboveSeven_UsesDosRemap()
+    {
+        // Arrange.
+        var map = Grass();
+        map[0] = 0x78;
+
+        // Act.
+        var decoded = new OutMap(map);
+
+        // Assert.
+        decoded.TileAt((0, 0)).ShouldBe((byte)9);
+        decoded.TileAt((1, 0)).ShouldBe((byte)9);
     }
 
     [Fact]

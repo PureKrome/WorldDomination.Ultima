@@ -22,17 +22,12 @@ public sealed class LauncherAssets
 
     private LauncherAssets(ReadOnlySpan<byte> data)
     {
-        _logoLeft = ReadLogoTable(data, 0x3262, PrefixWidth, PrefixWidth);
-        _logoRight = ReadLogoTable(data, 0x4320, SuffixStride - 1, SuffixStride);
+        _logoLeft = ReadLogoTable(data, 0x3262, PrefixWidth);
+        _logoRight = ReadLogoTable(data, 0x4320, SuffixStride);
         _flags = Slice(data, 0x124, 3 * 0x40).ToArray();
         _normalPalette = ReadPalette(data, 0x49aa);
         _castlePalette = ReadPalette(data, 0x49bc);
         InitialRandomSeed = Word(data, 0x4992);
-        if (Word(data, 0x43b4) != 0xCA0)
-        {
-            throw BadExecutable("unexpected logo dissolve taps");
-        }
-
         Loading = ReadLines(data, (16, 8, 0x26e), (8, 11, 0x277), (0, 21, 0x291));
         LogoCaption = ReadLines(data, (14, 13, 0x453e));
         FirstIntro = ReadLines(data, (5, 12, 0x44b2), (5, 13, 0x44cf), (5, 14, 0x44ec));
@@ -63,16 +58,19 @@ public sealed class LauncherAssets
     internal static byte[] DecodeCastle(ReadOnlySpan<byte> file, VideoAdapter adapter)
     {
         bool cga = adapter == VideoAdapter.Cga;
-        int expected = cga ? 16_384 : 32_000;
-        if (file.Length != expected)
+        const int cgaBankSize = 0x2000, cgaRowBytes = LauncherSession.Width / 4;
+        int expected = cga
+            ? cgaBankSize + LauncherSession.Height / 2 * cgaRowBytes
+            : LauncherSession.Height * (LauncherSession.Width / 2);
+        if (file.Length < expected)
         {
-            throw new InvalidDataException($"{CastleFileName(adapter)} must contain {expected} bytes (found {file.Length}).");
+            throw new InvalidDataException($"{CastleFileName(adapter)} must contain at least {expected} bytes (found {file.Length}).");
         }
 
         var pixels = new byte[LauncherSession.Width * LauncherSession.Height];
         for (int y = 0; y < LauncherSession.Height; y++)
         {
-            int row = cga ? (y & 1) * 0x2000 + y / 2 * 80 : y * 160;
+            int row = cga ? (y & 1) * cgaBankSize + y / 2 * cgaRowBytes : y * 160;
             for (int x = 0; x < LauncherSession.Width; x++)
             {
                 pixels[y * LauncherSession.Width + x] = cga
@@ -97,18 +95,12 @@ public sealed class LauncherAssets
 
     internal bool FlagPixel(int frame, int x, int y) => _flags[frame * 0x40 + y * 8 + x] != 0;
 
-    private static byte[] ReadLogoTable(ReadOnlySpan<byte> data, int table, int width, int stride)
+    private static byte[] ReadLogoTable(ReadOnlySpan<byte> data, int table, int stride)
     {
         var rows = new byte[LogoRows * stride];
         for (int y = 0; y < LogoRows; y++)
         {
-            var row = Slice(data, Word(data, table + y * 2), width + 1);
-            if (row.IndexOf((byte)0) != width)
-            {
-                throw BadExecutable("unexpected logo row length");
-            }
-
-            row[..width].CopyTo(rows.AsSpan(y * stride));
+            Slice(data, Word(data, table + y * 2), stride).CopyTo(rows.AsSpan(y * stride));
         }
         return rows;
     }
@@ -120,11 +112,6 @@ public sealed class LauncherAssets
         for (int i = 0; i < palette.Length; i++)
         {
             int value = registers[i];
-            if (value > 0x3f)
-            {
-                throw BadExecutable("invalid EGA palette register");
-            }
-
             int Channel(int high, int low) => ((value >> high) & 1) * 0xAA + ((value >> low) & 1) * 0x55;
             palette[i] = Channel(2, 5) << 16 | Channel(1, 4) << 8 | Channel(0, 3);
         }
@@ -137,9 +124,15 @@ public sealed class LauncherAssets
         for (int i = 0; i < entries.Length; i++)
         {
             var (column, row, offset) = entries[i];
-            var bytes = Slice(data, offset, 41 - column);
+            if (offset >= data.Length)
+            {
+                throw BadExecutable("truncated launcher data");
+            }
+
+            var bytes = data[offset..];
+            bytes = bytes[..Math.Min(bytes.Length, 41 - column)];
             int length = bytes.IndexOf((byte)0);
-            if (length <= 0 || bytes[..length].IndexOfAnyExceptInRange((byte)32, (byte)126) >= 0)
+            if (length < 0)
             {
                 throw BadExecutable($"invalid screen text at DS:{offset:x4}");
             }

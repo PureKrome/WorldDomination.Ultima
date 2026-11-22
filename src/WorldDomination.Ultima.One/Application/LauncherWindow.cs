@@ -568,7 +568,7 @@ internal sealed partial class LauncherWindow : Form
         Refresh();
         try
         {
-            _out = OutSession.Start(handoff, _storage, _outAssets.ReadFile);
+            _out = OutSession.Start(handoff, _storage, _outAssets.ReadAsset);
             _outClockStart = Stopwatch.GetTimestamp();
             _processedOutTicks = 0;
             _timer.Start();

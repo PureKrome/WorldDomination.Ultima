@@ -507,9 +507,9 @@ public sealed class MondainTests
     }
 
     [Theory]
-    [InlineData(VideoAdapter.Cga, "CGAMOND.BIN", 1216, "CGATILES.BIN", 3328)]
-    [InlineData(VideoAdapter.Ega, "EGAMOND.BIN", 2432, "EGATILES.BIN", 6656)]
-    [InlineData(VideoAdapter.Tandy, "T1KMOND.BIN", 2432, "T1KTILES.BIN", 6656)]
+    [InlineData(VideoAdapter.Cga, "CGAMOND.BIN", 704, "CGATILES.BIN", 2624)]
+    [InlineData(VideoAdapter.Ega, "EGAMOND.BIN", 1408, "EGATILES.BIN", 2560)]
+    [InlineData(VideoAdapter.Tandy, "T1KMOND.BIN", 1408, "T1KTILES.BIN", 2560)]
     public void Load_SelectedAdapter_ReadsOnlyBoundedFinaleAssets(
         VideoAdapter adapter,
         string mondainName,
@@ -532,7 +532,7 @@ public sealed class MondainTests
         var bundle = MondainAssets.Load(adapter, (name, limit) =>
         {
             reads.Add((name, limit));
-            return name == "MONDAIN.EXE" ? exe : new byte[limit];
+            return name == "MONDAIN.EXE" ? exe[..limit] : new byte[limit];
         });
         byte[] player = Player(100, 100);
         Word(player, 0x2c, 3);
@@ -543,11 +543,48 @@ public sealed class MondainTests
             DateTimeOffset.UnixEpoch);
 
         // Assert.
-        reads.ShouldBe([("MONDAIN.EXE", 31650), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        reads.ShouldBe([("MONDAIN.EXE", Data + 0xf68), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
         bundle.Ending.Length.ShouldBe(320 * 168);
         session.CastNeedsDirection.ShouldBeTrue();
         session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Fixture spell");
         session.ReadyOption(MondainEquipment.Spell, 4).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Load_PaddedAssetsAndZeroEndingMasks_DecodesWithoutRequiringOriginalLengths()
+    {
+        // Arrange.
+        byte[] exe = Executable(new(4, 4), new(7, 4), 800);
+
+        // Act.
+        var assets = MondainAssets.Load(VideoAdapter.Cga, (name, limit) =>
+            name == "MONDAIN.EXE" ? [.. exe, 255] : Enumerable.Repeat((byte)255, limit + 1).ToArray());
+
+        // Assert.
+        assets.Ending.Length.ShouldBe(320 * 168);
+        assets.Ending.ContainsAnyExcept((byte)0).ShouldBeFalse();
+        assets.Tiles.Pixel(20, 15, 15).ShouldBe((byte)3);
+    }
+
+    [Theory]
+    [InlineData("MONDAIN.EXE")]
+    [InlineData("CGAMOND.BIN")]
+    [InlineData("CGATILES.BIN")]
+    [InlineData("NIF.BIN")]
+    public void Load_TruncatedFinaleAsset_IdentifiesFile(string truncated)
+    {
+        // Arrange.
+        byte[] exe = Executable(new(4, 4), new(7, 4), 800);
+
+        // Act.
+        var error = Record.Exception(() => MondainAssets.Load(VideoAdapter.Cga, (name, size) =>
+        {
+            int length = name == truncated ? size - 1 : size;
+            return name == "MONDAIN.EXE" ? exe[..length] : new byte[length];
+        }));
+
+        // Assert.
+        error.ShouldBeOfType<InvalidDataException>().Message.ShouldContain(truncated);
     }
 
     [Fact]
@@ -608,7 +645,6 @@ public sealed class MondainTests
         var exe = new byte[31650];
         "MZ"u8.CopyTo(exe);
         Word(exe, 8, 0x20);
-        "CgaMond.Bin\0"u8.CopyTo(exe.AsSpan(Data + 0x132));
         Word(exe, Data + 0x126, player.X);
         Word(exe, Data + 0x128, player.Y);
         Word(exe, Data + 0x12a, boss.X);

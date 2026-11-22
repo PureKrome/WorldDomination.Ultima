@@ -121,7 +121,7 @@ public sealed partial class OutSession
     }
 
     // GEN 1000:1643 -> OUT 1000:03e9/8dae: re-read only the selected record, not inuse.u1.
-    /// <summary>Loads a selected record and read-only game assets without enabling saving.</summary>
+    /// <summary>Loads an exact selected record (the reader must not trim saves) and read-only game assets.</summary>
     public static OutSession Start(
         OutHandoff handoff,
         Func<string, int, byte[]> readFile,
@@ -179,7 +179,13 @@ public sealed partial class OutSession
         string tileFile = OutTileSet.FileName(handoff.Adapter);
         var tiles = new OutTileSet(handoff.Adapter, readAsset(tileFile, OutTileSet.FileSize(handoff.Adapter)));
         var map = new OutMap(readAsset(OutMap.FileName, OutMap.FileSize));
-        var executable = OutExecutable.Read(readAsset(OutExecutable.FileName, OutExecutable.FileSize));
+        byte[] bytes = readAsset(OutExecutable.FileName, OutExecutable.ReadLimit);
+        if (bytes.Length < OutExecutable.MinimumLength)
+        {
+            throw new InvalidDataException("OUT.EXE: truncated tables.");
+        }
+
+        var executable = OutExecutable.Read(bytes);
         if (executable is null || !OutSurvival.HasSupportedTables(executable))
         {
             throw new InvalidDataException("OUT.EXE: unsupported overworld tables.");
@@ -637,9 +643,9 @@ public sealed partial class OutSession
         }
 
         var layouts = _interiorLayouts ?? _readAsset(InteriorVisit.LayoutFileName, InteriorVisit.LayoutFileSize);
-        if (layouts.Length != InteriorVisit.LayoutFileSize)
+        if (layouts.Length < InteriorVisit.LayoutFileSize)
         {
-            return new OutEnterResult.Unavailable($"{InteriorVisit.LayoutFileName}: expected {InteriorVisit.LayoutFileSize} bytes.");
+            return new OutEnterResult.Unavailable($"{InteriorVisit.LayoutFileName}: expected at least {InteriorVisit.LayoutFileSize} bytes.");
         }
 
         if (_townTiles is null)
@@ -648,12 +654,12 @@ public sealed partial class OutSession
             string fileName = TownTileSet.FileName(adapter);
             int size = TownTileSet.FileSize(adapter);
             byte[] bytes = _readAsset(fileName, size);
-            if (bytes.Length != size)
+            if (bytes.Length < size)
             {
-                return new OutEnterResult.Unavailable($"{fileName}: expected {size} bytes.");
+                return new OutEnterResult.Unavailable($"{fileName}: expected at least {size} bytes.");
             }
 
-            _townTiles = new TownTileSet(adapter, (byte[])bytes.Clone());
+            _townTiles = new TownTileSet(adapter, bytes.AsSpan(0, size).ToArray());
         }
 
         if (InteriorVisit.Create(
@@ -665,7 +671,7 @@ public sealed partial class OutSession
             return new OutEnterResult.Unavailable("Invalid OUT.EXE interior actor table.");
         }
 
-        _interiorLayouts ??= (byte[])layouts.Clone();
+        _interiorLayouts ??= layouts.AsSpan(0, InteriorVisit.LayoutFileSize).ToArray();
         _interior = visit;
         if (visit.Zone == OutZone.Town)
         {

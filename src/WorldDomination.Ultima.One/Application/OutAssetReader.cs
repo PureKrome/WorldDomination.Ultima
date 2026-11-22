@@ -2,12 +2,12 @@ namespace WorldDomination.Ultima.One.Application;
 
 internal sealed class OutAssetReader(string path)
 {
-    // Preserve #30's bounded asset reads and case-insensitive fallback.
-    public byte[] ReadFile(string fileName, int expectedSize)
+    // Assets use a bounded prefix. PlayerSlotStorage handles exact save reads separately.
+    public byte[] ReadAsset(string fileName, int length)
     {
         try
         {
-            return ReadBytes(Path.Combine(path, fileName), expectedSize);
+            return ReadPrefix(Path.Combine(path, fileName), length);
         }
         catch (FileNotFoundException)
         {
@@ -17,17 +17,16 @@ internal sealed class OutAssetReader(string path)
             return matches.Length switch
             {
                 0 => throw new FileNotFoundException($"{fileName}: file not found.", fileName),
-                1 => ReadBytes(matches[0], expectedSize),
+                1 => ReadPrefix(matches[0], length),
                 _ => throw new InvalidDataException($"{fileName}: ambiguous file name.")
             };
         }
     }
 
-    private static byte[] ReadBytes(string path, int expectedSize)
+    private static byte[] ReadPrefix(string path, int length)
     {
         using var stream = File.OpenRead(path);
-        // One extra byte is enough for the Domain codec to identify oversized input.
-        var bytes = new byte[expectedSize + 1];
+        var bytes = new byte[length];
         int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
         return count == bytes.Length ? bytes : bytes[..count];
     }

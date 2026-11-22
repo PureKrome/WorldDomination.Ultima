@@ -28,7 +28,7 @@ internal sealed class OutSurvival(
         // 0cf3 targets tile IDs >= 19, including the unscheduled frame 48.
         for (int tile = FirstMonster; tile < OutTileSet.Count; tile++)
         {
-            if (executable.Word(DamageTable, (tile - FirstMonster) / 2) is < 1 or > 255)
+            if (executable.Word(DamageTable, (tile - FirstMonster) / 2) == 0)
             {
                 return false; // A zero-width random_range would never return in DOS.
             }

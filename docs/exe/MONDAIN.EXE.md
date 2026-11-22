@@ -63,8 +63,9 @@ With nonpositive HP or food (`2219–222a`), the loss handler zeros both (`138d`
 
 ## Port status and remaining parity gaps
 
-The WinForms host reads the supported executable, adapter-specific tiles, and ending through its bounded
-read-only asset loader before starting the encounter. A load failure leaves the departure pending and shows
+Before starting the encounter, the host's bounded asset loader reads through
+the arena's equipment pointer tables and uses the DOS read spans for the
+two tile banks and ending image. A load failure leaves the departure pending and shows
 an error in place; it does not resume OUT. OUT input and timer ticks stay suspended during the encounter.
 Victory leaves the ending in the current window. Defeat alone resumes the same OUT session with the typed
 death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome writes a file in the port.

@@ -1,8 +1,8 @@
-# Known bugs in the original game
+# Known bugs and port differences
 
-Index of bugs and quirks in the DOS originals and what the port does about each. The behaviour itself is documented
-once, at the linked address-backed note; this file only records the verdict and the port's handling. Every entry needs
-DOS evidence; do not add entries from memory or hearsay.
+Index of bugs and quirks in the DOS originals, plus deliberate differences in the port.
+The linked notes document the behaviour; this file records how the port handles it.
+Claims about original DOS behaviour need evidence, not memory or hearsay.
 
 **Policy.** A bug that does not crash is kept as-is (faithful port). A bug that would crash, hang, corrupt memory or
 corrupt a save is made safe, and the deviation needs `review:human` approval (see [workflow.md](workflow.md)).
@@ -50,9 +50,10 @@ read before their start, so there is no out-of-grid write. The port's `index < 0
 
 ## Deliberate port differences
 
-Not bugs in the original: places where the port intentionally differs from DOS for usability. Each needs human
+Not bugs in the original: places where the port intentionally differs from DOS, including host behaviour and asset validation. Each needs human
 approval (`review:human`); record the approval here.
 
 | # | EXE | Where | Original | Port | Approval |
 |---|---|---|---|---|---|
 | D1 | ULTIMA | `0586` `draw_loading_screen` ([ULTIMA.EXE.md](exe/ULTIMA.EXE.md#the-loading-screen)) | On screen only while the castle picture loads from disk (a few ms on modern storage, so effectively invisible) | Held for at least 3 seconds; any key skips the wait and is not passed on to the intro. Host-only change in `LauncherWindow` | Project owner, in session |
+| D2 | All | [Original DOS assets](game-files.md#original-dos-assets) | DOS runs the original executables; the port's checks for reading executable data do not apply. | Reads original EXEs and data banks without executing DOS code. Keeps checks for missing or truncated required data, supported layouts, and values needed to decode safely. Unused trailing bytes are ignored. | Pending human review in #54 |

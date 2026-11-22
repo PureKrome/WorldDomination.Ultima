@@ -8,7 +8,6 @@ public sealed class MondainTiles
 {
     public const int TileSize = 16;
     private const int PrefixEnd = 0xa80, MondainFirst = 10, MondainReadCount = 11;
-    private const int MondainFileCount = 19, TilesFileCount = 52;
     private readonly VideoAdapter _adapter;
     private readonly byte[] _packed;
     private readonly int _rowBytes;
@@ -32,11 +31,11 @@ public sealed class MondainTiles
         _ => throw new ArgumentOutOfRangeException(nameof(adapter))
     };
 
-    /// <summary>Gets expected supplied file lengths, distinct from the shorter DOS reads.</summary>
+    /// <summary>Gets the prefix lengths read by DOS.</summary>
     public static (int Mondain, int Tiles) FileSizes(VideoAdapter adapter)
     {
         int stride = Stride(adapter);
-        return (MondainFileCount * stride, TilesFileCount * stride);
+        return (MondainReadCount * stride, PrefixEnd - stride);
     }
 
     private static int Stride(VideoAdapter adapter) => adapter switch
@@ -54,7 +53,7 @@ public sealed class MondainTiles
     {
         int stride = Stride(adapter);
         int prefixLength = PrefixEnd - stride;
-        if (mondain.Length != MondainFileCount * stride || tiles.Length < prefixLength)
+        if (mondain.Length < MondainReadCount * stride || tiles.Length < prefixLength)
         {
             return null;
         }

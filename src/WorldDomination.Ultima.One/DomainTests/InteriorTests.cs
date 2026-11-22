@@ -168,8 +168,8 @@ public sealed class InteriorTests
     }
 
     [Theory]
-    [InlineData("TCD.BIN", false, "TCD.BIN: expected 6840 bytes.")]
-    [InlineData("EGATOWN.BIN", false, "EGATOWN.BIN: expected 1632 bytes.")]
+    [InlineData("TCD.BIN", false, "TCD.BIN: expected at least 6840 bytes.")]
+    [InlineData("EGATOWN.BIN", false, "EGATOWN.BIN: expected at least 1632 bytes.")]
     [InlineData("EGATOWN.BIN", true, "Missing synthetic file.")]
     public void Enter_UnavailableInteriorAsset_LeavesOutdoorsAndTakesOneTurn(
         string badFile,
@@ -182,8 +182,8 @@ public sealed class InteriorTests
             0,
             125,
             122,
-            overrideAsset: (file, _) => file != badFile ? null
-                : missing ? throw new FileNotFoundException(message) : []);
+            overrideAsset: (file, size) => file != badFile ? null
+                : missing ? throw new FileNotFoundException(message) : new byte[size - 1]);
 
         // Act.
         var result = session.Enter();
@@ -194,6 +194,23 @@ public sealed class InteriorTests
         session.InteriorPosition.ShouldBeNull();
         session.Position.ShouldBe((125, 122));
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
+    }
+
+    [Fact]
+    public void Enter_PaddedInteriorAssets_UsesLayoutAndTilePrefixes()
+    {
+        // Arrange.
+        var session = Start(32, 9, 83, 77, overrideAsset: (file, _) => file == "TCD.BIN"
+            ? [.. InteriorDataFixture.Layouts(), 255]
+            : [.. InteriorDataFixture.Tiles(VideoAdapter.Ega), 255]);
+
+        // Act.
+        var entered = session.Enter();
+        var initial = View(session);
+
+        // Assert.
+        entered.ShouldBe(new OutEnterResult.Entered(OutZone.Town, "QA Interior"));
+        Pixel(initial, 37, 17).ShouldBe((byte)13);
     }
 
     [Theory]

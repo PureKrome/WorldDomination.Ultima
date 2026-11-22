@@ -6,8 +6,9 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 /// <summary>Read-only scene and sprite data for the supported DOS SPACE executable.</summary>
 public sealed class SpaceAssets
 {
-    private const int ExecutableSize = 39824, FlightBankSize = 7296, FightBankSize = 3192, HeaderSize = 0x200;
+    private const int FlightBankSize = 7296, FightBankSize = 3192, HeaderSize = 0x200;
     private const int DataSegment = 0x72d, DataStart = HeaderSize + DataSegment * 16;
+    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = RetraceTable + (MaxSpeed + 1) * sizeof(short);
     private readonly byte[] _layout, _ships, _fighters;
 
     private SpaceAssets(
@@ -31,8 +32,13 @@ public sealed class SpaceAssets
     {
         ArgumentNullException.ThrowIfNull(readFile);
         const string executable = "SPACE.EXE";
-        byte[] file = readFile(executable, ExecutableSize);
-        if (file.Length != ExecutableSize || Word(file, 0) != 0x5a4d || Word(file, 8) * 16 != HeaderSize
+        byte[] file = readFile(executable, DataStart + LayoutSize);
+        if (file.Length < DataStart + LayoutSize)
+        {
+            throw new InvalidDataException($"{executable}: truncated flight tables.");
+        }
+
+        if (Word(file, 0) != 0x5a4d || Word(file, 8) * 16 != HeaderSize
             || file[HeaderSize] != 0xb8 || Word(file, HeaderSize + 1) != DataSegment)
         {
             throw new InvalidDataException($"{executable}: unsupported flight layout.");
@@ -48,22 +54,32 @@ public sealed class SpaceAssets
         string bank = $"{prefix}SPACE.BIN", fightBank = $"{prefix}FIGHT.BIN";
         var assets = new SpaceAssets(
             adapter,
-            file.AsSpan(DataStart, 0xcb0).ToArray(),
-            readFile(bank, FlightBankSize),
-            readFile(fightBank, FightBankSize));
-        if (assets.Ships.Length != FlightBankSize || !assets.ValidPattern(0x22e, 19 * 18, 2)
+            file.AsSpan(DataStart, LayoutSize).ToArray(),
+            ReadBank(readFile, bank, FlightBankSize),
+            ReadBank(readFile, fightBank, FightBankSize));
+        if (!assets.ValidPattern(0x22e, 19 * 18, 2)
             || !assets.ValidPattern(0x4da, 20 * 20, 1) || !assets.ValidPattern(0x7fa, 21 * 18, 4)
             || !assets.ValidBerths())
         {
-            throw new InvalidDataException($"{executable} / {bank}: invalid flight data.");
+            throw new InvalidDataException($"{executable}: invalid flight data.");
         }
 
-        if (assets.Fighters.Length != FightBankSize || !assets.ValidCombatLayout())
+        if (!assets.ValidCombatLayout())
         {
-            throw new InvalidDataException($"{executable} / {fightBank}: invalid combat data.");
+            throw new InvalidDataException($"{executable}: invalid combat data.");
         }
 
         return assets;
+    }
+
+    private static byte[] ReadBank(
+        Func<string, int, byte[]> readFile,
+        string name,
+        int length)
+    {
+        byte[] bytes = readFile(name, length);
+        return bytes.Length >= length ? bytes[..length] :
+            throw new InvalidDataException($"{name}: expected at least {length} bytes.");
     }
 
     internal short ReadWord(int offset) => Word(_layout, offset);
@@ -79,7 +95,7 @@ public sealed class SpaceAssets
             ReadWord(0x204 + entry));
     }
 
-    internal int Retraces(int speed) => ReadWord(0xc9e + speed * sizeof(short));
+    internal int Retraces(int speed) => ReadWord(RetraceTable + speed * sizeof(short));
 
     private bool ValidCombatLayout()
     {
@@ -94,9 +110,9 @@ public sealed class SpaceAssets
             }
         }
 
-        for (int speed = 1; speed <= 8; speed++)
+        for (int speed = 1; speed <= MaxSpeed; speed++)
         {
-            if (Retraces(speed) is < 1 or > 8)
+            if (Retraces(speed) < 0)
             {
                 return false;
             }
@@ -107,7 +123,6 @@ public sealed class SpaceAssets
 
     private bool ValidPattern(int offset, int count, int max)
     {
-        bool hasPixels = false;
         for (int i = 0; i < count; i++)
         {
             int value = ReadWord(offset + i * sizeof(short));
@@ -115,11 +130,9 @@ public sealed class SpaceAssets
             {
                 return false;
             }
-
-            hasPixels |= value != 0;
         }
 
-        return hasPixels;
+        return true;
     }
 
     private bool ValidBerths()
