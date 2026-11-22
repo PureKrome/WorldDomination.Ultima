@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/branding/banner.png" alt="WorldDomination.Ultima" width="640"></p>
+
 # Ultima I research notes
 
 Reverse-engineering notes, tools, and a .NET 11 C# port of the 1986/87 MS-DOS

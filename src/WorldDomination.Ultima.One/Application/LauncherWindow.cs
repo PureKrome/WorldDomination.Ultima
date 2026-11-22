@@ -54,6 +54,7 @@ internal sealed partial class LauncherWindow : Form
         _session = session;
         _gameDirectory = gameDirectory;
         _storage = storage;
+        Icon = Environment.ProcessPath is { } exe ? Icon.ExtractAssociatedIcon(exe) : null;
         _outAssets = new OutAssetReader(gameDirectory);
         _savePath = new Label
         {
