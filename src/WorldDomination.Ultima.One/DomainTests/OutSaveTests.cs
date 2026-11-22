@@ -12,6 +12,72 @@ public sealed class OutSaveTests : IDisposable
 {
     private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-out-save-");
 
+    [Fact]
+    public void Save_FoodCounterRoute_WritesPurchaseAndExitTurn()
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        byte[] original = InteriorDataFixture.Player(39, 39);
+        WriteWord(original, 0x22, 25);
+        WriteWord(original, 0x24, 500);
+        WriteWord(original, 0xaa, 0);
+        WriteTurns(original, 0);
+        string selected = Seed(storage, 2, original);
+        byte[] layouts = new byte[10 * 38 * 18];
+        layouts.AsSpan(2 * 38 * 18, 38 * 18).Fill(1);
+        layouts[(2 * 38 + 23) * 18 + 11] = 0x38;
+        var session = OutSession.Start(
+            new OutHandoff(VideoAdapter.Ega, 2),
+            storage,
+            (file, _) => file switch
+            {
+                "OUT.EXE" => OutTradeTests.TownExecutable(),
+                "TCD.BIN" => layouts,
+                "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock);
+        byte[] expected = (byte[])original.Clone();
+        WriteWord(expected, 0x24, 496);
+        WriteWord(expected, 0x28, 210);
+        WriteTurns(expected, 23);
+
+        // Act.
+        _ = session.Enter();
+        _ = session.Move(OutDirection.East);
+        MoveTimes(session, OutDirection.North, 6);
+        MoveTimes(session, OutDirection.East, 3);
+        var counter = session.InteriorPosition;
+        foreach (char key in "TB1\r ")
+        {
+            _ = session.Interact(key);
+        }
+
+        MoveTimes(session, OutDirection.West, 3);
+        MoveTimes(session, OutDirection.South, 6);
+        _ = session.Move(OutDirection.West);
+        var exit = session.Move(OutDirection.South);
+        var problem = session.Save();
+
+        // Assert.
+        counter.ShouldBe((23, 11));
+        exit.ShouldBe(OutMoveResult.ExitedInterior);
+        problem.ShouldBeNull();
+        File.ReadAllBytes(selected).ShouldBe(expected);
+        File.ReadAllBytes(selected + ".bak").ShouldBe(original);
+    }
+
+    private static void MoveTimes(
+        OutSession session,
+        OutDirection direction,
+        int steps)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            _ = session.Move(direction);
+        }
+    }
+
     [Theory]
     [InlineData(9, 2, OutZone.Town, OutDirection.South)]
     [InlineData(33, 0, OutZone.Castle, OutDirection.West)]

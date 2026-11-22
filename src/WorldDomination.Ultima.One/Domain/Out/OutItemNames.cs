@@ -1,0 +1,42 @@
+using System.Text;
+
+namespace WorldDomination.Ultima.One.Domain.Out;
+
+internal sealed class OutItemNames(OutExecutable executable)
+{
+    internal string Get(OutItemKind kind, int index)
+    {
+        int table = kind switch
+        {
+            OutItemKind.Weapon => 0x277e,
+            OutItemKind.Spell => 0x2910,
+            OutItemKind.Armour => 0x2968,
+            OutItemKind.Vehicle => 0x29ae,
+            OutItemKind.Gem => 0x29e4,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        if ((uint)index < OutInventory.Count(kind))
+        {
+            if (Read(table, index) is { } name)
+            {
+                return name;
+            }
+        }
+
+        return FormattableString.Invariant($"{kind} {index}");
+    }
+
+    internal string Identity(OutRecord record)
+    {
+        string? race = (uint)record.Race < 4 ? Read(0x283c, record.Race) : null;
+        string? role = (uint)record.Class < 4 ? Read(0x2860, record.Class) : null;
+        return $"{(record.IsFemale ? "Female" : "Male")} {race} {role}".TrimEnd();
+    }
+
+    private string? Read(int table, int index)
+    {
+        var bytes = executable.FromPointer(table, index);
+        int end = bytes.IndexOf((byte)0);
+        return end is > 0 and <= 26 ? Encoding.ASCII.GetString(bytes[..end]) : null;
+    }
+}

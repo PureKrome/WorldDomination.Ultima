@@ -25,6 +25,9 @@ public sealed class OutSession
     private readonly Func<string, int, byte[]> _readAsset;
     private readonly TimeProvider _clock;
     private readonly OutExecutable _executable;
+    private readonly OutItemNames _itemNames;
+    private OutShops _shops;
+    private OutDialogue _dialogue;
     private DungeonData? _dungeonData;
     private DungeonRun? _dungeon;
     private InteriorVisit? _interior;
@@ -66,6 +69,12 @@ public sealed class OutSession
     public bool IsDead { get; private set; }
     /// <summary>Whether the current attack command is waiting for a direction.</summary>
     public bool IsAiming { get; private set; }
+    /// <summary>Whether a Ready, Ztats or Transact command is waiting for a reply.</summary>
+    public bool IsInteracting => _dialogue.Active;
+    /// <summary>The current prompt, or the last completed interaction's message.</summary>
+    public string InteractionText => IsInteracting ? _dialogue.Prompt : _dialogue.Message;
+    /// <summary>Menu or statistics rows for the active prompt.</summary>
+    public IReadOnlyList<string> InteractionLines => _dialogue.Lines;
 
     private OutSession(
         OutHandoff handoff,
@@ -83,6 +92,9 @@ public sealed class OutSession
         _map = map;
         _tiles = tiles;
         _executable = executable;
+        _itemNames = new(executable);
+        _shops = new(record);
+        _dialogue = new(record, _itemNames, _shops);
         _readAsset = readAsset;
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
@@ -183,6 +195,8 @@ public sealed class OutSession
         }
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
+        _shops = new(_record);
+        _dialogue = new(_record, _itemNames, _shops);
         _survival = new(
             _record,
             _map,
@@ -208,14 +222,167 @@ public sealed class OutSession
         _record.ClampStatus();
     }
 
-    private bool CanDispatch => !IsDead && !IsAiming;
+    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting;
+
+    /// <summary>Dispatches B, X, R, Z and T, or supplies a DOS key byte to the current prompt.</summary>
+    public bool Interact(char key)
+    {
+        if (IsInteracting)
+        {
+            if (_dialogue.Reply(key))
+            {
+                AfterCommand();
+            }
+
+            return true;
+        }
+
+        char command = char.ToUpperInvariant(key);
+        if (!CanDispatch || command is not ('B' or 'X' or 'R' or 'Z' or 'T'))
+        {
+            return false;
+        }
+
+        BeforeKeyCommand();
+        _dialogue.Start(command, () => command switch
+        {
+            'B' => Board(),
+            'X' => Disembark(),
+            'T' => Transact(),
+            _ => throw new InvalidOperationException("Not an immediate interaction.")
+        });
+        if (!IsInteracting)
+        {
+            AfterCommand();
+        }
+
+        return true;
+    }
+
+    private string Board()
+    {
+        if (Zone != OutZone.Overworld || _record.Vehicle != OutVehicle.Foot)
+        {
+            return Zone != OutZone.Overworld ? "Only allowed outdoors." : "Already aboard.";
+        }
+
+        byte tile = _survival.TileAt(Position, firstObject: 1);
+        var vehicle = tile switch
+        {
+            >= 11 and <= 14 => (OutVehicle)(tile - 10),
+            15 or 16 => (OutVehicle)(tile - 11),
+            _ => OutVehicle.Foot
+        };
+        if (vehicle == OutVehicle.Foot)
+        {
+            return tile is 17 or 18 ? "Module handoff not supported." : "Nothing to board.";
+        }
+
+        _record.Board(tile, vehicle);
+        return _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
+    }
+
+    private string Disembark()
+    {
+        if (Zone != OutZone.Overworld || _record.Vehicle is OutVehicle.Foot or > OutVehicle.Aircar)
+        {
+            return Zone != OutZone.Overworld ? "Only allowed outdoors."
+                : _record.Vehicle == OutVehicle.Foot ? "Not aboard." : "Module vehicle not supported.";
+        }
+
+        if (TileForTransport(Position) > OutMap.Woods ||
+            !Neighborhood(2).Any(point => RawMapTile(point) != OutMap.Water))
+        {
+            return "Can't disembark here.";
+        }
+
+        // 7e21 reads DS:8b31 (8adc + 9*9 + 4), populated by the object-inclusive redraw.
+        _record.Disembark(ViewTile(CenterColumn, CenterRow));
+        return "Disembarked.";
+    }
+
+    private string? Transact()
+    {
+        if (_interior is not { Zone: OutZone.Town } visit)
+        {
+            return Zone == OutZone.Castle ? "Castle transactions not supported." : "Not in a town.";
+        }
+
+        if (visit.CounterTile is < OutShops.FirstCounter or > OutShops.LastCounter)
+        {
+            return "Not at a counter.";
+        }
+
+        if (visit.CounterTile == 0x3d)
+        {
+            return "Tavern transactions not supported.";
+        }
+
+        _dialogue.Transact(visit, Turns, index => BuyTransport(visit, index));
+        return null;
+    }
+
+    private string BuyTransport(InteriorVisit visit, int index)
+    {
+        if (_record.Coins < _shops.TransportPrice(index))
+        {
+            return OutShops.NoMoney;
+        }
+
+        byte terrain = OutShops.TransportTerrain(visit, index);
+        foreach (var point in Neighborhood(1))
+        {
+            if (TileForTransport(point) == terrain)
+            {
+                if (!OutMap.Contains(point))
+                {
+                    return "Transport placement outside the map is not supported.";
+                }
+
+                _shops.BuyTransport(
+                    visit,
+                    index,
+                    point,
+                    terrain);
+                return _itemNames.Get(OutItemKind.Vehicle, index);
+            }
+        }
+
+        return "No supported transport placement.";
+    }
+
+    // 6fa3 searches rows first; 52ab and 7d6b only use the counts or presence.
+    private IEnumerable<(int X, int Y)> Neighborhood(int radius)
+    {
+        for (int y = -radius; y <= radius; y++)
+        {
+            for (int x = -radius; x <= radius; x++)
+            {
+                yield return (Position.X + x, Position.Y + y);
+            }
+        }
+    }
+
+    private byte RawMapTile((int X, int Y) point) => OutMap.Contains(point) ? _map.TileAt(point)
+        : _map.ProjectileTerrain(
+            point,
+            _record,
+            _tiles,
+            _waterPhase);
+
+    private byte TileForTransport((int X, int Y) point)
+    {
+        int index = _record.FindObject(point, first: 1);
+        return index < 0 ? RawMapTile(point) : _record.Objects[index].Tile;
+    }
 
     /// <summary>Runs Q: saves the pre-command record and keeps playing. Returns an error message, or null on success.</summary>
     public string? Save()
     {
         if (!CanDispatch)
         {
-            return IsDead ? "The death sequence is still in progress." : "Choose an attack direction first.";
+            return IsDead ? "The death sequence is still in progress."
+                : IsAiming ? "Choose an attack direction first." : "Finish the current prompt first.";
         }
 
         BeforeKeyCommand();
@@ -423,6 +590,18 @@ public sealed class OutSession
 
         _interiorLayouts ??= (byte[])layouts.Clone();
         _interior = visit;
+        if (visit.Zone == OutZone.Town)
+        {
+            foreach (var point in Neighborhood(1))
+            {
+                byte tile = TileForTransport(point);
+                if (tile <= OutMap.Woods)
+                {
+                    visit.TransportTerrain[tile]++;
+                }
+            }
+        }
+
         return new OutEnterResult.Entered(visit.Zone, name);
     }
 
@@ -521,6 +700,17 @@ public sealed class OutSession
         if (IsDead)
         {
             return false;
+        }
+
+        if (IsInteracting)
+        {
+            if (!_dialogue.Poll())
+            {
+                return false;
+            }
+
+            AfterCommand();
+            return true;
         }
 
         if (IsAiming)
@@ -627,7 +817,7 @@ public sealed class OutSession
 
         _pollTicks = 0;
         bool completed = PollWithoutKey();
-        return completed || !IsAiming && Zone == OutZone.Overworld;
+        return completed || !IsAiming && !IsInteracting && Zone == OutZone.Overworld;
     }
 
     private bool AdvanceDeath()

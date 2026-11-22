@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Saves;
 
@@ -9,9 +10,10 @@ internal sealed class OutRecord
     // docs/formats.md; OUT 1000:03e9, 8dae. Vitals use signed comparisons.
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
     private const int StrengthOffset = 0x18, AgilityOffset = 0x1a, StaminaOffset = 0x1c;
-    private const int WeaponOffset = 0x2a, SpellOffset = 0x2c, ArmourOffset = 0x2e;
-    private const int WeaponInventory = 0x60, VehicleInventory = 0x96, LastWeapon = 15, StatusMaximum = 9999;
-    private const int VehicleOffset = 0x30, SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
+    private const int IntelligenceOffset = 0x22, WisdomOffset = 0x20, CharismaOffset = 0x1e, ClassOffset = 0x12;
+    private const int NameLength = 16, RaceOffset = 0x10, SexOffset = 0x14, StatusMaximum = 9999;
+    private const byte FootTile = 10;
+    private const int SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
     private const int LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
     internal const int ObjectCapacity = 40;
     private const int ObjectTable = 0xb4, ObjectStride = 16, ObjectTerrain = 2, ObjectX = 4, ObjectY = 6, ObjectHits = 8;
@@ -22,12 +24,30 @@ internal sealed class OutRecord
     internal int Coins => Word(_bytes, CoinsOffset);
     internal int Experience => Word(_bytes, ExperienceOffset);
     internal int Food => Word(_bytes, FoodOffset);
-    internal OutVehicle Vehicle => (OutVehicle)Word(_bytes, VehicleOffset);
+    internal OutInventory Inventory { get; }
+    internal OutVehicle Vehicle => (OutVehicle)Inventory.Readied(OutItemKind.Vehicle);
     internal int Strength => Word(_bytes, StrengthOffset);
     internal int Agility => Word(_bytes, AgilityOffset);
     internal int Stamina => Word(_bytes, StaminaOffset);
-    internal int Weapon => Word(_bytes, WeaponOffset);
-    internal int Armour => Word(_bytes, ArmourOffset);
+    internal int Intelligence => Word(_bytes, IntelligenceOffset);
+    internal int Charisma => Word(_bytes, CharismaOffset);
+    internal int Wisdom => Word(_bytes, WisdomOffset);
+    internal string Name
+    {
+        get
+        {
+            var bytes = _bytes.AsSpan(0, NameLength);
+            int end = bytes.IndexOf((byte)0);
+            return Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]);
+        }
+    }
+
+    internal int Race => Word(_bytes, RaceOffset);
+    internal int Class => Word(_bytes, ClassOffset);
+    internal bool IsFemale => Word(_bytes, SexOffset) != 0;
+    internal int VesselsDestroyed => Word(_bytes, 0xa6);
+    internal int Weapon => Inventory.Readied(OutItemKind.Weapon);
+    internal int Armour => Inventory.Readied(OutItemKind.Armour);
     internal ushort Seed { get; }
     internal (int X, int Y) Position { get; private set; }
     internal uint Turns { get; }
@@ -43,6 +63,7 @@ internal sealed class OutRecord
         }
 
         _bytes = bytes.ToArray();
+        Inventory = new(_bytes);
         Seed = BinaryPrimitives.ReadUInt16LittleEndian(bytes[SeedOffset..]);
         if (Vehicle is < OutVehicle.Foot or > OutVehicle.TimeMachine)
         {
@@ -98,6 +119,12 @@ internal sealed class OutRecord
         WriteWord(_bytes, ExperienceOffset, Math.Min(Experience + experience, StatusMaximum));
     }
 
+    internal void TransactCoins(int delta) =>
+        WriteWord(_bytes, CoinsOffset, Math.Min(unchecked((int)(short)(Coins + delta)), StatusMaximum));
+
+    internal void AddPurchasedFood(int amount) =>
+        WriteWord(_bytes, FoodOffset, Math.Clamp(unchecked((int)(short)(Food + amount)), 0, StatusMaximum));
+
     internal void BeginDeath()
     {
         SetVitals(0, 0);
@@ -108,24 +135,47 @@ internal sealed class OutRecord
     {
         if (Vehicle != OutVehicle.Foot)
         {
-            int offset = VehicleInventory + 2 * (int)Vehicle;
-            WriteWord(_bytes, offset, Word(_bytes, offset) - 1);
-            WriteWord(_bytes, VehicleOffset, (int)OutVehicle.Foot);
+            Inventory.ChangeOwned(OutItemKind.Vehicle, (int)Vehicle, -1);
+            Inventory.SetReadied(OutItemKind.Vehicle, (int)OutVehicle.Foot);
         }
 
-        _bytes.AsSpan(WeaponInventory + 2, 2 * LastWeapon).Clear();
-        WriteWord(_bytes, WeaponOffset, 0);
-        WriteWord(_bytes, SpellOffset, 0);
-        WriteWord(_bytes, ArmourOffset, 0);
+        for (int index = 1; index < OutInventory.Count(OutItemKind.Weapon); index++)
+        {
+            Inventory.ChangeOwned(OutItemKind.Weapon, index, -Inventory.Owned(OutItemKind.Weapon, index));
+        }
+
+        Inventory.SetReadied(OutItemKind.Weapon, 0);
+        Inventory.SetReadied(OutItemKind.Spell, 0);
+        Inventory.SetReadied(OutItemKind.Armour, 0);
+    }
+
+    internal void Board(byte tile, OutVehicle vehicle)
+    {
+        SetPlayerTile(tile);
+        RemoveObjectAt(Position);
+        Inventory.SetReadied(OutItemKind.Vehicle, (int)vehicle);
+    }
+
+    internal void Disembark(byte parkedTerrain)
+    {
+        byte tile = _objects[0].Tile;
+        AddObject(new(tile, Position, 0), parkedTerrain);
+        Inventory.SetReadied(OutItemKind.Vehicle, (int)OutVehicle.Foot);
+        WriteWord(_bytes, ObjectTable + ObjectTerrain, tile);
+        SetPlayerTile(FootTile);
     }
 
     internal void PlaceOnFoot((int X, int Y) point, byte terrain)
     {
-        const byte footTile = 10;
         MovePlayer(point);
-        _objects[0] = _objects[0] with { Tile = footTile };
-        WriteWord(_bytes, ObjectTable, footTile);
+        SetPlayerTile(FootTile);
         WriteWord(_bytes, ObjectTable + ObjectTerrain, terrain);
+    }
+
+    private void SetPlayerTile(byte tile)
+    {
+        _objects[0] = _objects[0] with { Tile = tile };
+        WriteWord(_bytes, ObjectTable, tile);
     }
 
     internal void MovePlayer((int X, int Y) point)

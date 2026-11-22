@@ -262,6 +262,44 @@ from the table and becomes the player's vehicle. Tile 17 → `space.exe`. Tile 1
 only with all four gems; otherwise "Thou canst not determine how to operate the craft at this time."
 Both go through `exec_with_player`: copy object count and turn counter into the record, write `inuse.u1`, `execl`.
 
+### Town supplies, Ready and ordinary transport — provisional #11
+
+- **T)ransact** (`7b17`, `7377`) reads the TCD cell underfoot, including the hidden counter markers
+  `0x36`–`0x3e`; adjacency to a visible NPC is not the trigger. Food (`6de3`) is sold in lots
+  of ten at `5 − Int/20` coins per lot. `b0b5` suppresses leading zeroes and accepts four digits
+  or an earlier terminator. The purchase and its acknowledgement are one command. Food
+  consumption still belongs to the inherited overworld command loop, not the shop.
+- Armour (`6a77`), weapons (`665d`) and spells (`6c53`) use their own stock and prices. Stock
+  reads the town layout parity, the character's class, or elapsed turns as appropriate.
+  Sale prices for armour and weapons use Charisma; selling a readied item clears that
+  selection even if a copy remains. Buying does not ready equipment. Food and spells
+  cannot be sold to their vendors.
+- **R)eady** (`bc20`, `ba63`) takes W, A or S, then an inventory-index letter (A is index zero).
+  Unowned or invalid choices retain the existing selection. The signed, nonzero owned counts
+  are read from the active record; the port neither seeds defaults nor spends them on Ready.
+  **Z)tats** (`bfe6`, `bf3d`) reads the same arrays and marks the readied entries.
+- Ordinary transport (`70cf`, `7034`, `6f58`) sells horse, cart, raft, frigate and aircar where
+  the town entrance permits. The visit counts object-aware water, grass and woods in its
+  entrance's 3 × 3 region (`52ab`); a purchase consumes one matching placement and parks the
+  vehicle on the first match, scanning left to right then top to bottom. Price is
+  `(200 − Int)/5 × vehicle²` with integer division before multiplication. Aircar needs grass
+  and more than 3,000 turns. The ordinary stock limit (`8b92`) starts with active entries
+  whose tile is below 18 (including object zero, `b617`), and increments on purchase.
+- Ordinary **B)oard** updates object zero and compacts the parked-object table, without changing
+  ownership. **X)-it** (`7d6b`) requires a local tile below 3 and at least one non-water map
+  tile within two cells. It parks at the same coordinates. The parked entry's `+2` is the
+  viewport center byte (`DS:8b31` = `8adc + 9×9 + 4`, written by `c418` after `8600`); it
+  is not the grass/water tile used to check eligibility. Entry zero's `+2` takes the old vehicle
+  tile, and entry zero's tile returns to foot. Q persists these fields via the existing writer.
+
+This layer is partial. It does not run tavern or king transactions, casting, or module gameplay.
+The transport shop's separate shuttle offer (`7242–7292`: turns above 3,000, grass available,
+no owned shuttle, with a separate limit-at-15 branch) is a progression seam, not an ordinary
+vehicle purchase. Shuttle acquisition and module boarding remain deferred. The draft also
+leaves DOS prompt presentation/timer parity and unchecked transport placement beyond world
+edges unverified; it does not synthesize a substitute placement. Tests use synthetic records
+and layouts, including the supplied `(39,39)` food route and `(49,40)` horse vector.
+
 ### Attacking: `cmd_attack` (`1000:10c2`)
 
 `10c2` refuses a zero weapon range at `DS:26de`, otherwise dispatches overworld attacks through
