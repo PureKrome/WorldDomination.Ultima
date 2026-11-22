@@ -14,7 +14,8 @@ These apply to every enhancement below.
    formulas, RNG use or timing. A feature that would change gameplay, such as a wider view, is
    called out as such.
 3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
-   goes in a per-slot sidecar file next to the slot in the save directory. The sidecar follows the
+   goes in a per-slot sidecar file next to the slot in the game's data folder
+   ([data layout](#data-folder-layout)). The sidecar follows the
    same copy, replace and overwrite rules as its slot ([U1-07](decisions.md#u1-07-m1-save-storage)).
    A slot without a sidecar still loads.
 4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
@@ -32,8 +33,8 @@ These apply to every enhancement below.
 
 | # | Enhancement | Changes gameplay? | Depends on | Suggested order |
 |---|---|---|---|---|
-| 1 | [Cross-platform](#1-cross-platform) | No | Host choice | 1st: everything else is drawn by the host |
-| 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [U1-04](decisions.md) | 2nd: holds the toggles for the rest |
+| 1 | [Cross-platform](#1-cross-platform) | No | MonoGame (chosen) | 1st: everything else is drawn by the host |
+| 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | 2nd: holds the toggles for the rest |
 | 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | Stage 1 with #1; later stages as wanted |
 | 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | Any time after #2 |
 | 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | Any time after #2; cheapest win |
@@ -69,13 +70,12 @@ scene graph, physics or an editor. That favours a thin library over a full engin
 | **Godot (.NET)** | Full game engine with editor | Strong export pipeline for all OSes, audio, shaders. | Heavy for a 320×200 framebuffer. Editor/scene workflow fights the code-first, test-first layout. .NET export to macOS/Linux has rough edges. |
 | **.NET MAUI** | Microsoft's cross-platform UI | First-party. | No Linux desktop support. Ruled out. |
 
-### Recommendation
+### Choice
 
-Spike **MonoGame DesktopGL** first, with **Raylib-cs** as the lighter fallback. Both cover window,
-input, scaling and audio in one dependency, which a game needs and a UI toolkit does not. Draw the
-launcher and settings in-game with the same renderer (in keeping with the retro look) rather than
-adding a second UI toolkit. Choose **Avalonia** instead only if the launcher grows into a
-substantial desktop UI.
+**MonoGame DesktopGL** (owner's choice, 2026-11-22). It covers window, input, scaling and audio in
+one dependency. The launcher, settings and in-game overlay (#2) are drawn with the same renderer
+rather than a second UI toolkit. Raylib-cs remains the fallback if the MonoGame spike hits a
+blocker on any target OS.
 
 Shape the host so the choice is swappable:
 
@@ -100,8 +100,8 @@ Host.<Library>   window, texture upload, scaling, keyboard, audio output, packag
 
 ### Decision needed
 
-Replace or extend [U1-02](decisions.md): which host library, which RIDs ship, and whether WinForms
-is kept during the transition or dropped.
+Replace or extend [U1-02](decisions.md): MonoGame is chosen; still to decide which RIDs ship and
+whether WinForms is kept during the transition or dropped.
 
 ---
 
@@ -113,24 +113,75 @@ is kept during the transition or dropped.
 (`--game-dir`, `--save-dir`, `--video cga|ega|tandy`). [U1-04](decisions.md) proposes a JSON
 settings sidecar but explicitly defers a settings UI.
 
-**Scope:**
+### Flow (owner's direction, 2026-11-22)
 
-- Game directory (with validation that the expected files exist) and save directory.
-- Video adapter: CGA, EGA, Tandy.
-- Display: window scale, fullscreen, aspect handling, filters (#3).
-- Enhancement toggles (#3–#8), all off by default.
-- Audio volume and mute (#7).
-- Later: choosing among multiple ported games, which U1-05 already defers.
+```text
+Launcher: choose a game  ──►  Game options  ──►  Game intro (DOS, unchanged)  ──►  Play
+                                    ▲                                               │
+                                    └──────────── in-game overlay ◄─────────────────┘
+```
 
-**Approach:** settings persist per U1-04, with CLI arguments overriding the file. The launcher is
-either a screen before the DOS intro or an overlay reachable from any screen. CLI flags keep working
-for scripted starts.
+1. **Game selection screen.** A separate screen shown **before** the game's intro. It does not
+   replace the intro. Today it lists only Ultima I; later entries may include U1 Multiplayer, U2,
+   U3, U4 and U4 Multiplayer. This supersedes U1-05's deferral of a multi-game selector.
+2. **Game-specific options screen.** Shown after choosing a game. Defaults are the faithful 1:1 DOS
+   settings, so pressing start without changing anything gives the original game.
+3. **In-game overlay.** The same game-specific options, opened from inside the game. Changes apply
+   **live**: changing the display size resizes the window immediately, and toggling an enhancement
+   takes effect immediately.
+4. **Auto-save.** Every settings change is saved straight away to the
+   [data folder](#data-folder-layout). There is no separate "save settings" step.
 
-**Open questions:**
+### Game-specific options (Ultima I)
 
-- Separate screen before the intro, or an in-game overlay (for example on a function key)?
-- Does the launcher replace the DOS intro as the first thing shown, or sit in front of it?
-- Resolve U1-04's precedence and relative-path questions first.
+| Option | Launcher | Overlay (live) | Notes |
+|---|---|---|---|
+| Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
+| Video adapter: CGA, EGA, Tandy | Yes | Yes, if feasible | The original loads its tile set once at startup; switching live means reloading the tile, town and castle graphics |
+| Display: window size, fullscreen, aspect, filters (#3) | Yes | Yes | Window resizes immediately |
+| Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
+| Audio volume and mute (#7) | Yes | Yes | |
+
+CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
+saved settings for that run without overwriting them.
+
+### Data folder layout
+
+The app folder is treated as **read-only** (Program Files, a macOS `.app` bundle, `/usr/...`), so
+nothing is written next to the executable. Instead, one per-user data root holds launcher settings
+and a folder per game:
+
+```text
+<data root>/world-domination.ultima/
+    settings.json          launcher-wide: last game chosen, launcher preferences
+    ultima1/
+        settings.json      Ultima I options (faithful defaults)
+        PLAYER1.U1 …       save slots, plus their sidecar files (#6, #8)
+    ultima2/ …             future games
+```
+
+The owner's suggested root is `Documents/Games/` (on Windows, under *My Documents*). Points to settle:
+
+- **Per-OS root.** Windows `Documents`, macOS `~/Documents` and Linux `~/Documents` (via
+  `xdg-user-dirs`) all exist, but Linux convention prefers `~/.local/share`. Decide whether to use
+  Documents everywhere for consistency.
+- **OneDrive.** On many Windows machines Documents is synced by OneDrive, which can briefly lock or
+  duplicate files while the game writes saves. Saves must already be written safely
+  ([U1-07](decisions.md#u1-07-m1-save-storage)); confirm this is acceptable or choose a non-synced root.
+- **One settings file per game** (as above) keeps each game folder self-contained when copied.
+- `--save-dir` overrides the game's folder for that run.
+
+This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, and changes
+[U1-07](decisions.md#u1-07-m1-save-storage)'s default save directory
+(`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`).
+
+### Open questions
+
+- **One app or several?** Multiplayer will be a separate codebase (#9), and later games may be too.
+  Is the launcher a shared app that starts each game's own executable, or one app that hosts every
+  game as a module?
+- How is the overlay opened (a key such as F1 or Esc), and does the game pause while it is open?
+- Which options, if any, cannot be applied live and need a restart, and how is that shown?
 
 ---
 
@@ -283,9 +334,10 @@ documented formats and rules accurate so they can be reused.
 
 | Proposed | Topic |
 |---|---|
-| Extend U1-02 | Cross-platform host library, shipped RIDs, fate of WinForms |
-| Resolve U1-04 | Settings file precedence and paths (needed by #2) |
-| Revisit U1-05 | Launcher position relative to the DOS intro |
+| Extend U1-02 | MonoGame chosen; shipped RIDs and fate of WinForms still open |
+| Replace U1-04 | Settings live in the per-user data root, not next to the app ([layout](#data-folder-layout)) |
+| Revise U1-05 | Game selector, then game options, both before the DOS intro; live in-game overlay |
+| Revise U1-07 | Default save directory moves to `<data root>/world-domination.ultima/ultima1/` |
 | Revisit U1-06 | Faithful audio in scope; packs optional |
 | New | Enhancement policy: opt-in toggles, faithful default |
 | New | Slot sidecar format, naming, and copy/replace rules alongside U1-07 |
