@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.One.Domain.Out.Interiors;
 
-internal sealed class InteriorVisit
+internal sealed partial class InteriorVisit
 {
     internal const string LayoutFileName = "TCD.BIN";
     private const int Width = 38, Height = 18, LayoutSize = Width * Height;
@@ -8,13 +8,15 @@ internal sealed class InteriorVisit
     internal const int LayoutFileSize = (CastleLayouts + TownLayouts) * LayoutSize;
     private const byte Floor = 1, LockedDoor = 0x0b, Player = 0x12, HiddenTile = 0x3f;
     private const int ActorTable = 0x31dc, ActorCount = 15, ActorSize = 8, EmptyActor = -1;
-    private readonly (int Tile, int X, int Y)[] _actors;
+    private readonly (int Tile, int X, int Y, int Hits)[] _actors;
     private readonly byte[] _layout;
     private readonly byte[] _background;
 
     internal OutZone Zone { get; }
     internal (int X, int Y) Position { get; private set; }
     internal int LayoutIndex { get; }
+    internal int CastleQuest { get; }
+    internal string Name { get; }
     internal byte CounterTile => _layout[Offset(Position.X, Position.Y)];
     internal byte[] TransportTerrain { get; } = new byte[3];
 
@@ -22,10 +24,14 @@ internal sealed class InteriorVisit
         OutZone zone,
         int index,
         byte[] layout,
-        (int Tile, int X, int Y)[] actors)
+        (int Tile, int X, int Y, int Hits)[] actors,
+        int location,
+        string name)
     {
         Zone = zone;
         LayoutIndex = index;
+        CastleQuest = location - (OutExecutable.FirstCastle - 1);
+        Name = name;
         _layout = layout;
         _actors = actors;
         Position = zone == OutZone.Castle ? (0, 9) : (19, 17);
@@ -35,7 +41,8 @@ internal sealed class InteriorVisit
     internal static InteriorVisit? Create(
         OutExecutable executable,
         ReadOnlySpan<byte> layouts,
-        int location)
+        int location,
+        string name)
     {
         bool castle = location >= OutExecutable.FirstCastle;
         int index = castle ? (location - 1) % CastleLayouts : CastleLayouts + (location - 1) % TownLayouts;
@@ -48,7 +55,7 @@ internal sealed class InteriorVisit
             layout[Offset(35, y)] = LockedDoor;
         }
 
-        var actors = new (int Tile, int X, int Y)[ActorCount];
+        var actors = new (int Tile, int X, int Y, int Hits)[ActorCount];
         for (int i = 0; i < actors.Length; i++)
         {
             int offset = ActorTable + (index * ActorCount + i) * ActorSize;
@@ -60,14 +67,16 @@ internal sealed class InteriorVisit
                 return null;
             }
 
-            actors[i] = (tile, x, y);
+            actors[i] = (tile, x, y, executable.SignedWord(offset + 6));
         }
 
         return new(
             castle ? OutZone.Castle : OutZone.Town,
             index,
             layout,
-            actors);
+            actors,
+            location,
+            name);
     }
 
     internal OutMoveResult Move(int dx, int dy)

@@ -93,7 +93,7 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
-            if (outSession.PendingSpaceDeparture is not null)
+            if (outSession.PendingSpaceDeparture is not null || outSession.PendingMondainDeparture is not null)
             {
                 return true;
             }
@@ -175,7 +175,8 @@ internal sealed class LauncherWindow : Form
 
             _outCommand = DescribeAttack(session.FinishAttack(aim));
         }
-        else if (session.Zone == OutZone.Overworld && (letter == Keys.A || ToAttackShortcut(key) is not null))
+        else if (session.Zone is OutZone.Overworld or OutZone.Castle &&
+            (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
             _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)));
         }
@@ -184,6 +185,7 @@ internal sealed class LauncherWindow : Form
             _outCommand = session.Enter() switch
             {
                 OutEnterResult.Entered entered => entered.Name,
+                OutEnterResult.Landmark landmark => landmark.Name,
                 OutEnterResult.OtherLocation => "Location not supported.",
                 OutEnterResult.Unavailable unavailable => unavailable.Problem,
                 _ => "Nothing here."
@@ -624,6 +626,11 @@ internal sealed class LauncherWindow : Form
                 if (!outSession.IsDead && !outSession.IsInteracting)
                 {
                     int row = 22;
+                    if (outSession.CastleTurnMessage.Length != 0)
+                    {
+                        DrawText(graphics, new(1, row++, outSession.CastleTurnMessage, 0), palette[^1]);
+                    }
+
                     foreach (string message in outSession.DungeonTurnMessages.Take(3))
                     {
                         DrawText(graphics, new(1, row++, message[..Math.Min(message.Length, 29)], 0), palette[^1]);

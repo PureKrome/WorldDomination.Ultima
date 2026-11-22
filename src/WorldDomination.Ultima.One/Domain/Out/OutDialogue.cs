@@ -227,6 +227,19 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         FormattableString.Invariant($"{shops.FoodPrice} coins per 10. Lots: {_quantity}");
 
     private string? FoodQuantity(char key)
+        => ReadQuantity(key, FoodPrompt, FinishFood);
+
+    internal string? OfferPence(Func<int, string> pay)
+    {
+        _quantity = "";
+        string PromptText() => $"How much? {_quantity}";
+        return Ask(PromptText(), key => ReadQuantity(key, PromptText, pay));
+    }
+
+    private string? ReadQuantity(
+        char key,
+        Func<string> prompt,
+        Func<int, string?> finish)
     {
         if (key is '\b' or '\u0001')
         {
@@ -244,16 +257,17 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         }
         else
         {
-            return FinishFood();
+            return finish(Quantity());
         }
 
-        Prompt = FoodPrompt();
-        return _quantity.Length == QuantityDigits ? FinishFood() : null;
+        Prompt = prompt();
+        return _quantity.Length == QuantityDigits ? finish(Quantity()) : null;
     }
 
-    private string? FinishFood()
+    private int Quantity() => _quantity.Length == 0 ? 0 : int.Parse(_quantity, CultureInfo.InvariantCulture);
+
+    private string? FinishFood(int lots)
     {
-        int lots = _quantity.Length == 0 ? 0 : int.Parse(_quantity, CultureInfo.InvariantCulture);
         string message = shops.BuyFood(lots);
         return lots == 0 ? message : Acknowledge(message);
     }
@@ -266,6 +280,41 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
             complete?.Invoke();
             return message;
         });
+
+    // ab39 accepts only Space or Enter; a81d reads until it gets a key.
+    internal string? AcknowledgeKing(string message) =>
+        Ask("Space or Enter to continue.", key => key is ' ' or '\r' ? message : null, Wrap(message));
+
+    internal string? AcknowledgeCampaign(string message, Action? complete = null) => Ask(
+        "Press a key to continue.",
+        key =>
+        {
+            if (key == '\0')
+            {
+                return null;
+            }
+
+            complete?.Invoke();
+            return message;
+        },
+        Wrap(message));
+
+    private static IEnumerable<string> Wrap(string message)
+    {
+        const int width = 35;
+        while (message.Length > width)
+        {
+            int split = message.LastIndexOf(' ', width);
+            split = split > 0 ? split : width;
+            yield return message[..split];
+            message = message[split..].TrimStart();
+        }
+
+        yield return message;
+    }
+
+    internal string? OfferKing(Func<char, string?> offer) =>
+        Ask("Dost thou offer pence or service?", key => offer(Upper(key)));
 
     private string Option(OutItemKind kind, int index) =>
         $"{(char)('A' + index - (kind == OutItemKind.Vehicle ? 1 : 0))}) {names.Get(kind, index)}";

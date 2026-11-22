@@ -24,7 +24,8 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] Stealing, guards, the jester, the key, the jail and the princess: [exe/OUT.EXE.md](exe/OUT.EXE.md).
 - [x] [Interior movement, viewport and initial NPC placement](exe/OUT.EXE.md#town-and-castle-navigation-port-10).
 - [ ] Remaining town tile/marker meanings and shop types: shop name tables `DS:0553`…
-- [ ] Landmarks (pillars, signposts, grave, tower): the messages and stat/quest effects (`"Thou dost gain "`, the Latin signs).
+- [x] Provisional [#14 campaign paths](exe/OUT.EXE.md#provisional-campaign-port-14): landmark gains,
+  castle quests and gems, jail rescue, and the OUT time-machine checks. Native acceptance is still open.
 
 ### 4. Dungeons: provisional, see [exe/OUT-dungeons.md](exe/OUT-dungeons.md#provisional-combat-port-13)
 - [x] Generator `generate_dungeon_level` (`4761`): fixed layout from (entrance, level, record seed), contents from the clock.
@@ -32,7 +33,7 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] RNG `random_range` reproduced exactly (returns `lo` only 1 time in 1,024).
 - [x] Chests and traps: `cmd_unlock` (`7cf2`) rolls for the trap and calls `7b63`; `cmd_open` (`59d7`) handles coffins.
 - [x] Rewards: `0761` credits capped coins; `0953` rolls kill rewards and accumulates a trip HP bonus paid on exit (`56f7`).
-- [x] Kill notification: `0953` calls `08ee` before rewards. #13 exposes the raw monster type; quest effects remain #14.
+- [x] Kill notification: `0953` calls `08ee` before rewards. #14 consumes the raw monster type from #13.
 - [ ] Controlled DOS runtime comparison for combat, loot, spells and RNG continuation on exit; WinForms input
   and adapter-specific visual parity, including wireframe, sprites and ladder strokes.
 

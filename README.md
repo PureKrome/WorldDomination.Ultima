@@ -30,9 +30,12 @@ Press **Q** outdoors to save to the selected slot and keep playing. During the
 attack direction prompt, **Q** cancels the attack and does **not** save.
 A DOS-unknown printable key such as **?** spends a turn. Use **B** while standing
 on a parked vehicle to board it, or **X** to disembark ordinary transport where
-terrain permits. Boarding a shuttle suspends OUT at the handoff; this build
-does not launch SPACE or save the departure to disk. Save with **Q** before
-boarding if you want to keep your progress.
+terrain permits. Boarding a time machine without all four gems leaves you
+aboard: press a key to dismiss the warning and finish the turn, then use **X**
+to get out where terrain permits. Boarding a shuttle, or a time machine with
+all four gems, suspends OUT at an in-memory handoff before the turn ends.
+Neither handoff writes a save or launches SPACE or MONDAIN. Save outdoors
+with **Q** before boarding either vehicle to keep your progress.
 
 Press **R**, then **W** (weapon), **A** (armour), or **S** (spell), and choose an
 owned item by its letter. Press **Z** to inspect your statistics, inventory
@@ -40,15 +43,25 @@ and readied items; advance or close with **Space** or **Enter**.
 
 At a town or castle entrance, press **E** to enter. Use the **arrow keys** to
 walk around the fixed map; step off its edge to return to the same overworld
-coordinate. **Q** takes a turn indoors but does not save. NPCs appear and
-block movement but do not take turns. At a town counter, press **T**, then
+coordinate. **Q** takes a turn indoors but does not save. Castle actors take
+turns; town NPCs block movement but do not take turns. At a town counter, press **T**, then
 **B** to buy or **S** to sell where supported. Shops offer food, armour,
 weapons, spells, and transport (horse, cart, raft, frigate, aircar or shuttle
 as stock allows). Enter food lots in tens and press **Enter**; for other
 purchases pick the listed letter. Press a key to dismiss a shop acknowledgement.
-Taverns, king transactions, quests, firing, casting outside dungeons, castle
-keys and unlocking, and rescue are not implemented. See the
+Taverns, firing, and casting outside dungeons are not implemented. See the
 [shop and transport notes](docs/exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11).
+
+Press **E** on a landmark and acknowledge it with a key. In a castle, stand on
+the tile in front of the throne and press **T**, then **S** to ask for a quest or
+**P** to offer pence. Accept the quest message with **Space** or **Enter**. Return
+to the same throne and press **T** to report a completed quest, then acknowledge
+the reward with **Space** or **Enter**. Use **G** at a storeroom counter if the
+king has granted an allowance. To get the jail key, attack the jester with **A**
+then a direction. Stand directly south of a cell door and press **U**. The key may
+fit the empty cell. Escape by stepping off the castle map while the princess is
+adjacent. See the [provisional campaign notes](docs/exe/OUT.EXE.md#provisional-campaign-port-14)
+for the rescue and time-machine prerequisites.
 
 On a dungeon entrance, press **E** to enter. Up steps forward, Left/Right turn,
 Down turns around, **I** searches ahead, and Space passes. Face north or south

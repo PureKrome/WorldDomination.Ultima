@@ -46,9 +46,18 @@ In the port, GEN Continue loads the selected numbered slot. `OutTransfer` carrie
 one-based slot and an immutable `PlayerRecord` snapshot in memory. `CaptureTransfer` and
 `ResumeFromTransfer` do not take a turn or access any save file; returning to OUT retains its
 original slot save identity. Shuttle boarding exposes `OutSession.PendingSpaceDeparture`
-as an `OutSpaceDeparture` containing this payload. OUT does not advance a turn, accept
-commands or save while waiting for #16 to consume it. This is not an implementation of SPACE,
-MONDAIN or their return triggers. There are no `inuse.u1` filesystem writes in the port.
+as an `OutSpaceDeparture` containing this payload. Boarding the time machine with all
+four gems exposes the same payload as `OutSession.PendingMondainDeparture`. Both pending
+paths suspend OUT before its post-command turn, with no commands or saves accepted.
+Neither writes `inuse.u1` or a numbered slot; use Q outdoors before boarding either vehicle.
+If a gem is missing, the time machine is already boarded but no transfer is created.
+OUT finishes the turn after the warning is acknowledged, and X can repark it where allowed.
+See [OUT's campaign notes](exe/OUT.EXE.md#provisional-campaign-port-14) for the gate trace.
+
+Rescue reads the vessel count from the active `PlayerRecord` (`0xa6`), whether it was
+loaded from a numbered slot or supplied to `ResumeFromTransfer`. Synthetic SPACE-return
+fixtures pass a caller-supplied record with that word set; they do not simulate flight.
+There is no SPACE or MONDAIN gameplay or automatic module return in this build.
 
 ## What each program loads
 
