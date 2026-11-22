@@ -58,9 +58,11 @@ Rescue reads the vessel count from the active `PlayerRecord` (`0xa6`), whether i
 loaded from a numbered slot or supplied to `ResumeFromTransfer`. The host starts
 the [SPACE flight session](exe/SPACE.EXE.md#playable-center-sector-flight-16) when OUT exposes
 its shuttle departure. A completed SPACE transfer resumes the same OUT session.
-Zero shields on entry return automatically; otherwise the player can steer the shuttle
-to Earth or dock in the center sector. Combat and travel beyond that sector are not
-yet playable. The host starts
+Zero shields on entry return automatically. Otherwise, the player can steer the shuttle
+to Earth, dock, or use the cockpit to [hyperjump to other sectors and fight their
+encounters](exe/SPACE.EXE.md#provisional-sector-travel-16). Sector travel is provisional:
+synthetic tests cover jump, combat, and return; WinForms and original DOS travel
+runtime verification is still pending. The host starts
 [MONDAIN](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps) from its pending departure and
 pauses OUT. A defeat resumes the same OUT session with an in-memory death transfer; victory leaves the
 ending in the current window and never returns to OUT.
