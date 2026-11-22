@@ -8,6 +8,9 @@ public abstract record OutEnterResult
     /// <summary>Entered the named interior.</summary>
     public sealed record Entered(OutZone Zone, string Name) : OutEnterResult;
 
+    /// <summary>Visited a landmark without changing zones.</summary>
+    public sealed record Landmark(string Name) : OutEnterResult;
+
     /// <summary>No location was found, or the player was already inside.</summary>
     public sealed record NothingToEnter : OutEnterResult;
 

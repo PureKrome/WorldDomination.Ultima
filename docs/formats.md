@@ -125,7 +125,7 @@ All values are 16-bit little-endian words unless noted. View, diff and edit a sa
 | `0x38` | word | Sound on/off (N)oise | `cmd_noise`, `play_sound` |
 | `0x3a` | word | Quest slot 0: never used (castles are numbered 1–8) | |
 | `0x3c`–`0x4a` | 8 words | **Quests**, slot *n* = castle *n* (location 32 + *n*): −1 in progress, 1 done (not yet reported), 0 none. See [exe/OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests) | `king_give_quest`, `king_check_quest`, `quest_done` |
-| `0x4c`–`0x52` | 4 words | Gems: red, green, blue, white (all four launch the time machine) | `cmd_board`, names `DS:29e4` |
+| `0x4c`–`0x52` | 4 words | Gem counts: red, green, blue, white (all four must be nonzero to launch the time machine) | `7738`, `cmd_board`, names `DS:29e4` |
 | `0x54`–`0x5e` | 6 words | **Armour owned**, by index: Skin, Leather armor, Chain mail, Plate mail, Vacuum suit, Reflect suit | `cmd_ztats`, names `DS:2968` |
 | `0x60`–`0x7e` | 16 words | **Weapons owned**: Hands, Dagger, Mace, Axe, Rope & Spikes, Sword, Great Sword, Bow & Arrows, Amulet, Wand, Staff, Triangle, Pistol, Light Sword, Phazor, Blaster | `cmd_ztats`, names `DS:277e` |
 | `0x80`–`0x94` | 11 words | **Spells owned**: Prayer, Open, Unlock, Magic Missile, Steal, Ladder Down, Ladder Up, Blink, Create, Destroy, Kill | `cmd_ztats`, names `DS:2910` |

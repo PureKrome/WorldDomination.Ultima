@@ -64,7 +64,8 @@ on the exit to the overworld, so the exiting command's outdoor phase continues t
 **Verification gates:** The supplied DOS run covers only #49 search. A controlled original-game comparison of
 combat/loot/spell branches and the RNG continuation on exit, and a host smoke check of A/O/U/C/Ready input and
 monster sprites across adapters, are still pending. The host uses compact messages and no DOS sound or denomination
-display; the record receives the traced coin amount. No quests, princess, gems or SPACE behavior is introduced.
+display; the record receives the traced coin amount. Campaign quest effects use the raw kill notification
+described below; no SPACE behavior is introduced.
 
 ## The big picture
 
@@ -355,7 +356,8 @@ another monster's HP was left behind. The port preserves this.
 - If damage < monster HP: "Hit! n damage!". Otherwise it's killed:
   1. `0aa7` calls `08ee` with the raw monster type, **before** any reward. `08ee` probes its type table at
      `CS:090b` and uses `5085` for a matching campaign notification (see [quests](OUT.EXE.md#the-eight-quests)).
-     The port exposes this point as `OutSession.DungeonMonsterKilled`; #14 owns the consumer and all quest effects.
+     The port exposes this point as `OutSession.DungeonMonsterKilled`; the #14 consumer updates the quest
+     before the rewards below.
   2. Draw coins `random_range(2, level × 3 + 10 + type)` (`0ad9`); `0761` adds that amount, capped at 9,999.
   3. Clear the type flag and cell type/HP, then at `0b45` roll XP `random_range(2, level² + 10)`.
      Cap displayed XP at 9,999 (`bd65`); add twice the **roll**, not twice the clamped XP delta, to `[ad54]`.

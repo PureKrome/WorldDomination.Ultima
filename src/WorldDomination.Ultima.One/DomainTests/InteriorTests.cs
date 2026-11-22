@@ -211,7 +211,7 @@ public sealed class InteriorTests
                 return file switch
                 {
                     "PLAYER2.U1" => PlayerRecordFixture.Create(),
-                    "OUT.EXE" => DungeonDataFixture.Create(location),
+                    "OUT.EXE" => LocationExecutable(location),
                     _ => DungeonDataFixture.ReadAsset(file)
                 };
             },
@@ -229,11 +229,26 @@ public sealed class InteriorTests
         }
         else
         {
-            result.ShouldBeOfType<OutEnterResult.OtherLocation>();
+            result.ShouldBe(new OutEnterResult.Landmark("QA Cellar"));
+            session.IsInteracting.ShouldBeTrue();
+            session.Interact(' ').ShouldBeTrue();
         }
 
         requested.ShouldBe(new[] { "PLAYER2.U1", "EGATILES.BIN", "MAP.BIN", "OUT.EXE" });
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
+    }
+
+    private static byte[] LocationExecutable(int location)
+    {
+        byte[] bytes = DungeonDataFixture.Create(location);
+        // Synthetic landmark 0 uses the fixture name and a strength bonus.
+        if (location == 41)
+        {
+            bytes.AsSpan(0xd680 + 0x307c + 2 * 49, 2).CopyTo(bytes.AsSpan(0xd680 + 0x307c + 2 * location));
+            bytes[0xd680 + 0x3708] = 1;
+        }
+
+        return bytes;
     }
 
     private static OutSession Start(
