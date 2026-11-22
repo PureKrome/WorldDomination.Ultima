@@ -9,9 +9,19 @@ internal static class SpaceFlightFixture
     internal static SpaceAssets Assets(
         VideoAdapter adapter,
         bool berthInFlightPath = false,
-        bool emptyFirstHitInterval = false)
+        bool emptyFirstHitInterval = false,
+        SpaceHitBox? firstHitBox = null)
     {
         var image = Executable(berthInFlightPath, emptyFirstHitInterval);
+        if (firstHitBox is { } box)
+        {
+            const int data = 0x74d0;
+            Word(image, data + 0x212, box.Left);
+            Word(image, data + 0x220, box.Right);
+            Word(image, data + 0x1f6, box.Top);
+            Word(image, data + 0x204, box.Bottom);
+        }
+
         return SpaceAssets.Load(adapter, (name, size) => name switch
         {
             "SPACE.EXE" => image,

@@ -11,6 +11,8 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
     private bool _erasePlayerShot, _attackBeam, _enemyHit, _restoreCrosshair;
     private int _frame, _framePolls;
 
+    internal (int X, int Y) FighterPosition => _fighter;
+
     internal void InitializeStars()
     {
         for (int i = 0; i < _stars.Length; i++)
@@ -46,7 +48,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
     }
 
     // SPACE 3330: stars/crosshair first, then retrace wait, then the moving target and attack.
-    internal void AdvanceStars()
+    internal void AdvanceStars(bool leaveTrails = false)
     {
         if (_erasePlayerShot)
         {
@@ -64,7 +66,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
         for (int i = 0; i < _stars.Length; i++)
         {
             var (oldX, oldY) = _oldStars[i];
-            if (InViewport(oldX, oldY))
+            if (!leaveTrails && InViewport(oldX, oldY))
             {
                 scene.DrawStar(oldX, oldY, visible: false);
             }
@@ -128,7 +130,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
     private static bool InViewport(int x, int y) => x is > 20 and < 300 && y is > 20 and < 140;
 
     // 3330: the enemy moves away from the aim; frame growth and position jointly determine targeting.
-    internal bool AdvanceFighter(int speed)
+    internal bool AdvanceFighter(int speed, bool jumping = false)
     {
         var (oldX, oldY) = _fighter;
         int dx = _aim.X - oldX, dy = _aim.Y - oldY;
@@ -136,17 +138,17 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
         _fighter = (oldX - Math.Sign(dx), oldY - Math.Sign(dy));
         if (_fighter.X is < 30 or > 280 || _fighter.Y is < 24 or > 125)
         {
-            SpawnFighter();
+            RespawnFighter(jumping);
         }
-        else if (_framePolls < FramePolls)
+        else if (_framePolls < (jumping ? 8 - speed : FramePolls))
         {
             _framePolls++;
         }
         else
         {
-            if (random.Next(1, (speed + 3) * 10) > FrameRollMinimum && ++_frame > LastFrame)
+            if ((random.Next(1, (speed + 3) * 10) > FrameRollMinimum || jumping) && ++_frame > LastFrame)
             {
-                SpawnFighter();
+                RespawnFighter(jumping);
             }
 
             _framePolls = 0;
@@ -154,7 +156,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
 
         PaintFighter(visible: true);
         _restoreCrosshair = Math.Abs(dx) <= 3 || Math.Abs(dy) <= 3;
-        if (random.Next(1, 200) < 4 && _frame != 0)
+        if (_fighter.X != 0 && random.Next(1, 200) < 4 && _frame != 0 && !jumping)
         {
             BeginAttack();
             return true;
@@ -169,6 +171,44 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
         // 254b: 5fff clamps the upper bound to 255, even though the caller passes 280.
         _fighter = (random.Next(40, 255), random.Next(40, 120));
         _frame = 0;
+    }
+
+    internal void StartJump()
+    {
+        _aimVelocity = default;
+        _framePolls = 20;
+    }
+
+    internal void DrawWarp(ushort seed)
+    {
+        scene.ClearViewport();
+        random.Reseed(seed);
+        InitializeStars();
+        for (int i = 0; i < 201; i++)
+        {
+            AdvanceStars(leaveTrails: true);
+        }
+
+        random.Reseed(seed);
+        InitializeStars();
+        for (int i = 0; i < 200; i++)
+        {
+            AdvanceStars();
+        }
+    }
+
+    internal void RestoreJumpCrosshair() => scene.DrawCrosshair(_aim.X, _aim.Y, visible: true);
+
+    private void RespawnFighter(bool jumping)
+    {
+        if (jumping)
+        {
+            ResetFighter();
+        }
+        else
+        {
+            SpawnFighter();
+        }
     }
 
     // 31d7: of the four firing quadrants, only the first damages the active ship.

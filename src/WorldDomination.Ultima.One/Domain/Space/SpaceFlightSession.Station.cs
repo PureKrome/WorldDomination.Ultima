@@ -2,38 +2,21 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 
 public sealed partial class SpaceFlightSession
 {
-    private const int BerthCount = 4, StationX = 200, StationY = 100;
-    private const int ShuttleSlot = 2;
+    private const int BerthCount = 4;
     private const string ShipPrompt = "Select berth (1-4):";
-    private readonly SpaceStationShip[] _ships = new SpaceStationShip[3];
-    private int _activeShip = ShuttleSlot;
+    private SpaceStationShip?[] Ships => _session.Sector.Ships;
+    private int _activeShip = SpaceSectorGrid.ShuttleSlot;
     private bool _selectingShip, _awaitingDockAck;
 
-    private void InitializeStation()
-    {
-        // 0e19–0eb2: center-sector overrides. The fourth slot remains empty.
-        _ships[0] = ParkedShip(2, 3);
-        _ships[1] = ParkedShip(1, 0);
-    }
-
-    private SpaceStationShip ParkedShip(int type, int berth)
-    {
-        var (fuel, shields) = SpaceSession.Capacity(type);
-        return new(type, Berth(type, berth), fuel, shields);
-    }
-
-    private SpaceBerth Berth(int type, int index)
-    {
-        int offset = (index * 3 + type) * sizeof(short);
-        // 063a reverses the station-side index to the inward facing ship heading.
-        return new(
-            StationX + _assets.ReadWord(0xaee + offset),
-            StationY + _assets.ReadWord(0xb06 + offset),
-            (SpaceHeading)(index ^ 1));
-    }
+    private SpaceBerth Berth(int type, int index) => _session.Sector.Berth(_assets, type, index);
 
     private bool AtBerth(SpaceFlight flight)
     {
+        if (_session.Sector.Station == default)
+        {
+            return false;
+        }
+
         for (int index = 0; index < BerthCount; index++)
         {
             if (Berth(_session.ShipType, index) == new SpaceBerth(flight.X, flight.Y, flight.Heading))
@@ -47,11 +30,10 @@ public sealed partial class SpaceFlightSession
 
     private void DrawStationShips()
     {
-        for (int i = 0; i < _ships.Length; i++)
+        for (int i = 0; i < Ships.Length; i++)
         {
-            if (i != _activeShip)
+            if (i != _activeShip && Ships[i] is { } ship)
             {
-                var ship = _ships[i];
                 _scene.DrawShip(ship.Type, ship.Pose.Heading, ship.Pose.X, ship.Pose.Y);
             }
         }
@@ -60,9 +42,10 @@ public sealed partial class SpaceFlightSession
     private void ArriveAtStation()
     {
         _session.Flight.Stop();
-        _selectingShip = _session.ServiceAtStation();
-        _awaitingDockAck = !_selectingShip && PendingReturn is null;
-        Message = _selectingShip ? ShipPrompt : "Need 500 coins. Press a key.";
+        bool serviced = _session.ServiceAtStation();
+        _selectingShip = serviced && Ships.Count(ship => ship.HasValue) > 1;
+        _awaitingDockAck = !serviced && PendingReturn is null;
+        Message = _selectingShip ? ShipPrompt : serviced ? "Down: reverse out of berth" : "Need 500 coins. Press a key.";
         _emptyPolls = 0;
     }
 
@@ -85,22 +68,21 @@ public sealed partial class SpaceFlightSession
             return false;
         }
 
-        var flight = _session.Flight;
-        _ships[_activeShip] = new(
-            _session.ShipType,
-            new(flight.X, flight.Y, flight.Heading),
-            Fuel,
-            Shields);
+        SaveActiveShip();
         int selectedBerth = key - '1';
-        for (int i = 0; i < _ships.Length; i++)
+        for (int i = 0; i < Ships.Length; i++)
         {
-            var ship = _ships[i];
+            if (Ships[i] is not { } ship)
+            {
+                continue;
+            }
+
             var berth = Berth(ship.Type, selectedBerth);
             if (ship.Pose.X == berth.X && ship.Pose.Y == berth.Y)
             {
                 _activeShip = i;
                 _session.BoardShip(ship.Type, ship.Fuel, ship.Shields);
-                flight.SetPose(ship.Pose.X, ship.Pose.Y, ship.Pose.Heading);
+                _session.Flight.SetPose(ship.Pose.X, ship.Pose.Y, ship.Pose.Heading);
                 Redraw();
                 _selectingShip = false;
                 Message = "Down: reverse out of berth";
@@ -110,5 +92,15 @@ public sealed partial class SpaceFlightSession
 
         Message = "Empty berth. Select 1-4:";
         return true;
+    }
+
+    private void SaveActiveShip()
+    {
+        var flight = _session.Flight;
+        Ships[_activeShip] = new(
+            _session.ShipType,
+            new(flight.X, flight.Y, flight.Heading),
+            Fuel,
+            Shields);
     }
 }

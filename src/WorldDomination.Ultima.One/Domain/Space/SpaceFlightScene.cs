@@ -20,13 +20,24 @@ internal sealed partial class SpaceFlightScene
 
     private int White => _pixelsPerByte == 4 ? 3 : 15;
 
-    internal void DrawScenery()
+    internal void DrawScenery(SpaceSector sector, bool home)
     {
         Array.Clear(_surface);
         DrawFrame();
-        DrawPattern(60, 75, 21, 18, 0x7fa, _pixelsPerByte == 4 ? [0, 1, 1, 2, 3] : [0, 1, 1, 10, 7]);
-        DrawPattern(140, 70, 19, 18, 0x22e, _pixelsPerByte == 4 ? [0, 3, 2] : [0, 14, 12]);
-        DrawPattern(200, 100, 20, 20, 0x4da, [0, White]);
+        if (home)
+        {
+            DrawPattern(60, 75, 21, 18, 0x7fa, _pixelsPerByte == 4 ? [0, 1, 1, 2, 3] : [0, 1, 1, 10, 7]);
+        }
+
+        if (sector.Hazard is (not 0, _) hazard)
+        {
+            DrawPattern(hazard.X, hazard.Y, 19, 18, 0x22e, _pixelsPerByte == 4 ? [0, 3, 2] : [0, 14, 12]);
+        }
+
+        if (sector.Station is (not 0, _) station)
+        {
+            DrawPattern(station.X, station.Y, 20, 20, 0x4da, [0, White]);
+        }
     }
 
     private void DrawFrame()

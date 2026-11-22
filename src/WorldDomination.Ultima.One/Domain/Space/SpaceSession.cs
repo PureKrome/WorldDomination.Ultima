@@ -10,10 +10,11 @@ public sealed class SpaceSession
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
     private const int ArmorOffset = 0x2e, MinimumDockingArmor = 4, DockingCost = 500;
     private const int KillsOffset = 0xa6, ShuttleFuelOffset = 0xb0, ShuttleShieldsOffset = 0xb2;
-    private const int Shuttle = 0, EarthSector = 3, EarthX = 60, EarthY = 75, LandingRadius = 25;
+    private const int Shuttle = 0, EarthX = 60, EarthY = 75, LandingRadius = 25;
     private const int MinimumSpeed = 1, MaximumSpeed = 8, FuelPerSpeedStep = 4;
     private const int InitialSpeed = 5, RotationCost = 2, ThrustCost = 5, ShieldDamageDivisor = 4, ShieldDamageBase = 5;
     internal const int ShotCost = 10;
+    internal const int JumpCost = 100;
     private const int KillExperience = 100, AceKills = 20, EnemyDamage = 321;
     private const int SoundOffset = 0x38;
     private const short MaximumExperience = 9999;
@@ -44,9 +45,10 @@ public sealed class SpaceSession
     internal bool FrontView { get; set; }
     internal int Speed { get; private set; } = InitialSpeed;
     internal SpaceFlight Flight { get; } = new();
-    internal int Enemies { get; set; }
+    internal SpaceSector Sector { get; set; } = new(default, default);
+    internal int Enemies { get => Sector.Enemies; set => Sector.Enemies = value; }
     private int EntrySpeed { get; set; }
-    internal ushort CombatSeed => unchecked((ushort)ReadWord(0x32));
+    internal short RecordSeed => ReadWord(0x32);
     internal short Experience => ReadWord(ExperienceOffset);
     internal short Kills => ReadWord(KillsOffset);
     internal bool ToggleSound()
@@ -57,15 +59,16 @@ public sealed class SpaceSession
     }
 
     // SPACE 350a: first feature, then Earth, then ordinary collision damage and reverse velocity.
-    internal void ResolveCenterCollision()
+    internal void ResolveCollision((int X, int Y) sector)
     {
-        if (Math.Abs(Flight.X - 140) < LandingRadius && Math.Abs(Flight.Y - 70) < LandingRadius)
+        var (x, y) = Sector.Hazard;
+        if (x != 0 && Math.Abs(Flight.X - x) < LandingRadius && Math.Abs(Flight.Y - y) < LandingRadius)
         {
             Return(fatal: true, clearReserve: false);
             return;
         }
 
-        ResolveEarthApproach(EarthSector, EarthSector, Flight.X, Flight.Y, overlap: true);
+        ResolveEarthApproach(sector.X, sector.Y, Flight.X, Flight.Y, overlap: true);
         if (PendingReturn is null && !DamageShields())
         {
             Flight.Bounce();
@@ -158,6 +161,8 @@ public sealed class SpaceSession
         }
     }
 
+    internal void SpendJumpFuel() => Fuel -= JumpCost;
+
     // SPACE 3c49 and 1690–16c9.
     internal bool SetSpeed(int speed)
     {
@@ -209,7 +214,7 @@ public sealed class SpaceSession
         bool overlap)
     {
         if (PendingReturn is not null || FrontView || !overlap ||
-            sectorX != EarthSector || sectorY != EarthSector ||
+            (sectorX, sectorY) != SpaceSectorGrid.Home ||
             localX is <= EarthX - LandingRadius or >= EarthX + LandingRadius ||
             localY is <= EarthY - LandingRadius or >= EarthY + LandingRadius)
         {

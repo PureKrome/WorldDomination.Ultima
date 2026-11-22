@@ -45,10 +45,18 @@ your adapter in the local game directory: **CGASPACE.BIN** and **CGAFIGHT.BIN**
 **T1KFIGHT.BIN** (Tandy). In map view, **Left/Right** turn without changing your drift, **Up** thrusts,
 **Down** applies reverse thrust, and **Space** passes. Steer into Earth to land
 the shuttle and return to OUT; **Esc** does not land. After successful docking
-service, choose an occupied berth with **1–4** before using **Down** to back out.
+service, choose an occupied berth with **1–4** only if prompted, then press
+**Down** to back out. If no other ship is parked there, press **Down** directly.
 Use **V** to switch to the cockpit, the **arrows** to aim, **1–8** for speed,
-**F** to fire, and **Space** to recenter. The [center sector](docs/exe/SPACE.EXE.md#playable-center-sector-flight-16)
-has no enemies. Natural combat encounters remain unreachable until sector travel is added.
+**F** to fire, and **Space** to recenter. Press **I** to scan in either view and
+**Enter** to dismiss the scan without issuing a flight command.
+
+Press **H** in the cockpit with at least 100 fuel to hyperjump. The jump spends
+100 fuel on completion and follows your drift, not the crosshair. If at rest,
+it follows the ship's heading. Jumping past an edge wraps the sector grid.
+While enemies remain in the current sector, **V** cannot switch back to map view.
+See [provisional sector travel](docs/exe/SPACE.EXE.md#provisional-sector-travel-16)
+for the evidence and pending runtime checks.
 
 Press **R**, then **W** (weapon), **A** (armour), or **S** (spell), and choose an
 owned item by its letter. Press **Z** to inspect your statistics, inventory

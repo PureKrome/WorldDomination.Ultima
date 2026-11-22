@@ -13,19 +13,26 @@ public sealed partial class SpaceFlightSession
     private readonly SpaceSession _session;
     private readonly SpaceFlightScene _scene;
     private readonly SpaceAssets _assets;
+    private readonly SpaceSectorGrid _grid;
+    private readonly SpaceCombatRandom _random;
+    private readonly TimeProvider _clock;
     private SpaceHeading _drawnHeading;
     private bool _drawnExhaust, _waitingForTimer;
     private int _emptyPolls;
     private byte _sampledKey;
 
-    private SpaceFlightSession(SpaceSession session, SpaceAssets assets, DateTimeOffset localTime)
+    private SpaceFlightSession(SpaceSession session, SpaceAssets assets, TimeProvider clock)
     {
         _session = session;
         _assets = assets;
         _scene = new(assets);
-        _front = new(assets, _scene, new(SpaceCombatRandom.Seed(session.CombatSeed, localTime)));
+        _clock = clock;
+        _grid = new(session.RecordSeed, assets);
+        _session.Sector = _grid[SpaceSectorGrid.Home];
+        _random = new(SpaceCombatRandom.Seed(unchecked((ushort)session.RecordSeed), clock.GetLocalNow()));
+        _front = new(assets, _scene, _random);
         _front.InitializeStars();
-        InitializeStation();
+        SaveActiveShip();
         Redraw();
     }
 
@@ -39,7 +46,7 @@ public sealed partial class SpaceFlightSession
         ArgumentNullException.ThrowIfNull(loadAssets);
         var session = new SpaceSession(departure);
         returned = session.PendingReturn;
-        return returned is null ? new(session, loadAssets(), (clock ?? TimeProvider.System).GetLocalNow()) : null;
+        return returned is null ? new(session, loadAssets(), clock ?? TimeProvider.System) : null;
     }
 
     /// <summary>Gets the active ship's remaining fuel.</summary>
@@ -73,7 +80,7 @@ public sealed partial class SpaceFlightSession
     public bool BeginPoll(Func<byte> readKey)
     {
         ArgumentNullException.ThrowIfNull(readKey);
-        if (IsFrontView || _waitingForTimer || PendingReturn is not null)
+        if (IsFrontView || ShowingScan || _waitingForTimer || PendingReturn is not null)
         {
             return false;
         }
@@ -136,7 +143,8 @@ public sealed partial class SpaceFlightSession
             SpaceCommand.Pass => "Pass",
             SpaceCommand.Fire or SpaceCommand.Hyperjump => "Front view required.",
             SpaceCommand.ToggleView => ToggleView(),
-            SpaceCommand.Scan or SpaceCommand.Stats => "Not ported yet.",
+            SpaceCommand.Scan => StartScan(),
+            SpaceCommand.Stats => "Not ported yet.",
             SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
             SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => Steer(key, command),
             _ => "Invalid command."
@@ -182,7 +190,7 @@ public sealed partial class SpaceFlightSession
             if (_scene.DrawShip(_session.ShipType, _drawnHeading, flight.X, flight.Y))
             {
                 Message = "Collision!";
-                _session.ResolveCenterCollision();
+                _session.ResolveCollision(_sectorPosition);
             }
             else if (AtBerth(flight))
             {
@@ -211,7 +219,7 @@ public sealed partial class SpaceFlightSession
     private void Redraw()
     {
         _drawnExhaust = false;
-        _scene.DrawScenery();
+        _scene.DrawScenery(_session.Sector, _sectorPosition == SpaceSectorGrid.Home);
         DrawStationShips();
         var flight = _session.Flight;
         _drawnHeading = flight.Heading;
