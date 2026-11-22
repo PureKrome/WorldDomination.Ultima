@@ -23,6 +23,7 @@ corrupt a save is made safe, and the deviation needs `review:human` approval (se
 | 4 | OUT | `4761` `generate_dungeon_level` | [below](#4-out-of-grid-write-in-dungeon-block-placement-refuted) | No | Refuted |
 | 5 | OUT | `0476` `play_sound` routines | [Sound notes](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd): pitch comes from CPU-speed delay loops. The port fixes 4 µs per loop (Steam DOSBox `cycles=500`). On other CPU speeds the original sounds higher or lower. Retune `OutSounds.LoopSeconds` if the owner finds the port sounds different. | No | Different |
 | 6 | OUT | `0476` `play_sound` routines | The original busy-waits, freezing the game until the sound ends. The port plays the sound in the background. | No | Different |
+| 7 | OUT | `0476` `play_sound` routines | Sounds queue and play in order, but at most two wait at once; further sounds are dropped (rapid key repeat), where DOS would slow the game to match. Each sound also has 40 ms of lead-in silence so the audio device does not clip the ~5 ms footstep (`PcSpeakerPlayer`). | No | Different |
 
 ## 4. Out-of-grid write in dungeon block placement: refuted
 
