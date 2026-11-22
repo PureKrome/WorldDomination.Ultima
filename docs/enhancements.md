@@ -420,7 +420,8 @@ from the record.
 
 **What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
 the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
-when the reward is given.
+when the reward is given. **History is recorded even while the quest log setting is off**, so turning
+it on later shows every quest already completed ([U1-15](decisions.md#post-port-decisions)).
 
 **Content:** the quest wording must come from the game's own strings (which king, what was asked).
 Other long-term goals (gems, the princess, space) could be added only where the save tracks them.
@@ -450,4 +451,4 @@ Recorded in [decisions.md](decisions.md#post-port-decisions):
 | U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
 | U1-13 | Faithful audio: the same sound as the original (takes audio out of U1-06's deferral) |
 | U1-14 | JSON options descriptor beside the game; JSON `settings.json` in the U1-09 data root |
-| U1-15 | Slot sidecar files (`PLAYER1.U1.json`): format, identity check, lifecycle; dungeon map recorded even while its setting is off |
+| U1-15 | Slot sidecar files (`PLAYER1.U1.json`): format, identity check, lifecycle; dungeon map and quest history recorded even while their settings are off |
