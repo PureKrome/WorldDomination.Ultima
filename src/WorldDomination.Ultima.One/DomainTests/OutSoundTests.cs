@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Out.Sound;
 using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
@@ -177,21 +178,66 @@ public sealed class OutSoundTests
         session.TakeSounds().ShouldBe([1]);
     }
 
-    private static OutSession Start(bool soundOn, byte[]? map = null, int vehicle = 0) =>
+    [Fact]
+    public void NavigateDungeon_BlockedWithSoundOn_QueuesSoundZero()
+    {
+        // Arrange. Same observed DOS vector as the dungeon navigation tests: a wall lies north.
+        byte[] record = PlayerRecordFixture.Create();
+        Word(record, 0x32, 0);
+        Word(record, 0x34, 48);
+        Word(record, 0x36, 11);
+        Word(record, 0x38, 1);
+        Word(record, 0xb8, 48);
+        Word(record, 0xba, 11);
+        var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
+        {
+            "PLAYER2.U1" => record,
+            "OUT.EXE" => DungeonDataFixture.Create(49, 48, 11),
+            _ => DungeonDataFixture.ReadAsset(file)
+        });
+        session.EnterDungeon();
+        session.NavigateDungeon(DungeonCommand.TurnAround);
+        session.TakeSounds();
+
+        // Act.
+        var step = session.NavigateDungeon(DungeonCommand.Forward);
+
+        // Assert.
+        step.ShouldBe(DungeonCommandResult.Blocked);
+        session.TakeSounds().ShouldBe([0]);
+    }
+
+    [Fact]
+    public void ToggleSound_WhileDead_DoesNothing()
+    {
+        // Arrange. Zero food kills the player after the first command.
+        var session = Start(soundOn: false, food: 0);
+        session.UnknownKey('?');
+        session.IsDead.ShouldBeTrue();
+
+        // Act.
+        var result = session.ToggleSound();
+
+        // Assert.
+        result.ShouldBeNull();
+        session.SoundEnabled.ShouldBeFalse();
+    }
+
+    private static OutSession Start(bool soundOn, byte[]? map = null, int vehicle = 0, int food = 80) =>
         OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
         {
-            "PLAYER2.U1" => Player(soundOn, vehicle),
+            "PLAYER2.U1" => Player(soundOn, vehicle, food),
             "MAP.BIN" => map ?? Grass(),
             "OUT.EXE" => DungeonDataFixture.Create(),
             _ => new byte[6656]
         });
 
-    private static byte[] Player(bool soundOn, int vehicle)
+    private static byte[] Player(bool soundOn, int vehicle, int food = 80)
     {
         var record = new byte[820];
         "Scout"u8.CopyTo(record);
         Word(record, 0x16, 500);
-        Word(record, 0x28, 80);
+        Word(record, 0x28, food);
         Word(record, 0x30, vehicle);
         Word(record, 0x34, 20);
         Word(record, 0x36, 30);
