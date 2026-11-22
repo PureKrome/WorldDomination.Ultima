@@ -8,7 +8,7 @@ How PRs to `main` are checked, classified and gated. The review rules themselves
 
 | Workflow | Trigger | Runs | Privilege |
 |---|---|---|---|
-| [PR CI](../.github/workflows/pr-ci.yml) | PR to `main` | `Windows baseline`: build and test the PR head commit | Read-only, PR code |
+| [PR CI](../.github/workflows/pr-ci.yml) | PR to `main` | `Windows baseline`, `Linux Domain` and `macOS Domain` on the exact PR head | Read-only, PR code |
 | [PR gate signal](../.github/workflows/pr-gate-signal.yml) | Review submitted, edited or dismissed; `review:*` label added or removed | A no-op whose completion wakes the gate | No token permissions |
 | [Technical PR gate](../.github/workflows/technical-pr-gate.yml) | Successful PR CI or gate signal; optional hourly sweep; manual run | Classification and merge-gate preview | Read-only, default-branch code only |
 
@@ -18,6 +18,25 @@ only through the API, and never executes PR code or consumes PR artifacts.
 same-repository PR to `main` and the head SHA that CI tested. Failed, cancelled, fork, ambiguous,
 stale or unrecognized runs are skipped. The gate then re-reads the PR and skips it if the head has
 moved.
+
+## Asset-free delivery checks
+
+- All three jobs run `DomainTests` with synthetic fixtures. Each publishes a `domain-coverage-*`
+  Cobertura artifact and reports Domain line coverage in its job summary. A missing or invalid
+  report or coverage below **90%** fails the job. This is a Domain-only gate, not a WinForms
+  coverage claim. Platform-dependent fixture skips are visible in the test log.
+- `Windows baseline` also builds the solution, including the WinForms host. It publishes the
+  Release host as `win-x64`, self-contained and single-file, to a new scratch directory. Only the
+  verified x64 executable is uploaded as `ultima-one-win-x64`; the job fails on sidecars or extra
+  output. This checks packaging, not gameplay or host test coverage.
+- No original assets or live saves are needed or uploaded. These are PR build artifacts, not
+  releases, and the trusted gate does not consume them.
+
+To reproduce the Windows publish and shape check locally from the repository root:
+
+```powershell
+./scripts/publish_win_x64.ps1 -OutputDirectory (Join-Path ([IO.Path]::GetTempPath()) "ultima-$([guid]::NewGuid())")
+```
 
 ## Classification is not approval
 
@@ -50,6 +69,16 @@ A `review:technical` PR is eligible only when all of these hold on its current h
    runs do not restart this period.
 
 An eligible PR is merged with a squash merge conditional on that head SHA.
+
+### Enforcement on the private plan
+
+This private repository's current plan cannot enforce required checks with branch protection or
+rulesets. CI makes failures visible; it does not prevent someone with merge access from bypassing
+them. Before any attended merge (including a `review:human` PR), verify that `PR CI` succeeded on
+the current head SHA and that `Windows baseline`, `Linux Domain` and `macOS Domain` all passed.
+The technical gate helper requires those three check names by default; do not substitute results
+from another commit or treat an older Windows-only run as sufficient. If the plan later supports
+required checks, configure these names on `main` after verifying them in a hosted PR run.
 
 ## Re-evaluation without sleeping runners
 

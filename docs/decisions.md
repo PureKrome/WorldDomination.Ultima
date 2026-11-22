@@ -90,5 +90,5 @@ Use GitHub's `Blocked by` relationships to route ready work. See the
 and [role docs](agents/README.md) for ownership and review gates.
 
 Domain coverage can be collected with `dotnet test --coverage --coverage-output-format cobertura`
-from the repository root. Windows host coverage, the per-project CI coverage gate, and
-the repository-wide analyzer rollout are not established by this slice.
+from the repository root on Windows. [PR CI](pr-automation.md#asset-free-delivery-checks) gates
+Domain line coverage only; Windows host coverage and the repository-wide analyzer rollout are not established.
