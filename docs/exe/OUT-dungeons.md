@@ -31,8 +31,8 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   integer line stepping in `a8ac`. `3df5` passes cell depth + 1 via `3bf5`/`3c13` without a depth
   guard: at five cells ahead, `ac91` clamps chest/coffin depth 6 to the farthest origin (index 4)
   and shift 5 (`aca2`–`acc4`). The ladder helpers instead skip depth 6 before calling `ac91`.
-- **Data is read at runtime.** Continue loads the user's read-only 69,858-byte MZ `OUT.EXE`; the
-  supported build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
+- **Data is read at runtime.** Continue reads the user's MZ `OUT.EXE`. The 69,858-byte
+  reference build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
   CS `1000` and DS `1d48`). The loader uses the coordinate and name tables (`18c8`/`191c`, `307c`),
   block and perspective word tables (`3820`/`3840`, `3808`/`3814`) and sprite pointers/origins
   (`2480`/`24bc`). Missing or malformed executable/overworld data prevents Continue; invalid
