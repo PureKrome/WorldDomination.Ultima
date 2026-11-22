@@ -151,12 +151,28 @@ running game.
 | B. Launcher stays running and pushes changes | Local socket or named pipe | Options code in one place | Two windows competing for focus; a protocol to design and version; a socket can trigger firewall prompts |
 | C. Game watches its settings file | Launcher edits, game reloads on change | Simple | Same two-window problem; races on half-written files |
 
-**Proposed: A.** The launcher passes the chosen game's location on the command line
-(`--game-dir`), which the game already accepts.
+**Chosen: A** (owner, 2026-11-22). The launcher passes the chosen game's location on the command
+line (`--game-dir`), which the game already accepts.
 
-**Pausing:** proposed that the game freezes while the overlay is open and keystrokes go to the
-overlay. Verify against the EXEs whether the original advances turns when the player is idle; if
-so, the overlay must stop that timer too.
+**Pausing:** the game freezes while the overlay is open, and keystrokes go to the overlay. The
+original **does** advance time when the player is idle: OUT, SPACE and MONDAIN each substitute Space
+("Pass") after 1,500 polls with no key ([OUT.EXE.md](exe/OUT.EXE.md), [SPACE.EXE.md](exe/SPACE.EXE.md),
+[MONDAIN.EXE.md](exe/MONDAIN.EXE.md)). The pause must freeze that poll counter and any idle animation,
+then resume exactly where it stopped, so opening the overlay never costs the player a turn.
+
+### Overlay key
+
+The overlay opens with the **`~` key**, bound to the physical key left of `1` (MonoGame
+`Keys.OemTilde`) rather than the `~` character. On US layouts the character needs Shift, and on many
+European layouts it is an AltGr or dead-key combination.
+
+Checked against the original key handling:
+
+| Where | Does the original use `~`? | Port behaviour |
+|---|---|---|
+| OUT commands | No. The 30-entry command table (`CS:8f13`) uses letters, arrows, `8` `2` `6` `4`, Space and Esc. Unlisted keys reach the unknown-command handler. | Intercept the key before the command loop, so it never reaches the unknown-command handler |
+| GEN name entry (`0c2c`) | Probably: names accept up to 14 printable bytes, and `~` is printable | While a free-text field has focus, the key types into the field; the overlay opens everywhere else |
+| SPACE, MONDAIN | Not yet checked; their key tables are only partly documented | Recheck when those modules are fully mapped |
 
 **What needs a restart:** with option A, nearly nothing.
 
@@ -211,8 +227,8 @@ and a folder per game:
 | OS | Root | Notes |
 |---|---|---|
 | Windows | `Documents\Games\` | Owner's choice. Common in practice (`Documents\My Games\…`). Microsoft's own designated folder for saves is `%USERPROFILE%\Saved Games`, rarely used. OneDrive may sync Documents; that risk is accepted. |
-| Linux | `$XDG_DATA_HOME` (default `~/.local/share/`) | XDG convention. Strict XDG would put `settings.json` files under `$XDG_CONFIG_HOME` (`~/.config/`); decide whether to split or keep the tree together. |
-| macOS | `~/Library/Application Support/` | Platform convention; inferred from "follow the OS convention", confirm. |
+| Linux | Saves: `$XDG_DATA_HOME` (default `~/.local/share/`). Settings: `$XDG_CONFIG_HOME` (default `~/.config/`). | Strict XDG convention, so the tree is split: the same `world-domination.ultima/…` layout appears under both roots, holding `settings.json` files under config and saves and sidecars under data. |
+| macOS | `~/Library/Application Support/` | Platform convention (owner, 2026-11-22). |
 
 - **One settings file per game** keeps each game folder self-contained when copied.
 - `--save-dir` overrides the game's folder for that run.
@@ -223,10 +239,7 @@ This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, a
 
 ### Open questions
 
-- Confirm option A (game owns its options and overlay) and pausing while the overlay is open.
-- Linux: keep settings with saves, or split them into `~/.config` per strict XDG?
-- macOS: confirm `~/Library/Application Support/`.
-- Does `~` clash with any original key binding? Check the command table in [OUT.EXE.md](exe/OUT.EXE.md).
+- Recheck the overlay key against SPACE and MONDAIN key handling once they are fully mapped.
 
 ---
 
@@ -381,7 +394,7 @@ documented formats and rules accurate so they can be reused.
 |---|---|
 | Extend U1-02 | MonoGame chosen; shipped RIDs and fate of WinForms still open |
 | Replace U1-04 | Settings live in the per-user data root, not next to the app ([layout](#data-folder-layout)) |
-| Revise U1-05 | Shared launcher app selects and starts separate game apps; game options before the DOS intro; live `~` overlay owned by the game |
+| Revise U1-05 | Shared launcher app selects and starts separate game apps; game options before the DOS intro; live `~` overlay owned by the game, pausing play and the idle-pass counter |
 | Revise U1-07 | Default save directory moves to `<data root>/world-domination.ultima/ultima1/` |
 | Revisit U1-06 | Faithful audio in scope; packs optional |
 | New | Enhancement policy: opt-in toggles, faithful default |
