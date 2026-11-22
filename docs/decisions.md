@@ -12,8 +12,9 @@ when an issue changes a decision; split out longer records only when needed.
 | U1-03 | Accepted | Ship no original assets. Load them from a user's own install; `--game-dir` overrides the Steam default. | Never write to the install. See [U1-07](#u1-07-m1-save-storage) for the separate save directory and import policy. |
 | U1-04 | Proposed | A portable JSON sidecar next to the app, with CLI overrides; consider a user-scoped fallback when the app folder is read-only. | Compared with plain text, JSON can represent separate asset/save paths and multiple games. Decide precedence and relative path semantics before implementing. No settings UI in this slice. |
 | U1-05 | Accepted / open | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | Decide whether the selector is optional and how each game can start directly once there is a second port. |
-| U1-06 | Deferred | Alternate flavors, authoritative multiplayer, and audio. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. |
+| U1-06 | Deferred | Alternate flavors and authoritative multiplayer. Audio moved to U1-13. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. |
 | U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. |
+| U1-13 | Accepted (post-port) | **Faithful audio:** reproduce the original sound with its N)oise toggle. | Routines decoded in [OUT notes](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd). Host plays the pulse lists as square waves. Pitch calibrated to the Steam DOSBox setting (4 µs per delay loop) and playback does not freeze the game: both recorded in [known-bugs](known-bugs.md) as different from the original (owner-approved). Sound packs are not decided. |
 
 ## U1-07: M1 save storage
 

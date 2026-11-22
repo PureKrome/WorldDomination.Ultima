@@ -13,6 +13,7 @@ internal sealed class OutRecord
     private const int IntelligenceOffset = 0x22, WisdomOffset = 0x20, CharismaOffset = 0x1e, ClassOffset = 0x12;
     private const int NameLength = 16, RaceOffset = 0x10, SexOffset = 0x14, StatusMaximum = 9999;
     private const byte FootTile = 10;
+    private const int SoundOffset = 0x38;
     private const int SeedOffset = 0x32, XOffset = 0x34, YOffset = 0x36;
     private const int LastObjectIndexOffset = 0xaa, TurnsOffset = 0xac;
     private const int ShuttleFuelOffset = 0xb0, ShuttleShieldsOffset = 0xb2, NewShuttleReserve = 1000;
@@ -26,6 +27,7 @@ internal sealed class OutRecord
     internal int Experience => Word(_bytes, ExperienceOffset);
     internal int Food => Word(_bytes, FoodOffset);
     internal OutInventory Inventory { get; }
+    internal bool SoundEnabled => Word(_bytes, SoundOffset) != 0;
     internal OutVehicle Vehicle => (OutVehicle)Inventory.Readied(OutItemKind.Vehicle);
     internal int Strength => Word(_bytes, StrengthOffset);
     internal int Agility => Word(_bytes, AgilityOffset);
@@ -99,6 +101,14 @@ internal sealed class OutRecord
 
             _objects.Add(new((byte)tile, point, Word(bytes, offset + ObjectHits)));
         }
+    }
+
+    /// <summary>OUT 58bd: flips the sound word between 0 and 1 and returns the new state.</summary>
+    internal bool ToggleSound()
+    {
+        bool enabled = !SoundEnabled;
+        WriteWord(_bytes, SoundOffset, enabled ? 1 : 0);
+        return enabled;
     }
 
     internal void ClampStatus()

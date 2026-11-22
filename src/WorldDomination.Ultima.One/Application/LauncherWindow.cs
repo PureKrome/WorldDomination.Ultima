@@ -47,6 +47,7 @@ internal sealed class LauncherWindow : Form
     private OutSession? _out;
     private readonly byte[] _outPixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
     private string _outCommand = "Arrow keys to move";
+    private readonly PcSpeakerPlayer _speaker = new();
 
     public LauncherWindow(LauncherSession session, string gameDirectory, PlayerSlotStorage storage)
     {
@@ -325,6 +326,10 @@ internal sealed class LauncherWindow : Form
         {
             return;
         }
+        else if (char.ToUpperInvariant(key) == 'N' && session.ToggleSound() is { } soundOn)
+        {
+            _outCommand = soundOn ? "Noise on" : "Noise off"; // OUT strings 1d48:0d0c and 0d0f.
+        }
         else if (session.UnknownKey(key))
         {
             _outCommand = "Huh?";
@@ -550,6 +555,7 @@ internal sealed class LauncherWindow : Form
             const int border = 8;
             Array.Fill(_rgb, palette[0]);
             overworld.DrawView(_outPixels);
+            _speaker.Play(overworld.TakeSounds());
             for (int y = 0; y < OutSession.ViewHeight; y++)
             {
                 for (int x = 0; x < OutSession.ViewWidth; x++)
@@ -677,6 +683,7 @@ internal sealed class LauncherWindow : Form
             _font.Dispose();
             _glyphFormat.Dispose();
             _savePathTip.Dispose();
+            _speaker.Dispose();
         }
         base.Dispose(disposing);
     }
