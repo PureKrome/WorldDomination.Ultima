@@ -13,7 +13,8 @@ public sealed class SpaceSession
     private const int Shuttle = 0, EarthSector = 3, EarthX = 60, EarthY = 75, LandingRadius = 25;
     private const int MinimumSpeed = 1, MaximumSpeed = 8, FuelPerSpeedStep = 4;
     private const int InitialSpeed = 5, RotationCost = 2, ThrustCost = 5, ShieldDamageDivisor = 4, ShieldDamageBase = 5;
-    private const int ShotCost = 10, KillExperience = 100, AceKills = 20;
+    internal const int ShotCost = 10;
+    private const int KillExperience = 100, AceKills = 20, EnemyDamage = 321;
     private const int SoundOffset = 0x38;
     private const short MaximumExperience = 9999;
     private readonly OutTransfer _departure;
@@ -44,6 +45,8 @@ public sealed class SpaceSession
     internal int Speed { get; private set; } = InitialSpeed;
     internal SpaceFlight Flight { get; } = new();
     internal int Enemies { get; set; }
+    private int EntrySpeed { get; set; }
+    internal ushort CombatSeed => unchecked((ushort)ReadWord(0x32));
     internal short Experience => ReadWord(ExperienceOffset);
     internal short Kills => ReadWord(KillsOffset);
     internal bool ToggleSound()
@@ -120,6 +123,39 @@ public sealed class SpaceSession
         Fuel -= (short)Math.Min(Fuel, cost);
         Flight.ApplySteering(command);
         return true;
+    }
+
+    internal void EnterFront()
+    {
+        FrontView = true;
+        Speed = EntrySpeed = Flight.EnterFront();
+    }
+
+    internal void LeaveFront()
+    {
+        FrontView = false;
+        Flight.LeaveFront(EntrySpeed, Speed);
+    }
+
+    internal bool SpendAimFuel()
+    {
+        if (Fuel < RotationCost)
+        {
+            return false;
+        }
+
+        Fuel -= RotationCost;
+        return true;
+    }
+
+    // SPACE 31d7 -> 0f25: attack death preserves the stored shuttle reserve.
+    internal void TakeEnemyHit()
+    {
+        Shields = (short)Math.Max(0, Shields - EnemyDamage);
+        if (Shields == 0)
+        {
+            Return(fatal: true, clearReserve: false);
+        }
     }
 
     // SPACE 3c49 and 1690–16c9.

@@ -7,11 +7,13 @@ namespace WorldDomination.Ultima.One.Application;
 internal sealed partial class LauncherWindow
 {
     private const int SpaceKeyboardCapacity = 15;
+    private const int SpaceRetracesPerSecond = 60;
     private readonly Queue<byte> _spaceKeys = new(SpaceKeyboardCapacity);
     private readonly byte[] _spacePixels = new byte[SpaceFlightSession.PixelCount];
     private SpaceFlightSession? _space;
     private string? _spaceLoadError;
     private long _spaceClock, _spacePolls;
+    private bool _spaceFrontStarted;
 
     private void AdvanceSpace(OutSession overworld, OutSpaceDeparture departure)
     {
@@ -26,12 +28,25 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (_space.IsFrontView)
+        {
+            AdvanceSpaceFront(overworld, _space);
+            return;
+        }
+
         long polls = BiosTicksSince(_spaceClock) / SpaceFlightSession.TimerTicksPerPoll;
         bool redraw = false;
         while (_spacePolls < polls)
         {
             _spacePolls++;
             redraw |= _space.FinishPoll();
+            if (_space.IsFrontView)
+            {
+                StartSpaceFrontPoll(_space);
+                DrawFrame();
+                return;
+            }
+
             redraw |= _space.BeginPoll(ReadSpaceKey);
             if (_space.PendingReturn is { } returned)
             {
@@ -44,6 +59,74 @@ internal sealed partial class LauncherWindow
         {
             DrawFrame();
         }
+    }
+
+    private void AdvanceSpaceFront(OutSession overworld, SpaceFlightSession space)
+    {
+        int pause = space.FrontPauseTicks;
+        if (space.AwaitingAceAcknowledgement)
+        {
+            // The DOS loop has no timer wait. Let the UI deliver keys after the second flush,
+            // then run the bounded nonblocking probes on this dispatcher turn.
+            while (space.AwaitingAceAcknowledgement)
+            {
+                space.PollAceAcknowledgement(ReadSpaceAckKey, _spaceKeys.Clear);
+            }
+        }
+        else if (pause != 0)
+        {
+            if (BiosTicksSince(_spaceClock) < pause)
+            {
+                return;
+            }
+
+            space.FinishFrontPause(ReadSpaceKey, _spaceKeys.Clear);
+        }
+        else
+        {
+            bool began = !_spaceFrontStarted;
+            if (began)
+            {
+                StartSpaceFrontPoll(space);
+            }
+
+            if (Stopwatch.GetElapsedTime(_spaceClock).Ticks * SpaceRetracesPerSecond
+                < (long)space.FrontRetraces * TimeSpan.TicksPerSecond)
+            {
+                if (began)
+                {
+                    DrawFrame();
+                }
+
+                return;
+            }
+
+            space.FinishFrontPoll(ReadSpaceKey, _spaceKeys.Clear);
+        }
+
+        if (space.PendingReturn is { } returned)
+        {
+            ResumeAfterSpace(overworld, returned);
+            return;
+        }
+
+        _spaceFrontStarted = false;
+        _spaceClock = Stopwatch.GetTimestamp();
+        if (!space.IsFrontView)
+        {
+            _spacePolls = 0;
+            space.BeginPoll(ReadSpaceKey);
+        }
+
+        DrawFrame();
+    }
+
+    private void StartSpaceFrontPoll(SpaceFlightSession space)
+    {
+        space.BeginFrontPoll();
+        // DOS starts waiting for retraces after it updates the stars/crosshair (3330).
+        _spaceClock = Stopwatch.GetTimestamp();
+        _spaceFrontStarted = true;
     }
 
     private void StartSpace(OutSession overworld, OutSpaceDeparture departure)
@@ -106,6 +189,9 @@ internal sealed partial class LauncherWindow
             Keys.Down => 4,
             Keys.Space => ' ',
             Keys.Escape => 0x1b,
+            Keys.Enter => 0x0d,
+            Keys.Back => 0x08,
+            >= Keys.F1 and <= Keys.F10 => (int)key - (int)Keys.F1 + 0xc9,
             >= Keys.A and <= Keys.Z => (int)key - (int)Keys.A + 'A',
             >= Keys.D0 and <= Keys.D9 when (keyData & Keys.Shift) == 0 => (int)key - (int)Keys.D0 + '0',
             >= Keys.NumPad0 and <= Keys.NumPad9 => (int)key - (int)Keys.NumPad0 + '0',
@@ -118,6 +204,12 @@ internal sealed partial class LauncherWindow
     }
 
     private byte ReadSpaceKey() => _spaceKeys.TryDequeue(out byte key) ? key : (byte)0;
+
+    private byte ReadSpaceAckKey()
+    {
+        byte key = ReadSpaceKey();
+        return key == 0xff ? (byte)0 : key;
+    }
 
     private void DrawSpacePixels(ReadOnlySpan<int> palette)
     {
@@ -138,7 +230,22 @@ internal sealed partial class LauncherWindow
     {
         if (_space is { } space)
         {
-            DrawText(graphics, new(1, 19, "Arrows: rotate / thrust / reverse", 0), foreground);
+            if (space.ShowingAce)
+            {
+                DrawText(graphics, new(13, 8, "Rank achieved:", 0), foreground);
+                DrawText(graphics, new(15, 10, space.Message, 0), foreground);
+                return;
+            }
+
+            string controls = space.IsFrontView ? "Aim: arrows  1-8  F: fire  V: map"
+                : "Arrows: steer  V: front view";
+            DrawText(graphics, new(1, 19, controls, 0), foreground);
+            if (space.IsFrontView)
+            {
+                DrawText(graphics, new(1, 20,
+                    $"Speed {space.Speed}   XP {space.Experience}   Vessels {space.VesselsDestroyed}", 0), foreground);
+            }
+
             DrawText(graphics, new(1, 21, $"Fuel {space.Fuel}   Shields {space.Shields}", 0), foreground);
             DrawText(graphics, new(1, 23, space.Message, 0), foreground);
         }

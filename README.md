@@ -39,14 +39,16 @@ Neither handoff writes a save or starts a DOS process. The time machine starts t
 victory leaves the ending on screen. Save outdoors with **Q** before boarding
 either vehicle to keep your progress.
 
-Shuttle flight requires a supported **SPACE.EXE** and the flight sprite bank for
-your adapter in the local game directory: **CGASPACE.BIN**, **EGASPACE.BIN**, or
-**T1KSPACE.BIN**. **Left/Right** turn without changing your drift, **Up** thrusts,
+Shuttle flight requires a supported **SPACE.EXE** and both sprite banks for
+your adapter in the local game directory: **CGASPACE.BIN** and **CGAFIGHT.BIN**
+(CGA), **EGASPACE.BIN** and **EGAFIGHT.BIN** (EGA), or **T1KSPACE.BIN** and
+**T1KFIGHT.BIN** (Tandy). In map view, **Left/Right** turn without changing your drift, **Up** thrusts,
 **Down** applies reverse thrust, and **Space** passes. Steer into Earth to land
 the shuttle and return to OUT; **Esc** does not land. After successful docking
 service, choose an occupied berth with **1–4** before using **Down** to back out.
-This slice covers the [center sector](docs/exe/SPACE.EXE.md#playable-center-sector-flight-16)
-only; combat and inter-sector travel are not playable.
+Use **V** to switch to the cockpit, the **arrows** to aim, **1–8** for speed,
+**F** to fire, and **Space** to recenter. The [center sector](docs/exe/SPACE.EXE.md#playable-center-sector-flight-16)
+has no enemies. Natural combat encounters remain unreachable until sector travel is added.
 
 Press **R**, then **W** (weapon), **A** (armour), or **S** (spell), and choose an
 owned item by its letter. Press **Z** to inspect your statistics, inventory
