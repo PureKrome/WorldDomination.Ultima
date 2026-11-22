@@ -56,10 +56,11 @@ See [OUT's campaign notes](exe/OUT.EXE.md#provisional-campaign-port-14) for the 
 
 Rescue reads the vessel count from the active `PlayerRecord` (`0xa6`), whether it was
 loaded from a numbered slot or supplied to `ResumeFromTransfer`. The host starts
-the [provisional SPACE session](exe/SPACE.EXE.md#provisional-port-16) when OUT exposes
+the [SPACE flight session](exe/SPACE.EXE.md#playable-center-sector-flight-16) when OUT exposes
 its shuttle departure. A completed SPACE transfer resumes the same OUT session.
-Zero shields on entry can return automatically; landing and combat are tested with
-synthetic inputs and are not yet playable in the host. The host starts
+Zero shields on entry return automatically; otherwise the player can steer the shuttle
+to Earth or dock in the center sector. Combat and travel beyond that sector are not
+yet playable. The host starts
 [MONDAIN](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps) from its pending departure and
 pauses OUT. A defeat resumes the same OUT session with an in-memory death transfer; victory leaves the
 ending in the current window and never returns to OUT.

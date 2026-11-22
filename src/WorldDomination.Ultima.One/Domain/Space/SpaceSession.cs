@@ -4,7 +4,7 @@ using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Domain.Space;
 
-/// <summary>Owns the player record and verified transitions for one provisional SPACE visit.</summary>
+/// <summary>Owns the player record and verified transitions for one SPACE visit.</summary>
 public sealed class SpaceSession
 {
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
@@ -14,6 +14,7 @@ public sealed class SpaceSession
     private const int MinimumSpeed = 1, MaximumSpeed = 8, FuelPerSpeedStep = 4;
     private const int InitialSpeed = 5, RotationCost = 2, ThrustCost = 5, ShieldDamageDivisor = 4, ShieldDamageBase = 5;
     private const int ShotCost = 10, KillExperience = 100, AceKills = 20;
+    private const int SoundOffset = 0x38;
     private const short MaximumExperience = 9999;
     private readonly OutTransfer _departure;
     private readonly byte[] _record;
@@ -45,6 +46,41 @@ public sealed class SpaceSession
     internal int Enemies { get; set; }
     internal short Experience => ReadWord(ExperienceOffset);
     internal short Kills => ReadWord(KillsOffset);
+    internal bool ToggleSound()
+    {
+        short enabled = (short)(ReadWord(SoundOffset) == 0 ? 1 : 0);
+        WriteWord(SoundOffset, enabled);
+        return enabled != 0;
+    }
+
+    // SPACE 350a: first feature, then Earth, then ordinary collision damage and reverse velocity.
+    internal void ResolveCenterCollision()
+    {
+        if (Math.Abs(Flight.X - 140) < LandingRadius && Math.Abs(Flight.Y - 70) < LandingRadius)
+        {
+            Return(fatal: true, clearReserve: false);
+            return;
+        }
+
+        ResolveEarthApproach(EarthSector, EarthSector, Flight.X, Flight.Y, overlap: true);
+        if (PendingReturn is null && !DamageShields())
+        {
+            Flight.Bounce();
+        }
+    }
+
+    private bool DamageShields()
+    {
+        int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
+        Shields = (short)Math.Max(0, Shields - damage);
+        if (Shields == 0)
+        {
+            Return(fatal: true, clearReserve: false);
+            return true;
+        }
+
+        return false;
+    }
 
     // SPACE 3be1: exact zero, not a signed <= comparison.
     internal void CheckShields()
@@ -77,13 +113,7 @@ public sealed class SpaceSession
 
         if (atBerth && command != SpaceCommand.Down)
         {
-            int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
-            Shields = (short)Math.Max(0, Shields - damage);
-            if (Shields == 0)
-            {
-                Return(fatal: true, clearReserve: false);
-            }
-
+            DamageShields();
             return false;
         }
 
@@ -174,14 +204,23 @@ public sealed class SpaceSession
         }
 
         WriteWord(CoinsOffset, (short)(coins - DockingCost));
-        (Fuel, Shields) = ShipType switch
-        {
-            Shuttle => ((short)1000, (short)1000),
-            1 => ((short)5000, (short)1000),
-            2 => ((short)2500, (short)5000),
-            _ => ((short)0, (short)0)
-        };
+        (Fuel, Shields) = Capacity(ShipType);
         return true;
+    }
+
+    internal static (short Fuel, short Shields) Capacity(int type) => type switch
+    {
+        Shuttle => ((short)1000, (short)1000),
+        1 => ((short)5000, (short)1000),
+        2 => ((short)2500, (short)5000),
+        _ => throw new ArgumentOutOfRangeException(nameof(type))
+    };
+
+    internal void BoardShip(int type, short fuel, short shields)
+    {
+        ShipType = type;
+        Fuel = fuel;
+        Shields = shields;
     }
 
     private void Return(bool fatal, bool clearReserve)
