@@ -1,0 +1,61 @@
+name: Technical PR gate
+
+# Read-only preview. Runs trusted default-branch code only; it never checks out, executes or
+# downloads anything from a PR. Merge writes are not made from Actions (docs/pr-automation.md).
+on:
+  workflow_run:
+    workflows: [PR CI, PR gate signal]
+    types: [completed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: technical-pr-gate-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Preview classification and merge gate
+    if: github.event_name != 'schedule' || vars.ENABLE_TECHNICAL_PR_SWEEP == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind the event to one PR and its tested commit
+        id: bind
+        shell: pwsh
+        run: |
+          $lines = @(./scripts/resolve_pr_run.ps1 -EventName $env:GITHUB_EVENT_NAME `
+            -EventPath $env:GITHUB_EVENT_PATH -Repository $env:GITHUB_REPOSITORY)
+          $lines
+          $lines | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+      - name: Preview the gate
+        if: steps.bind.outputs.mode != 'skip'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUSTED_REVIEWERS: ${{ vars.TECHNICAL_PR_REVIEWERS }}
+          PR_NUMBER: ${{ steps.bind.outputs.number }}
+          PR_HEAD: ${{ steps.bind.outputs.head }}
+        run: |
+          $gate = @{ TrustedReviewer = @($env:TRUSTED_REVIEWERS -split '\s*,\s*' | Where-Object { $_ }) }
+          if ($env:PR_NUMBER) {
+            $gate.Number = [int]$env:PR_NUMBER
+            $gate.ExpectedHead = $env:PR_HEAD
+          }
+          $result = @(./scripts/process_pr_queue.ps1 @gate)
+          $result
+          @('## Technical PR gate (preview)', '') + @($result | ForEach-Object { "- $_" }) |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

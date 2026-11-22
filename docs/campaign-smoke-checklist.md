@@ -1,0 +1,129 @@
+# Ultima I campaign smoke checklist
+
+Use this checklist to compare observable behavior, not to establish new DOS
+rules. “Pending” means **not tested**, not a pass. No real-asset run was made
+for #18.
+
+## Asset-free CI
+
+After `dotnet build`, CI uses native .NET 11 `dotnet test --no-build` in
+[Microsoft.Testing.Platform (MTP) mode](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-mtp-mode),
+as selected by the root `global.json`. This runs every test project in the
+solution, so adding a test project to the solution needs no workflow change.
+[`dotnet run --project`](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-run-and-debug?tabs=dotnetcli)
+also works with standalone xUnit v3 projects on MTP v2 and is valid for CI,
+but it runs only the specified project. For an optional local run, use this
+command from the repository root:
+
+```powershell
+dotnet run --project .\src\WorldDomination.Ultima.One\DomainTests\WorldDomination.Ultima.One.DomainTests.csproj
+```
+
+The [SyntheticParity fixtures](../src/WorldDomination.Ultima.One/DomainTests/SyntheticParity/)
+generate fresh byte arrays in memory: no downloads, file I/O or generated
+binaries to check in. They encode documented layouts, not dumps or reproductions
+of original game content.
+
+| Input | Expected observable result | Status / evidence |
+|---|---|---|
+| `PlayerRecordFixture.Create()` as slot 4, other slots absent; Tandy; press `B`, `4` | The record is selectable and GEN emits Tandy and one-based slot 4, without Enter. | CI checks the typed handoff from actual record bytes. [GEN notes](exe/GEN.EXE.md), `1000:13b2`, `1000:16dc`, `1000:1643`. |
+| Same record and `OverworldDataFixture.CreateMap()` | At `(0,1)`, Right checks mountains and Down checks water (both block walking). Left checks grass at `(167,1)` but commits to `(167,78)` after the longitude seam's Y shift. The north-row landmark, town and dungeon markers are map tiles, not playable interiors. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover blocked arrows, seam movement and turn costs; the [save test](../src/WorldDomination.Ultima.One/DomainTests/OutSaveTests.cs) verifies the exact seam result through a save and GEN reload. [OUT movement](exe/OUT.EXE.md#moving-cmd_move--can_move_overworlddir-100004af). |
+| Adapter-specific synthetic tile rows | OUT selects `CGATILES.BIN` (3,328 bytes), `EGATILES.BIN` (6,656) or `T1KTILES.BIN` (6,656), then decodes rows to palette indices. | Synthetic [OUT tests](../src/WorldDomination.Ultima.One/DomainTests/OutOverworldTests.cs) cover file selection and pixel decoding for all three adapters. [Pixel layouts](formats.md), OUT `draw_tile16` (`1000:a5cf`). This does not verify adapter rendering in WinForms. |
+
+The synthetic record is not a GEN initializer or a safe save for a real DOS
+run. The OUT save tests write synthetic records only to disposable directories.
+These tests do not launch a WinForms process or exercise real assets, idle timing,
+interior progression, space combat or the finale.
+
+## Windows smoke: prepare an authorized disposable copy
+
+- [ ] Record the port commit, Windows version, adapter, and authorized DOS
+  release. Use a clean local scratch directory **outside** Steam, cloud-sync
+  folders and version control. Do not point the app or a DOS emulator at the
+  install. Do not use Steam launch or cloud sync for the copy.
+- [ ] Copy the authorized game **data** into the scratch directory. The port
+  reads the DOS EXEs as read-only data and never executes them: `ULTIMA.EXE`
+  supplies embedded logo and title-sequence graphics (including flag frames),
+  EGA/Tandy palettes, and launcher text; `GEN.EXE` supplies menu and prompt
+  strings. The castle background is separate: copy `CASTLE.4` for CGA or
+  `CASTLE.16` for EGA/Tandy. When checking an OUT build, also copy the required
+  map/tile inputs listed in [program flow](program-flow.md#what-each-program-loads). Do not bulk-copy
+  saves. Create a separate disposable save directory alongside the asset
+  copy, not inside it. Always pass it with `--save-dir`; never use the port
+  default or the install. For read-only Continue, seed only that disposable
+  directory with a deliberately prepared QA character as `PLAYER4.U1`;
+  keep the other slots absent. For creation, use a fresh empty save directory.
+  If safe inputs are unavailable, mark the run **blocked**.
+- [ ] Take a filename and SHA-256 inventory of both directories before and
+  after a read-only run. Added or removed files or changed hashes fail this
+  check. A creation or OUT save run should affect only its expected slot
+  (plus one `.bak` for an existing slot); the asset inventory must still match. Run from the
+  repository root, for example:
+
+  ```powershell
+  $copy = 'C:\QA\UltimaI-smoke\Assets'
+  $saves = 'C:\QA\UltimaI-smoke\DisposableSaves'
+  function Get-SmokeInventory($path) {
+      Get-ChildItem -LiteralPath $path -File -Recurse -Force | ForEach-Object {
+          '{0} {1}' -f [IO.Path]::GetRelativePath($path, $_.FullName),
+              (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+      } | Sort-Object
+  }
+  $before = Get-SmokeInventory 'C:\QA\UltimaI-smoke'
+  dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --game-dir $copy --save-dir $saves --video ega
+  $after = Get-SmokeInventory 'C:\QA\UltimaI-smoke'
+  Compare-Object -ReferenceObject @($before) -DifferenceObject @($after)
+  ```
+
+  An empty comparison after a successful run means no file changes were
+  observed. Repeat with `--video cga` or `--video tandy` as needed. A separate
+  DOS comparison, if authorized, must mount **only** its own disposable game
+  copy, never Steam or a host drive. It is not required for #3.
+
+## Windows smoke: campaign checkpoints
+
+| Check | Input and expected observable state | Current gate / evidence |
+|---|---|---|
+| [ ] Launcher → GEN | Press a key during the intro; wait for the title and credits to finish. GEN opens in the selected adapter. | Available. [ULTIMA notes](exe/ULTIMA.EXE.md) and [handoff](program-flow.md#call-sites-evidence), ULTIMA `1000:0a27`. The port uses one window instead of executing DOS modules. |
+| [ ] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. OUT opens with the selected adapter and slot. | Available. [GEN notes](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
+| [ ] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) is added. `B`, `1` continues that slot. | Available. [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). |
+| [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions.md#u1-07-m1-save-storage). |
+| [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | Available. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
+| [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). Interior gameplay is not in the port slice. |
+| [ ] OUT → SPACE → OUT | Checkpoint for later: `B` at shuttle tile 17. The documented DOS boundary carries video and slot with `inuse.u1`, and OUT reads `inuse.u1` on return with `S`. | Pending #15 and a port; no flight, combat or return-trigger expectations yet. [Program flow](program-flow.md#call-sites-evidence), OUT `1000:118d`, `1000:1135`, `load_player` `1000:03e9`. |
+| [ ] OUT → MONDAIN → OUT | Checkpoint for later: `B` at time-machine tile 18. DOS refuses boarding without all four gems; the documented handoff with them uses `inuse.u1`, and OUT reads it on return with `M`. | Pending #15 and a port; no finale input, win, exit-trigger or record-delta expectations yet. [OUT boarding](exe/OUT.EXE.md#boarding-cmd_board-1000118d) and [program flow](program-flow.md#call-sites-evidence). |
+
+### Windows smoke: OUT save and reload
+
+1. Create and Continue slot 1 in the disposable directory. Before any arrow,
+   record `turns`, `x`, `y`, and the slot hash from the repository root:
+
+   ```powershell
+   $slot = Join-Path $saves 'PLAYER1.U1'
+   dotnet run tools/U1Save.cs -- show $slot
+   $priorHash = (Get-FileHash -LiteralPath $slot -Algorithm SHA256).Hash
+   ```
+
+2. Move one clear arrow step. Check that the view recenters and the slot hash
+   is unchanged before `Q`. Press `Q` once; OUT should remain active and show
+   success. Run `U1Save show` again: the saved X/Y should reflect the move and
+   `turns` should be the initial value **+1, not +2**. Verify the backup hash:
+
+   ```powershell
+   dotnet run tools/U1Save.cs -- show $slot
+   (Get-FileHash -LiteralPath "$slot.bak" -Algorithm SHA256).Hash -eq $priorHash
+   ```
+
+3. Record the new slot hash and press `Q` again without moving. Expect the
+   same X/Y, one more saved turn, and a `.bak` matching the hash just before
+   this Q. Neither save should affect other slots, assets or `inuse.u1`.
+4. Inventory the save and asset files after the second Q. Close the window,
+   start a fresh process with the same arguments, and Continue slot 1. Check
+   that OUT reopens at the saved position. Close again without Q and compare
+   names and hashes with the post-Q inventory; nothing should change.
+
+For each check, retain locally: **revision/build, adapter, setup and exact key
+sequence, expected vs. observed state, evidence link/address, and
+pass/fail/blocked/pending**. For a read-only check record whether the inventories
+matched. Report only a sanitized summary: do not commit or upload game files,
+saves, exports or raw captures. Dispose of the scratch copy when finished.

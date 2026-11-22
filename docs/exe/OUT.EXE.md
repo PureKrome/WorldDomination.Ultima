@@ -1,6 +1,6 @@
 # OUT.EXE: the main game
 
-**Status: core loop, overworld movement, monster spawning and dungeons mapped.** Every command has a named handler,
+**Status: core loop, overworld movement, saving, monster spawning and dungeons mapped.** Every command has a named handler,
 and their internals are partly done. Names: [../symbols/OUT.EXE.csv](../symbols/OUT.EXE.csv).
 Data formats it uses: [../formats.md](../formats.md). **Dungeons: [OUT-dungeons.md](OUT-dungeons.md).**
 All the state it keeps: [../state-inventory.md](../state-inventory.md).
@@ -154,6 +154,30 @@ Names: pointer table `DS:2ab8` (the Thief entry reuses the class name "Thief").
 Monsters and parked vehicles live in the **object table inside the player record** (`DS:3b2c`, 16 bytes each,
 up to 39 + the player). So **saving the game saves the monsters around you**. Helpers: `add_object`,
 `find_object(x,y,from)`, `remove_object(x,y)`. Layout: [formats.md](../formats.md#player-record-player1-4u1-inuseu1-820-bytes).
+
+### Saving: `cmd_quit` (`1000:5b54`)
+
+- `03e9–0440` validates slot `1`–`4`, patches `playerx.u1`, and reads `0x334` bytes into `DS:3a78`.
+  The alternate-load flag `[8b8c]` selects `inuse.u1` instead; the numbered filename is still patched.
+- `5b67` requires location type `[8b9a] == 0`. Otherwise the handler prints the outdoors-only message
+  and returns without calling the writer. The gate covers town, castle and dungeon.
+- `5b0e` copies the last occupied object index from `[8ba6]` to record `0xaa` and both words of the
+  turn counter from `[8ba8..8baa]` to `0xac`. `5b35–5b41` writes all 820 bytes to the selected
+  `PLAYERn.U1`. The handler returns to the loop; `9054–906d` runs overworld housekeeping and increments
+  the 32-bit counter **after** the write. Despite the DOS command name, **Q saves and keeps playing**.
+- The separate `1135` path copies the same fields at `114b–115b`, writes the same size record to
+  `inuse.u1`, then calls `execl` at `1180`. Q does not use that path.
+
+Local DOS QA with disposable copies observed: from turn 0, `Q` writes turn 0, `QQ` writes turn 1,
+`East, Q` writes turn 1, and `Q, East, Q` writes turn 2. Slots 1 and 2 were checked; `inuse.u1`
+was not created or modified. Q saved outside a town and did not write after entering it. Castle
+and dungeon restrictions follow from the assembly gate, not separate runtime checks.
+
+The port preserves the loaded bytes except for verified changes. Overworld movement updates header
+X/Y, then copies them to object zero at `071b–0725`. When objects are removed, `b58e–b5d8` compacts
+the table by copying full 16-byte entries and does **not** clear the now-unused tail entry. Q runs
+only the implemented post-command work (water animation outdoors and turn increment). Writes follow
+[U1-07](../decisions.md#u1-07-m1-save-storage); there is no save on movement or host close.
 
 ### Boarding: `cmd_board` (`1000:118d`)
 
@@ -390,4 +414,3 @@ that much!".
 1. `monsters_act` on the overworld (`FUN_8600`): how monsters move and attack.
 2. Towns and castles: which `TCD.BIN` layout each location uses, and how people are placed.
 3. Outdoor combat (`FUN_1072`): hit chance and damage formulas (the dungeon versions are done).
-4. `cmd_quit` (saving).

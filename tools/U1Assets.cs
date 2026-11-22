@@ -19,7 +19,10 @@ foreach (var v in variants)
     Png.Write(Path.Combine(outDir, $"map_{v}.png"), World.RenderMap(File.ReadAllBytes(Path.Combine(game, "MAP.BIN")), tiles));
     var tcd = File.ReadAllBytes(Path.Combine(game, "TCD.BIN"));
     for (int n = 0; n < 10; n++)
+    {
         Png.Write(Path.Combine(outDir, $"town{n}_{v}.png"), World.RenderTown(tcd, n, town, 2));
+    }
+
     Console.WriteLine($"{v}: {tiles.Count} map tiles, {town.Count} town tiles");
 }
 Png.Write(Path.Combine(outDir, "castle16.png"), Pictures.Castle16(File.ReadAllBytes(Path.Combine(game, "CASTLE.16"))));
@@ -35,8 +38,12 @@ record Img(int W, int H, byte[] Px)
     public void Blit(Img src, int x0, int y0, int scale = 1)
     {
         for (int y = 0; y < src.H * scale; y++)
+        {
             for (int x = 0; x < src.W * scale; x++)
+            {
                 Px[(y0 + y) * W + x0 + x] = src.Px[(y / scale) * src.W + x / scale];
+            }
+        }
     }
 }
 
@@ -75,13 +82,18 @@ static class Tiles
         {
             var img = new Img(size, size);
             for (int y = 0; y < size; y++)
+            {
                 for (int x = 0; x < size; x++)
+                {
                     img.Px[y * size + x] = variant switch
                     {
                         "cga" => Palette.CgaToEga[(d[t + y * size / 4 + x / 4] >> (6 - 2 * (x % 4))) & 3],
                         "t1k" => (byte)((d[t + y * size / 2 + x / 2] >> (x % 2 == 0 ? 4 : 0)) & 0xF),
                         _ => EgaPixel(d, t + y * size / 2, size / 8, x),
                     };
+                }
+            }
+
             list.Add(img);
         }
         return list;
@@ -91,7 +103,13 @@ static class Tiles
     {
         int c = 0;
         for (int p = 0; p < 4; p++)
-            if ((d[row + p * bytesPerPlane + x / 8] & (0x80 >> (x % 8))) != 0) c |= 1 << p;
+        {
+            if ((d[row + p * bytesPerPlane + x / 8] & (0x80 >> (x % 8))) != 0)
+            {
+                c |= 1 << p;
+            }
+        }
+
         return (byte)c;
     }
 
@@ -102,7 +120,10 @@ static class Tiles
         var img = new Img(perRow * cell + 1, rows * cell + 1);
         Array.Fill(img.Px, (byte)8);
         for (int i = 0; i < tiles.Count; i++)
+        {
             img.Blit(tiles[i], 1 + (i % perRow) * cell, 1 + (i / perRow) * cell, scale);
+        }
+
         return img;
     }
 }
@@ -116,7 +137,11 @@ static class World
     {
         int b = map[y * (MapW / 2) + x / 2];
         int v = x % 2 == 0 ? b >> 4 : b & 0xF;
-        if (v > 4) { v++; if (v == 8) v++; }
+        if (v > 4) { v++; if (v == 8)
+            {
+                v++;
+            }
+        }
         return v;
     }
 
@@ -124,8 +149,13 @@ static class World
     {
         var img = new Img(MapW * 16, MapH * 16);
         for (int y = 0; y < MapH; y++)
+        {
             for (int x = 0; x < MapW; x++)
+            {
                 img.Blit(tiles[MapTile(map, x, y)], x * 16, y * 16);
+            }
+        }
+
         return img;
     }
 
@@ -136,11 +166,17 @@ static class World
     {
         var img = new Img(TownW * 8 * scale, TownH * 8 * scale);
         for (int y = 0; y < TownH; y++)
+        {
             for (int x = 0; x < TownW; x++)
             {
                 int t = TownTile(tcd, n, x, y);
-                if (t < tiles.Count) img.Blit(tiles[t], x * 8 * scale, y * 8 * scale, scale);
+                if (t < tiles.Count)
+                {
+                    img.Blit(tiles[t], x * 8 * scale, y * 8 * scale, scale);
+                }
             }
+        }
+
         return img;
     }
 
@@ -148,14 +184,30 @@ static class World
     {
         var sw = new StringWriter();
         var counts = new SortedDictionary<int, int>();
-        for (int y = 0; y < MapH; y++) for (int x = 0; x < MapW; x++)
+        for (int y = 0; y < MapH; y++)
+        {
+            for (int x = 0; x < MapW; x++)
         { int t = MapTile(map, x, y); counts[t] = counts.GetValueOrDefault(t) + 1; }
+        }
+
         sw.WriteLine("Overworld tile counts (tile id: count):");
-        foreach (var (t, c) in counts) sw.WriteLine($"  {t,2}: {c}");
+        foreach (var (t, c) in counts)
+        {
+            sw.WriteLine($"  {t,2}: {c}");
+        }
+
         var tc = new SortedDictionary<int, int>();
-        foreach (var b in tcd) tc[b] = tc.GetValueOrDefault(b) + 1;
+        foreach (var b in tcd)
+        {
+            tc[b] = tc.GetValueOrDefault(b) + 1;
+        }
+
         sw.WriteLine("TCD.BIN byte value counts:");
-        foreach (var (t, c) in tc) sw.WriteLine($"  {t,3}: {c}");
+        foreach (var (t, c) in tc)
+        {
+            sw.WriteLine($"  {t,3}: {c}");
+        }
+
         return sw.ToString();
     }
 }
@@ -166,7 +218,11 @@ static class Pictures
     public static Img Castle16(byte[] d)
     {
         var img = new Img(320, 200);
-        for (int i = 0; i < 320 * 200; i++) img.Px[i] = (byte)((d[i / 2] >> (i % 2 == 0 ? 4 : 0)) & 0xF);
+        for (int i = 0; i < 320 * 200; i++)
+        {
+            img.Px[i] = (byte)((d[i / 2] >> (i % 2 == 0 ? 4 : 0)) & 0xF);
+        }
+
         return img;
     }
 
@@ -175,11 +231,14 @@ static class Pictures
     {
         var img = new Img(320, 200);
         for (int y = 0; y < 200; y++)
+        {
             for (int x = 0; x < 320; x++)
             {
                 int b = d[(y % 2) * 0x2000 + (y / 2) * 80 + x / 4];
                 img.Px[y * 320 + x] = Palette.CgaToEga[(b >> (6 - 2 * (x % 4))) & 3];
             }
+        }
+
         return img;
     }
 }
@@ -200,54 +259,95 @@ static class UltimaExe
             return exe[ds + p] == (byte)'*';
         }
         var logo = new Img(275, 64);
-        for (int r = 0; r < 64; r++) for (int c = 0; c < 275; c++) if (Logo(r, c)) logo.Px[r * 275 + c] = 9;
+        for (int r = 0; r < 64; r++)
+        {
+            for (int c = 0; c < 275; c++)
+            {
+                if (Logo(r, c))
+                {
+                    logo.Px[r * 275 + c] = 9;
+                }
+            }
+        }
+
         Png.Write(Path.Combine(outDir, "ultima_logo.png"), Scale(logo, 2));
 
         // Flag animation frames: 3 x (7 rows x 8 bytes, 7 used) at DS:0124/0164/01a4. 0 -> colour 11, else colour 10 (EGA/Tandy).
         var flags = new Img(3 * 9 * 8, 7 * 8);
         Array.Fill(flags.Px, (byte)8);
         for (int f = 0; f < 3; f++)
+        {
             for (int r = 0; r < 7; r++)
+            {
                 for (int c = 0; c < 7; c++)
                 {
                     byte col = exe[ds + 0x124 + f * 0x40 + r * 8 + c] == 0 ? (byte)11 : (byte)10;
-                    for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++)
-                        flags.Px[(r * 8 + y) * flags.W + f * 72 + c * 8 + x] = col;
+                    for (int y = 0; y < 8; y++)
+                    {
+                        for (int x = 0; x < 8; x++)
+                        {
+                            flags.Px[(r * 8 + y) * flags.W + f * 72 + c * 8 + x] = col;
+                        }
+                    }
                 }
+            }
+        }
+
         Png.Write(Path.Combine(outDir, "ultima_flags.png"), flags);
 
         // Castle picture with the palette show_castle_animated programs (DS:49bc, 16 EGA 6-bit colour values).
         var castlePal = new uint[16];
-        for (int i = 0; i < 16; i++) castlePal[i] = Palette.FromEga6(exe[ds + 0x49bc + i]);
+        for (int i = 0; i < 16; i++)
+        {
+            castlePal[i] = Palette.FromEga6(exe[ds + 0x49bc + i]);
+        }
+
         Png.Write(Path.Combine(outDir, "castle16_castle_palette.png"), Pictures.Castle16(castle16), castlePal);
 
         // Fizzle dissolve exactly as fizzle_dissolve/dissolve_plot_cell: box (21,20)-(297,83) -> 31 rows x 69 cols of
         // cells; each cell = 4 columns (col + k*69) x 2 rows (row, row+31). Galois LFSR, taps from DS:43a0.
         const int rows = 31, cols = 69, x0 = 0x14, y0 = 0x14;
-        int bits = 0; for (int n = rows * cols - 1; n != 0; n >>= 1) bits++;
+        int bits = 0; for (int n = rows * cols - 1; n != 0; n >>= 1)
+        {
+            bits++;
+        }
+
         uint taps = (uint)W(0x43a0 + (bits - 2) * 2);
         var screen = new Img(320, 100);
         var order = new List<int>();
         uint v = 1;
         do
         {
-            if (v / cols < rows) order.Add((int)v);
+            if (v / cols < rows)
+            {
+                order.Add((int)v);
+            }
+
             v = (v & 1) != 0 ? (v >> 1) ^ taps : v >> 1;
         } while (v != 1);
         void Plot(int cell)
         {
             int row = cell / cols, col = cell % cols;
             for (int k = 0; k < 4; k++)
+            {
                 for (int half = 0; half < 2; half++)
                 {
                     int lc = col + k * cols, lr = row + half * rows;
-                    if (lc < 275 && Logo(lr, lc)) screen.Px[(y0 + lr) * 320 + x0 + lc] = 9;
+                    if (lc < 275 && Logo(lr, lc))
+                    {
+                        screen.Px[(y0 + lr) * 320 + x0 + lc] = 9;
+                    }
                 }
+            }
         }
         int done = 0;
         foreach (var pct in new[] { 10, 50, 100 })
         {
-            for (; done < order.Count * pct / 100; done++) Plot(order[done]);
+            for (; done < order.Count * pct / 100; done++)
+            {
+                Plot(order[done]);
+            }
+
             Png.Write(Path.Combine(outDir, $"ultima_fizzle_{pct:D3}.png"), Scale(screen, 2));
         }
         // The LFSR never produces 0, so cell 0 is never drawn: the game adds its one lit pixel by hand.
@@ -286,7 +386,11 @@ static class Png
             }
         }
         var z = new MemoryStream();
-        using (var zs = new ZLibStream(z, CompressionLevel.Optimal, true)) raw.WriteTo(zs);
+        using (var zs = new ZLibStream(z, CompressionLevel.Optimal, true))
+        {
+            raw.WriteTo(zs);
+        }
+
         Chunk(fs, "IDAT", z.ToArray());
         Chunk(fs, "IEND", []);
     }
@@ -295,7 +399,11 @@ static class Png
     {
         var len = new byte[4]; BE(len, 0, data.Length); s.Write(len);
         var td = new byte[4 + data.Length];
-        for (int i = 0; i < 4; i++) td[i] = (byte)type[i];
+        for (int i = 0; i < 4; i++)
+        {
+            td[i] = (byte)type[i];
+        }
+
         data.CopyTo(td, 4);
         s.Write(td);
         var crc = new byte[4]; BE(crc, 0, (int)Crc(td)); s.Write(crc);
@@ -309,7 +417,10 @@ static class Png
         foreach (var b in d)
         {
             c ^= b;
-            for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+            for (int k = 0; k < 8; k++)
+            {
+                c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+            }
         }
         return ~c;
     }

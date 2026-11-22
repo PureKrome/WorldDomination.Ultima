@@ -27,31 +27,51 @@ Console.WriteLine($"Initial CS:IP   : {cs:X4}:{ip:X4}  (file offset 0x{entry:X})
 Console.WriteLine($"Initial SS:SP   : {ss:X4}:{sp:X4}");
 Console.WriteLine($"Min/Max alloc   : 0x{minAlloc:X}/0x{maxAlloc:X} paragraphs");
 Console.WriteLine($"Overlay number  : {ovl}");
-if (d.Length > imageEnd) Console.WriteLine($"Extra data      : {d.Length - imageEnd} bytes after image (overlay/appended data)");
+if (d.Length > imageEnd)
+{
+    Console.WriteLine($"Extra data      : {d.Length - imageEnd} bytes after image (overlay/appended data)");
+}
+
 Console.WriteLine($"Entry bytes     : {Convert.ToHexString(d, entry, Math.Min(32, d.Length - entry))}");
 
 // Known packer signatures
 string ascii = Encoding.ASCII.GetString(d);
 foreach (var sig in new[] { "Packed file is corrupt", "LZ91", "LZ09", "PKLITE", "EXEPACK", "diet" })
-    if (ascii.Contains(sig)) Console.WriteLine($"Packer hint     : '{sig}' found");
+{
+    if (ascii.Contains(sig))
+    {
+        Console.WriteLine($"Packer hint     : '{sig}' found");
+    }
+}
+
 foreach (var sig in new[] { "Microsoft", "MS Run-Time", "Turbo", "Borland", "Copyright", "(C)", "Lattice", "Aztec" })
 {
     int i = ascii.IndexOf(sig, StringComparison.OrdinalIgnoreCase);
-    if (i >= 0) Console.WriteLine($"Toolchain hint  : '{sig}' at 0x{i:X}");
+    if (i >= 0)
+    {
+        Console.WriteLine($"Toolchain hint  : '{sig}' at 0x{i:X}");
+    }
 }
 
-if (!showStrings) return;
+if (!showStrings)
+{
+    return;
+}
+
 Console.WriteLine();
 Console.WriteLine("Strings (file offset: text)");
 int start = -1;
 for (int i = hdrSize; i <= d.Length; i++)
 {
     bool printable = i < d.Length && d[i] >= 0x20 && d[i] < 0x7F;
-    if (printable) { if (start < 0) start = i; continue; }
+    if (printable) { if (start < 0) { start = i; } continue; }
     if (start >= 0 && i - start >= minLen)
     {
         var s = Encoding.ASCII.GetString(d, start, i - start);
-        if (s.Count(char.IsLetter) >= 3) Console.WriteLine($"  0x{start:X5}: {s}");
+        if (s.Count(char.IsLetter) >= 3)
+        {
+            Console.WriteLine($"  0x{start:X5}: {s}");
+        }
     }
     start = -1;
 }

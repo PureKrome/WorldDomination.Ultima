@@ -37,7 +37,7 @@ Status of what's done: [game-files.md](game-files.md).
 
 ### 5. Other OUT.EXE pieces
 - [ ] `draw_world` (`FUN_c3ca`?) and the status area (hits, food, experience, coin display).
-- [ ] `cmd_quit` (`5b54`): save path. Confirms the full 820-byte record layout.
+- [x] `cmd_quit` (`5b54`): [outdoors-only save and return to the loop](exe/OUT.EXE.md#saving-cmd_quit-10005b54).
 - [x] `cmd_transact` (`7b17`) in castles: kings, quests, gems ([exe/OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests)).
 - [ ] Shops: `transact_shop` (`7377`), prices, what each town sells (the `[8b94]` water/grass/woods counts).
 - [ ] `cmd_cast` (`19ff`), `cmd_ready` (`bc20`), `cmd_ztats` (`bfe6`): spells, equipment, the stats screen.

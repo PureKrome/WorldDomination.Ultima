@@ -1,0 +1,101 @@
+using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Saves;
+
+namespace WorldDomination.Ultima.One.Application;
+
+internal static class Program
+{
+    private const string Usage = """
+        Usage: WorldDomination.Ultima.One.Application [--game-dir <path>] [--save-dir <path>] [--video cga|ega|tandy] [original argument]
+
+        --game-dir is for assets only. Saves default to %LOCALAPPDATA%\WorldDomination.Ultima\One\Saves.
+        The save path must be writable and local, outside the game install, without symlink or junction traversal. There is no fallback.
+        """;
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        ApplicationConfiguration.Initialize();
+        System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+
+        if (args is ["--help"])
+        {
+            MessageBox.Show(Usage, "Ultima I");
+            return 0;
+        }
+
+        try
+        {
+            var (directory, saveDirectory, adapter, originalArgument) = ParseOptions(args);
+            var storage = new PlayerSlotStorage(saveDirectory, directory);
+            var assets = LauncherAssets.Read(File.ReadAllBytes(Path.Combine(directory, "ULTIMA.EXE")));
+            var session = new LauncherSession(assets, adapter, originalArgument);
+            using var window = new LauncherWindow(session, directory, storage);
+            System.Windows.Forms.Application.Run(window);
+            return 0;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            MessageBox.Show($"{ex.Message}\n\n{Usage}", "Ultima I - startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
+    private static (string Directory, string SaveDirectory, VideoAdapter Adapter, string? OriginalArgument) ParseOptions(string[] args)
+    {
+        string? directory = null, saveDirectory = null, originalArgument = null;
+        VideoAdapter adapter = VideoAdapter.Ega;
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--game-dir":
+                    directory = ReadValue("--game-dir");
+                    break;
+                case "--save-dir":
+                    saveDirectory = ReadValue("--save-dir");
+                    break;
+                case "--video":
+                    adapter = ReadValue("--video").ToLowerInvariant() switch
+                    {
+                        "ega" => VideoAdapter.Ega,
+                        "cga" => VideoAdapter.Cga,
+                        "tandy" => VideoAdapter.Tandy,
+                        _ => throw new ArgumentException("--video expects 'ega', 'cga' or 'tandy'.")
+                    };
+                    break;
+                default:
+                    if (args[i].StartsWith('-') || originalArgument is not null)
+                    {
+                        throw new ArgumentException($"Unexpected argument: {args[i]}");
+                    }
+
+                    originalArgument = args[i];
+                    break;
+            }
+
+            string ReadValue(string option)
+            {
+                if (++i == args.Length || string.IsNullOrWhiteSpace(args[i]) || args[i].StartsWith("--", StringComparison.Ordinal))
+                {
+                    throw new ArgumentException($"{option} requires a value.");
+                }
+
+                return args[i];
+            }
+        }
+
+        directory ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steamapps\common\Ultima I");
+        if (saveDirectory is null)
+        {
+            string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (!Path.IsPathFullyQualified(localData))
+            {
+                throw new IOException("Windows did not provide a per-user local application data directory. Specify --save-dir.");
+            }
+
+            saveDirectory = Path.Combine(localData, "WorldDomination.Ultima", "One", "Saves");
+        }
+        return (Path.GetFullPath(directory), Path.GetFullPath(saveDirectory), adapter, originalArgument);
+    }
+}

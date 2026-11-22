@@ -12,36 +12,49 @@ C:\Program Files (x86)\Steam\steamapps\common\Ultima I
 
 ## Run the port
 
-The copied solution lives at [original-attempt/Ultima.slnx](original-attempt/Ultima.slnx).
+The solution lives at [WorldDomination.Ultima.slnx](./WorldDomination.Ultima.slnx) in the repository root.
 The Windows build covers the [ULTIMA.EXE launcher](docs/exe/ULTIMA.EXE.md):
 the loading screen, Origin logo dissolve, two attract-mode text screens,
 animated castle, and title with credits. Press a key during the intro to go to
 the title at the next original keyboard poll. After the credits, the
 [GEN main menu](docs/exe/GEN.EXE.md) opens in the same window. Press **B** for
 Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu.
-A missing slot stays blank; a malformed or unreadable save is shown but cannot
-be selected. Selection stops at an in-process OUT placeholder. Character creation
-is labeled unfinished, including when **Enter** is pressed on an empty roster.
+A missing slot stays blank; a malformed or unreadable save counts as occupied
+but cannot be continued. A playable slot opens the overworld in the
+same window. Press **Q** outdoors to save to that slot and keep playing.
+To reload, restart the port and select the slot again through GEN Continue.
+Closing the window does not save. Press **A** to generate a character, or **Enter** on an empty
+Continue roster. GEN uses the first free slot, or asks which slot to replace
+and requires confirmation if all four are occupied. Saving returns to GEN;
+use Continue to play the new character.
 
 ```powershell
-Set-Location .\original-attempt
-dotnet run --project .\src\Ultima.App
-dotnet run --project .\src\Ultima.App -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
+dotnet run --project .\src\WorldDomination.Ultima.One\Application
+dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --game-dir 'D:\SteamLibrary\steamapps\common\Ultima I' --video cga
+dotnet run --project .\src\WorldDomination.Ultima.One\Application -- --save-dir 'D:\Ultima Saves'
 dotnet test
 ```
 
 EGA is the default. Use `--video cga|ega|tandy` to choose the graphics mode, or
 pass the original `C` argument to force CGA. The app reads `ULTIMA.EXE` as data
 for its artwork, palettes and text, plus `CASTLE.4` for CGA or `CASTLE.16` for
-EGA/Tandy. GEN reads its menu strings from `GEN.EXE` and reads `PLAYER1.U1`
-through `PLAYER4.U1` from the same `--game-dir` (the Steam install by default).
-The app does not execute DOS code or write to the game directory.
+EGA/Tandy. GEN reads its strings from `GEN.EXE`, and OUT reads map and tile data
+from the same `--game-dir`. That directory is for assets only; the app does not
+execute DOS code or write to the install. The active save directory is shown
+in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.
+Use `--save-dir` to override it. To import a DOS character, manually copy its
+save to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in that directory.
+Use a writable local directory outside the game install, without symlink or
+junction traversal. There is no fallback to another directory.
+Successful replacement or OUT save keeps the previous slot as one `.bak`. If the final
+rename fails after publishing the backup, the active slot remains intact but
+its `.bak` may already have been refreshed. See [U1-07](docs/decisions.md#u1-07-m1-save-storage).
 
-To publish one self-contained Windows x64 executable (the original game data
-stays separate):
+From the repository root, publish one self-contained Windows x64 executable (the original game
+data stays separate):
 
 ```powershell
-dotnet publish .\src\Ultima.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
+dotnet publish .\src\WorldDomination.Ultima.One\Application -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
 ```
 
 The faithful port will keep each DOS module in one application. The Windows
@@ -54,9 +67,9 @@ clients; there is no networking in this milestone.
 
 | Path | Contents |
 |---|---|
-| [Ultima.Core](original-attempt/src/Ultima.Core/) | Platform-neutral launcher and GEN state, graphics, and handoffs |
-| [Ultima.App](original-attempt/src/Ultima.App/) | Windows host for the faithful port |
-| [Ultima.Core.Tests](original-attempt/tests/Ultima.Core.Tests/) | xUnit v3 / MTP v2 tests with synthetic fixtures |
+| [Domain](src/WorldDomination.Ultima.One/Domain/) | Platform-neutral launcher and GEN state, graphics, and handoffs |
+| [Application](src/WorldDomination.Ultima.One/Application/) | Windows host for the faithful port |
+| [DomainTests](src/WorldDomination.Ultima.One/DomainTests/) | xUnit v3 / MTP v2 tests with synthetic fixtures |
 | [Decision register](docs/decisions.md) | Accepted choices, open proposals, and GitHub issue workflow |
 | [docs/roadmap.md](docs/roadmap.md) | What's left to reverse-engineer, with leads |
 | [docs/how-the-docs-link.md](docs/how-the-docs-link.md) | How the docs trace back to `functions.csv`, `decompiled.c`, `listing.asm` and the raw EXE bytes |
@@ -88,7 +101,7 @@ clients; there is no networking in this milestone.
   dotnet run tools/U1Save.cs -- watch "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\PLAYER1.U1"
   dotnet run tools/U1Save.cs -- set <save> coins 5000
   ```
-- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to `work/ghidra-out/`.
+- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to the ignored `analysis/ghidra-out/` folder.
   ```
   ./tools/ghidra-export.ps1
   ```

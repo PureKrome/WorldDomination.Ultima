@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Run headless Ghidra in Docker and export analysis of the Ultima I executables to work/ghidra-out.
+  Run headless Ghidra in Docker and export analysis of the Ultima I executables to analysis/ghidra-out.
 .EXAMPLE
   ./tools/ghidra-export.ps1                    # all five EXEs
   ./tools/ghidra-export.ps1 -Exe OUT.EXE       # just one
@@ -14,7 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $image = 'u1-ghidra:12.1.4'
-$out = Join-Path $root 'work\ghidra-out'
+$out = Join-Path $root 'analysis\ghidra-out'
 $symbols = Join-Path $root 'docs\symbols'
 New-Item -ItemType Directory -Force $out, $symbols | Out-Null
 
