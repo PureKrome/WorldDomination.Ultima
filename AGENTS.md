@@ -33,6 +33,7 @@ Prefer PowerShell on Windows; do not require Python.
 | Reading Ghidra output, naming symbols | [docs/how-the-docs-link.md](docs/how-the-docs-link.md), [docs/reading-decompiled-code.md](docs/reading-decompiled-code.md), [docs/ghidra-setup.md](docs/ghidra-setup.md) |
 | File/byte formats, game files, state, program flow | [docs/formats.md](docs/formats.md), [docs/game-files.md](docs/game-files.md), [docs/state-inventory.md](docs/state-inventory.md), [docs/program-flow.md](docs/program-flow.md) |
 | Scope and milestones | [docs/roadmap.md](docs/roadmap.md) |
+| M2 and M3 enhancements (planned, not started) | [docs/enhancements.md](docs/enhancements.md) |
 
 ## Keeping this setup DRY
 
