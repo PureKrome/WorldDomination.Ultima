@@ -59,8 +59,10 @@ loaded from a numbered slot or supplied to `ResumeFromTransfer`. The host starts
 the [provisional SPACE session](exe/SPACE.EXE.md#provisional-port-16) when OUT exposes
 its shuttle departure. A completed SPACE transfer resumes the same OUT session.
 Zero shields on entry can return automatically; landing and combat are tested with
-synthetic inputs and are not yet playable in the host. MONDAIN still stops at the
-pending departure.
+synthetic inputs and are not yet playable in the host. The host starts
+[MONDAIN](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps) from its pending departure and
+pauses OUT. A defeat resumes the same OUT session with an in-memory death transfer; victory leaves the
+ending in the current window and never returns to OUT.
 
 ## What each program loads
 

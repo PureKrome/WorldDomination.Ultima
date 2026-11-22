@@ -7,7 +7,8 @@ namespace WorldDomination.Ultima.One.Domain.Mondain;
 public sealed class MondainTiles
 {
     public const int TileSize = 16;
-    private const int PrefixEnd = 0xa80, MondainFirst = 10, MondainCount = 19;
+    private const int PrefixEnd = 0xa80, MondainFirst = 10, MondainReadCount = 11;
+    private const int MondainFileCount = 19, TilesFileCount = 52;
     private readonly VideoAdapter _adapter;
     private readonly byte[] _packed;
     private readonly int _rowBytes;
@@ -31,26 +32,36 @@ public sealed class MondainTiles
         _ => throw new ArgumentOutOfRangeException(nameof(adapter))
     };
 
+    /// <summary>Gets expected supplied file lengths, distinct from the shorter DOS reads.</summary>
+    public static (int Mondain, int Tiles) FileSizes(VideoAdapter adapter)
+    {
+        int stride = Stride(adapter);
+        return (MondainFileCount * stride, TilesFileCount * stride);
+    }
+
+    private static int Stride(VideoAdapter adapter) => adapter switch
+    {
+        VideoAdapter.Cga => 64,
+        VideoAdapter.Ega or VideoAdapter.Tandy => 128,
+        _ => throw new ArgumentOutOfRangeException(nameof(adapter))
+    };
+
     /// <summary>Reads the MOND bank then overlays only the OUT prefix (2019–2045).</summary>
     public static MondainTiles? Read(
         VideoAdapter adapter,
         ReadOnlySpan<byte> mondain,
         ReadOnlySpan<byte> tiles)
     {
-        int stride = adapter switch
-        {
-            VideoAdapter.Cga => 64,
-            VideoAdapter.Ega or VideoAdapter.Tandy => 128,
-            _ => throw new ArgumentOutOfRangeException(nameof(adapter))
-        };
+        int stride = Stride(adapter);
         int prefixLength = PrefixEnd - stride;
-        if (mondain.Length != MondainCount * stride || tiles.Length < prefixLength)
+        if (mondain.Length != MondainFileCount * stride || tiles.Length < prefixLength)
         {
             return null;
         }
 
-        byte[] packed = new byte[Math.Max(PrefixEnd, (MondainFirst + MondainCount) * stride)];
-        mondain.CopyTo(packed.AsSpan(MondainFirst * stride));
+        byte[] packed = new byte[PrefixEnd];
+        // DS:018a gives 11 tiles; the following prefix read covers that entire destination.
+        mondain[..(MondainReadCount * stride)].CopyTo(packed.AsSpan(MondainFirst * stride));
         tiles[..prefixLength].CopyTo(packed.AsSpan(stride));
         return new(adapter, packed, stride);
     }

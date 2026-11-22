@@ -56,10 +56,33 @@ public sealed partial class MondainSession
         return new(departure, arena, roll);
     }
 
+    /// <summary>Starts a runtime encounter with the DOS record and local-clock RNG seed.</summary>
+    public static MondainSession StartAt(
+        OutTransfer departure,
+        MondainArena arena,
+        DateTimeOffset localTime)
+    {
+        ArgumentNullException.ThrowIfNull(departure);
+        var random = new MondainRandom(MondainRandom.Seed(departure.Record.Bytes, localTime));
+        return Start(
+            departure,
+            arena,
+            random.Next);
+    }
+
     public MondainPosition Player { get; private set; }
     public MondainPosition Boss { get; private set; }
+    // 13a3 draws boss base tile plus the animation frame; the host uses the base frame.
+    public int BossTile => Form switch
+    {
+        MondainForm.Standing => 2,
+        MondainForm.Fleeing => 11,
+        _ => 4
+    };
     public int Health => Read(HealthOffset);
     public int Food => Read(FoodOffset);
+    public int Experience => Read(ExperienceOffset);
+    public int Coins => Read(CoinsOffset);
     public int ReadiedWeapon => Read(WeaponOffset);
     public int ReadiedSpell => Read(SpellOffset);
     public int ReadiedArmour => Read(ArmourOffset);
@@ -68,6 +91,10 @@ public sealed partial class MondainSession
     public bool IsActive { get; private set; }
     public bool GemDestroyed { get; private set; }
     public MondainOutcome? Outcome { get; private set; }
+    public bool AttackNeedsDirection => ReadiedWeapon is >= 0 and < 16
+        && _arena.WeaponRange(ReadiedWeapon) > 0;
+    public bool CastNeedsDirection => ReadiedSpell is 3 or 8 or 9
+        && Read(SpellStockOffset + ReadiedSpell * sizeof(short)) != 0;
 
     /// <summary>Reads the terrain layer; the boss is drawn separately.</summary>
     public byte TileAt(MondainPosition position) => position.IsInside
@@ -89,6 +116,15 @@ public sealed partial class MondainSession
 
         Dispatch(() => MondainAction.Passed, polled: true);
         return true;
+    }
+
+    /// <summary>Polls within an open direction prompt without advancing the main-loop timeout (05db).</summary>
+    public void PollDirectionPrompt()
+    {
+        if (Outcome is null)
+        {
+            AdvanceHazard();
+        }
     }
 
     /// <summary>Dispatches a no-action turn.</summary>
@@ -114,6 +150,20 @@ public sealed partial class MondainSession
         ArmourOffset,
         0x54,
         6);
+
+    /// <summary>Returns an owned item's DOS menu caption or null if it is not selectable.</summary>
+    public string? ReadyOption(MondainEquipment equipment, int index)
+    {
+        var (stock, count) = equipment switch
+        {
+            MondainEquipment.Weapon => (0x60, 16),
+            MondainEquipment.Armour => (0x54, 6),
+            MondainEquipment.Spell => (SpellStockOffset, 11),
+            _ => throw new ArgumentOutOfRangeException(nameof(equipment))
+        };
+        return index >= 0 && index < count && Read(stock + index * sizeof(short)) != 0
+            ? _arena.ItemName(equipment, index) : null;
+    }
 
     private MondainAction Ready(
         int? index,

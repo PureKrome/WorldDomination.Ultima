@@ -8,6 +8,9 @@ public sealed partial class MondainSession
     private MondainPosition _hazard;
     private int _hazardPolls;
 
+    /// <summary>Current hazard cell, if the arena has an active hazard.</summary>
+    public MondainPosition? Hazard => _hazardPolls == 0 ? null : _hazard;
+
     /// <summary>Readied-weapon attack; null represents dismissing the direction prompt (0a0d).</summary>
     public MondainAction Attack(OutDirection? direction) => Dispatch(() =>
     {

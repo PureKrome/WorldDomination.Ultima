@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class MondainTests
 {
-    private const int Data = 0x200 + 0x15970, Grid = Data + 0x194;
+    private const int Data = 0x200 + 0x5970, Grid = Data + 0x194;
     private static readonly OutHandoff Handoff = new(VideoAdapter.Ega, 2);
 
     [Fact]
@@ -470,14 +470,13 @@ public sealed class MondainTests
     }
 
     [Theory]
-    [InlineData(VideoAdapter.Cga, 64, 3, 0)]
-    [InlineData(VideoAdapter.Ega, 128, 15, 1)]
-    [InlineData(VideoAdapter.Tandy, 128, 15, 8)]
+    [InlineData(VideoAdapter.Cga, 64, 3)]
+    [InlineData(VideoAdapter.Ega, 128, 15)]
+    [InlineData(VideoAdapter.Tandy, 128, 15)]
     public void Read_TileOverlay_PreservesDosLoadOrder(
         VideoAdapter adapter,
         int stride,
-        int prefixPixel,
-        int tailPixel)
+        int prefixPixel)
     {
         // Arrange.
         var mond = new byte[19 * stride];
@@ -499,15 +498,94 @@ public sealed class MondainTests
         bank.Pixel(0, 0, 0).ShouldBe((byte)0);
         bank.Pixel(10, 0, 0).ShouldBe((byte)prefixPixel);
         bank.Pixel(0xa80 / stride - 1, 0, 0).ShouldBe((byte)prefixPixel);
-        if (adapter != VideoAdapter.Cga)
-        {
-            bank.Pixel(0xa80 / stride, 0, 0).ShouldBe((byte)tailPixel);
-        }
+        Should.Throw<ArgumentOutOfRangeException>(() => bank.Pixel(0xa80 / stride, 0, 0));
 
         MondainTiles.Read(
             adapter,
             mond,
             tiles.AsSpan(0, 0xa80 - stride - 1)).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(VideoAdapter.Cga, "CGAMOND.BIN", 1216, "CGATILES.BIN", 3328)]
+    [InlineData(VideoAdapter.Ega, "EGAMOND.BIN", 2432, "EGATILES.BIN", 6656)]
+    [InlineData(VideoAdapter.Tandy, "T1KMOND.BIN", 2432, "T1KTILES.BIN", 6656)]
+    public void Load_SelectedAdapter_ReadsOnlyBoundedFinaleAssets(
+        VideoAdapter adapter,
+        string mondainName,
+        int mondainLength,
+        string tilesName,
+        int tilesLength)
+    {
+        // Arrange.
+        byte[] exe = Executable(
+            new(4, 4),
+            new(7, 4),
+            800);
+        byte[] masks = [1, 2, 4, 8, 16, 32, 64, 128];
+        masks.CopyTo(exe.AsSpan(Data + 0x8bb));
+        "Fixture spell\0"u8.CopyTo(exe.AsSpan(Data + 0xec0));
+        Word(exe, Data + 0xf04 + 3 * 2, 0xec0);
+        var reads = new List<(string, int)>();
+
+        // Act.
+        var bundle = MondainAssets.Load(adapter, (name, limit) =>
+        {
+            reads.Add((name, limit));
+            return name == "MONDAIN.EXE" ? exe : new byte[limit];
+        });
+        byte[] player = Player(100, 100);
+        Word(player, 0x2c, 3);
+        Word(player, 0x86, 1);
+        var session = MondainSession.StartAt(
+            new(new(adapter, 2), new PlayerRecord(player)),
+            bundle.Arena,
+            DateTimeOffset.UnixEpoch);
+
+        // Assert.
+        reads.ShouldBe([("MONDAIN.EXE", 31650), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        bundle.Ending.Length.ShouldBe(320 * 168);
+        session.CastNeedsDirection.ShouldBeTrue();
+        session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Fixture spell");
+        session.ReadyOption(MondainEquipment.Spell, 4).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Load_WrongExecutableLayout_DoesNotReadExtraFiles()
+    {
+        // Arrange.
+        var reads = new List<string>();
+
+        // Act.
+        var error = Record.Exception(() => MondainAssets.Load(VideoAdapter.Ega, (name, limit) =>
+        {
+            reads.Add(name);
+            return new byte[limit];
+        }));
+
+        // Assert.
+        error.ShouldBeOfType<InvalidDataException>();
+        reads.ShouldBe(["MONDAIN.EXE"]);
+    }
+
+    [Fact]
+    public void Next_RecordAndDosClockSeed_FoldsInclusiveRanges()
+    {
+        // Arrange.
+        byte[] player = Player(100, 100);
+        Word(player, 0x32, 0x1234);
+        var localTime = new DateTimeOffset(2000, 1, 1, 12, 34, 56, 780, TimeSpan.Zero);
+
+        // Act.
+        ushort seed = MondainRandom.Seed(player, localTime);
+        var random = new MondainRandom(seed);
+        int first = random.Next(1, 200);
+        int next = random.Next(1, 255);
+
+        // Assert.
+        seed.ShouldBe((ushort)(0x1234 + 2365));
+        first.ShouldBe(42);
+        next.ShouldBe(2);
     }
 
     private static MondainSession Start(
@@ -527,7 +605,7 @@ public sealed class MondainTests
         MondainPosition boss,
         int bossHealth)
     {
-        var exe = new byte[Data + 0xd00];
+        var exe = new byte[31650];
         "MZ"u8.CopyTo(exe);
         Word(exe, 8, 0x20);
         "CgaMond.Bin\0"u8.CopyTo(exe.AsSpan(Data + 0x132));

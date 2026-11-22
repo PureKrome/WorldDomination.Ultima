@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
@@ -9,7 +10,8 @@ public sealed class MondainArena
     public const int EndingWidth = 320, EndingHeight = 168;
     internal const byte Floor = 0, Wall = 1, Block = 5, Gem = 6, PlayerTile = 20;
     internal static MondainPosition GemPosition => new(14, 4);
-    private const int DataParagraph = 0x1597, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
+    private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
+    private const int ArmourNames = 0xf5c;
     private readonly byte[] _data;
 
     private MondainArena(ReadOnlySpan<byte> data) => _data = data.ToArray();
@@ -34,22 +36,43 @@ public sealed class MondainArena
         }
 
         int code = BinaryPrimitives.ReadUInt16LittleEndian(executable[8..]) * 16;
-        int data = code + DataParagraph * 16;
-        int length = WeaponRanges + 16 * sizeof(short);
+        int data = code + DataParagraphsFromCode * 16;
+        int length = ArmourNames + 6 * sizeof(short);
         if (code < 0x1c || executable.Length < data + length
             || !executable.Slice(data + 0x132, 12).SequenceEqual("CgaMond.Bin\0"u8))
         {
             return null;
         }
 
-        var arena = new MondainArena(executable.Slice(data, length));
-        var tiles = arena.CopyTiles();
-        return arena.Player.IsInside && arena.Boss.IsInside && arena.Player != arena.Boss
-            && tiles[arena.Player.Index] == PlayerTile && tiles[GemPosition.Index] == Gem
-            && arena.HazardPhase == -1
-            && arena.Form is MondainForm.Standing or MondainForm.Fleeing or MondainForm.Collapsed
-            ? arena : null;
-    }
+            var arena = new MondainArena(executable.Slice(data, length));
+            var tiles = arena.CopyTiles();
+            return arena.Player.IsInside && arena.Boss.IsInside && arena.Player != arena.Boss
+                && tiles[arena.Player.Index] == PlayerTile && tiles[GemPosition.Index] == Gem
+                && tiles.All(tile => tile <= PlayerTile)
+                && arena.HazardPhase == -1
+                && arena.Form is MondainForm.Standing or MondainForm.Fleeing or MondainForm.Collapsed
+                ? arena : null;
+        }
+
+        internal string? ItemName(MondainEquipment equipment, int index)
+        {
+            int table = equipment switch
+            {
+                MondainEquipment.Weapon => 0xd72,
+                MondainEquipment.Armour => ArmourNames,
+                MondainEquipment.Spell => 0xf04,
+                _ => throw new ArgumentOutOfRangeException(nameof(equipment))
+            };
+            int offset = Word(_data, table + index * sizeof(short));
+            if (offset <= 0 || offset >= _data.Length)
+            {
+                return null;
+            }
+
+            var text = _data.AsSpan(offset);
+            int length = text.IndexOf((byte)0);
+            return length is > 0 and <= 30 ? Encoding.ASCII.GetString(text[..length]) : null;
+        }
 
     /// <summary>Expands the 320×168 NIF image into row-major 0/1 pixels using this executable's mask table.</summary>
     public byte[]? DecodeEnding(ReadOnlySpan<byte> packed)
