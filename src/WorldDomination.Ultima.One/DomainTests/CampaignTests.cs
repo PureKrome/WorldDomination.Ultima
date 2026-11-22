@@ -271,7 +271,15 @@ public sealed class CampaignTests
         Keys(session, "B");
         var transfer = session.PendingMondainDeparture;
         var boarded = session.CaptureTransfer();
-        uint turns = session.Turns;
+        bool awaitingKey = session.IsInteracting;
+        string[] prompt = session.InteractionLines.ToArray();
+        bool pollCompleted = session.PollWithoutKey();
+        uint beforeKey = session.Turns;
+        bool acknowledged = session.Interact(' ');
+        uint afterKey = session.Turns;
+        bool promptClosed = !session.IsInteracting;
+        int afterKeyVehicle = Read(session, 0x30);
+        int afterKeyObjects = Read(session, 0xaa);
         bool dispatched = session.Interact('X');
 
         // Assert.
@@ -279,17 +287,28 @@ public sealed class CampaignTests
         Read(boarded.Record, 0xb4).ShouldBe(18);
         Read(boarded.Record, 0xaa).ShouldBe(0);
         session.PendingSpaceDeparture.ShouldBeNull();
+        pollCompleted.ShouldBeFalse();
+        beforeKey.ShouldBe(0u);
+        promptClosed.ShouldBeTrue();
+        afterKeyVehicle.ShouldBe(7);
+        afterKeyObjects.ShouldBe(0);
         if (missing < 0)
         {
             transfer.ShouldNotBeNull().Record.Bytes.ToArray().ShouldBe(boarded.Record.Bytes.ToArray());
+            awaitingKey.ShouldBeFalse();
+            acknowledged.ShouldBeFalse();
             dispatched.ShouldBeFalse();
-            turns.ShouldBe(0u);
+            afterKey.ShouldBe(0u);
         }
         else
         {
             transfer.ShouldBeNull();
+            awaitingKey.ShouldBeTrue();
+            prompt.ShouldContain("All four gems are required.");
+            acknowledged.ShouldBeTrue();
+            afterKey.ShouldBe(1u);
             dispatched.ShouldBeTrue();
-            turns.ShouldBe(1u);
+            session.Turns.ShouldBe(2u);
             Read(session, 0x30).ShouldBe(0);
             Read(session, 0xc4).ShouldBe(18);
         }

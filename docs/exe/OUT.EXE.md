@@ -258,7 +258,9 @@ write the living pre-command state; no command is dispatched once the death sequ
 Vehicles are tiles 11–18. Horse and cart are "Mount"ed, the others "Board"ed. The vehicle object is removed
 from the table and becomes the player's vehicle. Tile 17 → `space.exe`. Tile 18 → `mondain.exe`, but
 only with all four gems; otherwise "Thou canst not determine how to operate the craft at this time."
-Both go through `exec_with_player`: copy object count and turn counter into the record, write `inuse.u1`, `execl`.
+Both successful departures go through `exec_with_player`: copy object count and turn counter into the
+record, write `inuse.u1`, `execl`. The missing-gem branch calls the acknowledgement at `12dd` before
+returning to the command loop. See [the provisional port](#provisional-campaign-port-14).
 
 ### Town supplies, Ready and transport — provisional #11
 
@@ -305,7 +307,9 @@ DOS `2141` polls for a key up to 10,001 times directly, without the timed waits 
 main command loop. The port requires an explicit key for shop acknowledgements rather
 than guessing a wall-clock duration. Exact prompt presentation and unchecked transport
 placement beyond world edges remain unverified; the port does not substitute a placement.
-Tavern and king transactions, casting, time-machine boarding and module gameplay remain out of scope.
+King transactions and time-machine boarding were outside #11; see
+[provisional #14](#provisional-campaign-port-14). Tavern transactions, casting outside dungeons
+and module gameplay are still out of scope here.
 
 The supplied DOS food observation is the `(39,39)` route that buys ten food for four
 coins and saves at turn 23. The automated food and horse cases recreate the supplied
@@ -611,10 +615,11 @@ advances to turn 2 and consumes one food. This is runtime evidence for that land
   counter uses `54fb`/`5492`–`54d8`; the next castle visit resets the allowance.
 - `11fe`–`1220` changes vehicle to 7 and removes the parked machine **before** the gem checks.
   `1277`–`1291` rejects any zero among the four gem words. Failure leaves the player aboard and
-  returns to the OUT loop; X can park it on supported terrain (`7d6b`). Success takes the pre-turn
-  `1135` transfer path to MONDAIN. The port exposes a pending transfer and suspends OUT; it does not
-  write `inuse.u1`, launch DOS, or run MONDAIN. The rescue reads `0xa6` from the existing #8/#11
-  return record; no SPACE gameplay or synthetic victory is implemented.
+  calls `2141` at `12dd`. The port waits for an explicit key before applying the turn and its
+  post-command updates; X can then park the machine on supported terrain (`7d6b`). Success takes
+  the pre-turn `1135` path to MONDAIN. The port exposes a pending in-memory transfer and suspends OUT,
+  as for the shuttle. Neither path writes a save or launches the destination; Q outdoors before
+  boarding either. See [transfer and synthetic SPACE return sources](../program-flow.md#files-used-as-state).
 - `4dbf` and `2a73` reload the visit, roll one key fit, and skip NPC moves on the entry turn.
   `2b6d`, `7c31`, `2776` and `249d` govern key acquisition, unlock, following and exit. West is
   still tested twice and northeast omitted. Opening the empty cell does not free the princess.

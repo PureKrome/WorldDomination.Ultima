@@ -12,6 +12,53 @@ public sealed class OutSaveTests : IDisposable
 {
     private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-out-save-");
 
+    [Fact]
+    public void Save_EarnedGem_WritesAndReloadsFourGemWordsInSelectedSlot()
+    {
+        // Arrange.
+        const int slot = 2, redGem = 0x4c, gemBytes = 8;
+        var storage = CreateStorage();
+        byte[] player = InteriorDataFixture.Player(39, 39);
+        WriteWord(player, 0xaa, 0);
+        WriteWord(player, 0x3e, 1); // Quest 2 completed, not yet reported.
+        WriteWord(player, redGem + 2, 1);
+        WriteWord(player, redGem + 4, 2);
+        WriteWord(player, redGem + 6, 3);
+        string selected = Seed(storage, slot, player);
+        byte[] exe = InteriorDataFixture.Executable(
+            34,
+            39,
+            39,
+            layout: 1);
+        byte[] layouts = InteriorDataFixture.Layouts();
+        layouts[38 * 18 + 9] = 0x3e; // Place the fixture throne marker at the entry.
+        byte[] ReadAsset(string file, int _) => file switch
+        {
+            "OUT.EXE" => exe,
+            "TCD.BIN" => layouts,
+            "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
+            _ => DungeonDataFixture.ReadAsset(file)
+        };
+        var handoff = new OutHandoff(VideoAdapter.Ega, slot);
+        var session = OutSession.Start(handoff, storage, ReadAsset, DungeonDataFixture.Clock);
+        byte[] expected = player.AsSpan(redGem, gemBytes).ToArray();
+        WriteWord(expected, 0, 1);
+
+        // Act.
+        _ = session.Enter();
+        _ = session.Interact('T');
+        _ = session.Interact(' ');
+        _ = session.Move(OutDirection.West);
+        string? problem = session.Save();
+        byte[] committed = File.ReadAllBytes(selected);
+        var reloaded = OutSession.Start(handoff, storage, ReadAsset, DungeonDataFixture.Clock).CaptureTransfer().Record;
+
+        // Assert.
+        problem.ShouldBeNull();
+        committed.AsSpan(redGem, gemBytes).ToArray().ShouldBe(expected);
+        reloaded.Bytes.Slice(redGem, gemBytes).ToArray().ShouldBe(expected);
+    }
+
     [Theory]
     [InlineData(false, 1, 200)]
     [InlineData(true, 2, 199)]

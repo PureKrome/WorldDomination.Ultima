@@ -202,19 +202,20 @@ public sealed partial class OutSession
         return FormattableString.Invariant($"Received {hits} hit points.");
     }
 
-    private string BoardTimeMachine()
+    private string? BoardTimeMachine()
     {
         // 11fe–129a: boarding and removal precede the four nonzero-word checks.
+        _showPollTiles = false;
         for (int gem = 0; gem < OutInventory.Count(OutItemKind.Gem); gem++)
         {
             if (_record.Inventory.Owned(OutItemKind.Gem, gem) == 0)
             {
-                return "All four gems are required.";
+                // 12dd calls 2141 before returning to the OUT command loop.
+                return _dialogue.AcknowledgeCampaign("All four gems are required.");
             }
         }
 
         PendingMondainDeparture = CaptureTransfer();
-        _showPollTiles = false;
         return "MONDAIN handoff pending.";
     }
 

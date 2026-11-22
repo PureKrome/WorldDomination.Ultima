@@ -276,7 +276,7 @@ public sealed partial class OutSession
         return true;
     }
 
-    private string Board()
+    private string? Board()
     {
         if (Zone != OutZone.Overworld || _record.Vehicle != OutVehicle.Foot)
         {
