@@ -15,7 +15,7 @@ These apply to every enhancement below.
    called out as such.
 3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
    goes in a per-slot sidecar file next to the slot in the game's data folder
-   ([data layout](#data-folder-layout), [sidecar proposal](#slot-sidecar-files-proposed)). The sidecar follows the
+   ([data layout](#data-folder-layout), [sidecar files](#slot-sidecar-files)). The sidecar follows the
    same copy, replace and overwrite rules as its slot ([U1-07](decisions.md#u1-07-m1-save-storage)).
    A slot without a sidecar still loads.
 4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
@@ -264,10 +264,10 @@ This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, a
 [U1-07](decisions.md#u1-07-m1-save-storage)'s default save directory
 (`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`).
 
-### Slot sidecar files (proposed)
+### Slot sidecar files
 
 The original save is a fixed 820-byte record with no spare room, so new per-character data (the
-dungeon map in #6, quest history in #8) goes in a companion file beside each slot. Proposal:
+dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions.md#post-port-decisions)):
 
 - **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
 - **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
@@ -286,7 +286,6 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
 ### Open questions
 
 - Recheck the overlay key against SPACE and MONDAIN key handling once they are fully mapped.
-- Approve the slot sidecar proposal above.
 
 ---
 
@@ -380,12 +379,12 @@ correct across visits.
 - Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
   monsters, because they change every visit. Secret doors appear only once discovered.
 - Key the map by character, dungeon (entrance position) and level.
-- Persist in the [slot sidecar](#slot-sidecar-files-proposed). A new character in that slot starts
+- Persist in the [slot sidecar](#slot-sidecar-files). A new character in that slot starts
   with no map.
 - Show as a toggled overlay, or a side panel if #3 provides extra screen space.
 - **Availability is a game setting** in `settings.json`, off by default like every enhancement
-  (owner, 2026-11-22; [U1-12](decisions.md#post-port-decisions)). Seen cells could still be recorded
-  while it is off, so turning it on later shows what was already explored; decide when implementing.
+  (owner, 2026-11-22; [U1-12](decisions.md#post-port-decisions)). **Seen cells are recorded even while
+  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#post-port-decisions)).
 
 **Open questions:** show the player's facing direction? Mark ladders up/down distinctly?
 
@@ -451,9 +450,4 @@ Recorded in [decisions.md](decisions.md#post-port-decisions):
 | U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
 | U1-13 | Faithful audio: the same sound as the original (takes audio out of U1-06's deferral) |
 | U1-14 | JSON options descriptor beside the game; JSON `settings.json` in the U1-09 data root |
-
-Still to decide before implementing the related items:
-
-| Proposed | Topic |
-|---|---|
-| New | [Slot sidecar](#slot-sidecar-files-proposed) format, naming, identity and lifecycle (#6, #8) |
+| U1-15 | Slot sidecar files (`PLAYER1.U1.json`): format, identity check, lifecycle; dungeon map recorded even while its setting is off |
