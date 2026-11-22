@@ -63,6 +63,8 @@ Comparing the SPACE entry and landing-return records, only the shuttle fuel word
 
 ## Playable center-sector flight (#16)
 
+- The port needs the executable data through the retrace table (`DS:0caf`)
+  and the two DOS sprite-bank prefixes described above, not the original file lengths.
 - Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (SPACE audio is not ported). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap. After successful service, choose an occupied berth with `1`–`4` if prompted, then use Down to back out. If no other ship is parked there, use Down directly.
 - WinForms samples a queued key after the scene update and dispatches it after two BIOS timer callbacks. No input for 1,500 flight polls invokes Pass. The host uses its existing font and adds an arrow-key hint; DOS text, acknowledgement/presentation timing, and sound are not reproduced exactly.
 - OUT remains paused until a typed `OutTransfer` returns, including the asset-free zero-shield path. The same OUT session owns death and resurrection after a fatal return. Missing/unsupported assets show an error and leave the departure pending. No DOS process, numbered save access, or `inuse.u1` access is involved in the handoff.

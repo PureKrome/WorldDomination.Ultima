@@ -50,7 +50,7 @@ internal sealed partial class LauncherWindow
         Text = $"Ultima I - MONDAIN ({departure.Handoff.Adapter}, slot {departure.Handoff.Slot})";
         try
         {
-            var assets = MondainAssets.Load(departure.Handoff.Adapter, _outAssets.ReadFile);
+            var assets = MondainAssets.Load(departure.Handoff.Adapter, _outAssets.ReadAsset);
             _mondain = MondainSession.StartAt(
                 departure,
                 assets.Arena,

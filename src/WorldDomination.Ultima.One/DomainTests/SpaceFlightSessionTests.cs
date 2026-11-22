@@ -187,6 +187,46 @@ public sealed class SpaceFlightSessionTests
     }
 
     [Fact]
+    public void Load_MinimumTablesAndPaddedBanks_AcceptsBlankScenery()
+    {
+        // Arrange.
+        byte[] exe = SpaceFlightFixture.Executable();
+        exe.AsSpan(0x74d0 + 0x22e, 19 * 18 * 2).Clear();
+        exe.AsSpan(0x74d0 + 0x4da, 20 * 20 * 2).Clear();
+        exe.AsSpan(0x74d0 + 0x7fa, 21 * 18 * 2).Clear();
+        const int end = 0x74d0 + 0xcb0;
+
+        // Act.
+        var assets = SpaceAssets.Load(VideoAdapter.Cga, (name, size) =>
+            name == "SPACE.EXE" ? exe[..end] : new byte[size + 1]);
+
+        // Assert.
+        assets.Ships.Length.ShouldBe(7296);
+        assets.Fighters.Length.ShouldBe(3192);
+        assets.Retraces(8).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("SPACE.EXE")]
+    [InlineData("CGASPACE.BIN")]
+    [InlineData("CGAFIGHT.BIN")]
+    public void Load_TruncatedFlightAsset_IdentifiesFile(string truncated)
+    {
+        // Arrange.
+        byte[] exe = SpaceFlightFixture.Executable();
+
+        // Act.
+        var error = Record.Exception(() => SpaceAssets.Load(VideoAdapter.Cga, (name, size) =>
+        {
+            int length = name == truncated ? size - 1 : size;
+            return name == "SPACE.EXE" ? exe[..length] : new byte[length];
+        }));
+
+        // Assert.
+        error.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith(truncated + ":");
+    }
+
+    [Fact]
     public void Load_InvalidBerthLayout_RejectsOutOfRangePose()
     {
         // Arrange.

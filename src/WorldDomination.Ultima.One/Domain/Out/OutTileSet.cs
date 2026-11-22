@@ -28,12 +28,12 @@ internal sealed class OutTileSet
     {
         int rowBytes = RowBytes(adapter);
         int expected = FileSize(adapter);
-        if (bytes.Length != expected)
+        if (bytes.Length < expected)
         {
-            throw new InvalidDataException($"{FileName(adapter)}: expected exactly {expected} bytes.");
+            throw new InvalidDataException($"{FileName(adapter)}: expected at least {expected} bytes.");
         }
 
-        _packed = bytes.ToArray();
+        _packed = bytes[..expected].ToArray();
         _rowBytes = rowBytes;
         for (int row = 0; row < Count * Size; row++)
         {

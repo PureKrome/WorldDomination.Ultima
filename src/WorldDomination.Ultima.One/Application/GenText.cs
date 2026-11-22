@@ -85,14 +85,14 @@ internal sealed class GenText
             new(6, 4, ReadString(data, 0x32b, 26), _normal),
             .. ReadLines(data, 2, 16, accent, [0x3b8, 0x3dd, 0x3fe, 0x421, 0x444])
         ];
-        _attributes = ReadLines(data, 12, 6, _normal, [0x346, 0x359, 0x36c, 0x37f, 0x392, 0x3a5])
+        _attributes = ReadLines(data, 12, 6, _normal, [0x346, 0x359, 0x36c, 0x37f, 0x392, 0x3a5], minimumLength: 2)
             .Select(line => line.Value[..^2]).ToArray();
         _race = [new(3, 17, ReadString(data, 0x22d, 17), _normal),
-            .. ReadLines(data, 12, 19, accent, [0x23f, 0x248, 0x24f, 0x258])];
+            .. ReadLines(data, 12, 19, accent, [0x23f, 0x248, 0x24f, 0x258], minimumLength: 3)];
         _sex = [new(3, 17, ReadString(data, 0x269, 16), _normal),
             .. ReadLines(data, 12, 19, accent, [0x27a, 0x282])];
         _class = [new(3, 17, ReadString(data, 0x29e, 18), _normal),
-            .. ReadLines(data, 12, 19, accent, [0x2b1, 0x2bc, 0x2c6, 0x2d0])];
+            .. ReadLines(data, 12, 19, accent, [0x2b1, 0x2bc, 0x2c6, 0x2d0], minimumLength: 3)];
         _namePrompt = new(3, 17, ReadString(data, 0x2e1, 16), _normal);
         _savePrompt = new(3, 22, ReadString(data, 0x309, 27), _normal);
         _raceLabel = ReadString(data, 0x262, 6);
@@ -222,24 +222,30 @@ internal sealed class GenText
         return lines;
     }
 
-    private static ScreenText[] ReadLines(ReadOnlySpan<byte> data, int column, int row, byte color, int[] offsets)
+    private static ScreenText[] ReadLines(
+        ReadOnlySpan<byte> data,
+        int column,
+        int row,
+        byte color,
+        int[] offsets,
+        int minimumLength = 0)
     {
         var lines = new ScreenText[offsets.Length];
         for (int i = 0; i < offsets.Length; i++)
         {
-            lines[i] = new(column, row + i, ReadString(data, offsets[i], 38), color);
+            lines[i] = new(column, row + i, ReadString(data, offsets[i], 38, minimumLength), color);
         }
 
         return lines;
     }
 
-    private static string ReadString(ReadOnlySpan<byte> data, int offset, int maxLength)
+    private static string ReadString(ReadOnlySpan<byte> data, int offset, int maxLength, int minimumLength = 0)
     {
         if (offset < data.Length)
         {
             var bytes = data[offset..];
             int length = bytes[..Math.Min(bytes.Length, maxLength + 1)].IndexOf((byte)0);
-            if (length > 0 && !bytes[..length].ContainsAnyExceptInRange((byte)32, (byte)126))
+            if (length >= minimumLength)
             {
                 return Encoding.ASCII.GetString(bytes[..length]);
             }

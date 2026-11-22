@@ -36,7 +36,7 @@ internal sealed class OutItemNames(OutExecutable executable)
     private string? Read(int table, int index)
     {
         var bytes = executable.FromPointer(table, index);
-        int end = bytes.IndexOf((byte)0);
-        return end is > 0 and <= 26 ? Encoding.ASCII.GetString(bytes[..end]) : null;
+        int end = bytes[..Math.Min(bytes.Length, 27)].IndexOf((byte)0);
+        return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : null;
     }
 }

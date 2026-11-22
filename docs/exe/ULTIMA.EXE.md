@@ -196,6 +196,8 @@ clears rows 90–179 with `fill_rect`, then "...Lord British's original / fantas
    The picture's colour numbers only look right with this palette (sky blue, grey stone, green grass).
 2. Copy the picture to video memory with the adapter's blitter: `blit_castle_cga` (16 KB straight copy),
    `blit_castle_ega` (4 planes × 8,000 bytes), `blit_castle_tandy` (200 rows × 160 bytes via the scanline table).
+   The port decodes visible rows only: `CASTLE.4` needs 16,192 bytes
+   (`0x2000` plus 100 rows of 80 bytes), not the padding after the final odd row.
 3. 100 frames: `delay_ticks(3)`, then `animate_castle_flag(123)` and `animate_castle_flag(196)`. Each picks one of
    **three 7×7 flag frames** at random and draws it at rows 55–61 with `draw_7x7_sprite`:
 

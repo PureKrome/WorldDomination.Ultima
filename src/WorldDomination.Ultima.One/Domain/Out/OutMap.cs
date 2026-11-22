@@ -12,12 +12,12 @@ internal sealed class OutMap
 
     internal OutMap(ReadOnlySpan<byte> packed)
     {
-        if (packed.Length != FileSize)
+        if (packed.Length < FileSize)
         {
-            throw new InvalidDataException($"{FileName}: expected exactly {FileSize} bytes.");
+            throw new InvalidDataException($"{FileName}: expected at least {FileSize} bytes.");
         }
 
-        for (int i = 0; i < packed.Length; i++)
+        for (int i = 0; i < FileSize; i++)
         {
             _tiles[2 * i] = Decode(packed[i] >> 4);
             _tiles[2 * i + 1] = Decode(packed[i] & 15);
@@ -27,10 +27,8 @@ internal sealed class OutMap
     private static byte Decode(int nibble) => nibble switch
     {
         <= 4 => (byte)nibble,
-        5 => 6,
-        6 => 7,
         7 => 9,
-        _ => throw new InvalidDataException($"{FileName}: invalid terrain nibble {nibble}.")
+        _ => (byte)(nibble + 1)
     };
 
     internal static bool Contains((int X, int Y) point) =>
@@ -60,6 +58,6 @@ internal sealed class OutMap
 
         int packed = offset < 0 ? record.ByteBeforeMap(offset) : tiles.PackedByte(offset - FileSize, waterPhase);
         int nibble = (point.X & 1) == 0 ? packed >> 4 : packed & 15;
-        return (byte)(nibble switch { <= 4 => nibble, 7 => 9, _ => nibble + 1 });
+        return Decode(nibble);
     }
 }

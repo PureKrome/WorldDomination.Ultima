@@ -26,20 +26,24 @@ public sealed class MondainAssets
     {
         ArgumentNullException.ThrowIfNull(readFile);
         const string executable = "MONDAIN.EXE", endingFile = "NIF.BIN";
-        const int executableSize = 31650, endingSize = MondainArena.EndingWidth * MondainArena.EndingHeight / 8;
-        byte[] file = readFile(executable, executableSize);
-        var arena = (file.Length == executableSize ? MondainArena.Read(file) : null)
+        byte[] file = readFile(executable, MondainArena.ReadLength);
+        if (file.Length < MondainArena.ReadLength)
+        {
+            throw new InvalidDataException($"{executable}: truncated arena tables.");
+        }
+
+        var arena = MondainArena.Read(file)
             ?? throw new InvalidDataException($"{executable}: unsupported arena layout.");
         var names = MondainTiles.FileNames(adapter);
         var sizes = MondainTiles.FileSizes(adapter);
         byte[] mondain = readFile(names.Mondain, sizes.Mondain);
         byte[] tileFile = readFile(names.Tiles, sizes.Tiles);
-        var tiles = (tileFile.Length == sizes.Tiles ? MondainTiles.Read(
+        var tiles = MondainTiles.Read(
             adapter,
             mondain,
-            tileFile) : null) ?? throw new InvalidDataException($"{names.Mondain} / {names.Tiles}: invalid tile file size.");
-        var ending = arena.DecodeEnding(readFile(endingFile, endingSize))
-            ?? throw new InvalidDataException($"{endingFile}: invalid ending image or executable mask table.");
+            tileFile) ?? throw new InvalidDataException($"{names.Mondain} / {names.Tiles}: truncated tile bank.");
+        var ending = arena.DecodeEnding(readFile(endingFile, MondainArena.EndingSize))
+            ?? throw new InvalidDataException($"{endingFile}: truncated ending image.");
         return new(arena, tiles, ending);
     }
 }

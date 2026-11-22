@@ -20,6 +20,12 @@ None of them are packed (normal MZ headers with relocation tables, no packer sig
 
 How they hand off to each other: [program-flow.md](program-flow.md).
 
+The listed sizes describe the original files, not exact-size checks for
+the port's read-only assets. The port uses the known DOS layouts and consumes
+only the needed data; a larger file with the same prefix is fine, while missing
+files or short required reads still fail. This does not change the exact
+820-byte requirement for player saves.
+
 `GEN`, `OUT`, `SPACE` and `MONDAIN` have byte-identical startup code
 (`mov ax,<DGROUP>; mov ds,ax; mov sp,07FEh; cli; mov ss,ax; ...`), so they share a
 compiler and runtime library. `ULTIMA.EXE` adds a small stack-setup stub in front, but its

@@ -27,14 +27,6 @@ internal sealed class DungeonData(OutExecutable executable)
 
     private bool ValidTables()
     {
-        for (int i = OutExecutable.FirstDungeon; i <= OutExecutable.LastLocation; i++)
-        {
-            if (executable.LocationName(i) is null)
-            {
-                return false;
-            }
-        }
-
         for (int i = 0; i < BlockCount; i++)
         {
             if (Block(i) is not (>= 1 and <= 9, >= 1 and <= 9))
@@ -58,8 +50,8 @@ internal sealed class DungeonData(OutExecutable executable)
     internal string MonsterName(int type)
     {
         var bytes = executable.FromPointer(MonsterNames, type);
-        int end = bytes.IndexOf((byte)0);
-        return end is > 0 and <= 40 ? Encoding.ASCII.GetString(bytes[..end]) : "Monster";
+        int end = bytes[..Math.Min(bytes.Length, 41)].IndexOf((byte)0);
+        return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : "Monster";
     }
 
     internal bool ValidSprite(int id)

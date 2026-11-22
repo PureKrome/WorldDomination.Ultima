@@ -186,7 +186,7 @@ internal sealed partial class LauncherWindow
         {
             _space = SpaceFlightSession.Start(
                 departure,
-                () => SpaceAssets.Load(handoff.Adapter, _outAssets.ReadFile),
+                () => SpaceAssets.Load(handoff.Adapter, _outAssets.ReadAsset),
                 out var immediateReturn);
             if (immediateReturn is not null)
             {

@@ -8,14 +8,16 @@ internal sealed class OutExecutable(byte[] data)
     internal const string FileName = "OUT.EXE";
     // OUT 0000 loads relocated DS: the listing maps CS to 1000 and DS to 1d48.
     private const int HeaderSize = 0x200, DataOffset = HeaderSize + (0x1d48 - 0x1000) * 16, DataSize = 0x3a62;
-    internal const int FileSize = DataOffset + DataSize;
+    internal const int ReadLimit = DataOffset + DataSize;
+    // The last fixed table is the 25 dungeon monster name pointers at DS:3930.
+    internal const int MinimumLength = DataOffset + 0x3930 + 25 * sizeof(short);
     private const int LocationX = 0x18c8, LocationY = 0x191c, LocationNames = 0x307c;
     internal const int FirstCastle = 33, FirstLandmark = 41, FirstDungeon = 49, LastLocation = 84;
 
     internal static OutExecutable? Read(ReadOnlySpan<byte> bytes) =>
-        bytes.Length == FileSize && bytes.StartsWith("MZ"u8)
+        bytes.Length >= MinimumLength && bytes.StartsWith("MZ"u8)
         && BinaryPrimitives.ReadUInt16LittleEndian(bytes[8..]) * 16 == HeaderSize
-            ? new(bytes[DataOffset..].ToArray())
+            ? new(bytes[DataOffset..Math.Min(bytes.Length, ReadLimit)].ToArray())
             : null;
 
     internal int LocationAt((int X, int Y) point)
@@ -34,8 +36,8 @@ internal sealed class OutExecutable(byte[] data)
     internal string? LocationName(int location)
     {
         var bytes = FromPointer(LocationNames, location);
-        int end = bytes.IndexOf((byte)0);
-        return end is > 0 and <= 40 ? Encoding.ASCII.GetString(bytes[..end]) : null;
+        int end = bytes[..Math.Min(bytes.Length, 41)].IndexOf((byte)0);
+        return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : null;
     }
 
     internal short SignedWord(int offset) => BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(offset));

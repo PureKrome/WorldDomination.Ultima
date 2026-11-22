@@ -189,9 +189,9 @@ public class LauncherTests
         byte loadingPixel = Pixel(session, 112, 58);
 
         // Act.
-        var ex = Should.Throw<InvalidDataException>(() => session.Start(new byte[32_000]));
+        var ex = Should.Throw<InvalidDataException>(() => session.Start(new byte[16_191]));
         var phaseAfterFailure = session.Phase;
-        session.Start(new byte[16_384]);
+        session.Start(new byte[16_192]);
 
         // Assert.
         loadingText.ShouldBe(3);
@@ -200,6 +200,24 @@ public class LauncherTests
         phaseAfterFailure.ShouldBe(LauncherPhase.Loading);
         session.Phase.ShouldBe(LauncherPhase.Fizzle);
         session.Text.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(VideoAdapter.Cga, 16_192)]
+    [InlineData(VideoAdapter.Ega, 32_000)]
+    public void DecodeCastle_PaddedPicture_IgnoresTrailingBytes(VideoAdapter adapter, int used)
+    {
+        // Arrange.
+        var padded = new byte[used + 600];
+        padded[used - 1] = 3;
+        padded.AsSpan(used).Fill(255);
+
+        // Act.
+        var pixels = LauncherAssets.DecodeCastle(padded, adapter);
+
+        // Assert.
+        pixels.Length.ShouldBe(320 * 200);
+        pixels[^1].ShouldBe((byte)3);
     }
 
     private static byte[] TestExecutable()
@@ -224,7 +242,6 @@ public class LauncherTests
             bytes[ds + 0x124 + 0x40 * frame + frame] = 1;
         }
 
-        WriteWord(bytes, ds + 0x43b4, 0xCA0);
         bytes[ds + 0x49aa + 1] = 1;
         bytes[ds + 0x49bc + 1] = 0x3f;
         foreach (int offset in new[] { 0x26e, 0x277, 0x291, 0x453e, 0x44b2, 0x44cf, 0x44ec, 0x4509, 0x4524, 0x43c0, 0x43e7, 0x440a, 0x441f })

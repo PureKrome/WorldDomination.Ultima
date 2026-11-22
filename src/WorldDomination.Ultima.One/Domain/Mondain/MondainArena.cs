@@ -12,6 +12,9 @@ public sealed class MondainArena
     internal static MondainPosition GemPosition => new(14, 4);
     private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
     private const int ArmourNames = 0xf5c;
+    private const int HeaderSize = 0x200, DataStart = HeaderSize + DataParagraphsFromCode * 16;
+    internal const int ReadLength = DataStart + ArmourNames + 6 * sizeof(short);
+    internal const int EndingSize = EndingWidth * EndingHeight / 8;
     private readonly byte[] _data;
 
     private MondainArena(ReadOnlySpan<byte> data) => _data = data.ToArray();
@@ -21,7 +24,6 @@ public sealed class MondainArena
     internal short BossHealth => Word(_data, 0x12e);
     internal MondainForm Form => (MondainForm)Word(_data, 0x244);
     internal bool Active => Word(_data, 0x246) != 0;
-    internal int HazardPhase => Word(_data, 0x130);
     internal byte[] CopyTiles() => _data.AsSpan(0x194, Width * Height).ToArray();
     internal int WeaponRange(int weapon) => Word(_data, WeaponRanges + weapon * sizeof(short));
 
@@ -29,74 +31,51 @@ public sealed class MondainArena
     /// <summary>Returns null for an unsupported layout; no arena is substituted.</summary>
     public static MondainArena? Read(ReadOnlySpan<byte> executable)
     {
-        if (executable.Length < 0x1c || !executable.StartsWith("MZ"u8)
+        if (executable.Length < ReadLength || !executable.StartsWith("MZ"u8)
+            || Word(executable, 8) * 16 != HeaderSize
             || Word(executable, 0x14) != 0 || Word(executable, 0x16) != 0)
         {
             return null;
         }
 
-        int code = BinaryPrimitives.ReadUInt16LittleEndian(executable[8..]) * 16;
-        int data = code + DataParagraphsFromCode * 16;
-        int length = ArmourNames + 6 * sizeof(short);
-        if (code < 0x1c || executable.Length < data + length
-            || !executable.Slice(data + 0x132, 12).SequenceEqual("CgaMond.Bin\0"u8))
+        var arena = new MondainArena(executable[DataStart..ReadLength]);
+        // The session indexes the arena at both positions; the smallest tile buffer has 21 tiles.
+        return arena.Player.IsInside && arena.Boss.IsInside && arena.CopyTiles().All(tile => tile <= PlayerTile)
+            ? arena : null;
+    }
+
+    internal string? ItemName(MondainEquipment equipment, int index)
+    {
+        int table = equipment switch
+        {
+            MondainEquipment.Weapon => 0xd72,
+            MondainEquipment.Armour => ArmourNames,
+            MondainEquipment.Spell => 0xf04,
+            _ => throw new ArgumentOutOfRangeException(nameof(equipment))
+        };
+        int offset = Word(_data, table + index * sizeof(short));
+        if (offset <= 0 || offset >= _data.Length)
         {
             return null;
         }
 
-            var arena = new MondainArena(executable.Slice(data, length));
-            var tiles = arena.CopyTiles();
-            return arena.Player.IsInside && arena.Boss.IsInside && arena.Player != arena.Boss
-                && tiles[arena.Player.Index] == PlayerTile && tiles[GemPosition.Index] == Gem
-                && tiles.All(tile => tile <= PlayerTile)
-                && arena.HazardPhase == -1
-                && arena.Form is MondainForm.Standing or MondainForm.Fleeing or MondainForm.Collapsed
-                ? arena : null;
-        }
-
-        internal string? ItemName(MondainEquipment equipment, int index)
-        {
-            int table = equipment switch
-            {
-                MondainEquipment.Weapon => 0xd72,
-                MondainEquipment.Armour => ArmourNames,
-                MondainEquipment.Spell => 0xf04,
-                _ => throw new ArgumentOutOfRangeException(nameof(equipment))
-            };
-            int offset = Word(_data, table + index * sizeof(short));
-            if (offset <= 0 || offset >= _data.Length)
-            {
-                return null;
-            }
-
-            var text = _data.AsSpan(offset);
-            int length = text.IndexOf((byte)0);
-            return length is > 0 and <= 30 ? Encoding.ASCII.GetString(text[..length]) : null;
-        }
+        var text = _data.AsSpan(offset, Math.Min(_data.Length - offset, 31));
+        int length = text.IndexOf((byte)0);
+        return length > 0 ? Encoding.ASCII.GetString(text[..length]) : null;
+    }
 
     /// <summary>Expands the 320×168 NIF image into row-major 0/1 pixels using this executable's mask table.</summary>
     public byte[]? DecodeEnding(ReadOnlySpan<byte> packed)
     {
         var masks = _data.AsSpan(EndingMasks, 8);
-        int used = 0;
-        foreach (byte mask in masks)
-        {
-            if (!System.Numerics.BitOperations.IsPow2((uint)mask) || (used & mask) != 0)
-            {
-                return null;
-            }
-
-            used |= mask;
-        }
-
         // 1e03 uses DS:08bb in sequence, not an assumed within-byte bit order.
-        if (packed.Length != EndingWidth * EndingHeight / 8)
+        if (packed.Length < EndingSize)
         {
             return null;
         }
 
-        byte[] pixels = new byte[packed.Length * 8];
-        for (int i = 0; i < packed.Length; i++)
+        byte[] pixels = new byte[EndingSize * 8];
+        for (int i = 0; i < EndingSize; i++)
         {
             for (int bit = 0; bit < masks.Length; bit++)
             {
