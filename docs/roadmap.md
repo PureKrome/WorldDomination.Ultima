@@ -43,7 +43,7 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] `cmd_transact` (`7b17`) in castles: kings, quests, gems ([exe/OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests)).
 - [ ] Shops: `transact_shop` (`7377`), prices, what each town sells (the `[8b94]` water/grass/woods counts).
 - [ ] `cmd_cast` (`19ff`), `cmd_ready` (`bc20`), `cmd_ztats` (`bfe6`): spells, equipment, the stats screen.
-- [ ] Sound: how `cmd_noise` toggles it and how sound is made (PC speaker via ports 42h/43h/61h, or BIOS?). **Not yet looked at.**
+- [x] Sound: `cmd_noise` and the ten PC-speaker routines (bit-banged port 61h) — [exe/OUT.EXE.md](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd). Wired: overworld and dungeon blocked moves, foot steps, unknown keys. Other `play_sound` call sites follow with their commands.
 - [ ] `you_died` (`FUN_c47c`?): resurrection (`"Attempting resurrection!"`).
 
 ## Other programs

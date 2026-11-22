@@ -227,6 +227,32 @@ Monsters and parked vehicles live in the **object table inside the player record
 up to 39 + the player). So **saving the game saves the monsters around you**. Helpers: `add_object`,
 `find_object(x,y,from)`, `remove_object(x,y)`. Layout: [formats.md](../formats.md#player-record-player1-4u1-inuseu1-820-bytes).
 
+### Sound: `play_sound` (`1000:0476`) and `cmd_noise` (`1000:58bd`)
+
+- `play_sound(id)` does nothing when the sound word `[3ab0]` (record `0x38`) is zero; otherwise it calls `play_sound_dispatch`
+  (`ae48`), which saves `SI/DI/DS/ES` and calls word `DS:24ca + 2*id` for `id` 0–9. Higher ids are ignored.
+- `cmd_noise` flips `[3ab0]` between 0 and 1 and prints `Noise ` + `on` (`1d48:0d0c`) or `off` (`0d0f`). It makes no sound itself.
+- There is no PIT programming: every routine reads port `61h`, clears bits 0–1, then bit-bangs bit 1 with `out 61h,al; xor al,2`
+  separated by `dec reg / jnz` delay loops, and finally writes the original value back. Pitch is therefore CPU-speed dependent.
+  Ghidra did not disassemble `ae65–af56`; the routines were decoded from the EXE bytes (file offset `0xb065`).
+
+| Id | Entry | Pattern (all counts are loop iterations of `dec/jnz`) | Played by |
+|---|---|---|---|
+| 0 | `ae65` | 16 writes, 1000 loops each | `blocked_message`, blocked overworld/dungeon moves |
+| 1 | `ae7d` | 48 writes, 355 (`0x163`) loops each | `cmd_unknown` and most commands |
+| 2 | `ae9b` | 200 writes; delay is `dh` (starts `0x7e`, `+5` per write, 8-bit, 0 = 256) | |
+| 3 | `aea2` | as 2 with 255 writes | |
+| 4 | `aea9` | as 2 with 8 writes | `cmd_move` on foot, horse or cart |
+| 5 | `aec9` | `ch=0xc0` falling, `cl=1` rising, 26 steps × 60 repeats of a 2-write cycle | |
+| 6 | `aed0` | 160 writes, delay falls `0xa0 → 1` | |
+| 7 | `aeea` | as 5 with `ch=5`, 15 repeats | |
+| 8 | `af1e` | 251 writes, delay `256 − bl` for `bl = 0xfb → 1` | never called |
+| 9 | `af37` | as 2 with `dh` starting at 0, 4 writes | never called |
+
+The port reproduces these as pulse lists (`OutSounds`). The original has no calibration, so absolute pitch depends on the CPU.
+The port uses the Steam release's DOSBox setting (`dosboxULTIMA1.conf`: `cycles=500`, a delay loop of `dec`+`jnz` = 2 instructions) = 4 µs per loop.
+The port plays a sound without freezing the game, while DOS busy-waits until it finishes.
+
 ### Saving: `cmd_quit` (`1000:5b54`)
 
 - `03e9–0440` validates slot `1`–`4`, patches `playerx.u1`, and reads `0x334` bytes into `DS:3a78`.

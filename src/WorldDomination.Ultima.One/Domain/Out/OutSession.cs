@@ -42,6 +42,8 @@ public sealed partial class OutSession
     private int _polls;
     private int _pollTicks;
     private int _deathTicks;
+    private readonly List<int> _sounds = [];
+    private const int BlockedSound = 0, CommandSound = 1, StepSound = 4;
     private readonly List<string> _dungeonMessages = [];
 
     internal event Action<int>? DungeonMonsterKilled;
@@ -72,6 +74,9 @@ public sealed partial class OutSession
     /// <summary>Displayed coin count.</summary>
     public int Coins => _record.Coins;
     /// <summary>Whether OUT is in its non-interactive death sequence.</summary>
+    /// <summary>True when the player record's sound flag (offset 0x38, toggled by N) is on.</summary>
+    public bool SoundEnabled => _record.SoundEnabled;
+
     public bool IsDead { get; private set; }
     /// <summary>Whether the current attack command is waiting for a direction.</summary>
     public bool IsAiming { get; private set; }
@@ -481,6 +486,11 @@ public sealed partial class OutSession
                 // 2ead changes the zone, not the overworld coordinates in the record.
                 _interior = null;
             }
+            else
+            {
+                // 2e22: a step plays sound 4 for any vehicle; a blocked step plays sound 1.
+                Play(step == OutMoveResult.Moved ? StepSound : CommandSound);
+            }
 
             AfterCommand();
             return step;
@@ -504,6 +514,17 @@ public sealed partial class OutSession
             {
                 _survival.Despawn(previous);
             }
+
+            // cmd_move (066f) plays sound 4 for foot, horse and cart only.
+            if (_record.Vehicle < OutVehicle.Raft)
+            {
+                Play(StepSound);
+            }
+        }
+        else
+        {
+            // can_move_overworld (04af) and its blocked_message helper (048a) play sound 0.
+            Play(BlockedSound);
         }
 
         AfterCommand();
@@ -695,6 +716,11 @@ public sealed partial class OutSession
             DungeonCommand.Cast => dungeon.Cast(_record, _dungeonMessages),
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
+        if (result == DungeonCommandResult.Blocked)
+        {
+            Play(BlockedSound); // move_forward (4b16).
+        }
+
         if (result == DungeonCommandResult.Exited)
         {
             dungeon.AwardExitBonus(_record, _dungeonMessages);
@@ -771,8 +797,40 @@ public sealed partial class OutSession
         }
 
         BeforeKeyCommand();
+        Play(CommandSound); // cmd_unknown (1000:6883).
         AfterCommand();
         return true;
+    }
+
+    /// <summary>Runs N)oise (OUT 1000:58bd). Returns the new sound state, or null if OUT is not accepting commands.</summary>
+    public bool? ToggleSound()
+    {
+        if (!CanDispatch)
+        {
+            return null;
+        }
+
+        BeforeKeyCommand();
+        bool enabled = _record.ToggleSound();
+        AfterCommand();
+        return enabled;
+    }
+
+    /// <summary>Returns and clears the OUT sound routine ids requested since the last call.</summary>
+    public IReadOnlyList<int> TakeSounds()
+    {
+        int[] sounds = [.. _sounds];
+        _sounds.Clear();
+        return sounds;
+    }
+
+    // play_sound (0476) does nothing when the sound flag is off.
+    private void Play(int id)
+    {
+        if (_record.SoundEnabled)
+        {
+            _sounds.Add(id);
+        }
     }
 
     /// <summary>Records one DOS poll with no key. Returns true if it completed a command.</summary>
