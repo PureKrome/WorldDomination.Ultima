@@ -111,7 +111,8 @@ Built on entry from a `TCD.BIN` layout (`FUN_4e63` towns, `FUN_4dbf` castles, wh
 | `DS:acc6` | People: 15 × `{ tile, x, y, hp }`, copied from `DS:31dc` per layout |
 | `[ad4c]` | Which castle/king (indexes the quest array at record `0x3a`) |
 
-Who the people are, the jester, the jail and the princess: [OUT.EXE.md](exe/OUT.EXE.md#castles-the-jester-the-key-the-jail-and-the-princess). Town layouts per location and shops: not yet mapped.
+See [entry, layout selection and navigation](exe/OUT.EXE.md#town-and-castle-navigation-port-10)
+and [the jester, jail and princess](exe/OUT.EXE.md#castles-the-jester-the-key-the-jail-and-the-princess).
 
 ### Dungeons (fully mapped)
 

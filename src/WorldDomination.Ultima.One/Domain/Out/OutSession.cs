@@ -1,10 +1,11 @@
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
+using WorldDomination.Ultima.One.Domain.Out.Interiors;
 using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
-/// <summary>Runs OUT commands against the active player, with transient dungeon state kept out of the record.</summary>
+/// <summary>Runs OUT commands against the active player, with transient interior state kept out of the record.</summary>
 public sealed class OutSession
 {
     // OUT 1000:c3ca, c2ec and c31c; docs/exe/OUT.EXE.md.
@@ -23,16 +24,22 @@ public sealed class OutSession
     private readonly PlayerSlotStorage? _storage;
     private readonly Func<string, int, byte[]> _readAsset;
     private readonly TimeProvider _clock;
+    private OutExecutable? _executable;
     private DungeonData? _dungeonData;
     private DungeonRun? _dungeon;
+    private InteriorVisit? _interior;
+    private byte[]? _interiorLayouts;
+    private TownTileSet? _townTiles;
     private SlotReplacementSnapshot? _occupant;
     private OutRecord _record;
     private int _waterPhase;
 
     /// <summary>The active OUT zone.</summary>
-    public OutZone Zone => _dungeon is null ? OutZone.Overworld : OutZone.Dungeon;
-    /// <summary>Overworld coordinates, unchanged when underground.</summary>
+    public OutZone Zone => _interior?.Zone ?? (_dungeon is null ? OutZone.Overworld : OutZone.Dungeon);
+    /// <summary>Overworld coordinates, unchanged while inside any location.</summary>
     public (int X, int Y) Position => _record.Position;
+    /// <summary>Local coordinates in a town or castle.</summary>
+    public (int X, int Y)? InteriorPosition => _interior?.Position;
     /// <summary>Current dungeon floor, if underground.</summary>
     public int? DungeonFloor => _dungeon?.Level;
     /// <summary>Current dungeon cell, if underground.</summary>
@@ -156,6 +163,7 @@ public sealed class OutSession
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
         _dungeon = null;
+        _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
     }
@@ -204,6 +212,19 @@ public sealed class OutSession
             OutDirection.South => (0, 1),
             _ => throw new ArgumentOutOfRangeException(nameof(direction))
         };
+        if (_interior is { } interior)
+        {
+            var step = interior.Move(dx, dy);
+            if (step == OutMoveResult.ExitedInterior)
+            {
+                // 2ead changes the zone, not the overworld coordinates in the record.
+                _interior = null;
+            }
+
+            AfterCommand();
+            return step;
+        }
+
         int x = Position.X + dx;
         var target = OutMap.Wrap(x, Position.Y + dy);
         var result = CheckMovement(TileAt(target, firstObject: 1), _record.Vehicle);
@@ -229,44 +250,71 @@ public sealed class OutSession
     }
 
     /// <summary>Runs E)nter using OUT's coordinate table, not the terrain tile.</summary>
+    public OutEnterResult Enter() => EnterLocation(dungeonsOnly: false);
+
+    /// <summary>Runs E)nter through the dungeon-only interface.</summary>
     public DungeonEnterResult EnterDungeon()
     {
-        var result = _dungeon is null ? TryEnterDungeon() : new DungeonEnterResult.NothingToEnter();
+        return EnterLocation(dungeonsOnly: true) switch
+        {
+            OutEnterResult.Entered entered => new DungeonEnterResult.Entered(entered.Name),
+            OutEnterResult.OtherLocation => new DungeonEnterResult.OtherLocation(),
+            OutEnterResult.Unavailable unavailable => new DungeonEnterResult.Unavailable(unavailable.Problem),
+            _ => new DungeonEnterResult.NothingToEnter()
+        };
+    }
+
+    private OutEnterResult EnterLocation(bool dungeonsOnly)
+    {
+        OutEnterResult result;
+        try
+        {
+            result = Zone == OutZone.Overworld ? TryEnterLocation(dungeonsOnly) : new OutEnterResult.NothingToEnter();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            result = new OutEnterResult.Unavailable(ex.Message);
+        }
+
         AfterCommand();
         return result;
     }
 
-    private DungeonEnterResult TryEnterDungeon()
+    private OutEnterResult TryEnterLocation(bool dungeonsOnly)
     {
-        if (_dungeonData is null)
+        var executable = _executable ?? OutExecutable.Read(_readAsset(OutExecutable.FileName, OutExecutable.FileSize));
+        if (executable is null || (dungeonsOnly && (_dungeonData ??= DungeonData.Read(executable)) is null))
         {
-            byte[] bytes;
-            try
-            {
-                bytes = _readAsset(DungeonData.FileName, DungeonData.FileSize);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-            {
-                return new DungeonEnterResult.Unavailable(ex.Message);
-            }
-
-            _dungeonData = DungeonData.Read(bytes);
+            return new OutEnterResult.Unavailable(
+                dungeonsOnly ? "Unsupported OUT.EXE dungeon tables." : "Unsupported OUT.EXE location tables.");
         }
 
-        if (_dungeonData is null)
-        {
-            return new DungeonEnterResult.Unavailable("Unsupported OUT.EXE dungeon tables.");
-        }
-
-        int location = _dungeonData.LocationAt(Position);
+        _executable = executable;
+        int location = executable.LocationAt(Position);
         if (location == 0)
         {
-            return new DungeonEnterResult.NothingToEnter();
+            return new OutEnterResult.NothingToEnter();
         }
 
-        if (location < DungeonData.FirstDungeon)
+        if (location >= OutExecutable.FirstDungeon)
         {
-            return new DungeonEnterResult.OtherLocation();
+            return TryEnterDungeon(executable, location);
+        }
+
+        if (dungeonsOnly || location >= OutExecutable.FirstLandmark)
+        {
+            return new OutEnterResult.OtherLocation();
+        }
+
+        return TryEnterInterior(executable, location);
+    }
+
+    private OutEnterResult TryEnterDungeon(OutExecutable executable, int location)
+    {
+        _dungeonData ??= DungeonData.Read(executable);
+        if (_dungeonData is null || executable.LocationName(location) is not { } name)
+        {
+            return new OutEnterResult.Unavailable("Unsupported OUT.EXE dungeon tables.");
         }
 
         _dungeon = new(
@@ -274,7 +322,47 @@ public sealed class OutSession
             Position,
             _record.Seed,
             _clock);
-        return new DungeonEnterResult.Entered(_dungeonData.Name(location));
+        return new OutEnterResult.Entered(OutZone.Dungeon, name);
+    }
+
+    private OutEnterResult TryEnterInterior(OutExecutable executable, int location)
+    {
+        if (executable.LocationName(location) is not { } name)
+        {
+            return new OutEnterResult.Unavailable("Invalid OUT.EXE location name.");
+        }
+
+        var layouts = _interiorLayouts ?? _readAsset(InteriorVisit.LayoutFileName, InteriorVisit.LayoutFileSize);
+        if (layouts.Length != InteriorVisit.LayoutFileSize)
+        {
+            return new OutEnterResult.Unavailable($"{InteriorVisit.LayoutFileName}: expected {InteriorVisit.LayoutFileSize} bytes.");
+        }
+
+        if (_townTiles is null)
+        {
+            var adapter = _handoff.Adapter;
+            string fileName = TownTileSet.FileName(adapter);
+            int size = TownTileSet.FileSize(adapter);
+            byte[] bytes = _readAsset(fileName, size);
+            if (bytes.Length != size)
+            {
+                return new OutEnterResult.Unavailable($"{fileName}: expected {size} bytes.");
+            }
+
+            _townTiles = new TownTileSet(adapter, (byte[])bytes.Clone());
+        }
+
+        if (InteriorVisit.Create(
+                executable,
+                layouts,
+                location) is not { } visit)
+        {
+            return new OutEnterResult.Unavailable("Invalid OUT.EXE interior actor table.");
+        }
+
+        _interiorLayouts ??= (byte[])layouts.Clone();
+        _interior = visit;
+        return new OutEnterResult.Entered(visit.Zone, name);
     }
 
     /// <summary>Runs a navigation command underground, taking one turn even for blocked or failed attempts.</summary>
@@ -379,6 +467,12 @@ public sealed class OutSession
                 data,
                 pixels,
                 _handoff.Adapter).Draw(dungeon);
+            return;
+        }
+
+        if (_interior is { } interior && _townTiles is { } tiles)
+        {
+            interior.Draw(pixels, tiles);
             return;
         }
 

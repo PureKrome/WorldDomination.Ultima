@@ -159,7 +159,7 @@
 1000:2776,princess_act,Wander; when guards alerted step towards the player
 1000:26e2,town_person_step,Move person by (dx,dy) if the target is open
 1000:2203,random_step,-1/0/+1
-1000:23e7,town_cell_kind,-1 open, 0 blocked, 0x3f outside, else person tile
+1000:23e7,town_cell_kind,-1 floor or marker >= 0x33; 0 blocked; 0x3f outside or marker 0x3f; actors take precedence
 1000:2355,town_person_at,Person tile at (x,y), 0x12 = player, -1 = none
 1000:2470,princess_at_offset,Is the princess at player + (dx,dy)
 1000:249d,princess_adjacent,Checks 8 neighbours (bug: west twice, north-east never)

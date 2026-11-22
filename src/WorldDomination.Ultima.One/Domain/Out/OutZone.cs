@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.One.Domain.Out;
 
-/// <summary>OUT location type at DS:8b9a. This slice supports overworld and dungeon.</summary>
+/// <summary>OUT location type at DS:8b9a.</summary>
 public enum OutZone
 {
     /// <summary>The surface world.</summary>

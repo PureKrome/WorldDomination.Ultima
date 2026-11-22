@@ -9,5 +9,9 @@ public enum OutMoveResult
     Woods,
     FrigateNeedsWater,
     RaftNeedsWater,
-    CannotMoveOnLand
+    CannotMoveOnLand,
+    /// <summary>An interior tile or actor blocked the step.</summary>
+    InteriorBlocked,
+    /// <summary>The step crossed an interior boundary and returned outdoors.</summary>
+    ExitedInterior
 }

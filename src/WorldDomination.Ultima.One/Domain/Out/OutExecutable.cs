@@ -1,0 +1,51 @@
+using System.Buffers.Binary;
+using System.Text;
+
+namespace WorldDomination.Ultima.One.Domain.Out;
+
+internal sealed class OutExecutable(byte[] data)
+{
+    internal const string FileName = "OUT.EXE";
+    // OUT 0000 loads relocated DS: the listing maps CS to 1000 and DS to 1d48.
+    private const int HeaderSize = 0x200, DataOffset = HeaderSize + (0x1d48 - 0x1000) * 16, DataSize = 0x3a62;
+    internal const int FileSize = DataOffset + DataSize;
+    private const int LocationX = 0x18c8, LocationY = 0x191c, LocationNames = 0x307c;
+    internal const int FirstCastle = 33, FirstLandmark = 41, FirstDungeon = 49, LastLocation = 84;
+
+    internal static OutExecutable? Read(ReadOnlySpan<byte> bytes) =>
+        bytes.Length == FileSize && bytes.StartsWith("MZ"u8)
+        && BinaryPrimitives.ReadUInt16LittleEndian(bytes[8..]) * 16 == HeaderSize
+            ? new(bytes[DataOffset..].ToArray())
+            : null;
+
+    internal int LocationAt((int X, int Y) point)
+    {
+        for (int i = 0; i < LastLocation; i++)
+        {
+            if (data[LocationX + i] == point.X && data[LocationY + i] == point.Y)
+            {
+                return i + 1;
+            }
+        }
+
+        return 0;
+    }
+
+    internal string? LocationName(int location)
+    {
+        var bytes = FromPointer(LocationNames, location);
+        int end = bytes.IndexOf((byte)0);
+        return end is > 0 and <= 40 ? Encoding.ASCII.GetString(bytes[..end]) : null;
+    }
+
+    internal short SignedWord(int offset) => BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(offset));
+
+    internal int Word(int table, int index) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(table + 2 * index));
+
+    internal ReadOnlySpan<byte> FromPointer(int table, int index)
+    {
+        int offset = Word(table, index);
+        return offset < data.Length ? data.AsSpan(offset) : [];
+    }
+}

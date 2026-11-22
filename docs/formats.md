@@ -84,7 +84,8 @@ Includes floor, walls, water, trees, people and a font of letters for shop signs
 
 - **10 maps × 684 bytes, each 38 × 18 tiles** of the 8×8 town tiles. That's 304 × 144 pixels, the same size as the outdoor view.
 - **Column-major**: `offset = map × 684 + x × 18 + y` (OUT: `[ad42]*0x2ac + [ad3e]*0x12 + [ad40]`).
-- One byte per cell = town tile ID. The 32 towns and 8 castles share these 10 layouts.
+- One byte per cell: values below `0x33` index the town tile bank; higher values render as floor.
+  The 32 towns and 8 castles share these 10 layouts. See [interior rendering and movement](exe/OUT.EXE.md#town-and-castle-navigation-port-10).
 
 ## Castle picture
 
