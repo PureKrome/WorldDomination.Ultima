@@ -95,7 +95,7 @@ public sealed class SpaceFlightSessionTests
         const int x = 140, y = 70;
         var scene = new SpaceFlightScene(SpaceFlightFixture.Assets(VideoAdapter.Ega));
         var frame = new byte[SpaceFlightSession.PixelCount];
-        scene.DrawScenery();
+        scene.DrawScenery(new((140, 70), (200, 100)), home: true);
 
         // Act.
         bool first = scene.DrawShip(0, SpaceHeading.Left, x, y);

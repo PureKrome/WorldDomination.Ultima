@@ -127,7 +127,9 @@ public sealed class SpaceAssets
         const int offsetWords = 4 * 3;
         for (int i = 0; i < offsetWords * sizeof(short); i += sizeof(short))
         {
-            if (ReadWord(0xaee + i) + 200 is < 20 or > 275 || ReadWord(0xb06 + i) + 100 is < 10 or > 130)
+            int x = ReadWord(0xaee + i);
+            // 09af can put the station at X=50. Do not accept bank data that draws off the left edge.
+            if (x + 50 < 0 || x + 200 > 275 || ReadWord(0xb06 + i) + 100 is < 10 or > 130)
             {
                 return false;
             }

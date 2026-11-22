@@ -3,16 +3,33 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 // Mutable flight-view kinematics; collision, docking and drawing are separate stages of a poll.
 internal sealed class SpaceFlight
 {
+    internal const int ArrivalX = 260, ArrivalY = 90;
     private const int ThrustPolls = 10, MaximumVelocity = 9;
     private const int LeftEdge = 20, RightEdge = 275, TopEdge = 10, BottomEdge = 130;
 
-    internal int X { get; private set; } = 260;
-    internal int Y { get; private set; } = 90;
+    internal int X { get; private set; } = ArrivalX;
+    internal int Y { get; private set; } = ArrivalY;
     internal int VelocityX { get; private set; }
     internal int VelocityY { get; private set; }
     internal int ExhaustPolls { get; private set; }
     internal SpaceHeading Heading { get; private set; }
     internal bool IsMoving => VelocityX != 0 || VelocityY != 0;
+
+    internal (int X, int Y) JumpDirection => IsMoving
+        ? (Math.Sign(VelocityX), Math.Sign(VelocityY))
+        : Heading switch
+        {
+            SpaceHeading.Left => (-1, 0),
+            SpaceHeading.Right => (1, 0),
+            SpaceHeading.Up => (0, -1),
+            _ => (0, 1)
+        };
+
+    internal void ArriveFromJump()
+    {
+        SetPose(ArrivalX, ArrivalY, Heading);
+        ExhaustPolls = 0;
+    }
 
     internal void Bounce()
     {

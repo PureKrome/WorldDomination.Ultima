@@ -13,6 +13,7 @@ internal sealed partial class LauncherWindow
     private SpaceFlightSession? _space;
     private string? _spaceLoadError;
     private long _spaceClock, _spacePolls;
+    private long? _spaceScanClock;
     private bool _spaceFrontStarted;
 
     private void AdvanceSpace(OutSession overworld, OutSpaceDeparture departure)
@@ -28,6 +29,12 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (_space.ShowingScan)
+        {
+            AdvanceSpaceScan(overworld, _space);
+            return;
+        }
+
         if (_space.IsFrontView)
         {
             AdvanceSpaceFront(overworld, _space);
@@ -40,6 +47,13 @@ internal sealed partial class LauncherWindow
         {
             _spacePolls++;
             redraw |= _space.FinishPoll();
+            if (_space.ShowingScan)
+            {
+                _spaceScanClock = Stopwatch.GetTimestamp();
+                DrawFrame();
+                return;
+            }
+
             if (_space.IsFrontView)
             {
                 StartSpaceFrontPoll(_space);
@@ -59,6 +73,37 @@ internal sealed partial class LauncherWindow
         {
             DrawFrame();
         }
+    }
+
+    private void AdvanceSpaceScan(OutSession overworld, SpaceFlightSession space)
+    {
+        long now = Stopwatch.GetTimestamp();
+        long start = _spaceScanClock ?? now;
+        bool blink = BiosTicksSince(start) >= SpaceFlightSession.ScanBlinkTicks;
+        _spaceScanClock = blink ? now : start;
+        if (!space.PollScan(ReadSpaceAckKey, blink))
+        {
+            return;
+        }
+
+        if (!space.ShowingScan)
+        {
+            _spaceKeys.Clear();
+            _spaceScanClock = null;
+            _spaceClock = now;
+            _spacePolls = 0;
+            if (!space.IsFrontView)
+            {
+                space.BeginPoll(ReadSpaceKey);
+                if (space.PendingReturn is { } returned)
+                {
+                    ResumeAfterSpace(overworld, returned);
+                    return;
+                }
+            }
+        }
+
+        DrawFrame();
     }
 
     private void AdvanceSpaceFront(OutSession overworld, SpaceFlightSession space)
@@ -112,6 +157,11 @@ internal sealed partial class LauncherWindow
 
         _spaceFrontStarted = false;
         _spaceClock = Stopwatch.GetTimestamp();
+        if (space.ShowingScan)
+        {
+            _spaceScanClock = _spaceClock;
+        }
+
         if (!space.IsFrontView)
         {
             _spacePolls = 0;
@@ -164,6 +214,7 @@ internal sealed partial class LauncherWindow
     {
         overworld.ResumeFromTransfer(returned);
         _space = null;
+        _spaceScanClock = null;
         _spaceKeys.Clear();
         _outClockStart = Stopwatch.GetTimestamp();
         _processedOutTicks = 0;
@@ -237,8 +288,15 @@ internal sealed partial class LauncherWindow
                 return;
             }
 
-            string controls = space.IsFrontView ? "Aim: arrows  1-8  F: fire  V: map"
-                : "Arrows: steer  V: front view";
+            if (space.ShowingScan)
+            {
+                DrawText(graphics, new(8, 4, "Sector Scan:", 0), foreground);
+                DrawText(graphics, new(1, 23, "Press a key to return.", 0), foreground);
+                return;
+            }
+
+            string controls = space.IsFrontView ? "Arrows  1-8  F: fire  H: jump  I: scan"
+                : "Arrows: steer  V: view  I: scan";
             DrawText(graphics, new(1, 19, controls, 0), foreground);
             if (space.IsFrontView)
             {
@@ -246,7 +304,8 @@ internal sealed partial class LauncherWindow
                     $"Speed {space.Speed}   XP {space.Experience}   Vessels {space.VesselsDestroyed}", 0), foreground);
             }
 
-            DrawText(graphics, new(1, 21, $"Fuel {space.Fuel}   Shields {space.Shields}", 0), foreground);
+            var (x, y) = space.SectorPosition;
+            DrawText(graphics, new(1, 21, $"Fuel {space.Fuel}  Shields {space.Shields}  ({x},{y})", 0), foreground);
             DrawText(graphics, new(1, 23, space.Message, 0), foreground);
         }
         else if (_spaceLoadError is { } error)

@@ -11,7 +11,7 @@ public sealed partial class SpaceFlightSession
     public bool IsFrontView => _session.FrontView;
 
     /// <summary>Gets the front-view speed setting.</summary>
-    public int Speed => _session.Speed;
+    public int Speed => _jumpSpeed == 0 ? _session.Speed : _jumpSpeed;
 
     /// <summary>Gets the persistent experience word.</summary>
     public short Experience => _session.Experience;
@@ -31,7 +31,7 @@ public sealed partial class SpaceFlightSession
     /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
     public bool AwaitingAceAcknowledgement => _aceAcknowledgementPolls != 0;
 
-    // 1e1c/2003: a successor sets the destination count after hyperjump. Startup sector (3,3) has zero.
+    // The existing combat fixture seam also initializes the target on real arrival.
     internal void EnterEncounter(int enemies)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(enemies);
@@ -49,13 +49,17 @@ public sealed partial class SpaceFlightSession
     /// <summary>Advances the stars and aim before waiting for the speed-dependent retraces.</summary>
     public void BeginFrontPoll()
     {
-        if (!IsFrontView || _frontPollOpen || ShowingAce || PendingReturn is not null)
+        if (!IsFrontView || _frontPollOpen || ShowingAce || ShowingScan || PendingReturn is not null)
         {
             return;
         }
 
         _frontPollOpen = true;
-        _session.Flight.CountExhaust();
+        if (!_jumpDecelerating)
+        {
+            _session.Flight.CountExhaust();
+        }
+
         _front.AdvanceStars();
     }
 
@@ -69,7 +73,7 @@ public sealed partial class SpaceFlightSession
             return;
         }
 
-        if (_session.Enemies != 0 && _front.AdvanceFighter(Speed))
+        if (!_jumpDecelerating && _session.Enemies != 0 && _front.AdvanceFighter(Speed, jumping: _jumpSpeed != 0))
         {
             _enemyFiring = true;
             Message = "Enemy firing!";
@@ -135,6 +139,12 @@ public sealed partial class SpaceFlightSession
     private void CompleteFrontPoll(Func<byte> readKey, Action clearKeys)
     {
         _frontPollOpen = false;
+        if (_jumpSpeed != 0)
+        {
+            FinishJumpPoll(clearKeys);
+            return;
+        }
+
         DispatchKey(readKey());
         if (ShowingAce)
         {
@@ -184,7 +194,9 @@ public sealed partial class SpaceFlightSession
             SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => AimFront(command),
             SpaceCommand.Fire => FireFront(),
             SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
-            SpaceCommand.Hyperjump or SpaceCommand.Scan or SpaceCommand.Stats => "Not ported yet.",
+            SpaceCommand.Hyperjump => StartJump(),
+            SpaceCommand.Scan => StartScan(),
+            SpaceCommand.Stats => "Not ported yet.",
             _ => "Invalid command."
         };
     }
