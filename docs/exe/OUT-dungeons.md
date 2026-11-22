@@ -13,7 +13,7 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
 - **Generation and commands.** `b4c3`, `45c8`, and `4761` determine the terrain and ladders; the
   `ad24` clock mix reseeds passive chest/coffin placement via an injected local clock. The block-table index
   (`48b7`, `random_range(1,16) - 1`) is always 0–15, so DOS never reads outside the 16-entry tables or writes outside
-  the grid (see [known-bugs.md](../known-bugs.md#4-out-of-grid-write-in-dungeon-block-placement-refuted)).
+  the grid (see [bugs and differences](../bugs_and_differences.md#4-out-of-grid-write-in-dungeon-block-placement-refuted)).
   `3f7f`/`4b73` govern arrows;
   `55b1` reveals only the secret door immediately ahead and not while standing in a doorway.
   `581a` checks the current cell before requiring north/south facing; `56f7`/`57df` rebuild the destination
