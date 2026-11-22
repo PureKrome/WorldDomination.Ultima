@@ -9,6 +9,7 @@ public sealed class OverworldSurvivalTests
 {
     private const int Data = 0xd680;
     private const int FirstObject = 0xc4, ObjectStride = 16;
+    private const int SeedAtFixtureMidnight = unchecked((ushort)-(0x1eb % 999));
     private const uint StartingTurns = PlayerRecordFixture.Turns;
 
     [Theory]
@@ -66,6 +67,7 @@ public sealed class OverworldSurvivalTests
     {
         // Arrange.
         byte[] record = Player();
+        Word(record, 0x32, SeedAtFixtureMidnight + 1);
         AddObject(record, 1, 19, 59, 22, 10);
         byte[] map = Grass();
         map[21 * 84 + 28] = 0x13; // Mountain immediately north of (57,22).
@@ -83,8 +85,26 @@ public sealed class OverworldSurvivalTests
         session.Turns.ShouldBe(StartingTurns + 1);
         moved.ShouldBe(OutMoveResult.Moved);
         withFreshSeed.Position.ShouldBe((58, 22));
-        withFreshSeed.HitPoints.ShouldBe(130);
+        withFreshSeed.HitPoints.ShouldBe(137);
         withFreshSeed.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void Save_VisibleEnemy_RunsExactlyOneMainKeyPollBeforeActorTurn()
+    {
+        // Arrange.
+        byte[] record = Player();
+        Word(record, 0x32, SeedAtFixtureMidnight + 1);
+        AddObject(record, 1, 19, 58, 22, 10);
+        var session = Start(record);
+
+        // Act.
+        string? result = session.Save();
+
+        // Assert.
+        result.ShouldBe("Save writing is not available.");
+        session.Turns.ShouldBe(StartingTurns + 1);
+        session.HitPoints.ShouldBe(137); // Animation, spawn check, hit roll, then 13 damage.
     }
 
     [Fact]
@@ -116,7 +136,7 @@ public sealed class OverworldSurvivalTests
         Read(bytes, FirstObject + 4).ShouldBe(47);
         Read(bytes, FirstObject + 6).ShouldBe(28);
         Read(bytes, FirstObject + 8).ShouldBe(62);
-        fighting.HitPoints.ShouldBe(144); // Reverse queue: 4 for tile 25, then 2 for tile 19.
+        fighting.HitPoints.ShouldBe(148); // After the poll and spawn rolls, tile 25 misses and tile 19 deals 2.
     }
 
     [Fact]
@@ -124,29 +144,156 @@ public sealed class OverworldSurvivalTests
     {
         // Arrange.
         byte[] record = Player();
-        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 1, 19, 58, 22, 1);
         AddObject(record, 2, 11, 59, 22, 0);
         record[FirstObject + ObjectStride + 15] = 0xa5;
         var session = Start(record);
 
         // Act.
         var aiming = session.BeginAttack();
+        session.PollWithoutKey().ShouldBeFalse(); // This is the secondary loop, not af57.
+        string? saveAtPrompt = session.Save();
         uint turnBeforeDirection = session.Turns;
         var result = session.FinishAttack(OutDirection.East);
         var bytes = session.CaptureTransfer().Record.Bytes;
 
         // Assert.
         aiming.ShouldBe(OutAttackResult.AwaitingDirection);
+        saveAtPrompt.ShouldBe("Choose an attack direction first.");
         turnBeforeDirection.ShouldBe(StartingTurns);
         result.ShouldBe(OutAttackResult.Killed);
         session.Turns.ShouldBe(StartingTurns + 1);
-        session.Coins.ShouldBe(35);
-        session.Experience.ShouldBe(22);
+        session.Coins.ShouldBe(16);
+        session.Experience.ShouldBe(23);
         session.HitPoints.ShouldBe(150);
         Read(bytes, 0xaa).ShouldBe(1);
         bytes.Slice(FirstObject, ObjectStride).ToArray().ShouldBe(
             record.AsSpan(FirstObject + ObjectStride, ObjectStride).ToArray());
         bytes[FirstObject + ObjectStride + 15].ShouldBe((byte)0xa5);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 16, 23)]
+    [InlineData(1, 0, 0, 44, 25)]
+    [InlineData(0, 19, 67, 16, 23)] // Ten columns away is outside the 19-column window.
+    [InlineData(0, 25, 60, 16, 23)] // Pirate ship uses poll parity, not an RNG draw.
+    [InlineData(0, 19, 60, 44, 25)]
+    public void BeginAttack_MainViewportPoll_DrawsOnlyForVisibleRandomizedTiles(
+        int emptyPolls,
+        int extraTile,
+        int extraX,
+        int expectedCoins,
+        int expectedExperience)
+    {
+        // Arrange.
+        byte[] record = Player();
+        AddObject(record, 1, 19, 58, 22, 1);
+        if (extraTile != 0)
+        {
+            AddObject(record, 2, extraTile, extraX, 22, 1);
+        }
+
+        var session = Start(record);
+        var pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+
+        // Act.
+        session.DrawView(pixels);
+        for (int i = 0; i < emptyPolls; i++)
+        {
+            session.PollWithoutKey().ShouldBeFalse();
+        }
+
+        session.DrawView(pixels);
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        (session.Coins, session.Experience).ShouldBe((expectedCoins, expectedExperience));
+        session.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void PollWithoutKey_AttackTimeout_DrawsDamageBeforeSpawnButWrongDirectionDoesNot()
+    {
+        // Arrange.
+        var woods = Grass();
+        woods.AsSpan().Fill(0x22);
+        var data = Tables();
+        Word(data, Data + 0x16cc, 100); // Seed 0: spawn draw 78 before or 147 after the damage roll.
+        var timeout = Start(Player(), woods, data);
+        var wrongDirection = Start(Player(), woods, data);
+
+        // Act.
+        timeout.BeginAttack();
+        Advance(timeout, 3 * 1500 - 1);
+        uint before = timeout.Turns;
+        timeout.AdvanceDosTimerTick();
+        wrongDirection.BeginAttack();
+        var cancelled = wrongDirection.FinishAttack((OutDirection)'Q');
+
+        // Assert.
+        before.ShouldBe(StartingTurns);
+        timeout.IsAiming.ShouldBeFalse();
+        timeout.Turns.ShouldBe(StartingTurns + 1);
+        Read(timeout.CaptureTransfer().Record.Bytes, 0xaa).ShouldBe(0);
+        cancelled.ShouldBe(OutAttackResult.Cancelled);
+        Read(wrongDirection.CaptureTransfer().Record.Bytes, 0xaa).ShouldBe(1);
+    }
+
+    [Fact]
+    public void UnknownKey_PrintableFallback_SpendsOneTurnAndResetsIdleCounter()
+    {
+        // Arrange.
+        var session = Start(Player());
+        Advance(session, 3 * 1499);
+
+        // Act.
+        bool ignored = session.UnknownKey('\t') || session.UnknownKey('B');
+        bool unknown = session.UnknownKey('?');
+        bool nextPollPassed = session.PollWithoutKey();
+
+        // Assert.
+        ignored.ShouldBeFalse();
+        unknown.ShouldBeTrue();
+        nextPollPassed.ShouldBeFalse();
+        session.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void Start_MalformedExecutableOrRuleTable_RejectsBeforePlay()
+    {
+        // Arrange.
+        byte[] missingTables = Tables();
+        Word(missingTables, Data + 0x368c, 0);
+
+        // Act.
+        var badHeader = Record.Exception(() => Start(Player(), tables: "MZ"u8.ToArray()));
+        var badTable = Record.Exception(() => Start(Player(), tables: missingTables));
+
+        // Assert.
+        badHeader.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith("OUT.EXE:");
+        badTable.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
+    }
+
+    [Fact]
+    public void Start_MissingExecutable_RejectsWithoutRuleDefaults()
+    {
+        // Arrange.
+        byte[] record = Player();
+
+        // Act.
+        var failure = Record.Exception(() => OutSession.Start(
+            new(VideoAdapter.Ega, 2),
+            (file, _) => file switch
+            {
+                "PLAYER2.U1" => record,
+                "OUT.EXE" => throw new FileNotFoundException("OUT.EXE: file not found.", file),
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock));
+
+        // Assert.
+        failure.ShouldBeOfType<FileNotFoundException>().FileName.ShouldBe("OUT.EXE");
     }
 
     [Fact]
@@ -215,7 +362,7 @@ public sealed class OverworldSurvivalTests
         Word(record, 0x18, 20);
         Word(record, 0x1a, 50);
         Word(record, 0x30, vehicle);
-        Word(record, 0x32, unchecked((ushort)-(0x1eb % 999)));
+        Word(record, 0x32, SeedAtFixtureMidnight);
         Word(record, 0x34, 57);
         Word(record, 0x36, 22);
         Word(record, 0xb4, 10 + vehicle);

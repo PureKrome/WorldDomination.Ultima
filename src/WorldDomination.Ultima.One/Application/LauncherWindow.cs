@@ -71,6 +71,7 @@ internal sealed class LauncherWindow : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.Black;
         DoubleBuffered = true;
+        KeyPreview = true;
         _timer.Tick += Advance;
         DrawFrame();
     }
@@ -92,8 +93,12 @@ internal sealed class LauncherWindow : Form
 
         if (_out is { } outSession)
         {
-            AdvanceOut(outSession);
-            PressOutKey(outSession, keyData);
+            if ((keyData & (Keys.Alt | Keys.Control)) != 0)
+            {
+                return base.ProcessCmdKey(ref msg, keyData);
+            }
+
+            return PressOutKey(outSession, keyData) || base.ProcessCmdKey(ref msg, keyData);
         }
         else if (_gen is null)
         {
@@ -118,21 +123,38 @@ internal sealed class LauncherWindow : Form
         return true;
     }
 
-    private void PressOutKey(OutSession session, Keys key)
+    private bool PressOutKey(OutSession session, Keys key)
     {
         Keys letter = key & ~Keys.Shift;
+        bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
+            || letter is Keys.A or Keys.E or Keys.I or Keys.K or Keys.Q or Keys.Space
+                or Keys.Escape or Keys.Enter or Keys.Back;
+        if (!isCommandKey)
+        {
+            // Ordinary printable input is dispatched by OnKeyPress, not by its key-down message.
+            return false;
+        }
+
+        AdvanceOut(session);
         if (session.IsDead)
         {
-            return;
+            return false;
         }
 
         if (session.IsAiming)
         {
-            _outCommand = DescribeAttack(session.FinishAttack(ToOutDirection(letter)));
+            var aim = ToOutDirection(letter);
+            if (aim is null && letter is not (Keys.Escape or Keys.Enter or Keys.Back or Keys.Q))
+            {
+                // Printable replies arrive through OnKeyPress. Function and OS keys do not cancel aim.
+                return false;
+            }
+
+            _outCommand = DescribeAttack(session.FinishAttack(aim));
         }
-        else if (session.Zone == OutZone.Overworld && (letter == Keys.A || ToAttackShortcut(letter) is not null))
+        else if (session.Zone == OutZone.Overworld && (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
-            _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(letter)));
+            _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)));
         }
         else if (letter == Keys.E)
         {
@@ -158,7 +180,7 @@ internal sealed class LauncherWindow : Form
                     "Ultima I - OUT save error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
-                return;
+                return true;
             }
         }
         else if (session.Zone == OutZone.Dungeon && ToDungeonCommand(letter) is { } command)
@@ -175,10 +197,11 @@ internal sealed class LauncherWindow : Form
         }
         else
         {
-            return;
+            return false;
         }
 
         DrawFrame();
+        return true;
     }
 
     private static OutDirection? ToAttackShortcut(Keys key) => key switch
@@ -236,7 +259,7 @@ internal sealed class LauncherWindow : Form
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
-        if (_gen is null || _out is not null)
+        if (_gen is null || (_out is not null && (ModifierKeys & (Keys.Alt | Keys.Control)) != 0))
         {
             return;
         }
@@ -253,13 +276,39 @@ internal sealed class LauncherWindow : Form
         {
             if (DosEncoding.GetBytes(character, bytes) == 1)
             {
-                PressGenKey((char)bytes[0]);
+                if (_out is { } session)
+                {
+                    PressOutText(session, (char)bytes[0]);
+                }
+                else
+                {
+                    PressGenKey((char)bytes[0]);
+                }
             }
         }
         catch (EncoderFallbackException)
         {
             // There is no DOS key byte for this character.
         }
+    }
+
+    private void PressOutText(OutSession session, char key)
+    {
+        AdvanceOut(session);
+        if (session.IsAiming)
+        {
+            _outCommand = DescribeAttack(session.FinishAttack(null));
+        }
+        else if (session.UnknownKey(key))
+        {
+            _outCommand = "Huh?";
+        }
+        else
+        {
+            return;
+        }
+
+        DrawFrame();
     }
 
     private void PressGenKey(char key)

@@ -41,6 +41,16 @@ internal sealed class OutSurvival(
         return index >= 0 ? record.Objects[index].Tile : map.TileAt(point);
     }
 
+    // af57–b08f animates displayed tiles only. The underlying actor/terrain IDs stay unchanged.
+    internal byte AnimateTile(byte tile, int poll) => tile switch
+    {
+        4 when poll % 3 == 0 => (byte)(tile + (poll % 6 == 0 ? 0 : 1)),
+        7 when poll % 4 != 0 => 8,
+        14 or 25 => (byte)(tile + (poll & 1)),
+        >= FirstMonster and <= LastMonster => (byte)(tile + (_random.Next(1, 100) & 1)),
+        _ => tile
+    };
+
     internal void CheckSpawn()
     {
         if (_monsterCount > SpawnLimit)
@@ -235,15 +245,19 @@ internal sealed class OutSurvival(
         record.Weapon is >= 0 and <= 15 && executable.Word(WeaponRange, record.Weapon) is >= 1 and <= 3 and var range
             ? range : 0;
 
-    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase)
+    internal int? RollWeaponDamage()
     {
         int maximumDamage = unchecked((ushort)(record.Strength + 8 * record.Weapon));
-        if (maximumDamage <= 2)
+        return maximumDamage > 2 ? _random.Next(2, maximumDamage) : null;
+    }
+
+    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase)
+    {
+        if (RollWeaponDamage() is not { } damage)
         {
             return OutAttackResult.Unavailable;
         }
 
-        int damage = _random.Next(2, maximumDamage);
         int index = FindTarget(direction, waterPhase);
         if (index < 0)
         {

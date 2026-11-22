@@ -33,6 +33,8 @@ public sealed class OutSession
     private SlotReplacementSnapshot? _occupant;
     private OutRecord _record;
     private OutSurvival _survival;
+    private readonly byte[] _pollTiles = new byte[ViewColumns * ViewRows];
+    private bool _showPollTiles;
     private int _waterPhase;
     private int _polls;
     private int _pollTicks;
@@ -191,6 +193,7 @@ public sealed class OutSession
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
+        _showPollTiles = false;
         _polls = 0;
         _pollTicks = 0;
         IsDead = false;
@@ -431,6 +434,7 @@ public sealed class OutSession
             return DungeonCommandResult.NotInDungeon;
         }
 
+        BeforeKeyCommand();
         var (dx, dy) = DungeonRun.Delta(dungeon.Facing);
         var result = command switch
         {
@@ -462,6 +466,7 @@ public sealed class OutSession
     private void AfterCommand()
     {
         // 9054–9075: check the zone after the command, not before it.
+        _showPollTiles = false;
         _polls = 0;
         _pollTicks = 0;
         bool outside = Zone == OutZone.Overworld;
@@ -494,6 +499,22 @@ public sealed class OutSession
         return true;
     }
 
+    /// <summary>Runs the DOS fallback for an unknown printable key byte, not a recognized but unported command.</summary>
+    public bool UnknownKey(char key)
+    {
+        char upper = key is >= 'a' and <= 'z' ? char.ToUpperInvariant(key) : key;
+        // CS:8f13. The four arrows are extended keys and do not enter this printable path.
+        const string CommandKeys = " 2468ABCDEFGHIKNOQRSTUVXZ";
+        if (!CanDispatch || key is < ' ' or > '\u00ff' or '\u007f' || CommandKeys.Contains(upper, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        BeforeKeyCommand();
+        AfterCommand();
+        return true;
+    }
+
     /// <summary>Records one DOS poll with no key. Returns true if it completed a command.</summary>
     public bool PollWithoutKey()
     {
@@ -502,20 +523,24 @@ public sealed class OutSession
             return false;
         }
 
-        if (!IsAiming && Zone == OutZone.Overworld)
-        {
-            AnimateWater();
-        }
-
-        if (++_polls < PassPolls)
-        {
-            return false;
-        }
-
         if (IsAiming)
         {
+            if (++_polls < PassPolls)
+            {
+                return false;
+            }
+
+            // b9b9 returns zero, which passes 108c and draws damage in 0fef/1026.
+            // 0cf3's direction-zero offsets are undefined: do not invent a ray or hit.
+            _ = _survival.RollWeaponDamage();
             _ = FinishAttack(null);
             return true;
+        }
+
+        RecordMainPoll();
+        if (_polls < PassPolls)
+        {
+            return false;
         }
 
         AfterCommand();
@@ -527,10 +552,28 @@ public sealed class OutSession
     private void BeforeKeyCommand()
     {
         _pollTicks = 0;
-        if (Zone == OutZone.Overworld)
+        RecordMainPoll();
+    }
+
+    private void RecordMainPoll()
+    {
+        // 8ec8–8edb: increment and animate on both empty and key-returning main polls.
+        _polls++;
+        if (Zone != OutZone.Overworld)
         {
-            AnimateWater();
+            return;
         }
+
+        AnimateWater();
+        for (int column = 0; column < ViewColumns; column++)
+        {
+            for (int row = 0; row < ViewRows; row++)
+            {
+                _pollTiles[row * ViewColumns + column] = _survival.AnimateTile(ViewTile(column, row), _polls);
+            }
+        }
+
+        _showPollTiles = true;
     }
 
     /// <summary>Starts A)ttack outdoors, or resolves the attack immediately if a shortcut supplied a direction.</summary>
@@ -562,7 +605,9 @@ public sealed class OutSession
         }
 
         IsAiming = false;
-        var result = direction is { } aim ? _survival.AttackMonster(aim, _waterPhase) : OutAttackResult.Cancelled;
+        var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
+            ? _survival.AttackMonster(aim, _waterPhase)
+            : OutAttackResult.Cancelled;
         AfterCommand();
         return result;
     }
@@ -674,8 +719,7 @@ public sealed class OutSession
         {
             for (int column = 0; column < ViewColumns; column++)
             {
-                var point = OutMap.Wrap(Position.X + column - CenterColumn, Position.Y + row - CenterRow);
-                byte tile = _survival.TileAt(point, firstObject: 0);
+                byte tile = _showPollTiles ? _pollTiles[row * ViewColumns + column] : ViewTile(column, row);
                 for (int y = 0; y < OutTileSet.Size; y++)
                 {
                     int start = (row * OutTileSet.Size + y) * ViewWidth + column * OutTileSet.Size;
@@ -683,5 +727,11 @@ public sealed class OutSession
                 }
             }
         }
+    }
+
+    private byte ViewTile(int column, int row)
+    {
+        var point = OutMap.Wrap(Position.X + column - CenterColumn, Position.Y + row - CenterRow);
+        return _survival.TileAt(point, firstObject: 0);
     }
 }
