@@ -37,7 +37,7 @@ So all five share a runtime, and runtime functions identified in one apply to al
 | `CASTLE.16` | 32,000 | ULTIMA | Castle picture: 320×200, 4 bpp, 2 px/byte (high nibble = left), 160 bytes/row, linear rows | ✅ |
 | `CGATILES.BIN` / `EGATILES.BIN` / `T1KTILES.BIN` | 3,328 / 6,656 / 6,656 | OUT, MONDAIN | 52 map tiles, 16×16 (CGA 2 bpp / EGA planar / Tandy 4 bpp) | ✅ [format](formats.md#map-tiles-cgatilesbin--egatilesbin--t1ktilesbin) |
 | `*TOWN.BIN` | 816 / 1,632 / 1,632 | OUT, SPACE, MONDAIN | 51 town tiles, 8×8, same encodings (includes a sign font) | ✅ [format](formats.md#town-tiles-cgatownbin--egatownbin--t1ktownbin) |
-| `*FIGHT.BIN` | 3,192 each | SPACE | Combat-frame sprite bank; exact packing open | 🔶 [renderer trace](exe/SPACE.EXE.md#entry-and-data) |
+| `*FIGHT.BIN` | 3,192 each | SPACE | Pre-shifted CGA, EGA, and Tandy combat sprite banks | ✅ [renderer trace](exe/SPACE.EXE.md#front-view-and-combat-layer-16) |
 | `*SPACE.BIN` | 7,296 each | SPACE | Pre-shifted CGA, EGA, and Tandy flight sprite banks | ✅ [renderer trace](exe/SPACE.EXE.md#entry-and-data) |
 | `*MOND.BIN` | 1,216 / 2,432 / 2,432 | MONDAIN | Only the first 11 tiles are read; the subsequent `*TILES.BIN` prefix overwrites them | ✅ [read order](exe/MONDAIN.EXE.md#entry-and-arena) |
 | `PLAYER1.U1`–`PLAYER4.U1` | 820 each | GEN, OUT | GEN reads roster names (`1000:13b2`) and writes the initialized record (`1000:12d2`); OUT loads the selected slot from GEN (`1000:03e9`) and Q writes it outdoors (`1000:5b0e`). Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |

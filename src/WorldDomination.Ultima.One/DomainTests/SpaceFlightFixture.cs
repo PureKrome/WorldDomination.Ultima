@@ -6,9 +6,12 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 internal static class SpaceFlightFixture
 {
-    internal static SpaceAssets Assets(VideoAdapter adapter, bool berthInFlightPath = false)
+    internal static SpaceAssets Assets(
+        VideoAdapter adapter,
+        bool berthInFlightPath = false,
+        bool emptyFirstHitInterval = false)
     {
-        var image = Executable(berthInFlightPath);
+        var image = Executable(berthInFlightPath, emptyFirstHitInterval);
         return SpaceAssets.Load(adapter, (name, size) => name switch
         {
             "SPACE.EXE" => image,
@@ -17,7 +20,7 @@ internal static class SpaceFlightFixture
         });
     }
 
-    internal static byte[] Executable(bool berthInFlightPath = false)
+    internal static byte[] Executable(bool berthInFlightPath = false, bool emptyFirstHitInterval = false)
     {
         const int data = 0x74d0;
         var file = new byte[39824];
@@ -34,6 +37,12 @@ internal static class SpaceFlightFixture
             Word(file, data + 0x204 + 2 * frame, (short)(6 + frame));
             Word(file, data + 0x212 + 2 * frame, 1);
             Word(file, data + 0x220 + 2 * frame, 2);
+        }
+
+        if (emptyFirstHitInterval)
+        {
+            Word(file, data + 0x204, 4);
+            Word(file, data + 0x220, 5);
         }
 
         for (int speed = 1; speed <= 8; speed++)
@@ -76,31 +85,31 @@ internal static class SpaceFlightFixture
             }
         }
 
-            return bank;
-        }
+        return bank;
+    }
 
-        private static byte[] FighterBank(VideoAdapter adapter, int size)
+    private static byte[] FighterBank(VideoAdapter adapter, int size)
+    {
+        var bank = new byte[size];
+        var (phases, bits) = adapter switch
         {
-            var bank = new byte[size];
-            var (phases, bits) = adapter switch
+            VideoAdapter.Cga => (4, 2),
+            VideoAdapter.Ega => (8, 1),
+            _ => (2, 4)
+        };
+        const int frameBytes = 0x1c8;
+        for (int frame = 0; frame < 7; frame++)
+        {
+            for (int phase = 0; phase < phases; phase++)
             {
-                VideoAdapter.Cga => (4, 2),
-                VideoAdapter.Ega => (8, 1),
-                _ => (2, 4)
-            };
-            const int frameBytes = 0x1c8;
-            for (int frame = 0; frame < 7; frame++)
-            {
-                for (int phase = 0; phase < phases; phase++)
-                {
-                    int pixel = phase + frame;
-                    int address = frame * frameBytes + phase * frameBytes / phases + pixel / phases;
-                    bank[address] = (byte)(((1 << bits) - 1) << (8 - (pixel % phases + 1) * bits));
-                }
+                int pixel = phase + frame;
+                int address = frame * frameBytes + phase * frameBytes / phases + pixel / phases;
+                bank[address] = (byte)(((1 << bits) - 1) << (8 - (pixel % phases + 1) * bits));
             }
-
-            return bank;
         }
+
+        return bank;
+    }
 
     internal static void Word(byte[] bytes, int offset, short value) =>
         BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(offset), value);

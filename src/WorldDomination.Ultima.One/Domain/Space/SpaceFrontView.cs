@@ -164,7 +164,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
         return false;
     }
 
-    private void SpawnFighter()
+    internal void SpawnFighter()
     {
         // 254b: 5fff clamps the upper bound to 255, even though the caller passes 280.
         _fighter = (random.Next(40, 255), random.Next(40, 120));

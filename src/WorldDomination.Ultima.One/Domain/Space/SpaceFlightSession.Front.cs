@@ -2,8 +2,10 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 
 public sealed partial class SpaceFlightSession
 {
+    private const int AceAcknowledgementPollLimit = 10_001;
     private readonly SpaceFrontView _front;
     private bool _frontPollOpen, _enemyFiring;
+    private int _aceAcknowledgementPolls;
 
     /// <summary>Gets whether the cockpit view, rather than the local flight map, is active.</summary>
     public bool IsFrontView => _session.FrontView;
@@ -21,17 +23,27 @@ public sealed partial class SpaceFlightSession
     public int FrontRetraces => _assets.Retraces(Speed);
 
     /// <summary>Gets the BIOS callbacks to wait for the current attack or presentation.</summary>
-    public int FrontPauseTicks => ShowingAce ? 5 : _enemyFiring ? 2 : 0;
+    public int FrontPauseTicks => ShowingAce && !AwaitingAceAcknowledgement ? 5 : _enemyFiring ? 2 : 0;
 
     /// <summary>Gets whether the exact-twentieth-kill presentation is active.</summary>
     public bool ShowingAce { get; private set; }
+
+    /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
+    public bool AwaitingAceAcknowledgement => _aceAcknowledgementPolls != 0;
 
     // 1e1c/2003: a successor sets the destination count after hyperjump. Startup sector (3,3) has zero.
     internal void EnterEncounter(int enemies)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(enemies);
         _session.Enemies = enemies;
-        _front.ResetFighter();
+        if (enemies != 0)
+        {
+            _front.SpawnFighter();
+        }
+        else
+        {
+            _front.ResetFighter();
+        }
     }
 
     /// <summary>Advances the stars and aim before waiting for the speed-dependent retraces.</summary>
@@ -48,9 +60,10 @@ public sealed partial class SpaceFlightSession
     }
 
     /// <summary>Updates the fighter and samples one key, or suspends until the enemy beam has elapsed.</summary>
-    public void FinishFrontPoll(Func<byte> readKey)
+    public void FinishFrontPoll(Func<byte> readKey, Action clearKeys)
     {
         ArgumentNullException.ThrowIfNull(readKey);
+        ArgumentNullException.ThrowIfNull(clearKeys);
         if (!_frontPollOpen || _enemyFiring || PendingReturn is not null)
         {
             return;
@@ -63,18 +76,18 @@ public sealed partial class SpaceFlightSession
             return;
         }
 
-        CompleteFrontPoll(readKey);
+        CompleteFrontPoll(readKey, clearKeys);
     }
 
     /// <summary>Ends the current front-view BIOS delay and dispatches input after an enemy attack.</summary>
-    public void FinishFrontPause(Func<byte> readKey)
+    public void FinishFrontPause(Func<byte> readKey, Action clearKeys)
     {
         ArgumentNullException.ThrowIfNull(readKey);
-        if (ShowingAce)
+        ArgumentNullException.ThrowIfNull(clearKeys);
+        if (ShowingAce && !AwaitingAceAcknowledgement)
         {
-            ShowingAce = false;
-            _front.FinishAce(_session.Enemies);
-            Message = string.Empty;
+            clearKeys();
+            _aceAcknowledgementPolls = AceAcknowledgementPollLimit;
         }
         else if (_enemyFiring)
         {
@@ -87,15 +100,46 @@ public sealed partial class SpaceFlightSession
 
             if (PendingReturn is null)
             {
-                CompleteFrontPoll(readKey);
+                CompleteFrontPoll(readKey, clearKeys);
             }
         }
     }
 
-    private void CompleteFrontPoll(Func<byte> readKey)
+    // 0f3b: probe once, then loop on zero with a post-incremented counter through 10,000.
+    /// <summary>Consumes one acknowledgement probe without dispatching the key as a command.</summary>
+    public void PollAceAcknowledgement(Func<byte> readKey, Action clearKeys)
+    {
+        ArgumentNullException.ThrowIfNull(readKey);
+        ArgumentNullException.ThrowIfNull(clearKeys);
+        if (!AwaitingAceAcknowledgement)
+        {
+            return;
+        }
+
+        if (readKey() != 0)
+        {
+            // The DOS key reader flushes the remaining BIOS buffer when a recognized key is read.
+            clearKeys();
+        }
+        else if (--_aceAcknowledgementPolls != 0)
+        {
+            return;
+        }
+
+        _aceAcknowledgementPolls = 0;
+        ShowingAce = false;
+        _front.FinishAce(_session.Enemies);
+        Message = string.Empty;
+    }
+
+    private void CompleteFrontPoll(Func<byte> readKey, Action clearKeys)
     {
         _frontPollOpen = false;
         DispatchKey(readKey());
+        if (ShowingAce)
+        {
+            clearKeys();
+        }
     }
 
     private string ToggleView()

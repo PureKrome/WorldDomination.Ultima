@@ -86,8 +86,9 @@ public sealed class SpaceAssets
         for (int frame = 0; frame < 7; frame++)
         {
             var box = FighterHitBox(frame);
-            if (box.Left < 0 || box.Top < 0 || box.Right > 23 || box.Bottom > 18
-                || box.Left > box.Right || box.Top > box.Bottom)
+            // Right and bottom also locate the attack beam. Do not impose ordering on the signed hit bounds:
+            // in the original frame zero, Top is 5 and Bottom is 4, so it draws but can never be hit.
+            if (box.Right is < 0 or > 23 || box.Bottom is < 0 or > 18)
             {
                 return false;
             }

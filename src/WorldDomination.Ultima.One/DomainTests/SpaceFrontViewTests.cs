@@ -26,7 +26,7 @@ public sealed class SpaceFrontViewTests
         visit.BeginFrontPoll();
         visit.CopyPixels(pixels);
         pixels[79 * 320 + 163].ShouldBe((byte)3);
-        visit.FinishFrontPoll(() => (byte)'F');
+        visit.FinishFrontPoll(() => (byte)'F', IgnoreFlush);
         visit.Fuel.ShouldBe((short)281);
         visit.VesselsDestroyed.ShouldBe((short)19);
         visit.Experience.ShouldBe((short)6000);
@@ -41,28 +41,57 @@ public sealed class SpaceFrontViewTests
     }
 
     [Theory]
-    [InlineData(19, true)]
-    [InlineData(20, false)]
-    public void FinishFrontPoll_LiveHit_AwardsPersistentProgressAndPresentsOnlyTwentieth(int kills, bool ace)
+    [InlineData(19, true, true)]
+    [InlineData(19, true, false)]
+    [InlineData(20, false, false)]
+    public void FinishFrontPoll_LiveHit_AwardsPersistentProgressAndPresentsOnlyTwentieth(int kills, bool ace, bool acknowledge)
     {
-        var visit = Start(seed: 344, kills: (short)kills);
+        var visit = Start(seed: 1865, kills: (short)kills);
         var pixels = new byte[SpaceFlightSession.PixelCount];
         visit.EnterEncounter(1);
         FrontPoll(visit, (byte)'V');
         visit.IsFrontView.ShouldBeTrue();
         visit.Message.ShouldBe("Enemy vessels nearby!");
         visit.CopyPixels(pixels);
-        // The first live frame spawns at (158,75) for this synthetic clock and seed.
-        pixels[75 * 320 + 158].ShouldBe((byte)3);
+        pixels[74 * 320 + 157].ShouldBe((byte)3);
 
-        FrontPoll(visit, (byte)'F');
+        var keys = new Queue<byte>([(byte)'F', (byte)'8']);
+        visit.BeginFrontPoll();
+        visit.FinishFrontPoll(keys.Dequeue, keys.Clear);
         visit.Fuel.ShouldBe((short)311);
         visit.ShowingAce.ShouldBe(ace);
         visit.FrontPauseTicks.ShouldBe(ace ? 5 : 0);
         if (ace)
         {
             visit.Message.ShouldBe("Space Ace!");
-            visit.FinishFrontPause(() => throw new InvalidOperationException("Ace does not read input."));
+            keys.ShouldBeEmpty();
+            keys.Enqueue((byte)'8');
+            visit.FinishFrontPause(
+                () => throw new InvalidOperationException("Ace does not read input during its timed pause."),
+                keys.Clear);
+            keys.ShouldBeEmpty();
+            visit.AwaitingAceAcknowledgement.ShouldBeTrue();
+
+            if (acknowledge)
+            {
+                keys.Enqueue((byte)'8');
+                keys.Enqueue((byte)'F');
+                visit.PollAceAcknowledgement(keys.Dequeue, keys.Clear);
+                keys.ShouldBeEmpty();
+            }
+            else
+            {
+                for (int i = 0; i < 10_000; i++)
+                {
+                    visit.PollAceAcknowledgement(() => 0, keys.Clear);
+                }
+
+                visit.AwaitingAceAcknowledgement.ShouldBeTrue();
+                visit.PollAceAcknowledgement(() => 0, keys.Clear);
+            }
+
+            visit.ShowingAce.ShouldBeFalse();
+            visit.Speed.ShouldBe(1);
         }
 
         FrontPoll(visit, (byte)'V');
@@ -82,24 +111,25 @@ public sealed class SpaceFrontViewTests
     [Fact]
     public void FinishFrontPause_EnemyBeamHitsBeforeKeyboard_PreservesReserveOnFatalReturn()
     {
-        var visit = Start(seed: 3, shields: 321);
+        const int attackPoll = 422;
+        var visit = Start(shields: 321);
         visit.EnterEncounter(1);
         int keyReads = 0;
-        for (int i = 1; i <= 24; i++)
+        for (int i = 1; i <= attackPoll; i++)
         {
             visit.BeginFrontPoll();
-            visit.FinishFrontPoll(ReadKey);
-            if (i < 24 && visit.FrontPauseTicks > 0)
+            visit.FinishFrontPoll(ReadKey, IgnoreFlush);
+            if (i < attackPoll && visit.FrontPauseTicks > 0)
             {
-                visit.FinishFrontPause(ReadKey);
+                visit.FinishFrontPause(ReadKey, IgnoreFlush);
             }
         }
 
         visit.FrontPauseTicks.ShouldBe(2);
-        keyReads.ShouldBe(23);
+        keyReads.ShouldBe(attackPoll - 1);
         visit.Shields.ShouldBe((short)321);
-        visit.FinishFrontPause(ReadKey);
-        keyReads.ShouldBe(23);
+        visit.FinishFrontPause(ReadKey, IgnoreFlush);
+        keyReads.ShouldBe(attackPoll - 1);
         visit.Shields.ShouldBe((short)0);
         var returned = visit.PendingReturn.ShouldNotBeNull();
         Read(returned, 0x16).ShouldBe((short)0);
@@ -116,7 +146,7 @@ public sealed class SpaceFrontViewTests
     [Fact]
     public void FinishFrontPoll_HitWithTwoEnemies_RemovesOnlyOneAndKeepsCombatActive()
     {
-        var visit = Start(seed: 344, kills: 0);
+        var visit = Start(seed: 1865, kills: 0);
         visit.EnterEncounter(2);
 
         FrontPoll(visit, (byte)'F');
@@ -168,6 +198,48 @@ public sealed class SpaceFrontViewTests
         pixels[y * 320 + x + frame + 1].ShouldBe((byte)white);
     }
 
+    [Fact]
+    public void EnterEncounter_SeededDestination_MovesTheSpawnBeforeFirstDraw()
+    {
+        var visit = Start(seed: 1865);
+        var pixels = new byte[SpaceFlightSession.PixelCount];
+        visit.EnterEncounter(1);
+        visit.CopyPixels(pixels);
+        pixels[75 * 320 + 158].ShouldBe((byte)0);
+        visit.BeginFrontPoll();
+        visit.CopyPixels(pixels);
+        pixels[74 * 320 + 157].ShouldBe((byte)0);
+
+        visit.FinishFrontPoll(() => 0, IgnoreFlush);
+
+        // Spawned at (158,75) on entry, then moved away from (159,79) during the first poll.
+        visit.CopyPixels(pixels);
+        pixels[74 * 320 + 157].ShouldBe((byte)3);
+        pixels[75 * 320 + 158].ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void FinishFrontPoll_EmptyFirstHitInterval_RendersTargetButFireSpendsFuelAndMisses()
+    {
+        var visit = Start(seed: 1865, fuel: 10, emptyFirstHitInterval: true);
+        var pixels = new byte[SpaceFlightSession.PixelCount];
+        visit.EnterEncounter(1);
+        visit.BeginFrontPoll();
+        visit.FinishFrontPoll(() =>
+        {
+            visit.CopyPixels(pixels);
+            // Y delta is 5: swapping the original (5,4) interval would register this shot as a hit.
+            pixels[74 * 320 + 157].ShouldBe((byte)3);
+            return (byte)'F';
+        }, IgnoreFlush);
+
+        visit.Fuel.ShouldBe((short)0);
+        visit.Experience.ShouldBe((short)6000);
+        visit.VesselsDestroyed.ShouldBe((short)19);
+        visit.ShowingAce.ShouldBeFalse();
+        visit.Message.ShouldBe("Fire");
+    }
+
     [Theory]
     [InlineData(9, 9)]
     [InlineData(10, 0)]
@@ -190,14 +262,19 @@ public sealed class SpaceFrontViewTests
     private static void FrontPoll(SpaceFlightSession visit, byte key)
     {
         visit.BeginFrontPoll();
-        visit.FinishFrontPoll(() => key);
+        visit.FinishFrontPoll(() => key, IgnoreFlush);
+    }
+
+    private static void IgnoreFlush()
+    {
     }
 
     private static SpaceFlightSession Start(
         short seed = 0,
         short kills = 19,
         short fuel = 321,
-        short shields = 654)
+        short shields = 654,
+        bool emptyFirstHitInterval = false)
     {
         var bytes = new byte[PlayerRecord.Size];
         SpaceFlightFixture.Word(bytes, 0x16, 123);
@@ -211,7 +288,7 @@ public sealed class SpaceFrontViewTests
         var departure = new OutSpaceDeparture(new(new(VideoAdapter.Cga, 4), new PlayerRecord(bytes)));
         var visit = SpaceFlightSession.Start(
             departure,
-            () => SpaceFlightFixture.Assets(VideoAdapter.Cga),
+            () => SpaceFlightFixture.Assets(VideoAdapter.Cga, emptyFirstHitInterval: emptyFirstHitInterval),
             out _,
             new MidnightClock()).ShouldNotBeNull();
         SpaceFlightSessionTests.Poll(visit, (byte)'V');
