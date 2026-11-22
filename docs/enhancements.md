@@ -15,7 +15,7 @@ These apply to every enhancement below.
    called out as such.
 3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
    goes in a per-slot sidecar file next to the slot in the game's data folder
-   ([data layout](#data-folder-layout)). The sidecar follows the
+   ([data layout](#data-folder-layout), [sidecar proposal](#slot-sidecar-files-proposed)). The sidecar follows the
    same copy, replace and overwrite rules as its slot ([U1-07](decisions.md#u1-07-m1-save-storage)).
    A slot without a sidecar still loads.
 4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
@@ -162,16 +162,24 @@ running game. Options considered:
 **Chosen: A** (owner, 2026-11-22). The launcher passes the chosen game's location on the command
 line (`--game-dir`), which the game already accepts.
 
-**How the launcher learns a game's options (proposed):** each game app ships an options descriptor
-beside its executable, listing every option's id, label, type, choices, faithful default and
-whether it is live or launcher-only. The launcher draws its options menu from that descriptor, and
-the game's overlay uses the same one, so the two menus cannot drift apart. A descriptor file, rather
-than a shared code library, keeps the launcher decoupled from games built in other codebases (such
-as multiplayer).
+**How the launcher learns a game's options** (owner, 2026-11-22; [U1-14](decisions.md#post-port-decisions)):
+two JSON files with different jobs.
+
+| File | Holds | Where | Written by |
+|---|---|---|---|
+| Options descriptor | Which options exist: id, label, type, choices, faithful default, live or launcher-only | Beside the game's executable; read-only, ships with the game | Nobody at runtime |
+| `settings.json` | The player's chosen values | The game's folder in the [data root](#data-folder-layout) (U1-09) | Launcher options menu and in-game overlay |
+
+The descriptor ships with the game because the launcher needs it before the game has ever run. The
+launcher's options menu and the game's overlay are both drawn from the same descriptor, so they
+cannot drift apart. A file, rather than a shared code library, keeps the launcher decoupled from
+games built in other codebases (such as multiplayer). A missing value in `settings.json` means the
+descriptor's faithful default.
 
 **"Skip this menu"** is stored in the launcher's own `settings.json`, per game, because it controls
-the launcher, not the game. Proposed way back when it is on: an always-available "Options" action on
-the highlighted game in the launcher (for example a dedicated key), and of course the in-game overlay.
+the launcher, not the game. To get back to a skipped menu, the highlighted game always offers an
+"Options" action in the launcher (for example a dedicated key); the in-game overlay also has every
+game option.
 
 **Pausing:** the game freezes while the overlay is open, and keystrokes go to the overlay. The
 original **does** advance time when the player is idle: OUT, SPACE and MONDAIN each substitute Space
@@ -256,10 +264,29 @@ This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, a
 [U1-07](decisions.md#u1-07-m1-save-storage)'s default save directory
 (`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`).
 
+### Slot sidecar files (proposed)
+
+The original save is a fixed 820-byte record with no spare room, so new per-character data (the
+dungeon map in #6, quest history in #8) goes in a companion file beside each slot. Proposal:
+
+- **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
+- **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
+  (`dungeonMaps`, `questHistory`). Unknown sections are kept on rewrite, so newer files survive older
+  builds.
+- **Identity check:** the character's name and the record's seed word (offset `0x32`), which is set
+  at creation and differs between characters ([formats.md](formats.md)). Verify that nothing writes
+  the seed after creation. If the identity does not match the slot, the sidecar is ignored, not
+  deleted, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map.
+- **Lifecycle:** follows [U1-07](decisions.md#u1-07-m1-save-storage). Written with the same
+  temporary-file-then-replace method, alongside the record on OUT `Q`. Replacing a character in a slot
+  starts a fresh sidecar, keeping the old one with the retained previous record version. Manual copy
+  means copying both files.
+- **Optional:** a slot without a sidecar loads normally; the features start empty.
+
 ### Open questions
 
 - Recheck the overlay key against SPACE and MONDAIN key handling once they are fully mapped.
-- Confirm the options descriptor approach and the "Options" action for returning to a skipped menu.
+- Approve the slot sidecar proposal above.
 
 ---
 
@@ -353,11 +380,14 @@ correct across visits.
 - Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
   monsters, because they change every visit. Secret doors appear only once discovered.
 - Key the map by character, dungeon (entrance position) and level.
-- Persist in the slot sidecar. A new character in that slot starts with no map.
+- Persist in the [slot sidecar](#slot-sidecar-files-proposed). A new character in that slot starts
+  with no map.
 - Show as a toggled overlay, or a side panel if #3 provides extra screen space.
+- **Availability is a game setting** in `settings.json`, off by default like every enhancement
+  (owner, 2026-11-22; [U1-12](decisions.md#post-port-decisions)). Seen cells could still be recorded
+  while it is off, so turning it on later shows what was already explored; decide when implementing.
 
-**Open questions:** is the map always available, or only after an in-game condition? Show the
-player's facing direction? Mark ladders up/down distinctly?
+**Open questions:** show the player's facing direction? Mark ladders up/down distinctly?
 
 ---
 
@@ -371,13 +401,12 @@ Tandy machines may also use their three-voice sound chip; this is unverified.
 
 **Stages:**
 
-1. **Faithful sound (port work, not an enhancement):** reverse-engineer the sound routines and
-   synthesise the same tones (square waves at the programmed frequencies and durations) through the
-   host's audio stream. `cmd_noise` keeps its original toggle.
-2. **Enhancements:** volume control, and optional user-supplied sound or music packs mapped to game
-   events. Nothing is shipped.
-
-[U1-06](decisions.md) currently defers audio; stage 1 needs that revisited.
+1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions.md#post-port-decisions)): the same audio
+   as the original. Reverse-engineer the sound routines and synthesise the same tones (square waves
+   at the programmed frequencies and durations) through the host's audio stream. `cmd_noise` keeps its
+   original toggle.
+2. **Ideas, not decided:** volume control, and optional user-supplied sound or music packs mapped to
+   game events. Nothing is shipped.
 
 ---
 
@@ -417,15 +446,14 @@ Recorded in [decisions.md](decisions.md#post-port-decisions):
 |---|---|
 | U1-08 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` (revises U1-02 post-port) |
 | U1-09 | Per-user data root per OS convention (replaces U1-04; moves U1-07's default directory) |
-| U1-10 | Shared launcher, per-game options menu with "skip this menu", separate game apps (revises U1-05 post-port) |
+| U1-10 | Shared launcher, per-game options menu with "skip this menu" and an "Options" action, separate game apps (revises U1-05 post-port) |
 | U1-11 | Live `~` overlay owned by the game; pauses play and the idle-pass counter |
-| U1-12 | Enhancements opt-in with faithful defaults; gameplay-changing toggles (wider view) off by default |
+| U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
+| U1-13 | Faithful audio: the same sound as the original (takes audio out of U1-06's deferral) |
+| U1-14 | JSON options descriptor beside the game; JSON `settings.json` in the U1-09 data root |
 
 Still to decide before implementing the related items:
 
 | Proposed | Topic |
 |---|---|
-| Revisit U1-06 | Faithful audio in scope; packs optional (#7) |
-| New | Options descriptor format shared by launcher and overlay (#2) |
-| New | Slot sidecar format, naming, and copy/replace rules alongside U1-07 (#6, #8) |
-| New | Dungeon map availability (#6) |
+| New | [Slot sidecar](#slot-sidecar-files-proposed) format, naming, identity and lifecycle (#6, #8) |
