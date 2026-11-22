@@ -1,6 +1,8 @@
-# Post-port enhancements
+# Enhancements after M1
 
-**Status: planning only.** Nothing here starts until the faithful port is complete. Every item
+**Status: planning only.** Nothing here starts until M1 (the faithful port, on WinForms) is complete.
+**M2** switches the host to MonoGame and runs on Windows, Linux and macOS (#1). **M3** adds the
+launcher, settings and every other enhancement (#2–#8). Every item
 is a deliberate deviation from DOS behaviour, so each one needs `review:human` approval and an
 entry in [decisions.md](decisions.md) before implementation (see [workflow.md](workflow.md)).
 
@@ -31,16 +33,16 @@ These apply to every enhancement below.
 
 ## Summary
 
-| # | Enhancement | Changes gameplay? | Depends on | Suggested order |
+| # | Enhancement | Changes gameplay? | Depends on | Milestone and order |
 |---|---|---|---|---|
-| 1 | [Cross-platform](#1-cross-platform) | No | MonoGame (chosen) | 1st: everything else is drawn by the host |
-| 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | 2nd: holds the toggles for the rest |
-| 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | Stage 1 with #1; later stages as wanted |
-| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | Any time after #2 |
-| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | Any time after #2; cheapest win |
-| 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | After #5 |
-| 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | Faithful sound is port work; extras after |
-| 8 | [Quest log](#8-quest-log) | No | Sidecar format | After #6 (same sidecar) |
+| 1 | [Cross-platform](#1-cross-platform) | No | MonoGame (chosen) | **M2**: everything else is drawn by the host |
+| 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | **M3**, first: holds the toggles for the rest |
+| 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | **M3**: stage 1 first; later stages as wanted |
+| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2 |
+| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; cheapest win |
+| 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | **M3**, after #5 |
+| 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
+| 8 | [Quest log](#8-quest-log) | No | Sidecar format | **M3**, after #6 (same sidecar) |
 | 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
 
 ---
@@ -162,7 +164,7 @@ running game. Options considered:
 **Chosen: A** (owner, 2026-11-22). The launcher passes the chosen game's location on the command
 line (`--game-dir`), which the game already accepts.
 
-**How the launcher learns a game's options** (owner, 2026-11-22; [U1-14](decisions.md#post-port-decisions)):
+**How the launcher learns a game's options** (owner, 2026-11-22; [U1-14](decisions.md#decisions-for-m2-and-m3)):
 two JSON files with different jobs.
 
 | File | Holds | Where | Written by |
@@ -267,7 +269,7 @@ This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, a
 ### Slot sidecar files
 
 The original save is a fixed 820-byte record with no spare room, so new per-character data (the
-dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions.md#post-port-decisions)):
+dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions.md#decisions-for-m2-and-m3)):
 
 - **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
 - **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
@@ -314,7 +316,8 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
 ### Stages
 
 1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
-   fit-to-screen scaling, correct 4:3 or square-pixel modes. Ships with #1.
+   fit-to-screen scaling, correct 4:3 or square-pixel modes. M3; in M2 the MonoGame host keeps
+   today's fixed 4:3 nearest-neighbour scaling.
 2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
    shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
 3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
@@ -383,8 +386,8 @@ correct across visits.
   with no map.
 - Show as a toggled overlay, or a side panel if #3 provides extra screen space.
 - **Availability is a game setting** in `settings.json`, off by default like every enhancement
-  (owner, 2026-11-22; [U1-12](decisions.md#post-port-decisions)). **Seen cells are recorded even while
-  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#post-port-decisions)).
+  (owner, 2026-11-22; [U1-12](decisions.md#decisions-for-m2-and-m3)). **Seen cells are recorded even while
+  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#decisions-for-m2-and-m3)).
 
 **Open questions:** show the player's facing direction? Mark ladders up/down distinctly?
 
@@ -400,7 +403,7 @@ Tandy machines may also use their three-voice sound chip; this is unverified.
 
 **Stages:**
 
-1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions.md#post-port-decisions)): the same audio
+1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions.md#decisions-for-m2-and-m3)): the same audio
    as the original. Reverse-engineer the sound routines and synthesise the same tones (square waves
    at the programmed frequencies and durations) through the host's audio stream. `cmd_noise` keeps its
    original toggle.
@@ -421,7 +424,7 @@ from the record.
 **What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
 the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
 when the reward is given. **History is recorded even while the quest log setting is off**, so turning
-it on later shows every quest already completed ([U1-15](decisions.md#post-port-decisions)).
+it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)).
 
 **Content:** the quest wording must come from the game's own strings (which king, what was asked).
 Other long-term goals (gems, the princess, space) could be added only where the save tracks them.
@@ -440,13 +443,13 @@ documented formats and rules accurate so they can be reused.
 
 ## Decisions
 
-Recorded in [decisions.md](decisions.md#post-port-decisions):
+Recorded in [decisions.md](decisions.md#decisions-for-m2-and-m3). U1-08 is M2; the rest are M3.
 
 | ID | Topic |
 |---|---|
-| U1-08 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` (revises U1-02 post-port) |
+| U1-08 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` (**M2**; revises U1-02) |
 | U1-09 | Per-user data root per OS convention (replaces U1-04; moves U1-07's default directory) |
-| U1-10 | Shared launcher, per-game options menu with "skip this menu" and an "Options" action, separate game apps (revises U1-05 post-port) |
+| U1-10 | Shared launcher, per-game options menu with "skip this menu" and an "Options" action, separate game apps (revises U1-05) |
 | U1-11 | Live `~` overlay owned by the game; pauses play and the idle-pass counter |
 | U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
 | U1-13 | Faithful audio: the same sound as the original (takes audio out of U1-06's deferral) |
