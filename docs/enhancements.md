@@ -93,15 +93,20 @@ Host.<Library>   window, texture upload, scaling, keyboard, audio output, packag
   .NET 11). The Windows-only error text in `Program.cs` needs a neutral wording.
 - **File names.** DOS names are case-insensitive (`CASTLE.16`, `inuse.u1`). Linux file systems are
   not, so asset lookup must match names case-insensitively.
-- **Packaging.** Single-file publish per RID (`win-x64`, `linux-x64`, `osx-arm64`, `osx-x64`) with
-  native libraries included. macOS needs an `.app` bundle, code signing and notarisation to avoid
+- **Packaging.** Single-file publish for each of the four shipped RIDs, with native libraries
+  included. macOS needs an `.app` bundle, code signing and notarisation to avoid
   Gatekeeper warnings; Linux could ship as a tarball or AppImage.
 - **CI.** Build and test on all three OSes (test only the application, not the CI itself).
 
-### Decision needed
+### Decided (owner, 2026-11-22)
 
-Replace or extend [U1-02](decisions.md): MonoGame is chosen; still to decide which RIDs ship and
-whether WinForms is kept during the transition or dropped.
+To be recorded as a revision of [U1-02](decisions.md):
+
+- **MonoGame replaces WinForms.** MonoGame supplies the window, input, rendering and audio, so the
+  WinForms host is removed rather than kept alongside. The swap touches only the host; Domain does
+  not reference WinForms.
+- **All four RIDs ship:** `win-x64`, `linux-x64`, `osx-arm64` (Apple Silicon) and `osx-x64` (Intel).
+  Apple has said macOS 26 is the last release for Intel Macs, so revisit `osx-x64` once .NET drops it.
 
 ---
 
@@ -392,7 +397,7 @@ documented formats and rules accurate so they can be reused.
 
 | Proposed | Topic |
 |---|---|
-| Extend U1-02 | MonoGame chosen; shipped RIDs and fate of WinForms still open |
+| Revise U1-02 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` |
 | Replace U1-04 | Settings live in the per-user data root, not next to the app ([layout](#data-folder-layout)) |
 | Revise U1-05 | Shared launcher app selects and starts separate game apps; game options before the DOS intro; live `~` overlay owned by the game, pausing play and the idle-pass counter |
 | Revise U1-07 | Default save directory moves to `<data root>/world-domination.ultima/ultima1/` |
