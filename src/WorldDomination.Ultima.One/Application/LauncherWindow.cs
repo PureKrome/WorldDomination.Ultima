@@ -116,13 +116,16 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (_gen is null)
         {
-            if (_session.Phase == LauncherPhase.Loading)
+            if (ToDosKey(keyData) is { IsAccepted: true } dosKey)
             {
-                _loadingSkipped = true;
-            }
-            else
-            {
-                _session.PressKey();
+                if (_session.Phase == LauncherPhase.Loading)
+                {
+                    _loadingSkipped = true;
+                }
+                else
+                {
+                    _session.PressKey(dosKey);
+                }
             }
         }
         else if (ToGenControl(keyData) is { } control)
@@ -455,6 +458,39 @@ internal sealed partial class LauncherWindow : Form
         OutMoveResult.ExitedInterior => string.Empty,
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
+
+    // Maps a WinForms key-down to the INT 21h AH=07 pair DOS would deliver; a lone modifier delivers nothing.
+    private static DosKey? ToDosKey(Keys keyData)
+    {
+        Keys key = keyData & Keys.KeyCode;
+        bool alt = (keyData & Keys.Alt) != 0, control = (keyData & Keys.Control) != 0, shift = (keyData & Keys.Shift) != 0;
+        const byte otherExtended = 0xff; // Any scan code DOS poll_key ignores.
+        if (key is Keys.ShiftKey or Keys.ControlKey or Keys.Menu or Keys.LWin or Keys.RWin or Keys.CapsLock
+            or Keys.NumLock or Keys.Scroll or Keys.None)
+        {
+            return null;
+        }
+
+        byte? scan = key switch
+        {
+            Keys.Left => DosKey.ScanLeft,
+            Keys.Right => DosKey.ScanRight,
+            Keys.Up => DosKey.ScanUp,
+            Keys.Down => DosKey.ScanDown,
+            >= Keys.F1 and <= Keys.F10 => (byte)(DosKey.ScanF1 + (key - Keys.F1)),
+            Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown or Keys.Insert or Keys.Delete
+                or Keys.F11 or Keys.F12 => otherExtended,
+            _ => null
+        };
+        if (scan is { } extended)
+        {
+            // Shift, Ctrl or Alt change the F-key and arrow scan codes to values DOS ignores.
+            return new DosKey(0, alt || control || shift && key >= Keys.F1 ? otherExtended : extended);
+        }
+
+        // Alt+key is an extended code in DOS; everything else here produces an ASCII character.
+        return alt ? new DosKey(0, otherExtended) : new DosKey(1);
+    }
 
     private static char? ToGenControl(Keys keyData) => keyData switch
     {
