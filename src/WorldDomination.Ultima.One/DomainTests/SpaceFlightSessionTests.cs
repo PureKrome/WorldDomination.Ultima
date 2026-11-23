@@ -20,7 +20,7 @@ public sealed class SpaceFlightSessionTests
         var frame = new byte[SpaceFlightSession.PixelCount];
         visit.CopyPixels(frame);
         int startingShip = frame[90 * 320 + 260];
-        int startingEarth = frame[90 * 320 + 80];
+        int startingEarth = frame[90 * 320 + 75];
         int fuelWhenSampled = -1;
 
         // Act.
@@ -31,7 +31,7 @@ public sealed class SpaceFlightSessionTests
         });
         int fuelBeforeWait = visit.Fuel;
         _ = visit.FinishPoll();
-        for (int i = 0; i < 179; i++)
+        for (int i = 0; i < 183; i++)
         {
             Poll(visit, 0);
         }
@@ -95,7 +95,8 @@ public sealed class SpaceFlightSessionTests
         const int x = 140, y = 70;
         var scene = new SpaceFlightScene(SpaceFlightFixture.Assets(VideoAdapter.Ega));
         var frame = new byte[SpaceFlightSession.PixelCount];
-        scene.DrawScenery(new((140, 70), (200, 100)), home: true);
+        // The star sprite at (138, 67) lights (140, 70) with its second slot (EGA colour 14).
+        scene.DrawScenery(new((138, 67), (200, 100)), home: true);
 
         // Act.
         bool first = scene.DrawShip(0, SpaceHeading.Left, x, y);
@@ -130,7 +131,7 @@ public sealed class SpaceFlightSessionTests
 
         // Assert.
         beforeTimeout.ShouldBeEmpty();
-        atTimeout.ShouldBe("Pass");
+        atTimeout.ShouldBe(SpaceTexts.Pass);
         visit.PendingReturn.ShouldBeNull();
         visit.Fuel.ShouldBe((short)321);
     }
@@ -139,19 +140,15 @@ public sealed class SpaceFlightSessionTests
     public void BeginPoll_MatchedEmptyBerth_ServicesAndSwitchesToParkedShip()
     {
         // Arrange.
-        var visit = Start(Departure(VideoAdapter.Tandy), berth: true);
-        Poll(visit, 3);
+        var visit = Start(Departure(VideoAdapter.Tandy));
 
         // Act.
-        for (int i = 0; i < 10; i++)
-        {
-            Poll(visit, 0);
-        }
-
+        FlyToBerth(visit);
         (short fuel, short shields) replenished = (visit.Fuel, visit.Shields);
-        Poll(visit, (byte)'3');
-        string empty = visit.Message;
-        Poll(visit, (byte)'1');
+        Poll(visit, 3);
+        bool refused = visit.MessageLines.Contains(SpaceTexts.PortUnavailable);
+        Poll(visit, 1);
+        bool chosen = visit.MessageLines.Contains(SpaceTexts.InThe + SpaceTexts.BerthSides[0] + SpaceTexts.ShipSuffix);
         (short fuel, short shields) switched = (visit.Fuel, visit.Shields);
         Poll(visit, (byte)'V');
         string berthView = visit.Message;
@@ -160,9 +157,10 @@ public sealed class SpaceFlightSessionTests
 
         // Assert.
         replenished.ShouldBe(((short)1000, (short)1000));
-        empty.ShouldBe("Empty berth. Select 1-4:");
+        refused.ShouldBeTrue();
+        chosen.ShouldBeTrue();
         switched.ShouldBe(((short)5000, (short)1000));
-        berthView.ShouldBe("Cannot change view at a berth.");
+        berthView.ShouldBe(SpaceTexts.ViewLockedDock);
         visit.IsFrontView.ShouldBeFalse();
         visit.Fuel.ShouldBe((short)4995);
         visit.PendingReturn.ShouldBeNull();
@@ -187,59 +185,48 @@ public sealed class SpaceFlightSessionTests
     }
 
     [Fact]
-    public void Load_MinimumTablesAndPaddedBanks_AcceptsBlankScenery()
+    public void Load_PaddedBanks_ReadsOnlyTheBankLength()
     {
-        // Arrange.
-        byte[] exe = SpaceFlightFixture.Executable();
-        exe.AsSpan(0x74d0 + 0x22e, 19 * 18 * 2).Clear();
-        exe.AsSpan(0x74d0 + 0x4da, 20 * 20 * 2).Clear();
-        exe.AsSpan(0x74d0 + 0x7fa, 21 * 18 * 2).Clear();
-        const int end = 0x74d0 + 0xcb0;
-
-        // Act.
-        var assets = SpaceAssets.Load(VideoAdapter.Cga, (name, size) =>
-            name == "SPACE.EXE" ? exe[..end] : new byte[size + 1]);
+        // Arrange and act.
+        var assets = SpaceAssets.Load(VideoAdapter.Cga, (_, size) => new byte[size + 1]);
 
         // Assert.
         assets.Ships.Length.ShouldBe(7296);
         assets.Fighters.Length.ShouldBe(3192);
-        assets.Retraces(8).ShouldBe(1);
     }
 
     [Theory]
-    [InlineData("SPACE.EXE")]
     [InlineData("CGASPACE.BIN")]
     [InlineData("CGAFIGHT.BIN")]
     public void Load_TruncatedFlightAsset_IdentifiesFile(string truncated)
     {
-        // Arrange.
-        byte[] exe = SpaceFlightFixture.Executable();
-
         // Act.
-        var error = Record.Exception(() => SpaceAssets.Load(VideoAdapter.Cga, (name, size) =>
-        {
-            int length = name == truncated ? size - 1 : size;
-            return name == "SPACE.EXE" ? exe[..length] : new byte[length];
-        }));
+        var error = Record.Exception(() => SpaceAssets.Load(
+            VideoAdapter.Cga,
+            (name, size) => new byte[name == truncated ? size - 1 : size]));
 
         // Assert.
         error.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith(truncated + ":");
     }
 
-    [Fact]
-    public void Load_InvalidBerthLayout_RejectsOutOfRangePose()
+    // The shuttle arrives at (260, 90) facing left. Its berth on the station's left side (DS:0aee and DS:0b06 offsets from the
+    // home station at (200, 100)) is (218, 101) facing left: dive eleven rows, stop, turn left and fly in until docked.
+    internal static void FlyToBerth(SpaceFlightSession visit)
     {
-        // Arrange.
-        byte[] exe = SpaceFlightFixture.Executable();
-        SpaceFlightFixture.Word(exe, 0x74d0 + 0xb06, 100);
+        Poll(visit, 1);
+        Poll(visit, 3);
+        for (int i = 0; i < 10; i++)
+        {
+            Poll(visit, 0);
+        }
 
-        // Act.
-        var error = Record.Exception(() => SpaceAssets.Load(
-            VideoAdapter.Cga,
-            (name, size) => name == "SPACE.EXE" ? exe : new byte[size]));
-
-        // Assert.
-        error.ShouldBeOfType<InvalidDataException>();
+        Poll(visit, 4);
+        Poll(visit, 2);
+        Poll(visit, 3);
+        for (int guard = 0; visit.PollTicks == SpaceFlightSession.TimerTicksPerPoll && guard < 100; guard++)
+        {
+            Poll(visit, 0);
+        }
     }
 
     internal static void Poll(SpaceFlightSession visit, byte key)
@@ -248,10 +235,10 @@ public sealed class SpaceFlightSessionTests
         _ = visit.FinishPoll();
     }
 
-    private static SpaceFlightSession Start(OutSpaceDeparture departure, bool berth = false) =>
+    private static SpaceFlightSession Start(OutSpaceDeparture departure) =>
         SpaceFlightSession.Start(
             departure,
-            () => SpaceFlightFixture.Assets(departure.Transfer.Handoff.Adapter, berth),
+            () => SpaceFlightFixture.Assets(departure.Transfer.Handoff.Adapter),
             out _).ShouldNotBeNull();
 
     private static OutSpaceDeparture Departure(VideoAdapter adapter, short shields = 654)

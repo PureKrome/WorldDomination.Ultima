@@ -1,73 +1,73 @@
-using System.Buffers.Binary;
-using System.Text;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
-/// <summary>Initial encounter data read from a caller-supplied MONDAIN executable.</summary>
-public sealed class MondainArena
+/// <summary>The initial encounter state and fixed tables of MONDAIN, ported from MONDAIN.EXE into source.</summary>
+public sealed partial class MondainArena
 {
     public const int Width = 19, Height = 9;
     public const int EndingWidth = 320, EndingHeight = 168;
     internal const byte Floor = 0, Wall = 1, Block = 5, Gem = 6, PlayerTile = 20;
-    internal static MondainPosition GemPosition => new(14, 4);
-    private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
-    private const int ArmourNames = 0xf5c;
-    private const int HeaderSize = 0x200, DataStart = HeaderSize + DataParagraphsFromCode * 16;
-    internal const int ReadLength = DataStart + ArmourNames + 6 * sizeof(short);
     internal const int EndingSize = EndingWidth * EndingHeight / 8;
-    private readonly byte[] _data;
+    private readonly byte[] _tiles;
 
-    private MondainArena(ReadOnlySpan<byte> data) => _data = data.ToArray();
-
-    internal MondainPosition Player => new(Word(_data, 0x126), Word(_data, 0x128));
-    internal MondainPosition Boss => new(Word(_data, 0x12a), Word(_data, 0x12c));
-    internal short BossHealth => Word(_data, 0x12e);
-    internal MondainForm Form => (MondainForm)Word(_data, 0x244);
-    internal bool Active => Word(_data, 0x246) != 0;
-    internal byte[] CopyTiles() => _data.AsSpan(0x194, Width * Height).ToArray();
-    internal int WeaponRange(int weapon) => Word(_data, WeaponRanges + weapon * sizeof(short));
-
-    // Entry 0000 establishes DS, and 13a3 reads the column-major grid directly from it.
-    /// <summary>Returns null for an unsupported layout; no arena is substituted.</summary>
-    public static MondainArena? Read(ReadOnlySpan<byte> executable)
+    internal MondainArena(
+        MondainPosition player,
+        MondainPosition boss,
+        short bossHealth,
+        byte[] tiles,
+        MondainForm form,
+        bool active)
     {
-        if (executable.Length < ReadLength || !executable.StartsWith("MZ"u8)
-            || Word(executable, 8) * 16 != HeaderSize
-            || Word(executable, 0x14) != 0 || Word(executable, 0x16) != 0)
-        {
-            return null;
-        }
-
-        var arena = new MondainArena(executable[DataStart..ReadLength]);
-        // The session indexes the arena at both positions; the smallest tile buffer has 21 tiles.
-        return arena.Player.IsInside && arena.Boss.IsInside && arena.CopyTiles().All(tile => tile <= PlayerTile)
-            ? arena : null;
+        Player = player;
+        Boss = boss;
+        BossHealth = bossHealth;
+        _tiles = tiles;
+        Form = form;
+        Active = active;
     }
 
-    internal string? ItemName(MondainEquipment equipment, int index)
-    {
-        int table = equipment switch
+    internal static MondainPosition GemPosition => new(14, 4);
+    internal MondainPosition Player { get; }
+    internal MondainPosition Boss { get; }
+    internal short BossHealth { get; }
+    internal MondainForm Form { get; }
+    internal bool Active { get; }
+
+    /// <summary>The arena as the executable's data segment starts it (entry 0000 establishes DS).</summary>
+    public static MondainArena Original() => new(
+        MondainData.StartPlayer,
+        MondainData.StartBoss,
+        MondainData.StartBossHealth,
+        MondainData.StartTiles.ToArray(),
+        (MondainForm)MondainData.StartForm,
+        MondainData.StartActive != 0);
+
+    internal byte[] CopyTiles() => [.. _tiles];
+
+    internal static int WeaponRange(int weapon) => MondainData.WeaponRanges[weapon];
+
+    internal static string? ItemName(MondainEquipment equipment, int index) => MondainText.Lookup(
+        equipment switch
         {
-            MondainEquipment.Weapon => 0xd72,
-            MondainEquipment.Armour => ArmourNames,
-            MondainEquipment.Spell => 0xf04,
+            MondainEquipment.Weapon => MondainText.WeaponNames,
+            MondainEquipment.Armour => MondainText.ArmourNames,
+            MondainEquipment.Spell => MondainText.SpellNames,
             _ => throw new ArgumentOutOfRangeException(nameof(equipment))
-        };
-        int offset = Word(_data, table + index * sizeof(short));
-        if (offset <= 0 || offset >= _data.Length)
-        {
-            return null;
-        }
+        },
+        index);
 
-        var text = _data.AsSpan(offset, Math.Min(_data.Length - offset, 31));
-        int length = text.IndexOf((byte)0);
-        return length > 0 ? Encoding.ASCII.GetString(text[..length]) : null;
-    }
+    /// <summary>The lower-case weapon name printed by the Attack echo (0a0d reads the table at DS:0df8).</summary>
+    internal static string? WeaponShortName(int weapon) => MondainText.Lookup(MondainText.WeaponShortNames, weapon);
 
-    /// <summary>Expands the 320×168 NIF image into row-major 0/1 pixels using this executable's mask table.</summary>
-    public byte[]? DecodeEnding(ReadOnlySpan<byte> packed)
+    /// <summary>The spell name printed by the Cast echo (0ed3 reads the table at DS:0f04).</summary>
+    internal static string? SpellName(int spell) => MondainText.Lookup(MondainText.SpellNames, spell);
+
+    /// <summary>The direction word printed after a direction prompt (DS:1dc8 indexed by the key code 1-4).</summary>
+    internal static string? DirectionName(int code) => MondainText.Lookup(MondainText.DirectionNames, code);
+
+    /// <summary>Expands the 320×168 NIF image into row-major 0/1 pixels using the mask table at DS:08bb.</summary>
+    public static byte[]? DecodeEnding(ReadOnlySpan<byte> packed)
     {
-        var masks = _data.AsSpan(EndingMasks, 8);
+        var masks = MondainData.EndingMasks;
         // 1e03 uses DS:08bb in sequence, not an assumed within-byte bit order.
         if (packed.Length < EndingSize)
         {
@@ -85,7 +85,4 @@ public sealed class MondainArena
 
         return pixels;
     }
-
-    private static short Word(ReadOnlySpan<byte> data, int offset) =>
-        BinaryPrimitives.ReadInt16LittleEndian(data[offset..]);
 }

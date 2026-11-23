@@ -20,7 +20,7 @@ public sealed partial class SpaceFlightSession
     public short VesselsDestroyed => _session.Kills;
 
     /// <summary>Gets the retrace count between the stars and targeting stages of a front poll.</summary>
-    public int FrontRetraces => _assets.Retraces(Speed);
+    public int FrontRetraces => SpaceData.Retraces(Speed);
 
     /// <summary>Gets the BIOS callbacks to wait for the current attack or presentation.</summary>
     public int FrontPauseTicks => ShowingAce && !AwaitingAceAcknowledgement ? 5 : _enemyFiring ? 2 : 0;
@@ -28,19 +28,27 @@ public sealed partial class SpaceFlightSession
     /// <summary>Gets whether the exact-twentieth-kill presentation is active.</summary>
     public bool ShowingAce { get; private set; }
 
+    /// <summary>The three lines inside the Ace panel as (text column, text row, text), from 21fc.</summary>
+    public IReadOnlyList<(int Column, int Row, string Text)> AcePanelText =>
+    [
+        (11, 6, SpaceTexts.AceAchieved),
+        (14, 8, SpaceTexts.AceRank),
+        (15, 10, SpaceTexts.AceTitle)
+    ];
+
     /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
     public bool AwaitingAceAcknowledgement => _aceAcknowledgementPolls != 0;
 
     internal (int X, int Y) FighterPosition => _front.FighterPosition;
 
-    // Starts an encounter with an already spawned fighter for combat fixtures.
-    internal void EnterEncounter(int enemies)
+    // Starts an encounter with an already spawned fighter (at the given growth frame) for combat fixtures.
+    internal void EnterEncounter(int enemies, int frame = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(enemies);
         _session.Enemies = enemies;
         if (enemies != 0)
         {
-            _front.SpawnFighter();
+            _front.SpawnFighter(frame);
         }
         else
         {
@@ -51,7 +59,7 @@ public sealed partial class SpaceFlightSession
     /// <summary>Advances the stars and aim before waiting for the speed-dependent retraces.</summary>
     public void BeginFrontPoll()
     {
-        if (!IsFrontView || _frontPollOpen || ShowingAce || ShowingScan || PendingReturn is not null)
+        if (!IsFrontView || _frontPollOpen || ShowingAce || ShowingScan || ShowingStats || PendingReturn is not null)
         {
             return;
         }
@@ -78,7 +86,7 @@ public sealed partial class SpaceFlightSession
         if (!_jumpDecelerating && _session.Enemies != 0 && _front.AdvanceFighter(Speed, jumping: _jumpSpeed != 0))
         {
             _enemyFiring = true;
-            Message = "Enemy firing!";
+            Line(SpaceTexts.AlienFires);
             return;
         }
 
@@ -101,7 +109,6 @@ public sealed partial class SpaceFlightSession
             if (_front.FinishAttack())
             {
                 _session.TakeEnemyHit();
-                Message = "Hit!";
             }
 
             if (PendingReturn is null)
@@ -135,7 +142,6 @@ public sealed partial class SpaceFlightSession
         _aceAcknowledgementPolls = 0;
         ShowingAce = false;
         _front.FinishAce(_session.Enemies);
-        Message = string.Empty;
     }
 
     private void CompleteFrontPoll(Func<byte> readKey, Action clearKeys)
@@ -147,93 +153,132 @@ public sealed partial class SpaceFlightSession
             return;
         }
 
-        DispatchKey(readKey());
+        DispatchKey(ReadKey(readKey, prompt: true));
         if (ShowingAce)
         {
             clearKeys();
         }
     }
 
-    private string ToggleView()
+    // 10b3: "View" is printed inline, then either the refusal lines or the end of the line.
+    private void ToggleView()
     {
+        _session.Log.Print(SpaceTexts.View);
         if (IsFrontView)
         {
             if (_session.Enemies != 0)
             {
-                return "Enemy vessels nearby!";
+                Line(SpaceTexts.EmptyRefusal);
+                Line(SpaceTexts.EliminateFirst);
+                Line(SpaceTexts.EliminateFirstNext);
+                return;
             }
 
             _session.LeaveFront();
+            Line(SpaceTexts.EndLine);
             Redraw();
         }
         else
         {
             if (AtBerth(_session.Flight))
             {
-                return "Cannot change view at a berth.";
+                Line(SpaceTexts.EmptyRefusal);
+                Line(SpaceTexts.ViewLocked);
+                Line(SpaceTexts.ViewLockedDock);
+                return;
             }
 
+            Line(SpaceTexts.EndLine);
             if (Fuel == 0)
             {
-                return "Out of fuel.";
+                Line(SpaceTexts.NotEnoughFuel);
+                return;
             }
 
             _session.EnterFront();
             _front.Redraw();
         }
-
-        return string.Empty;
     }
 
     private void DispatchFrontKey(byte key)
     {
         SpaceCommand command = SpaceKeyboard.Decode(key, frontView: true);
-        Message = command switch
+        switch (command)
         {
-            SpaceCommand.Pass => PassFront(),
-            SpaceCommand.ToggleView => ToggleView(),
-            SpaceCommand.Speed => _session.SetSpeed(key - '0') ? string.Empty : "Not enough fuel.",
-            SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => AimFront(command),
-            SpaceCommand.Fire => FireFront(),
-            SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
-            SpaceCommand.Hyperjump => StartJump(),
-            SpaceCommand.Scan => StartScan(),
-            SpaceCommand.Stats => "Not ported yet.",
-            _ => "Invalid command."
-        };
+            case SpaceCommand.Pass:
+                _front.Pass();
+                Line(SpaceTexts.Center);
+                break;
+            case SpaceCommand.ToggleView:
+                ToggleView();
+                break;
+            case SpaceCommand.Speed:
+                SetSpeed(key - '0');
+                break;
+            case SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down:
+                AimFront(command, key);
+                break;
+            case SpaceCommand.Fire:
+                FireFront();
+                break;
+            case SpaceCommand.ToggleSound:
+                ToggleSound();
+                break;
+            case SpaceCommand.Hyperjump:
+                Hyperjump();
+                break;
+            case SpaceCommand.Scan:
+                StartScan();
+                break;
+            case SpaceCommand.Stats:
+                StartStats();
+                break;
+            default:
+                Reject(key, command);
+                break;
+        }
     }
 
-    private string PassFront()
+    // 165c: "Speed " and the number, the end of the line, then the fuel refusal if the change is not paid.
+    private void SetSpeed(int speed)
     {
-        _front.Pass();
-        return "Pass";
+        _session.Log.Print(SpaceTexts.Speed);
+        _session.Log.Print(speed);
+        Line(SpaceTexts.EndLine);
+        if (!_session.SetSpeed(speed))
+        {
+            Line(SpaceTexts.NotEnoughFuel);
+        }
     }
 
-    private string AimFront(SpaceCommand command)
+    // 1919: the direction's name (DS:01e4 table), then the fuel refusal if the drift is not paid.
+    private void AimFront(SpaceCommand command, byte key)
     {
+        _session.Log.PrintLine(SpaceTexts.AimNames[key]);
         if (!_session.SpendAimFuel())
         {
-            return "Not enough fuel.";
+            Line(SpaceTexts.NotEnoughFuel);
+            return;
         }
 
         _front.Aim(command);
-        return string.Empty;
     }
 
-    private string FireFront()
+    // 2252: "Fire!" is printed first, then sound 8 for the beam and sound 2 for a hit. "Hit!!!" and the still-an-ace line
+    // are printed by SpaceSession.Fire.
+    private void FireFront()
     {
+        Line(SpaceTexts.Fire);
         var shot = _front.Fire(_session);
         if (shot == SpaceShot.Ace)
         {
             ShowingAce = true;
+            _scene.DrawAcePanel();
         }
 
-        return shot switch
+        if (shot == SpaceShot.Blocked)
         {
-            SpaceShot.Blocked => "Not enough fuel.",
-            SpaceShot.Missed => "Fire",
-            SpaceShot.Hit => "Enemy destroyed!",
-            _ => "Space Ace!"
-        };
+            Line(SpaceTexts.FireNoFuel);
+        }
     }
 }

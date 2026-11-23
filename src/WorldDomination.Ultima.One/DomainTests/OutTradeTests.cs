@@ -453,7 +453,7 @@ public sealed class OutTradeTests
         if (space is not null)
         {
             SpaceFlightSessionTests.Poll(space, 3);
-            for (int i = 0; i < 180; i++)
+            for (int i = 0; i < 184; i++)
             {
                 SpaceFlightSessionTests.Poll(space, 0);
             }

@@ -116,13 +116,16 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (_gen is null)
         {
-            if (_session.Phase == LauncherPhase.Loading)
+            if (ToDosKey(keyData) is { IsAccepted: true } dosKey)
             {
-                _loadingSkipped = true;
-            }
-            else
-            {
-                _session.PressKey();
+                if (_session.Phase == LauncherPhase.Loading)
+                {
+                    _loadingSkipped = true;
+                }
+                else
+                {
+                    _session.PressKey(dosKey);
+                }
             }
         }
         else if (ToGenControl(keyData) is { } control)
@@ -405,6 +408,39 @@ internal sealed partial class LauncherWindow : Form
         _ => null
     };
 
+    // Maps a WinForms key-down to the INT 21h AH=07 pair DOS would deliver; a lone modifier delivers nothing.
+    private static DosKey? ToDosKey(Keys keyData)
+    {
+        Keys key = keyData & Keys.KeyCode;
+        bool alt = (keyData & Keys.Alt) != 0, control = (keyData & Keys.Control) != 0, shift = (keyData & Keys.Shift) != 0;
+        const byte otherExtended = 0xff; // Any scan code DOS poll_key ignores.
+        if (key is Keys.ShiftKey or Keys.ControlKey or Keys.Menu or Keys.LWin or Keys.RWin or Keys.CapsLock
+            or Keys.NumLock or Keys.Scroll or Keys.None)
+        {
+            return null;
+        }
+
+        byte? scan = key switch
+        {
+            Keys.Left => DosKey.ScanLeft,
+            Keys.Right => DosKey.ScanRight,
+            Keys.Up => DosKey.ScanUp,
+            Keys.Down => DosKey.ScanDown,
+            >= Keys.F1 and <= Keys.F10 => (byte)(DosKey.ScanF1 + (key - Keys.F1)),
+            Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown or Keys.Insert or Keys.Delete
+                or Keys.F11 or Keys.F12 => otherExtended,
+            _ => null
+        };
+        if (scan is { } extended)
+        {
+            // Shift, Ctrl or Alt change the F-key and arrow scan codes to values DOS ignores.
+            return new DosKey(0, alt || control || shift && key >= Keys.F1 ? otherExtended : extended);
+        }
+
+        // Alt+key is an extended code in DOS; everything else here produces an ASCII character.
+        return alt ? new DosKey(0, otherExtended) : new DosKey(1);
+    }
+
     private static char? ToGenControl(Keys keyData) => keyData switch
     {
         Keys.Left => GenCreation.Left,
@@ -519,7 +555,7 @@ internal sealed partial class LauncherWindow : Form
     private void StartGen(GenHandoff handoff)
     {
         _timer.Stop();
-        _genText = new GenText(File.ReadAllBytes(Path.Combine(_gameDirectory, "GEN.EXE")), handoff.Adapter);
+        _genText = new GenText(handoff.Adapter);
         _gen = new GenSession(handoff, _storage);
         UpdateGenTitle(_gen);
     }
@@ -612,11 +648,20 @@ internal sealed partial class LauncherWindow : Form
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
         if (_out?.PendingSpaceDeparture is not null)
         {
-            DrawSpaceText(graphics, palette[^1]);
+            DrawSpaceText(graphics, palette);
         }
         else if (_out?.PendingMondainDeparture is not null)
         {
             DrawMondainText(graphics, palette);
+        }
+        else if (_gen is { Screen: GenScreen.OutHandoff } && _out is null && _genText is { } loadingText)
+        {
+            // GEN 1000:1643 clears the screen, then 1000:3ad7 draws the OUT-style loading frame.
+            GenFrame.DrawLoading(graphics, ToColor(palette[_gen.Adapter == VideoAdapter.Cga ? 2 : 1]), ToColor(palette[^1]), ToColor(palette[0]));
+            foreach (var line in loadingText.Lines(_gen))
+            {
+                DrawText(graphics, line, palette[line.Color]);
+            }
         }
         else if (_gen is { } gen && _genText is { } genText)
         {
@@ -692,15 +737,15 @@ internal sealed partial class LauncherWindow : Form
             }
             else
             {
-                if (gen.Screen is GenScreen.CharacterSelection or GenScreen.Creation
-                    or GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation)
-                {
-                    graphics.FillRectangle(border, 72, 7, 184, 1);
-                }
-
+                GenFrame.DrawNotches(graphics, ToColor(palette[0]), bottom: true);
                 foreach (var line in genText.Lines(gen))
                 {
                     DrawText(graphics, line, palette[line.Color]);
+                }
+
+                foreach (var cap in genText.Caps(gen))
+                {
+                    GenFrame.DrawCap(graphics, cap, border.Color, edge.Color);
                 }
             }
         }

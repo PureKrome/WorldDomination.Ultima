@@ -1,6 +1,9 @@
 namespace WorldDomination.Ultima.One.Domain.Space;
 
-internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene, SpaceCombatRandom random)
+internal sealed class SpaceFrontView(
+    SpaceFlightScene scene,
+    SpaceCombatRandom random,
+    Action<int>? play = null)
 {
     private const int CenterX = 159, CenterY = 79, AimStep = 4, StarCount = 40, Offscreen = 5000;
     private const int LastFrame = 6, FramePolls = 16, FrameRollMinimum = 20;
@@ -48,7 +51,15 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
     }
 
     // SPACE 3330: stars/crosshair first, then retrace wait, then the moving target and attack.
+    // 1c2a plays sound 9 first (1c34) and again just before it returns (1dd0).
     internal void AdvanceStars(bool leaveTrails = false)
+    {
+        play?.Invoke(SpaceSounds.Star);
+        MoveStars(leaveTrails);
+        play?.Invoke(SpaceSounds.Star);
+    }
+
+    private void MoveStars(bool leaveTrails)
     {
         if (_erasePlayerShot)
         {
@@ -166,11 +177,11 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
         return false;
     }
 
-    internal void SpawnFighter()
+    internal void SpawnFighter(int frame = 0)
     {
         // 254b: 5fff clamps the upper bound to 255, even though the caller passes 280.
         _fighter = (random.Next(40, 255), random.Next(40, 120));
-        _frame = 0;
+        _frame = frame;
     }
 
     internal void StartJump()
@@ -215,7 +226,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
     private void BeginAttack()
     {
         int roll = random.Next(1, 255);
-        var box = assets.FighterHitBox(_frame);
+        var box = SpaceData.FighterHitBox(_frame);
         _attackOrigin = (_fighter.X + box.Right / 2, _fighter.Y + box.Bottom);
         _attackEnd = roll switch
         {
@@ -227,6 +238,7 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
         _enemyHit = roll < 64;
         _attackBeam = true;
         scene.DrawBeam(_attackOrigin, _attackEnd, visible: true);
+        play?.Invoke(SpaceSounds.Beam); // 32a2.
     }
 
     internal bool FinishAttack()
@@ -259,11 +271,12 @@ internal sealed class SpaceFrontView(SpaceAssets assets, SpaceFlightScene scene,
 
         PaintFighter(visible: true);
         PaintPlayerShot(visible: true);
+        session.Play(SpaceSounds.Beam); // 22ed.
         PaintFighter(visible: false);
         var shot = session.Fire(
             (short)(_aim.X - _fighter.X),
             (short)(_aim.Y - _fighter.Y),
-            _fighter.X == 0 ? null : assets.FighterHitBox(_frame));
+            _fighter.X == 0 ? null : SpaceData.FighterHitBox(_frame));
         if (shot == SpaceShot.Hit)
         {
             RemoveHitFighter(session.Enemies);

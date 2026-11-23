@@ -27,10 +27,10 @@ public sealed partial class SpaceFlightSession
         _assets = assets;
         _scene = new(assets);
         _clock = clock;
-        _grid = new(session.RecordSeed, assets);
+        _grid = new(session.RecordSeed);
         _session.Sector = _grid[SpaceSectorGrid.Home];
         _random = new(SpaceCombatRandom.Seed(unchecked((ushort)session.RecordSeed), clock.GetLocalNow()));
-        _front = new(assets, _scene, _random);
+        _front = new(_scene, _random, session.Play);
         _front.InitializeStars();
         SaveActiveShip();
         Redraw();
@@ -41,12 +41,13 @@ public sealed partial class SpaceFlightSession
         OutSpaceDeparture departure,
         Func<SpaceAssets> loadAssets,
         out OutTransfer? returned,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        SpaceLiftOff? liftOff = null)
     {
         ArgumentNullException.ThrowIfNull(loadAssets);
-        var session = new SpaceSession(departure);
+        var session = new SpaceSession(loadAssets, departure, liftOff?.Log ?? new());
         returned = session.PendingReturn;
-        return returned is null ? new(session, loadAssets(), clock ?? TimeProvider.System) : null;
+        return returned is null ? new(session, session.Assets, clock ?? TimeProvider.System) : null;
     }
 
     /// <summary>Gets the active ship's remaining fuel.</summary>
@@ -59,28 +60,36 @@ public sealed partial class SpaceFlightSession
     public OutTransfer? PendingReturn => _session.PendingReturn;
 
     /// <summary>Gets the current flight or docking message.</summary>
-    public string Message { get; private set; } = string.Empty;
+    public string Message => _session.Log.Last;
+
+    /// <summary>Gets the four text rows (screen rows 21-24), oldest first (5b4c).</summary>
+    public IReadOnlyList<string> MessageLines => _session.Log.Lines;
+
+    /// <summary>Gets HP and food as shown on the fatal path just before OUT is launched, or null.</summary>
+    public SpaceFatalReadout? FatalReadout => _session.FatalReadout;
+
+    /// <summary>
+    /// Gets the BIOS timer callbacks the host waits after the sampled poll. Docking waits (62af) use
+    /// three per empty poll and one after a key; flight uses <see cref="TimerTicksPerPoll"/>.
+    /// </summary>
+    public int PollTicks => _selectingShip || _awaitingDockAck ? (_sampledKey == 0 ? 3 : 1) : TimerTicksPerPoll;
 
     /// <summary>Copies the visible indexed flight frame.</summary>
     public void CopyPixels(Span<byte> pixels)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pixels.Length, PixelCount);
-        if (ShowingAce)
-        {
-            pixels[..PixelCount].Clear();
-        }
-        else
-        {
-            _scene.CopyPixels(pixels);
-        }
+        _scene.CopyPixels(pixels);
     }
+
+    // 5b4c: print the text and end the line.
+    private void Line(string text) => _session.Log.PrintLine(text);
 
     // SPACE 386b then 6a3f: advance first, and only then sample the keyboard.
     /// <summary>Advances map-view flight and samples one DOS key before the two-tick wait.</summary>
     public bool BeginPoll(Func<byte> readKey)
     {
         ArgumentNullException.ThrowIfNull(readKey);
-        if (IsFrontView || ShowingScan || _waitingForTimer || PendingReturn is not null)
+        if (IsFrontView || ShowingScan || ShowingStats || _waitingForTimer || PendingReturn is not null)
         {
             return false;
         }
@@ -89,7 +98,7 @@ public sealed partial class SpaceFlightSession
         bool changed = PendingReturn is null && !_selectingShip && !_awaitingDockAck && AdvanceFlight();
         if (PendingReturn is null)
         {
-            _sampledKey = readKey();
+            _sampledKey = ReadKey(readKey, prompt: true);
             _waitingForTimer = true;
         }
 
@@ -138,34 +147,73 @@ public sealed partial class SpaceFlightSession
     private void DispatchFlightKey(byte key)
     {
         SpaceCommand command = SpaceKeyboard.Decode(key, frontView: false);
-        Message = command switch
+        if (command == SpaceCommand.Fire)
         {
-            SpaceCommand.Pass => "Pass",
-            SpaceCommand.Fire or SpaceCommand.Hyperjump => "Front view required.",
-            SpaceCommand.ToggleView => ToggleView(),
-            SpaceCommand.Scan => StartScan(),
-            SpaceCommand.Stats => "Not ported yet.",
-            SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
-            SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => Steer(key, command),
-            _ => "Invalid command."
-        };
+            // 163c: the flight view has nothing to fire at.
+            Refuse(SpaceTexts.FireRefusal);
+            return;
+        }
+
+        switch (command)
+        {
+            case SpaceCommand.Pass:
+                Line(SpaceTexts.Pass);
+                break;
+            case SpaceCommand.Hyperjump:
+                Hyperjump();
+                break;
+            case SpaceCommand.ToggleView:
+                ToggleView();
+                break;
+            case SpaceCommand.Scan:
+                StartScan();
+                break;
+            case SpaceCommand.Stats:
+                StartStats();
+                break;
+            case SpaceCommand.ToggleSound:
+                ToggleSound();
+                break;
+            case SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down:
+                Steer(key, command);
+                break;
+            default:
+                Reject(key, command);
+                break;
+        }
     }
 
-    private string Steer(byte key, SpaceCommand command)
+    // 3983: "Noise " then on or off, ending the line.
+    private void ToggleSound()
+    {
+        _session.Log.Print(SpaceTexts.Noise);
+        Line(_session.ToggleSound() ? SpaceTexts.NoiseOn : SpaceTexts.NoiseOff);
+    }
+
+    // 19bd: print the refusal, then the error beep (sound 1).
+    private void Refuse(string text)
+    {
+        Line(text);
+        _session.Play(SpaceSounds.Error);
+    }
+
+    /// <summary>Returns and clears the SPACE sound ids requested since the last call (the sound flag is already applied).</summary>
+    public IReadOnlyList<int> TakeSounds() => _session.TakeSounds();
+
+    // 3cf4–3d92: A B C D E G K O Q R S T U X have their own refusals; any other byte, F1-F10 and Escape (0f0e) say "Huh?".
+    private void Reject(byte key, SpaceCommand command) =>
+        Refuse(command == SpaceCommand.InvalidInSpace
+            ? SpaceTexts.Refusal(char.ToUpperInvariant((char)key))
+            : SpaceTexts.Huh);
+
+    private void Steer(byte key, SpaceCommand command)
     {
         var flight = _session.Flight;
         bool atBerth = AtBerth(flight);
-        if (!_session.SteerFlight(key, atBerth))
-        {
-            return Fuel == 0 ? "Out of fuel." : "Collision!";
-        }
-
-        if (command != SpaceCommand.Up)
+        if (_session.SteerFlight(key, atBerth) && command != SpaceCommand.Up)
         {
             EraseExhaust();
         }
-
-        return string.Empty;
     }
 
     private bool AdvanceFlight()
@@ -189,7 +237,6 @@ public sealed partial class SpaceFlightSession
             _drawnHeading = flight.Heading;
             if (_scene.DrawShip(_session.ShipType, _drawnHeading, flight.X, flight.Y))
             {
-                Message = "Collision!";
                 _session.ResolveCollision(_sectorPosition);
             }
             else if (AtBerth(flight))
