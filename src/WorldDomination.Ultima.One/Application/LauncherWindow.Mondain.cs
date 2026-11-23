@@ -68,6 +68,12 @@ internal sealed partial class LauncherWindow
     {
         _mondainEndingClock ??= Stopwatch.GetTimestamp();
         var before = ending.Phase;
+        // After the 10 ticks DOS polls the keyboard in a busy loop for the modelled 9,998 polls (about 1.04 s).
+        if (ending.Expire(BiosTicksSince(_mondainEndingClock.Value)))
+        {
+            _mondainEndingClock = Stopwatch.GetTimestamp();
+        }
+
         ending.Advance(BiosTicksSince(_mondainEndingClock.Value));
         if (ending.Phase != before)
         {
@@ -120,6 +126,12 @@ internal sealed partial class LauncherWindow
     private void PollMondain(MondainSession encounter)
     {
         bool aiming = _mondainPrompt is Keys.A or Keys.C;
+        if (_mondainPrompt == Keys.R && _mondainEquipment is null)
+        {
+            PollMondainReadyClass(encounter);
+            return;
+        }
+
         if (_mondainPrompt != Keys.None && !aiming)
         {
             return;
@@ -144,6 +156,21 @@ internal sealed partial class LauncherWindow
         if (_mondainPolls != before && _mondainEquipment is null)
         {
             DrawFrame();
+        }
+    }
+
+    // 4161 polls 4127 up to 1,500 times, three ticks per empty poll, and returns 0; 43c8 then prints "nothing".
+    private void PollMondainReadyClass(MondainSession encounter)
+    {
+        long polls = BiosTicksSince(_mondainClock) / MondainPollTicks;
+        while (_mondainPolls < polls)
+        {
+            _mondainPolls++;
+            if (encounter.PollReadyClass())
+            {
+                FinishMondainCommand(encounter.CancelReady());
+                return;
+            }
         }
     }
 
@@ -233,6 +260,7 @@ internal sealed partial class LauncherWindow
                  (key == Keys.C && encounter.CastNeedsDirection) || key == Keys.R)
         {
             _mondainPrompt = key;
+            encounter.StartReadyPrompt();
             ResetMondainPollClock();
             DrawFrame();
         }
@@ -413,6 +441,9 @@ internal sealed partial class LauncherWindow
                 palette);
             if (encounter.Ending is { } prelude)
             {
+                // 1ea8 plots one pixel at (50, 7) in the bright colour before the box.
+                _rgb[MondainEnding.PixelY * _frame.Width + MondainEnding.PixelX] =
+                    palette[MondainColours.Bright(_mondainAdapter)];
                 DrawMondainDialogFrame(prelude.Dialog, palette);
             }
             else if (encounter.Outcome is MondainOutcome.Defeat)

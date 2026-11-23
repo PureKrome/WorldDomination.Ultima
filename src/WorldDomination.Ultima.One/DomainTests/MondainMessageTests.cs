@@ -509,6 +509,27 @@ public sealed class MondainMessageTests
     }
 
     [Fact]
+    public void PollReadyClass_TimesOutOnThe1500thEmptyPoll()
+    {
+        // Arrange. 4161 returns 0 after 1,500 polls; StartReadyPrompt restarts the count.
+        var encounter = Begin(new(4, 4), new(7, 7), 800);
+        encounter.StartReadyPrompt();
+        for (int poll = 1; poll < 1500; poll++)
+        {
+            encounter.PollReadyClass().ShouldBeFalse();
+        }
+
+        // Act.
+        bool timedOut = encounter.PollReadyClass();
+        encounter.StartReadyPrompt();
+        bool afterRestart = encounter.PollReadyClass();
+
+        // Assert.
+        timedOut.ShouldBeTrue();
+        afterRestart.ShouldBeFalse();
+    }
+
+    [Fact]
     public void Prompts_ReadTheOpenPromptTextFromTheExecutable()
     {
         // Arrange.

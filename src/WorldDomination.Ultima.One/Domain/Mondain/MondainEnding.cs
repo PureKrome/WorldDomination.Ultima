@@ -21,6 +21,35 @@ public sealed class MondainEnding
     /// <summary>1f31 waits 75 BIOS ticks (0x4b) after drawing the image.</summary>
     public const int ImageHoldTicks = 75;
 
+    /// <summary>
+    /// 1ea8 polls the keyboard with no delay (4aa5 with a zero colour) until a key arrives or the counter DS:[BP+2],
+    /// left at 3 by the sound loop, passes 10,000: 9,998 empty polls, after which 1f31 goes on without a key.
+    /// </summary>
+    public const int PreludePollLimit = 9998;
+
+    /// <summary>The single pixel 1ea8 plots (39c5) at (50, 7) in the bright colour (DS:2040) before the box.</summary>
+    public const int PixelX = 50, PixelY = 7;
+
+    /// <summary>
+    /// Instructions per empty poll: 42 in 4aa5 with a zero colour (24 from 4aa5 to the CALL of 4b3e, 3 in 4b3e which
+    /// returns at once, 15 from 4ad5 to the RET at 4b3b via 4b0e, 4b10 and 4b24) plus 10 in the 1ea8 loop
+    /// (1f15-1f2a), 52 in all.
+    /// </summary>
+    public const int PollInstructions = 52;
+
+    /// <summary>
+    /// 2 µs per instruction, the Steam DOSBox reference speed (cycles=500) also used for the sound pitch
+    /// (docs/bugs_and_differences.md row 5), so one poll takes 104 µs.
+    /// </summary>
+    public const int PollMicroseconds = PollInstructions * 2;
+
+    /// <summary>A BIOS timer tick (65,536 PIT counts at 1,193,182 Hz) in microseconds.</summary>
+    public const double TickMicroseconds = 65536.0 * 1_000_000 / 1_193_182;
+
+    /// <summary>The first whole tick at which the delay and 9,998 polls (about 1.04 s, 18.9 ticks) are over.</summary>
+    public static readonly long PreludeEndTick = (long)Math.Ceiling(
+        PreludeDelayTicks + PreludePollLimit * (double)PollMicroseconds / TickMicroseconds);
+
     internal MondainEnding()
     {
         Dialog = MondainArena.VictoryDialog();
@@ -37,6 +66,21 @@ public sealed class MondainEnding
     public bool Press(long ticksInPhase)
     {
         if (Phase != MondainEndingPhase.Prelude || ticksInPhase < PreludeDelayTicks)
+        {
+            return false;
+        }
+
+        Phase = MondainEndingPhase.Image;
+        return true;
+    }
+
+    /// <summary>
+    /// Ends the prelude once the 10-tick delay and the busy poll window have both passed with no key (1ea8 loop at
+    /// 1f15). Returns true when the prelude ended.
+    /// </summary>
+    public bool Expire(long ticksInPhase)
+    {
+        if (Phase != MondainEndingPhase.Prelude || ticksInPhase < PreludeEndTick)
         {
             return false;
         }

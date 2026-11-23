@@ -406,6 +406,56 @@ public sealed class MondainSoundTests
         encounter.Messages.ShouldContain("Attacked by Mondain!");
     }
 
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, null)]
+    [InlineData(2, 5)]
+    public void BossSpell_PlaysSoundFiveAndOnlyPsionicShockFlashes(
+        int spell,
+        int? flash)
+    {
+        // Arrange. 16e0 names the spell, then plays 5 (psionic shock wraps it in 4031 and 3ff9); the hit rolls miss.
+        var encounter = MondainMessageTests.Begin(
+            new(4, 4),
+            new(8, 4),
+            800,
+            Loud(Player()),
+            roll: (low, high) => high == 238 ? 234 + spell : low == 1 && high == 255 ? 1 : low,
+            active: true);
+
+        // Act.
+        encounter.Pass();
+
+        // Assert.
+        encounter.TakeSounds().First().ShouldBe(5); // A landed magic missile adds the hit sound 2 after it.
+        encounter.FlashSound.ShouldBe(flash);
+    }
+
+    [Fact]
+    public void BossTurn_ChantingAndWalking_PlayNoSoundOrFlash()
+    {
+        // Arrange. 186f and 19c8 call neither 053d nor 4031; the dormant roll below 17 chants.
+        var dormant = MondainMessageTests.Begin(new(4, 4), new(8, 4), 800, Loud(Player()), roll: (low, _) => low);
+        var awake = MondainMessageTests.Begin(
+            new(4, 4),
+            new(12, 4),
+            800,
+            Loud(Player()),
+            roll: (low, high) => low == 1 && high == 255 ? 255 : low,
+            active: true);
+
+        // Act.
+        dormant.Pass();
+        awake.Pass();
+
+        // Assert.
+        dormant.Messages.ShouldContain("You hear a strange chanting!");
+        dormant.TakeSounds().ShouldBeEmpty();
+        dormant.FlashSound.ShouldBeNull();
+        awake.TakeSounds().ShouldBeEmpty();
+        awake.FlashSound.ShouldBeNull();
+    }
+
     [Fact]
     public void Ztats_NextCommandFinishesThePostponedTurn()
     {

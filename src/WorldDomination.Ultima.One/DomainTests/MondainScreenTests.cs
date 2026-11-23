@@ -133,6 +133,47 @@ public sealed class MondainScreenTests
     }
 
     [Fact]
+    public void Victory_PreludeBusyPollWindowLastsAboutOneSecondAfterTheDelay()
+    {
+        // Arrange. 1ea8's counter is 3 after the sound loop, so 9,998 polls of 52 instructions at 2 us each follow
+        // the 10 ticks: 1,039,792 us, 18.93 ticks of 54,925 us, ending at tick 29.
+        var encounter = Start(new(13, 4), new(2, 2), health: 100, bossHealth: 0);
+        encounter.Get();
+        var ending = encounter.Ending.ShouldNotBeNull();
+
+        // Act.
+        bool atDelay = ending.Expire(MondainEnding.PreludeDelayTicks);
+        bool beforeEnd = ending.Expire(MondainEnding.PreludeEndTick - 1);
+        bool atEnd = ending.Expire(MondainEnding.PreludeEndTick);
+
+        // Assert.
+        MondainEnding.PreludePollLimit.ShouldBe(9998);
+        MondainEnding.PollMicroseconds.ShouldBe(104);
+        MondainEnding.PreludeEndTick.ShouldBe(29);
+        atDelay.ShouldBeFalse();
+        beforeEnd.ShouldBeFalse();
+        atEnd.ShouldBeTrue();
+        ending.Phase.ShouldBe(MondainEndingPhase.Image);
+        (MondainEnding.PixelX, MondainEnding.PixelY).ShouldBe((50, 7));
+    }
+
+    [Fact]
+    public void Victory_PreludeKeyDuringTheWindowEndsItAtOnce()
+    {
+        // Arrange.
+        var encounter = Start(new(13, 4), new(2, 2), health: 100, bossHealth: 0);
+        encounter.Get();
+        var ending = encounter.Ending.ShouldNotBeNull();
+
+        // Act. A key at tick 15 is inside the busy poll window (10 to 29).
+        bool accepted = ending.Press(15);
+
+        // Assert.
+        accepted.ShouldBeTrue();
+        ending.Phase.ShouldBe(MondainEndingPhase.Image);
+    }
+
+    [Fact]
     public void Victory_NoEndingBeforeTheWin()
     {
         // Arrange.

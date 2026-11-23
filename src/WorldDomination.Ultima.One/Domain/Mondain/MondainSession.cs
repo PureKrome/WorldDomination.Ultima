@@ -14,11 +14,12 @@ public sealed partial class MondainSession
     private const int ArmourOffset = 0x2e, ClassOffset = 0x12, SpellStockOffset = 0x80;
     private const int RecoverThreshold = 500, CollapseRecovery = 25, CorneredRecovery = 5;
     private const int SpellReach = 7, IdlePollLimit = 1500, ChantingChance = 17;
+    private const int ReadyPollLimit = 1500;
     private readonly OutTransfer _departure;
     private readonly MondainArena _arena;
     private readonly Func<int, int, int> _roll;
     private readonly byte[] _record, _tiles;
-    private int _idlePolls, _glow, _glowStep, _bossFrame;
+    private int _idlePolls, _readyPolls, _glow, _glowStep, _bossFrame;
     private bool _turnPending;
 
     private MondainSession(
@@ -153,6 +154,15 @@ public sealed partial class MondainSession
             Animate();
         }
     }
+
+    /// <summary>Starts the R command's wait for the item class key (43c8 calls 4161).</summary>
+    public void StartReadyPrompt() => _readyPolls = 0;
+
+    /// <summary>
+    /// One empty poll of the class-key wait (4161: up to 1,500 polls of 4127, three ticks each). Returns true on the
+    /// 1,500th, when the wait returns 0 and 43c8 prints "nothing"; the host then calls <see cref="CancelReady" />.
+    /// </summary>
+    public bool PollReadyClass() => Outcome is null && ++_readyPolls >= ReadyPollLimit;
 
     /// <summary>Dispatches a no-action turn.</summary>
     public MondainAction Pass() => Dispatch(PassCommand);

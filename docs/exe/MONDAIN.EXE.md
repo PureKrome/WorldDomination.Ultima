@@ -31,7 +31,7 @@ Source inspection confirms the host wiring for the following subset:
 | `A`; `4`, `6`, `8`, `2` | `A` prompts for a direction if the readied weapon has positive range; the digits attack west, east, north, and south directly (`2137–2167` → `0a0d`). |
 | `C` | Cast the readied spell (`2179` → `0ed3`). Magic Missile, Create, and Destroy ask for direction when stocked. |
 | `G` | Get the encounter gem (`218d` → `1057`). |
-| `R`, then `W` / `A` / `S`, then an item letter | Ready a weapon, armour, or spell (`21b6` → `43c8`, `420b`). Only nonzero inventory entries can be selected. |
+| `R`, then `W` / `A` / `S`, then an item letter | Ready a weapon, armour, or spell (`21b6` → `43c8`, `420b`). `43c8` waits for the class key with `4161`: up to 1,500 polls of `4127` (3 ticks each when empty; `4127` passes the text colour to `4aa5`, which draws the blinking cursor `4b3e`, one phase per poll), then returns 0 and prints "nothing" (`MondainSession.PollReadyClass`). Only nonzero inventory entries can be selected. |
 | Space | Pass (`21eb` → `0551`). |
 | `B` `D` `E` `F` `H` `K` `O` `Q` `S` `T` `U` `V` `X` | Refusals (`2173`–`21cf` → `1194`–`124e`, via `117e`). `S` and `T` print two lines. `H` also sets the gem-lit flag `DS:0190` (`2192`). |
 | `I` | Inform and Search (`219d` → `1124`); the hint depends on whether the gem is destroyed. |
@@ -90,7 +90,7 @@ Attacking Mondain or approaching the gem activates the encounter. Proximity cove
 
 **Victory requires both destroying the gem and defeating Mondain.** With the gem intact, reaching zero boss HP downs him (`19c8`), allowing later regeneration (`186f`). After destroying the gem, defeating him sets the victory flag (`1b29`). Destroying the gem while he is still down also sets it (`1119`).
 
-Victory (`220d` → `1f31`) first runs the prelude `1ea8`: the collapsed boss tile (4) stays on the arena, the small dialog frame is drawn and "THOU ART VICTORIOUS!" is printed at (11, 8), with three sound-5 calls after forcing the sound flag on. After `3b67(10)` and a keyboard flush it polls for a key (up to 10,000 polls). Then `1f31` clears the screen and shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
+Victory (`220d` → `1f31`) first runs the prelude `1ea8`: the collapsed boss tile (4) stays on the arena, the small dialog frame is drawn and "THOU ART VICTORIOUS!" is printed at (11, 8), with three sound-5 calls after forcing the sound flag on. It first plots one pixel at (50, 7) in the bright colour (`39c5`, `DS:2040`). After `3b67(10)` and a keyboard flush it polls `4aa5` (no cursor, no delay) until a key arrives or 9,998 empty polls pass (the counter starts at 3, left by the sound loop, and the loop ends once it passes 10,000; `MondainEnding.Press`/`Expire`). Each poll is about 52 instructions (42 in `4aa5` with a zero colour, 10 in the loop), 104 µs at the 2 µs-per-instruction reference speed ([bugs and differences](../bugs_and_differences.md), row 5), so the window lasts about 1.04 s (`MondainEnding.PreludeEndTick`); a key pressed during it ends the prelude at once. Then `1f31` clears the screen and shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
 and sequential bit expansion (`1e03`) establish a packed 320×168 1-bpp image without a consumed header.
 The executable's `DS:08bb` mask table supplies the bit order (high bit first in the supported file).
 Foreground is index 3 on CGA and 15 otherwise. The restart prompt leads to an indefinite loop
