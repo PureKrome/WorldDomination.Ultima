@@ -1,0 +1,127 @@
+address,size,name,status,port,note
+1000:0000,938,start,runtime,,C runtime startup (doc runtime table)
+1000:03ae,46,rt_parse_decimal,runtime,,Startup command-line stack-size parse
+1000:03dc,13,rt_fatal_error,runtime,,Startup fatal '$' message + exit; Ghidra body runs into draw_7x7_sprite bytes
+1000:03e9,138,draw_7x7_sprite,ported,LauncherSession.DrawFlag,"Rows 55-61, colours CGA 1/2 and EGA 11/10 match; LauncherAssets.FlagPixel reads DS:124 frames"
+1000:0473,93,animate_castle_flag,ported,"LauncherSession.DrawFlag,LauncherSession.Tick","random_range(1,239)/80 picks DS:124/164/1a4; key polled after each flag"
+1000:04d0,70,detect_video_or_exit,host,Program.ParseOptions,No hardware detection: --video picks adapter (default EGA); mono refusal text 01e4 and reserve_memory not applicable
+1000:0516,37,check_memory_or_exit,host,,DOS free-memory check ('Not enough memory.' 0212); .NET manages memory
+1000:053b,75,unused_insert_disk_prompt,unused,,No callers or references in listing; never called
+1000:0586,162,draw_loading_screen,ported,LauncherSession..ctor,Bands x112-200 rows 58-60/74-76 and three text lines match; port-only 3 s minimum loading wait (LauncherWindow.Advance)
+1000:0628,250,fizzle_dissolve,ported,LauncherSession.AdvanceFizzle,"Galois LFSR taps 0xCA0 match; port runs 256 steps per tick and checks key per tick, DOS per step at CPU speed"
+1000:0722,34,bit_length,ported,LauncherSession.AdvanceFizzle,Width fixed to 12 bits (31x69 cells) so taps constant 0xCA0 is precomputed
+1000:0744,379,dissolve_plot_cell,ported,"LauncherSession.PlotLogo,LauncherAssets.LogoPixel","4 columns per cell stride 69, upper+lower half, split at 199"
+1000:08bf,103,dissolve_region,ported,LauncherSession.AdvanceFizzle,"Box (21,20)-(297,83) grid constants rows 31, cols 69 inlined"
+1000:0926,257,curtain_reveal_logo,ported,"LauncherSession.DrawLogoRow,LauncherSession.Tick","Split 198 matches; port draws 4 row pairs per tick, DOS one pass at CPU speed; port clears whole screen not only rows 20-83"
+1000:0a27,208,title_and_launch_gen,ported,"LauncherSession.Tick,LauncherWindow.StartGen",Credits text and 60-tick wait match; execl replaced by in-process GEN; disk-prompt retry (4443/4469) is host: no prompt if GEN.EXE missing
+1000:0af7,110,load_castle_picture,ported,"LauncherAssets.CastleFileName,LauncherAssets.DecodeCastle,LauncherWindow.Advance",CASTLE.4 for CGA else CASTLE.16
+1000:0b65,163,show_castle_animated,ported,LauncherSession.Tick,"Castle palette, 100 frames of 3-tick flags at x123/x196, second flag skipped on key, then back to fizzle"
+1000:0c08,324,intro_text_and_castle,ported,LauncherSession.Tick,"Two 75-tick text screens then castle; key -> title. Initial print of 44a6 (no string in strings.txt, likely blanks) modelled as text clear"
+1000:0d4c,103,dissolve_logo,ported,"LauncherSession.BeginFizzle,LauncherSession.AdvanceFizzle","Clear, dissolve, fix-up pixel (0x59,0x33) in logo colour"
+1000:0db3,70,intro_logo,ported,LauncherSession.Tick,"5-tick pause, 'Presents...' at (14,13), 45-tick wait; key during dissolve -> title"
+1000:0df9,84,main,ported,"Program.Main,LauncherSession..ctor,LauncherWindow.Advance","argv[1] kept for GEN, 'C' forces CGA, loading screen, castle load, intro loops; critical-error handler is host"
+1000:0e4d,27,execl,runtime,,execl library call; host equivalent is LauncherWindow.StartGen
+1000:0e68,26,execv,runtime,,execv; never called
+1000:0e82,276,exit,runtime,,exit
+1000:0f96,115,fclose,runtime,,fclose
+1000:1009,74,fopen,runtime,,fopen
+1000:1053,353,_openfile,runtime,,_openfile
+1000:11b4,110,fread,runtime,,fread
+1000:1222,77,_doprnt_putc,runtime,,_doprnt_putc; no callers in functions.csv
+1000:126f,72,printf,runtime,,printf
+1000:12b7,150,c_main_wrapper,runtime,,C main wrapper (startup)
+1000:134d,38,ulong_divmod,runtime,,ulong_divmod
+1000:1373,169,long_divmod,runtime,,long_divmod; no callers
+1000:141e,88,set_critical_error_handler,runtime,,set_critical_error_handler (INT 24h)
+1000:1476,65,critical_error_handler,runtime,,critical_error_handler (INT 24h handler via vector)
+1000:14b7,134,rt_init_memory,runtime,,rt_init_memory
+1000:153d,279,_doprnt_convert,runtime,,_doprnt_convert
+1000:1ae7,138,_doprnt,runtime,,_doprnt
+1000:1b71,140,_free_block,runtime,,_free_block
+1000:1bfe,28,free,runtime,,free; never called
+1000:1c1a,72,close,runtime,,close
+1000:1c62,49,execle,runtime,,execle; never called
+1000:1c93,62,execve,runtime,,execve
+1000:1cd1,50,fputs,runtime,,fputs
+1000:1d03,562,open,runtime,,open
+1000:1f35,37,creat,runtime,,creat; never called
+1000:1f5a,410,_filbuf,runtime,,_filbuf
+1000:20f4,728,_flsbuf,runtime,,_flsbuf
+1000:23cc,78,dos_error_to_errno,runtime,,dos_error_to_errno
+1000:241a,14,dos_clear_errno,runtime,,dos_clear_errno
+1000:2428,15,dos_check_result,runtime,,dos_check_result
+1000:2437,17,dos_open,runtime,,dos_open
+1000:2448,14,dos_close,runtime,,dos_close
+1000:2456,20,dos_read,runtime,,dos_read
+1000:246a,36,dos_lseek,runtime,,dos_lseek
+1000:248e,41,dos_write,runtime,,dos_write
+1000:24b7,20,dos_ioctl,runtime,,dos_ioctl
+1000:24cb,26,_exit,runtime,,_exit
+1000:24e5,13,rt_set_4660,runtime,,rt_set_4660; no callers
+1000:24f2,73,_fd_lookup,runtime,,_fd_lookup
+1000:253b,90,_fputs_impl,runtime,,_fputs_impl
+1000:2595,121,exec_find_program,runtime,,exec_find_program
+1000:260e,199,read,runtime,,read
+1000:26d5,128,_doprnt_number,runtime,,_doprnt_number
+1000:2755,100,ultoa,runtime,,ultoa
+1000:27b9,39,utoa,runtime,,utoa; never called
+1000:27e0,102,ltoa,runtime,,ltoa
+1000:2846,31,itoa,runtime,,itoa; never called
+1000:2865,100,ultoa_radix,runtime,,ultoa_radix; never called
+1000:28c9,47,strupr,runtime,,strupr; never called
+1000:28f8,290,write,runtime,,write
+1000:2a1a,369,exec_loader,runtime,,exec_loader
+1000:2b8b,91,_getbuf,runtime,,_getbuf
+1000:2be6,18,dos_ioctl2,runtime,,dos_ioctl2
+1000:2bf8,17,dos_create,runtime,,dos_create
+1000:2c09,13,dos_call,runtime,,dos_call
+1000:2c16,17,dos_create_unique,runtime,,dos_create_unique
+1000:2c27,34,memmove,runtime,,memmove; no callers
+1000:2c49,19,memset,runtime,,memset; no callers
+1000:2c5c,49,utoa_hex,runtime,,utoa_hex; no callers
+1000:2c8d,23,strlen,runtime,,strlen
+1000:2ca4,150,malloc,runtime,,malloc
+1000:2d3b,12,_malloc_search,runtime,,_malloc_search; no callers
+1000:2d47,31,isdigit,runtime,,isdigit
+1000:2d66,213,_text_mode_helper,runtime,,_text_mode_helper
+1000:2e3b,83,_str_helper_1,runtime,,_str_helper_1
+1000:2ebc,128,_str_helper_2,runtime,,_str_helper_2
+1000:2f3c,34,toupper,runtime,,toupper (library; game uses to_upper 37fe)
+1000:30f4,554,load_and_run_exe,runtime,,load_and_run_exe (exec loader)
+1000:331f,20,dos_get_attributes,runtime,,dos_get_attributes
+1000:3333,21,strcpy,runtime,,strcpy
+1000:3348,31,islower,runtime,,islower
+1000:3367,75,strncpy_z,runtime,,strncpy_z; no callers
+1000:33b2,13,sbrk_wrapper_1,runtime,,sbrk_wrapper_1
+1000:33c0,13,sbrk_wrapper_2,runtime,,sbrk_wrapper_2; never called
+1000:33ce,11,sbrk_core,runtime,,sbrk_core; no direct callers
+1000:33da,157,sbrk,runtime,,sbrk
+1000:3478,109,detect_video,host,Program.ParseOptions,BIOS/ROM adapter detection replaced by --video option (default EGA); no mono-EGA refusal
+1000:34e5,27,set_cursor,host,LauncherWindow.DrawText,BIOS cursor position replaced by ScreenText column/row
+1000:3500,53,set_mode_cga,host,LauncherAssets.Palette,BIOS mode 4 palette 1 (black/cyan/magenta/grey) reproduced as CgaPalette
+1000:3535,49,print_string,host,LauncherWindow.DrawText,"BIOS teletype text; port uses Consolas, not the BIOS 8x8 ROM font"
+1000:3566,664,fill_rect,host,LauncherSession.Clear,Video-memory rectangle fill; screen clears map to Clear and text clears in Tick
+1000:37fe,28,to_upper,ported,LauncherSession..ctor,'C' or 'c' first char of argument forces CGA
+1000:381a,33,draw_line,host,LauncherSession..ctor,Line primitive; only use (horizontal loading bands) filled directly
+1000:383b,186,draw_line_impl,host,LauncherSession..ctor,"Bresenham; only horizontal lines used, filled directly"
+1000:38f5,32,put_pixel,host,LauncherSession.PlotLogo,Video-memory pixel write replaced by indexed pixel buffer
+1000:3915,250,put_pixel_regs,host,LauncherSession.PlotLogo,Register-arg pixel write; replaced by indexed pixel buffer
+1000:3a12,25,delay_ticks,host,"LauncherWindow.Advance,LauncherSession.Tick",Timer-tick wait replaced by stopwatch-derived 18.2065 Hz ticks
+1000:3a2b,59,delay_impl,host,LauncherWindow.Advance,INT 1Ch hook replaced by host tick clock
+1000:3a78,125,build_scanline_table,host,LauncherAssets.DecodeCastle,"Scanline offsets; CGA interleave handled in decode, buffer is linear"
+1000:3af5,161,init_graphics,ported,LauncherSession..ctor,Colour globals per adapter (text/band/logo/intro) and 'C' force-CGA match; mode set is host
+1000:3b96,63,random_range,ported,LauncherSession.DrawFlag,"Seed DS:4992, +9248h, ROR 3, &3FFh, subtract loop, +lo; inlined for (1,239)"
+1000:3bd5,73,reserve_memory,host,,DOS memory query/Tandy 16 KB reservation; not needed in .NET
+1000:3c1e,39,set_mode_tandy,host,LauncherAssets.Palette,Tandy mode 9 + palette DS:49aa reproduced as normal palette
+1000:3c45,39,set_mode_ega,host,LauncherAssets.Palette,EGA mode 0Dh + palette DS:49aa reproduced as normal palette
+1000:3c6c,27,set_castle_palette,host,LauncherSession.Palette,Castle palette DS:49bc selected while Phase is Castle
+1000:3c87,27,restore_palette,host,LauncherSession.Palette,Palette DS:49aa restored when leaving Castle phase
+1000:3ca2,43,blit_castle_tandy,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",Tandy blit replaced by decoded linear buffer copy
+1000:3ccd,28,blit_castle_cga,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",CGA screen-dump blit replaced by decoded buffer copy
+1000:3ce9,129,convert_castle_to_ega,host,LauncherAssets.DecodeCastle,EGA planar conversion; port decodes packed 4bpp directly
+1000:3d6a,70,blit_castle_ega,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",EGA plane blit replaced by decoded buffer copy
+1000:3db0,153,poll_key,partial,"LauncherWindow.ProcessCmdKey,LauncherSession.PressKey","Any key skips; DOS ignores extended keys other than arrows/F1-F10 (Home, PgUp, Ins) and lone Shift/Alt; port accepts them"
+1000:3e49,79,toggle_cursor_block,host,,Cursor XOR block; never visible in ULTIMA since every poll_key call passes 0
+1000:3e98,16,flush_keyboard_wrapper,unused,,flush_keyboard_wrapper; no callers or references
+1000:3ea8,32,flush_keyboard,host,LauncherSession.PressKey,BIOS buffer flush; port keeps a single pending-key flag
+188f:0000,32,entry_stub,runtime,,Entry stub setting SS:SP then jumping to start
