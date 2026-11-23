@@ -90,8 +90,6 @@ public sealed partial class OutSession
     public IReadOnlyList<string> InteractionLines => _dialogue.Lines;
     /// <summary>The SPACE departure, if OUT is suspended at the shuttle handoff.</summary>
     public OutSpaceDeparture? PendingSpaceDeparture { get; private set; }
-    /// <summary>NPC message from the current castle turn, if any.</summary>
-    public string CastleTurnMessage => _interior?.TurnMessage ?? "";
 
     private OutSession(
         OutHandoff handoff,
@@ -583,7 +581,7 @@ public sealed partial class OutSession
 
         if (!IsInteracting)
         {
-            AfterCommand(enteringCastle: result is OutEnterResult.Entered { Zone: OutZone.Castle });
+            AfterCommand(enteringInterior: result is OutEnterResult.Entered { Zone: OutZone.Castle or OutZone.Town });
         }
 
         return result;
@@ -749,7 +747,7 @@ public sealed partial class OutSession
         return DungeonCommandResult.Turned;
     }
 
-    private void AfterCommand(bool enteringCastle = false)
+    private void AfterCommand(bool enteringInterior = false)
     {
         // 9054–9075: check the zone after the command, not before it.
         _showPollTiles = false;
@@ -771,9 +769,14 @@ public sealed partial class OutSession
         else
         {
             _dungeon?.Act(_record, _turnMessages);
-            if (!enteringCastle && _interior is { Zone: OutZone.Castle } castle)
+            // 8ceb runs 2a73 in towns and castles; it skips NPCs while [8b9c] still holds the old zone.
+            if (!enteringInterior && _interior is { } visit)
             {
-                castle.Act(_record, _survival.Random);
+                visit.Act(
+                    _record,
+                    _survival.Random,
+                    _turnMessages,
+                    Play);
             }
         }
 
@@ -881,7 +884,6 @@ public sealed partial class OutSession
         }
 
         _turnMessages.Clear();
-        _interior?.ClearTurnMessage();
         AfterCommand();
         return true;
     }
@@ -891,7 +893,6 @@ public sealed partial class OutSession
     private void BeforeKeyCommand()
     {
         _turnMessages.Clear();
-        _interior?.ClearTurnMessage();
         _pollTicks = 0;
         RecordMainPoll();
     }
@@ -920,7 +921,7 @@ public sealed partial class OutSession
     /// <summary>Starts A)ttack outdoors or in a castle, optionally with a direction shortcut.</summary>
     public OutAttackResult BeginAttack(OutDirection? direction = null)
     {
-        if (!CanDispatch || Zone is not (OutZone.Overworld or OutZone.Castle))
+        if (!CanDispatch || Zone == OutZone.Dungeon)
         {
             return OutAttackResult.Unavailable;
         }
@@ -955,18 +956,20 @@ public sealed partial class OutSession
 
     private OutAttackResult AttackInZone(OutDirection aim)
     {
-        if (_interior is not { Zone: OutZone.Castle } castle)
+        // 0cf3 sends zones 1 (town) and 2 (castle) to 2b6d.
+        if (_interior is not { } visit)
         {
             return _survival.AttackMonster(aim, _waterPhase);
         }
 
         return _survival.RollWeaponDamage() is { } damage
-            ? castle.Attack(
+            ? visit.Attack(
                 aim,
                 _survival.ReadiedWeaponRange(),
                 damage,
                 _record,
-                _survival.Random)
+                _survival.Random,
+                _turnMessages)
             : OutAttackResult.Unavailable;
     }
 

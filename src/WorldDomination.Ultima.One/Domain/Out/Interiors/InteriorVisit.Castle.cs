@@ -11,8 +11,10 @@ internal sealed partial class InteriorVisit
     private bool _hasKey;
     private int _storeroom;
 
+    private const int HitSound = 2, StepSound = 4, GuardSound = 7;
+    private bool _stepped;
+
     internal bool Alerted { get; private set; }
-    internal string TurnMessage { get; private set; } = "";
 
     internal void RollKeyFit(DungeonRandom random) => _keyFit = (random.Next(1, 255) & 1) == 0 ? WestLock : EastLock;
 
@@ -92,7 +94,8 @@ internal sealed partial class InteriorVisit
         int range,
         int damage,
         OutRecord record,
-        DungeonRandom random)
+        DungeonRandom random,
+        List<string> messages)
     {
         var (dx, dy) = OutSession.DirectionDelta(direction);
         for (int distance = 1; distance <= range; distance++)
@@ -109,7 +112,8 @@ internal sealed partial class InteriorVisit
                         slot,
                         damage,
                         record,
-                        random);
+                        random,
+                        messages);
             }
         }
 
@@ -120,7 +124,8 @@ internal sealed partial class InteriorVisit
         int slot,
         int damage,
         OutRecord record,
-        DungeonRandom random)
+        DungeonRandom random,
+        List<string> messages)
     {
         var actor = _actors[slot];
         if (random.Next(1, 100) > unchecked((short)(record.Agility + 50)))
@@ -148,31 +153,37 @@ internal sealed partial class InteriorVisit
         _background[Offset(actor.X, actor.Y)] = Floor;
         _actors[slot] = (EmptyActor, 127, actor.Y, actor.Hits);
         record.Earn(0, actor.Tile switch { Guard => 15, Princess => 0, _ => 1 });
-        if (actor.Tile == Jester)
+        if (actor.Tile == Jester && Zone == OutZone.Castle)
         {
+            // 2b6d: only a castle jester (zone 2) carries the key; a town bard does not.
             _hasKey = true;
-            TurnMessage = "Thou hast found a key!";
+            messages.Add("Thou hast found a key!");
         }
 
         return OutAttackResult.Killed;
     }
 
-    internal void ClearTurnMessage() => TurnMessage = "";
-
-    internal void Act(OutRecord record, DungeonRandom random)
+    // 2a73 runs for towns (zone 1) and castles (zone 2) alike. Every NPC step plays sound 4.
+    internal void Act(
+        OutRecord record,
+        DungeonRandom random,
+        List<string> messages,
+        Action<int> play)
     {
         // 2a73: guards that did not move may attack after all NPC moves finish.
         Span<int> waiting = stackalloc int[ActorCount];
         int guards = 0;
         for (int i = 0; i < _actors.Length; i++)
         {
+            _stepped = false;
             switch (_actors[i].Tile)
             {
                 case Jester when !Alerted:
                     ActJester(
                         i,
                         record,
-                        random);
+                        random,
+                        messages);
                     break;
                 case Courtier or Princess when !Alerted:
                     Wander(i, random);
@@ -188,6 +199,11 @@ internal sealed partial class InteriorVisit
 
                     break;
             }
+
+            if (_stepped)
+            {
+                play(StepSound);
+            }
         }
 
         foreach (int guard in waiting[..guards])
@@ -195,7 +211,9 @@ internal sealed partial class InteriorVisit
             if (GuardAttack(
                 guard,
                 record,
-                random))
+                random,
+                messages,
+                play))
             {
                 return;
             }
@@ -212,12 +230,27 @@ internal sealed partial class InteriorVisit
     private bool GuardAttack(
         int i,
         OutRecord record,
-        DungeonRandom random)
+        DungeonRandom random,
+        List<string> messages,
+        Action<int> play)
     {
-        if (Math.Abs(_actors[i].X - Position.X) < 2 && Math.Abs(_actors[i].Y - Position.Y) < 2 &&
-            random.Next(1, 255) >= record.Stamina / 2 + record.Armour * 8 + 56)
+        if (Math.Abs(_actors[i].X - Position.X) < 2 && Math.Abs(_actors[i].Y - Position.Y) < 2)
         {
-            record.AddHitPoints(-random.Next(2, record.HitPoints / 128 + 15));
+            // 294e: DS:4c5 and sound 7, then "Missed!" (DS:1e1) or "Hit!..." (DS:4d8), the damage
+            // one character wide (a966) and " damage!" (DS:1d8) with sound 2.
+            messages.Add("Attacked by guard!");
+            play(GuardSound);
+            if (random.Next(1, 255) < record.Stamina / 2 + record.Armour * 8 + 56)
+            {
+                messages.Add("Missed!");
+            }
+            else
+            {
+                int damage = random.Next(2, record.HitPoints / 128 + 15);
+                messages.Add(FormattableString.Invariant($"Hit!...{damage} damage!"));
+                play(HitSound);
+                record.AddHitPoints(-damage);
+            }
         }
 
         return record.HitPoints < 1;
@@ -226,8 +259,10 @@ internal sealed partial class InteriorVisit
     private void ActJester(
         int i,
         OutRecord record,
-        DungeonRandom random)
+        DungeonRandom random,
+        List<string> messages)
     {
+        bool town = Zone == OutZone.Town;
         if (Wander(i, random) == Player)
         {
             int weapon = OutInventory.Count(OutItemKind.Weapon) - 1;
@@ -245,7 +280,8 @@ internal sealed partial class InteriorVisit
             {
                 if (noticed)
                 {
-                    TurnMessage = "The jester stole something!";
+                    // 252c: DS:443 in a town, DS:459 (with its leading space) in a castle.
+                    messages.Add(town ? "Iolo stole something!" : " The jester stole something!");
                 }
 
                 return;
@@ -254,7 +290,10 @@ internal sealed partial class InteriorVisit
 
         if (random.Next(1, 255) < 15)
         {
-            TurnMessage = "The jester sings about a key.";
+            // 252c: DS:476/48b in a town, DS:49b/4b3 in a castle.
+            messages.AddRange(town
+                ? ["Iolo the Bard sings:", "Ho eyoh he hum!"]
+                : ["Gwino the jester sings:", "I've got the key!"]);
         }
     }
 
@@ -324,6 +363,7 @@ internal sealed partial class InteriorVisit
 
     private void MoveActor(int i, int x, int y)
     {
+        _stepped = true;
         _background[Offset(_actors[i].X, _actors[i].Y)] = Floor;
         _actors[i].X = x;
         _actors[i].Y = y;

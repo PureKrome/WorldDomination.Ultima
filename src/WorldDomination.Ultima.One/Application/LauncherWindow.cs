@@ -184,7 +184,7 @@ internal sealed partial class LauncherWindow : Form
 
             _outCommand = DescribeAttack(session.FinishAttack(aim));
         }
-        else if (session.Zone is OutZone.Overworld or OutZone.Castle &&
+        else if (session.Zone != OutZone.Dungeon &&
             (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
             _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)));
@@ -669,11 +669,6 @@ internal sealed partial class LauncherWindow : Form
                 if (!outSession.IsInteracting)
                 {
                     int row = 22;
-                    if (outSession.CastleTurnMessage.Length != 0)
-                    {
-                        DrawText(graphics, new(1, row++, outSession.CastleTurnMessage, 0), palette[^1]);
-                    }
-
                     foreach (string message in outSession.TurnMessages.TakeLast(3))
                     {
                         DrawText(graphics, new(1, row++, message[..Math.Min(message.Length, 29)], 0), palette[^1]);

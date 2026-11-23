@@ -345,7 +345,7 @@ public sealed class CampaignTests
         // Act.
         _ = session.Enter();
         var killed = session.BeginAttack(OutDirection.North);
-        string key = session.CastleTurnMessage;
+        string[] key = [.. session.TurnMessages];
         Walk(session, OutDirection.South, 6);
         Walk(session, OutDirection.East, 31);
         Keys(session, "U");
@@ -364,7 +364,7 @@ public sealed class CampaignTests
 
         // Assert.
         killed.ShouldBe(OutAttackResult.Killed);
-        key.ShouldContain("key");
+        key.ShouldContain("Thou hast found a key!");
         wrong.ShouldContain("correct key");
         locked.ShouldBe(OutMoveResult.InteriorBlocked);
         opened.ShouldBe("The door is open!");
