@@ -22,7 +22,7 @@ address,size,name,status,port,note
 1000:0e9e,44,FUN_1000_0e9e,ported,GenCreation.Allocate,Up: wrap selection 1..6 upward. Reached via 106a jump table CS:10d6
 1000:0eca,44,FUN_1000_0eca,ported,GenCreation.Allocate,Down: wrap selection 1..6 downward. Reached via 106a jump table CS:10d6
 1000:0ef6,372,FUN_1000_0ef6,ported,"GenCreation.ResetAllocation, GenText.Lines",Allocation screen text and attrs=10; EGA colours differ (DOS all dac; port 'Points left'/attrs normal)
-1000:106a,723,FUN_1000_106a,ported,"GenCreation.PressKey, InitialPlayerRecord.Create, PlayerSlotStorage.WriteSlot, GenSession.PressKey","Pool 30, dispatch, flow, initializer, 820-byte write. Error text at (6,7) not DOS (7,18) nor colour daa; host adds exception text"
+1000:106a,723,FUN_1000_106a,ported,"GenCreation.PressKey, InitialPlayerRecord.Create, PlayerSlotStorage.WriteSlot, GenSession.PressKey","Pool 30, dispatch, flow, initializer, 820-byte write. Error text at (7,18) and Press RETURN (14,19) in colour daa (EXE strings); host adds exception text rows 9-16 (no DOS counterpart)"
 1000:13b2,113,FUN_1000_13b2,ported,"GenSession.RefreshSlots, PlayerSlotStorage.ReadSlot, SaveSlot.Read",Roster scan of 4 slots; port validates size/name more strictly (documented)
 1000:1423,50,FUN_1000_1423,ported,GenSession.PressKey,First free slot via Array.IndexOf(default); unusable slots count as occupied
 1000:1455,102,FUN_1000_1455,ported,GenText.AddRoster,Numbered rows col 15 rows 6-9; port also shows slot problem text (host text not in EXE)

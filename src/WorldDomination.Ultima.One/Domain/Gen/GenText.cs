@@ -1,11 +1,10 @@
 using System.Buffers.Binary;
 using System.Text;
-using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace WorldDomination.Ultima.One.Application;
+namespace WorldDomination.Ultima.One.Domain.Gen;
 
-internal sealed class GenText
+public sealed class GenText
 {
     // Steam GEN.EXE's initialized data segment; see docs/exe/GEN.EXE.md.
     private const int HeaderSize = 0x200;
@@ -32,6 +31,8 @@ internal sealed class GenText
     private readonly string _sexLabel;
     private readonly string _classLabel;
     private readonly string[] _sexNames;
+    private readonly string[] _raceNames;
+    private readonly string[] _classNames;
     private readonly byte _normal;
     private readonly byte _accent;
 
@@ -46,6 +47,7 @@ internal sealed class GenText
         var data = executable[DataOffset..];
         _normal = adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
         byte accent = _accent = adapter == VideoAdapter.Cga ? _normal : (byte)11;
+        byte error = adapter == VideoAdapter.Cga ? (byte)1 : (byte)12;
         _separator = ReadString(data, 0x48f, 2);
         _selectionHeading = ReadString(data, 0x59b, 22);
         _menu =
@@ -98,10 +100,12 @@ internal sealed class GenText
         _raceLabel = ReadString(data, 0x262, 6);
         _sexLabel = ReadString(data, 0x28c, 5);
         _sexNames = [ReadString(data, 0x292, 4), ReadString(data, 0x297, 6)];
+        _raceNames = ReadPointerTable(data, 0x13c); // DS:013c race name pointers (07e2).
+        _classNames = ReadPointerTable(data, 0x160); // DS:0160 class name pointers (0a91).
         _classLabel = ReadString(data, 0x2d9, 7);
         _replacement = ReadLines(data, 4, 14, accent, [0x4aa, 0x4c8, 0x4e8, 0x503, 0x521]);
-        _saveError = new(6, 7, ReadString(data, 0x463, 27), _normal);
-        _returnPrompt = new(14, 19, ReadString(data, 0x47f, 12), accent);
+        _saveError = new(7, 18, ReadString(data, 0x463, 27), error); // CS:136f, colour DS:0daa.
+        _returnPrompt = new(14, 19, ReadString(data, 0x47f, 12), error);
     }
 
     public IEnumerable<ScreenText> Lines(GenSession session)
@@ -192,7 +196,7 @@ internal sealed class GenText
         }
         if (creation.RaceIndex is int race)
         {
-            lines.Add(new(14, 13, _raceLabel + _race[race + 1].Value[3..], _normal));
+            lines.Add(new(14, 13, _raceLabel + _raceNames[race], _normal));
         }
 
         if (creation.SexIndex is int sex)
@@ -202,7 +206,7 @@ internal sealed class GenText
 
         if (creation.ClassIndex is int characterClass)
         {
-            lines.Add(new(13, 15, _classLabel + _class[characterClass + 1].Value[3..], _normal));
+            lines.Add(new(13, 15, _classLabel + _classNames[characterClass], _normal));
         }
 
         switch (creation.Step)
@@ -237,6 +241,23 @@ internal sealed class GenText
         }
 
         return lines;
+    }
+
+    private static string[] ReadPointerTable(ReadOnlySpan<byte> data, int table)
+    {
+        var names = new string[4];
+        for (int i = 0; i < names.Length; i++)
+        {
+            int entry = table + (i * 2);
+            if (entry + 2 > data.Length)
+            {
+                throw new InvalidDataException($"Unrecognized GEN.EXE text at DS:{table:x4}.");
+            }
+
+            names[i] = ReadString(data, BinaryPrimitives.ReadUInt16LittleEndian(data[entry..]), 12, 1);
+        }
+
+        return names;
     }
 
     private static string ReadString(ReadOnlySpan<byte> data, int offset, int maxLength, int minimumLength = 0)
