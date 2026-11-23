@@ -161,7 +161,7 @@ public sealed class MondainSoundTests
     {
         // Arrange.
         byte[] player = Player();
-        MondainTests.Word(player, 0x2a, 1);
+        MondainTests.Word(player, 0x2a, 4);
         var encounter = MondainMessageTests.Begin(new(4, 4), new(7, 7), 800, Loud(player));
 
         // Act.
@@ -258,7 +258,7 @@ public sealed class MondainSoundTests
         OutDirection direction)
     {
         // Arrange. Destroy needs a block at the target, so the arena puts one there.
-        byte[] exe = MondainTests.Executable(new(4, 4), new(8, 8), 800);
+        var exe = MondainTests.Fixture(new(4, 4), new(8, 8), 800);
         if (spell == 9)
         {
             MondainTests.Tile(exe, new(3, 4), MondainArena.Block);

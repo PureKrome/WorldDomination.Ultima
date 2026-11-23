@@ -19,17 +19,17 @@ public sealed partial class MondainSession
     public IReadOnlyList<string> Log => _log;
 
     /// <summary>The Attack prompt that stays on screen while the direction is read (0a0d).</summary>
-    public string AttackPrompt => Text(MondainText.AttackWith) + (_arena.WeaponShortName(ReadiedWeapon) ?? string.Empty)
-        + Text(MondainText.Colon);
+    public string AttackPrompt => MondainText.AttackWith + (MondainArena.WeaponShortName(ReadiedWeapon) ?? string.Empty)
+        + MondainText.Colon;
 
     /// <summary>The Cast prompt that stays on screen while the direction is read (0ed3 then 0d08, 0b07, 0be4).</summary>
-    public string CastPrompt => Text(MondainText.Cast) + (_arena.SpellName(ReadiedSpell) ?? string.Empty)
-        + Text(MondainText.Colon);
+    public string CastPrompt => MondainText.Cast + (MondainArena.SpellName(ReadiedSpell) ?? string.Empty)
+        + MondainText.Colon;
 
     /// <summary>The prompt left by the R command before the item class and the item are chosen (43c8, 4341-439b).</summary>
     public string ReadyPromptFor(MondainEquipment? equipment) => equipment is null
-        ? Text(MondainText.ReadyPrompt)
-        : ReadyPrefix() + Text(equipment switch
+        ? MondainText.ReadyPrompt
+        : ReadyPrefix() + (equipment switch
         {
             MondainEquipment.Weapon => MondainText.ReadyWeapon,
             MondainEquipment.Armour => MondainText.ReadyArmour,
@@ -37,11 +37,7 @@ public sealed partial class MondainSession
         });
 
     /// <summary>R then a class key (43c8): the first six columns of the prompt stay, the rest is erased (3123).</summary>
-    private string ReadyPrefix()
-    {
-        string prompt = Text(MondainText.ReadyPrompt);
-        return prompt[..Math.Min(prompt.Length, MondainText.ReadyPrefixLength)];
-    }
+    private static string ReadyPrefix() => MondainText.ReadyPrompt[..MondainText.ReadyPrefixLength];
 
     /// <summary>R followed by a key that is not W, A or S, or by no key at all (43c8): prints "nothing".</summary>
     public MondainAction CancelReady() => Dispatch(() =>
@@ -125,16 +121,11 @@ public sealed partial class MondainSession
         }
     }
 
-    private string Text(int offset) => _arena.Message(offset) ?? string.Empty;
-
     // 30f2: print without ending the line.
-    private void Print(int offset) => Print(Text(offset));
     private void Print(string text) => _log[^1] += text;
     private void PrintNumber(int value) => Print(((ushort)value).ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     // 3b46: print, then 3c7c scrolls the message area up one row.
-    private void Line(int offset) => Line(Text(offset));
-
     private void Line(string text)
     {
         string line = _log[^1] + text;
@@ -145,5 +136,5 @@ public sealed partial class MondainSession
         ScrollMarks();
     }
 
-    private string Direction(OutDirection direction) => _arena.DirectionName((int)direction) ?? string.Empty;
+    private string Direction(OutDirection direction) => MondainArena.DirectionName((int)direction) ?? string.Empty;
 }

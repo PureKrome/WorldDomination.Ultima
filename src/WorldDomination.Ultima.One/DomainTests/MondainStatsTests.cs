@@ -6,8 +6,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>Z)tats (478e) and its helpers 40e9, 461c, 4645, 468f, 46ca and 46e5.</summary>
 public sealed class MondainStatsTests
 {
-    private const int Data = MondainTests.Data;
-
     [Fact]
     public void Ztats_PrintsTheCommandAndKeepsTheScreensForOneCommand()
     {
@@ -93,11 +91,11 @@ public sealed class MondainStatsTests
         var runs = encounter.Stats!.Pages[0].Runs;
 
         // Assert.
-        var armour = runs.Single(run => run.Text.StartsWith("Leather"));
+        var armour = runs.Single(run => run.Text.StartsWith("Leather armor"));
         armour.Ink.ShouldBe(MondainInk.Highlight);
-        armour.Text.ShouldBe("Leather.........1");
-        runs.Any(run => run.Text.StartsWith("Chain")).ShouldBeFalse();
-        runs.Single(run => run.Text.StartsWith("Missile")).Ink.ShouldBe(MondainInk.Text);
+        armour.Text.ShouldBe("Leather armor...1");
+        runs.Any(run => run.Text.StartsWith("Chain mail")).ShouldBeFalse();
+        runs.Single(run => run.Text.StartsWith("Magic Missile")).Ink.ShouldBe(MondainInk.Text);
     }
 
     [Fact]
@@ -191,8 +189,7 @@ public sealed class MondainStatsTests
 
     private static MondainSession Begin(byte[] player)
     {
-        byte[] exe = MondainTests.Executable(new(4, 4), new(7, 7), 800);
-        Place(exe);
+        var exe = MondainTests.Fixture(new(4, 4), new(7, 7), 800);
         return MondainTests.Start(exe, player);
     }
 
@@ -210,45 +207,5 @@ public sealed class MondainStatsTests
         MondainTests.Word(player, 0x2e, 1);
         MondainTests.Word(player, 0x80 + 3 * 2, 2);
         return player;
-    }
-
-    private static void Place(byte[] exe)
-    {
-        (int Offset, string Text)[] strings =
-        [
-            (0x1f56, " More "), (0x1f5d, "Ztats"), (0x1f63, " Inventory "), (0x1f6f, "Player: "), (0x1f78, "A Level "),
-            (0x1f81, " Male "), (0x1f88, " Female "), (0x1f91, "Copper pence."), (0x1f9f, "Silver pieces"),
-            (0x1fad, "Gold crowns.."), (0x1fbb, "Enemy vessels"), (0xa82, "Press Space to continue: "),
-            (0x1100, "Dwarf"), (0x1110, "Elf"), (0x1120, "Wizard"), (0x1130, "Hit Points"), (0x1140, "Strength"),
-            (0x1150, "Agility"), (0x1160, "Leather"), (0x1170, "Chain"), (0x1180, "Missile"), (0x1190, "Dagger")
-        ];
-        foreach (var (offset, text) in strings)
-        {
-            Encoding.ASCII.GetBytes(text).CopyTo(exe, Data + offset);
-        }
-
-        (int Table, int Index, int Target)[] pointers =
-        [
-            (0xe30, 0, 0x1100), (0xe30, 1, 0x1110), (0xe54, 2, 0x1120), (0xe9e, 0, 0x1130), (0xe9e, 1, 0x1140),
-            (0xe9e, 2, 0x1150), (0xf5c, 1, 0x1160), (0xf5c, 2, 0x1170), (0xf04, 3, 0x1180), (0xd72, 1, 0x1190)
-        ];
-        foreach (var (table, index, target) in pointers)
-        {
-            MondainTests.Word(exe, Data + table + index * 2, target);
-        }
-
-        // Weapons 2-15, spells 1-10 and the rest reuse one name so the long lists have text.
-        for (int weapon = 2; weapon <= 15; weapon++)
-        {
-            MondainTests.Word(exe, Data + 0xd72 + weapon * 2, 0x1190);
-        }
-
-        for (int spell = 1; spell <= 10; spell++)
-        {
-            if (spell != 3)
-            {
-                MondainTests.Word(exe, Data + 0xf04 + spell * 2, 0x1180);
-            }
-        }
     }
 }

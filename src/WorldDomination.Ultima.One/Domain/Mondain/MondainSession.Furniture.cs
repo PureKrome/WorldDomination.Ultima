@@ -21,10 +21,10 @@ public sealed partial class MondainSession
     public int? FlashSound => _flashSound;
 
     /// <summary>The 16 colours the screen shows while flashed (4031).</summary>
-    public int[] FlashPalette(VideoAdapter adapter) => _arena.FlashPalette(adapter);
+    public int[] FlashPalette(VideoAdapter adapter) => MondainArena.FlashPalette(adapter);
 
     /// <summary>The 8×8 blink shape the cursor draws (4b3e) for a phase.</summary>
-    public bool[] CursorShape(int phase) => _arena.CursorShape(phase);
+    public bool[] CursorShape(int phase) => MondainArena.CursorShape(phase);
 
     // 4031 flashes the palette, 053d plays the sound, 3ff9 restores the palette.
     private void Flash(int id)

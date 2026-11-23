@@ -4,11 +4,9 @@ using WorldDomination.Ultima.One.Domain.Out;
 
 namespace WorldDomination.Ultima.One.DomainTests;
 
-/// <summary>The lines MONDAIN prints through 3b46 and 30f2, placed at their DOS data-segment offsets.</summary>
+/// <summary>The lines MONDAIN prints through 3b46 and 30f2, ported from the DOS data segment.</summary>
 public sealed class MondainMessageTests
 {
-    private const int Data = MondainTests.Data;
-
     [Fact]
     public void Pass_PrintsPassAndScrollsTheMessageArea()
     {
@@ -73,20 +71,20 @@ public sealed class MondainMessageTests
         encounter.Attack(OutDirection.West);
 
         // Assert.
-        encounter.Messages.Take(2).ShouldBe(["Attack with dagger: West", "Missed!"]);
+        encounter.Messages.Take(2).ShouldBe(["Attack with bow: West", "Missed!"]);
     }
 
     [Fact]
     public void Attack_BossInLine_PrintsTheHitDamage()
     {
-        // Arrange. The damage roll is roll(2, 30) = 30 and the hit roll 100 is within Agility + 50 = 149.
+        // Arrange. The damage roll is roll(2, Strength + 3 x weapon) = roll(2, 51) = 51 for the bow and the hit roll 100 is within Agility + 50 = 149.
         var encounter = Begin(new(4, 4), new(6, 4), 800);
 
         // Act.
         encounter.Attack(OutDirection.East);
 
         // Assert.
-        encounter.Messages.Take(2).ShouldBe(["Attack with dagger: East", "Hit Mondain! 30 damage!"]);
+        encounter.Messages.Take(2).ShouldBe(["Attack with bow: East", "Hit Mondain! 51 damage!"]);
     }
 
     [Fact]
@@ -100,22 +98,22 @@ public sealed class MondainMessageTests
 
         // Assert.
         action.ShouldBe(MondainAction.Cancelled);
-        encounter.Messages[0].ShouldBe("Attack with dagger: nothing");
+        encounter.Messages[0].ShouldBe("Attack with bow: nothing");
     }
 
     [Fact]
     public void Attack_RangeZeroWeapon_PrintsTheQuestionMark()
     {
-        // Arrange. Weapon 1 has no range entry.
+        // Arrange. Weapon 4 (rope) has range 0 at DS:0cd2.
         byte[] player = MondainTests.Player(100, 800);
-        MondainTests.Word(player, 0x2a, 1);
+        MondainTests.Word(player, 0x2a, 4);
         var encounter = Begin(new(4, 4), new(7, 7), 800, player);
 
         // Act.
         encounter.Attack(null);
 
         // Assert.
-        encounter.Messages[0].ShouldBe("Attack with sword?");
+        encounter.Messages[0].ShouldBe("Attack with rope?");
     }
 
     [Fact]
@@ -224,7 +222,7 @@ public sealed class MondainMessageTests
         encounter.Cast(null);
 
         // Assert.
-        encounter.Messages.Take(2).ShouldBe(["Cast Missile: nothing", "Failed!"]);
+        encounter.Messages.Take(2).ShouldBe(["Cast Magic Missile: nothing", "Failed!"]);
     }
 
     [Fact]
@@ -517,8 +515,8 @@ public sealed class MondainMessageTests
         var encounter = Begin(new(4, 4), new(7, 7), 800, Caster(3));
 
         // Act and assert.
-        encounter.AttackPrompt.ShouldBe("Attack with dagger: ");
-        encounter.CastPrompt.ShouldBe("Cast Missile: ");
+        encounter.AttackPrompt.ShouldBe("Attack with bow: ");
+        encounter.CastPrompt.ShouldBe("Cast Magic Missile: ");
         encounter.ReadyPromptFor(null).ShouldBe("Ready Weapon,Armour,Spell:");
         encounter.ReadyPromptFor(MondainEquipment.Armour).ShouldBe("Ready armour: ");
     }
@@ -562,8 +560,7 @@ public sealed class MondainMessageTests
         bool active = false,
         MondainPosition? wall = null)
     {
-        byte[] exe = MondainTests.Executable(player, boss, bossHealth);
-        Texts(exe);
+        var exe = MondainTests.Fixture(player, boss, bossHealth);
         if (wall is { } blocked)
         {
             MondainTests.Tile(exe, blocked, 1);
@@ -571,60 +568,9 @@ public sealed class MondainMessageTests
 
         if (active)
         {
-            MondainTests.Word(exe, Data + 0x246, 1);
+            exe.Active = true;
         }
 
         return MondainTests.Start(exe, record ?? MondainTests.Player(health, 800), roll);
-    }
-
-    private static void Texts(byte[] exe)
-    {
-        (int Offset, string Text)[] strings =
-        [
-            (0x24c, "Pass"), (0x251, "Huh?"), (0x256, "Noise "), (0x25d, "on"), (0x260, "off"),
-            (0x264, "Blocked!"), (0x26d, "Burned! "), (0x276, " damage!"), (0x27f, "Missed!"),
-            (0x287, "Hit Mondain! "), (0x295, "nothing"), (0x29d, "Attack with "), (0x2aa, "?"), (0x2ac, ": "),
-            (0x2c2, "Done."), (0x2c8, "\"INTERFICIO-NUNC!\""), (0x2db, "The spell doth seem"),
-            (0x2ef, "to make him stronger!"), (0x305, "Failed!"), (0x30d, "Cast "),
-            (0x313, "You've used up that spell!"), (0x32e, "Get (Gem)"), (0x338, "..'tis nothing here!"),
-            (0x34d, "... "), (0x352, "The Gem is DESTROYED!"), (0x368, "Inform and Search"),
-            (0x37a, "Mondain's magical aura doth"), (0x396, "seem substantially diminished"),
-            (0x3b4, "in the absence of the gem."), (0x3cf, "...it looks"), (0x3db, "as if he is creating the evil"),
-            (0x3f9, "gem!"), (0x3fe, "Board?"), (0x405, "Drop?"), (0x40b, "Enter?"), (0x412, "Fire?"),
-            (0x418, "Hyperjump?"), (0x423, "Klimb?"), (0x42a, "Open?"), (0x430, "Quit...is not allowed!"),
-            (0x447, "Steal...he's watching,"), (0x45e, "That would be foolish!"),
-            (0x475, "Transact...Mondain will"), (0x48d, "not negotiate!"), (0x49c, "Unlock?"), (0x4a4, "View?"),
-            (0x4aa, "Xit?"), (0x4fa, "THOU ART DEAD!"), (0x570, "Hit! "), (0x576, "Attacked by Mondain!"),
-            (0x58b, "Mondain casts "), (0x59a, "magic missile!"), (0x5a9, "mind blaster!"),
-            (0x5b7, "Hit!  Stats are reduced!"), (0x5d0, "psionic shock!"), (0x5fc, "Mondain is dead!"),
-            (0x60d, "...or is he?"), (0xc7d, "weapon: "), (0xc86, "armour: "), (0xc8f, "spell: "),
-            (0xc97, "Ready Weapon,Armour,Spell:"), (0xcb2, "nothing"), (0xc72, " Ready "), (0xc7a, ") "),
-            (0xcba, "Hits:"), (0xcc0, "Food:"), (0xcc6, "Exp.:"), (0xccc, "Coin:"), (0xd92, "Hands"), (0xd98, "Dagger"),
-            (0xdad, "Sword"), (0xe90, "dagger"), (0xe98, "sword"), (0xeb8, "Blink"), (0xec0, "Kill"),
-            (0xec8, "Create"), (0xed0, "Missile"), (0x1db1, "West"), (0x1db6, "East"), (0x1dbb, "North"),
-            (0x1dc1, "South")
-        ];
-        foreach (var (offset, text) in strings)
-        {
-            Encoding.ASCII.GetBytes(text).CopyTo(exe, Data + offset);
-        }
-
-        // Pointer tables: 0d72 long weapon names, 0df8 short weapon names, 0f04 spell names, 0f5c armour, 1dc8 directions.
-        int[] longWeapons = [0xd92, 0xd98, 0xdad];
-        int[] shortWeapons = [0xe90, 0xe98, 0xe98];
-        for (int i = 0; i < longWeapons.Length; i++)
-        {
-            MondainTests.Word(exe, Data + 0xd72 + i * 2, longWeapons[i]);
-            MondainTests.Word(exe, Data + 0xdf8 + i * 2, shortWeapons[i]);
-        }
-
-        MondainTests.Word(exe, Data + 0xf04 + 3 * 2, 0xed0);
-        MondainTests.Word(exe, Data + 0xf04 + 7 * 2, 0xeb8);
-        MondainTests.Word(exe, Data + 0xf04 + 8 * 2, 0xec8);
-        MondainTests.Word(exe, Data + 0xf04 + 10 * 2, 0xec0);
-        for (int direction = 1; direction <= 4; direction++)
-        {
-            MondainTests.Word(exe, Data + 0x1dc8 + direction * 2, new[] { 0, 0x1db1, 0x1db6, 0x1dbb, 0x1dc1 }[direction]);
-        }
     }
 }

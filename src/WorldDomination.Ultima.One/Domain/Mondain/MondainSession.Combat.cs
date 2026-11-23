@@ -17,9 +17,9 @@ public sealed partial class MondainSession
     {
         IsActive = true;
         int weapon = Read(WeaponOffset);
-        int range = weapon is >= 0 and < 16 ? _arena.WeaponRange(weapon) : 0;
+        int range = weapon is >= 0 and < 16 ? MondainArena.WeaponRange(weapon) : 0;
         Print(MondainText.AttackWith);
-        Print(_arena.WeaponShortName(weapon) ?? string.Empty);
+        Print(MondainArena.WeaponShortName(weapon) ?? string.Empty);
         if (range <= 0)
         {
             Line(MondainText.WeaponQuestion);
@@ -164,7 +164,7 @@ public sealed partial class MondainSession
             // 187a-189c: while dormant, one roll(1,200) below 17 prints the chanting message.
             if (Roll(1, 200) < ChantingChance)
             {
-                Line(ChantingMessage);
+                Line(MondainText.Chanting);
             }
 
             return;
