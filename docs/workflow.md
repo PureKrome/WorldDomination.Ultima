@@ -12,7 +12,7 @@ the repository, dormant, for a possible return to pull requests.
 
 ## Review gates
 
-- Technical changes (an evidence-backed port, test or docs slice) need no human review. The author still verifies the work against the issue's acceptance checks, and the [local gate](#landing-on-main) must pass.
+- Technical changes (an evidence-backed port, test or docs slice) need no human review. The author still verifies the work against the issue's acceptance checks, and the [final checks](#final-checks) must pass.
 - `review:human`: game design/balance, intentional DOS deviations, ambiguous behavior with player impact, UX design, save safety decisions, and changes to this workflow, agent roles or build configuration require explicit human approval **before** landing. Stop and ask; do not land and ask afterwards. Mixed changes use the stricter gate. Lack of evidence is a blocker, not permission to invent behavior.
 - Follow `.claude/skills/code-review/SKILL.md` when available; otherwise use the gates in this document.
 
@@ -26,25 +26,49 @@ worktree can be as rough as needed; only the squashed commit reaches `main`.
 2. Squash the branch into one commit on top of `main`:
    `git reset --soft main`, then `git commit` with a message that follows the
    [commit-message rules](#commit-messages).
-3. Run the local gate on the squashed commit, from the worktree root:
-
-   ```powershell
-   dotnet build
-   dotnet test --coverage --coverage-output-format cobertura
-   ```
-
-   Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
-   `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>`. When the change
-   touches packaging or the host project, also run
-   `./scripts/publish_win_x64.ps1 -OutputDirectory <new temp directory>`.
+3. Run the [final checks](#final-checks) on the squashed commit. Every check must pass. To fix a
+   finding, amend the squashed commit in the worktree and run the failed checks again.
 4. Move `main` to the squashed commit. Never create a merge commit; if this fails because `main` moved, go back to step 1.
    - If `main` is not checked out anywhere: `git fetch . <branch>:main` (it refuses anything but a fast-forward).
    - If it is checked out in a clean main checkout: `git merge --ff-only <branch>` there.
-5. Update the issue through [the App wrapper](github-app.md): summarize what landed, the checks run and any remaining uncertainty, and clear stale status labels. Re-evaluate dependents.
+5. Close out the issue (a GitHub Operations subagent): through [the App wrapper](github-app.md),
+   comment on each issue the commit resolves with the commit SHA, what changed or was fixed, the
+   final-check results and any remaining uncertainty. Then clear its status labels and close it,
+   and re-evaluate its dependents. Close only issues whose acceptance is met; partial work and
+   tracker issues get the comment but stay open. The subagent reports each issue's final state.
 6. Delete the worktree and its branch, from the main checkout:
    `git worktree remove .claude/worktrees/<name>`, then `git branch -D <branch>`.
 
-Use `Closes #N` in the commit message for completed implementation, not partial work or tracker issues; GitHub closes the issue when `main` is pushed. Close only when acceptance is met.
+Put the issue number in the commit subject, as the [commit-message rules](#commit-messages) say.
+The issue is closed in step 5, so it does not wait for `main` to be pushed.
+
+### Final checks
+
+Run these as parallel subagents, each in its role and each independent of the author. They read
+the worktree and report pass or fail with findings; they do not edit it. Give each one the issue,
+the worktree path and the squashed commit (`git show main..HEAD`).
+
+| Check | Role | Passes when |
+|---|---|---|
+| Faithful port | [QA](agents/qa.md) | The changed behavior matches the original EXE 1:1: every rule, value, text, input and timing is traced to an address in [docs/exe/](exe/) or the local Ghidra export. Nothing is invented. Any deviation is recorded in [bugs and differences](bugs_and_differences.md) and approved by the human. |
+| Documentation | [Documentation](agents/documentation.md) | Docs reflect the change: the [roadmap](roadmap.md), the EXE notes in [docs/exe/](exe/), [symbols](symbols/), and, where touched, [formats](formats.md), [state inventory](state-inventory.md), [program flow](program-flow.md) and [bugs and differences](bugs_and_differences.md). |
+| Port ledger | [Documentation](agents/documentation.md) | Every function the change ports or touches has the right `status`, `port` and `note` in [docs/port-ledger/](port-ledger/README.md), and each `port` names a member that exists. |
+| Tests | [QA](agents/qa.md) | The local gate passes, run from the worktree root (below). |
+
+The local gate:
+
+```powershell
+dotnet build
+dotnet test --coverage --coverage-output-format cobertura
+```
+
+Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
+`./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>`. When the change
+touches packaging or the host project, also run
+`./scripts/publish_win_x64.ps1 -OutputDirectory <new temp directory>`.
+
+A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
+and says so in the issue comment.
 
 The gate runs on Windows only. Linux and macOS are not checked until a release check runs there.
 

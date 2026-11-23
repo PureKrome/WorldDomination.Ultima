@@ -118,7 +118,7 @@ if (problem is not null)
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.
 - Tests must **not** need the copyrighted original game files. EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)), so tests use those values directly. For the `.BIN` data files, use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
 - Domain line coverage is measured with `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output)
-  and gated locally before landing; see [landing on main](workflow.md#landing-on-main) for the threshold
+  and gated locally before landing; see [final checks](workflow.md#final-checks) for the threshold
   and packaging check.
 - Follow `.claude/skills/testing/SKILL.md` when available; otherwise use this section.
 
