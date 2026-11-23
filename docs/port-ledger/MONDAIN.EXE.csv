@@ -13,20 +13,20 @@ address,size,name,status,port,note
 1000:0576,59,FUN_1000_0576,todo,,"N: toggles sound flag and prints ""Noise on/off""; not mapped in MONDAIN host"
 1000:05b1,42,FUN_1000_05b1,ported,MondainSession.MoveBoss,Sign of an int (-1/0/1); Math.Sign
 1000:05db,61,FUN_1000_05db,ported,"MondainSession.PollDirectionPrompt,LauncherWindow.ReplyToMondainPrompt",Direction prompt: polls key while animating (1477) every 3 ticks
-1000:0618,50,FUN_1000_0618,partial,MondainSession.SpellWorks,Spell success roll(1..249) < INT(0x22)+160 or class 1. Port reads Wisdom (0x20) instead of Intelligence
+1000:0618,50,FUN_1000_0618,ported,MondainSession.SpellWorks,Spell success roll(1..249) < INT(0x22)+160 or class 1
 1000:064a,76,FUN_1000_064a,ported,MondainSession.InSpellReach,Manhattan distance player-boss < 7
 1000:0696,411,FUN_1000_0696,partial,MondainSession.Move,"Move/Blocked/Burned + gem activation ported; no sound, direction echo and burn damage number not shown"
 1000:0831,275,FUN_1000_0831,partial,MondainSession.Trace,"Projectile trace + hit roll ported; ""Hit Mondain! n damage!"" number dropped, no sound"
 1000:0944,124,FUN_1000_0944,ported,MondainSession.Attack,Weapon attack params (range table 0xcd2; STR+3w dmg; AGI+50 acc). Non-7 branch is dead (only caller passes 7)
 1000:09c0,77,FUN_1000_09c0,partial,"MondainSession.Attack,LauncherWindow.MondainAttackShortcut","Gets direction (arg or prompt); direction name echo omitted, ""nothing"" shown as Cancelled"
 1000:0a0d,109,FUN_1000_0a0d,partial,MondainSession.Attack,"Attack: activates boss, ""Attack with <weapon>"" and range-0 ""?"" not shown, no sound"
-1000:0a7a,95,FUN_1000_0a7a,partial,MondainSession.Missile,Missile dmg roll(2..INT) x weapon bonus (8:1.5x 9:2x 10/11:3x). Port rolls on Wisdom (0x20) not Intelligence
+1000:0a7a,95,FUN_1000_0a7a,ported,MondainSession.Missile,Missile dmg roll(2..INT(0x22)) x weapon bonus (8:1.5x 9:2x 10/11:3x)
 1000:0ad9,46,FUN_1000_0ad9,unused,,"Prayer cast: ""Hmmm...no effect!""; only via 0e56 case 0, which 0ed3 never passes (spell 0 prints Failed!)"
-1000:0b07,221,FUN_1000_0b07,partial,MondainSession.ChangeBlock,"Create block (tile 5) logic ported; no sound, cancel shows failure (DOS ""nothing"" only), inherits 0618 stat bug"
-1000:0be4,200,FUN_1000_0be4,partial,MondainSession.ChangeBlock,"Destroy block logic ported; no sound, cancel shows failure (DOS ""nothing"" only), inherits 0618 stat bug"
+1000:0b07,221,FUN_1000_0b07,partial,MondainSession.ChangeBlock,"Create block (tile 5) logic ported; no sound, cancel shows failure (DOS ""nothing"" only)"
+1000:0be4,200,FUN_1000_0be4,partial,MondainSession.ChangeBlock,"Destroy block logic ported; no sound, cancel shows failure (DOS ""nothing"" only)"
 1000:0cac,92,FUN_1000_0cac,partial,MondainSession.Kill,"Kill doubles boss HP if <15000 ported; ""INTERFICIO-NUNC! ...make him stronger!"" text and sound missing"
-1000:0d08,128,FUN_1000_0d08,partial,MondainSession.Missile,"Magic missile prompt/reach/trace ported; inherits INT-vs-WIS bug (0618, 0a7a); no sound"
-1000:0d88,206,FUN_1000_0d88,partial,MondainSession.Blink,"Blink to random floor ported; ""Done."" paraphrased, no sound, inherits 0618 stat bug"
+1000:0d08,128,FUN_1000_0d08,partial,MondainSession.Missile,Magic missile prompt/reach/trace ported; no sound
+1000:0d88,206,FUN_1000_0d88,partial,MondainSession.Blink,"Blink to random floor ported; ""Done."" paraphrased, no sound"
 1000:0e56,103,FUN_1000_0e56,partial,MondainSession.Cast,"Spell switch + ""Failed!"" ported (text paraphrased); failure sound missing"
 1000:0ed3,168,FUN_1000_0ed3,partial,MondainSession.Cast,"Cast: stock check/decrement ported; ""Cast <spell>"" name not shown, used-up text paraphrased, no sound"
 1000:0f7b,76,FUN_1000_0f7b,ported,MondainSession.NearGem,Tests whether the cell at a player offset holds the gem tile 6
@@ -58,8 +58,8 @@ address,size,name,status,port,note
 1000:1589,149,FUN_1000_1589,ported,MondainSession.TryMoveBoss,Moves boss by delta into an in-bounds floor cell
 1000:161e,70,FUN_1000_161e,partial,MondainSession.DamagePlayer,"Boss damages player; ""Hit! n damage!"" message and sound missing"
 1000:1664,124,FUN_1000_1664,partial,MondainSession.Respond,"Boss melee hit roll + damage ported; ""Attacked by Mondain!"" / ""Missed!"" and sound missing"
-1000:16e0,399,FUN_1000_16e0,partial,MondainSession.EnemyCast,"Boss spells ported, but missile resist uses CHA/2 where DOS uses INT/2; cast messages, sounds, flash missing"
-1000:186f,345,FUN_1000_186f,partial,MondainSession.Respond,"Boss turn ported; inactive ""You hear a strange chanting!"" roll and message missing"
+1000:16e0,399,FUN_1000_16e0,partial,MondainSession.EnemyCast,"Boss spells ported (missile resist uses WIS+INT/2); cast messages, sounds, flash missing"
+1000:186f,345,FUN_1000_186f,partial,MondainSession.Respond,"Boss turn ported incl. dormant roll(1..200)<17 chanting message read from the EXE; no sound or flash"
 1000:19c8,382,FUN_1000_19c8,partial,"MondainSession.TrySpawnHazard,MondainSession.Dispatch","Hazard spawn + form/victory ported; ""Mondain is dead!"" / ""...or is he?"" messages missing"
 1000:1b46,85,FUN_1000_1b46,host,LauncherWindow.PollMondain,"Main-loop key poll (uppercased) with tick waits, gem-lit retrace wait; host uses nominal 3-tick cadence"
 1000:1b9b,276,FUN_1000_1b9b,todo,,"Intro screen 1: entering craft, gem holes R G B W in colour, LAUNCH button; not ported"

@@ -79,3 +79,11 @@ also omits non-core commands such as Inform, Noise, and Ztats, and the DOS faile
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
 No DOS runtime comparison or WinForms smoke check was run.
+
+## Player stat words used in combat
+
+The player record is loaded at `DS:2058`, so `DS:2078` is Wisdom (`+0x20`) and `DS:207a` is Intelligence (`+0x22`).
+Spell success (`0618`, read at `062b`) is `roll(1..249) < Intelligence + 0xa0` or class 1. Missile damage (`0a7a`, read
+at `0a80`) is `roll(2..Intelligence)`. Mondain's resisted cast (`16e0`, `1732–173f`) uses
+`(0xc3 - (Wisdom + Intelligence / 2)) * 2`. While the encounter is dormant (`DS:0246` is zero) `186f` draws
+`roll(1..200)` first and, below 17, prints the string at `DS:05df`; it then returns without a boss action.

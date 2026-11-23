@@ -301,7 +301,7 @@ public sealed class MondainTests
         // Arrange.
         byte[] player = Player(100, 800);
         Word(player, 0x12, 1);
-        Word(player, 0x20, 30);
+        Word(player, 0x22, 30);
         Word(player, 0x86, 1);
         Word(player, 0x94, 1);
         var encounter = Start(
@@ -328,6 +328,141 @@ public sealed class MondainTests
         kill.ShouldBe(MondainAction.SpellSucceeded);
         encounter.BossHealth.ShouldBe(1540);
         encounter.IsActive.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(0, 100, MondainAction.SpellSucceeded)]
+    [InlineData(100, 0, MondainAction.SpellFailed)]
+    [InlineData(0, 41, MondainAction.SpellSucceeded)]
+    [InlineData(0, 39, MondainAction.SpellFailed)]
+    public void Cast_SpellSuccessRoll_ComparesWithIntelligencePlusA0(
+        int wisdom,
+        int intelligence,
+        MondainAction expected)
+    {
+        // Arrange. 0618 compares roll(1..249) with the word at DS:207a (Intelligence) + 0xa0.
+        byte[] player = Player(100, 800);
+        Word(player, 0x20, wisdom);
+        Word(player, 0x22, intelligence);
+        Word(player, 0x2c, 7);
+        Word(player, 0x8e, 1);
+        var calls = new List<(int Low, int High)>();
+        var encounter = Start(
+            Executable(
+                new(4, 4),
+                new(7, 5),
+                800),
+            player,
+            (low, high) =>
+            {
+                calls.Add((low, high));
+                return high == 249 ? 200 : high == 255 ? 3 : high;
+            });
+
+        // Act.
+        var action = encounter.Cast();
+
+        // Assert.
+        action.ShouldBe(expected);
+        calls[0].ShouldBe((1, 249));
+    }
+
+    [Fact]
+    public void Cast_Missile_RollsDamageOnIntelligenceInDosDrawOrder()
+    {
+        // Arrange. 0a7a rolls roll(2..[207a]); Wisdom must not matter.
+        byte[] player = Player(100, 800);
+        Word(player, 0x12, 1);
+        Word(player, 0x20, 5);
+        Word(player, 0x22, 30);
+        Word(player, 0x2c, 3);
+        Word(player, 0x86, 1);
+        var calls = new List<(int Low, int High)>();
+        var encounter = Start(
+            Executable(
+                new(4, 4),
+                new(7, 4),
+                800),
+            player,
+            (low, high) =>
+            {
+                calls.Add((low, high));
+                return high;
+            });
+
+        // Act.
+        var action = encounter.Cast(OutDirection.East);
+
+        // Assert. Spell check, damage, hit chance, then the dormant-boss roll of 186f.
+        action.ShouldBe(MondainAction.Hit);
+        encounter.BossHealth.ShouldBe(770);
+        calls.ShouldBe([(1, 249), (2, 30), (1, 100), (1, 200)]);
+    }
+
+    [Theory]
+    [InlineData(300, 100)]
+    [InlineData(240, 93)]
+    public void Pass_ActiveBossCast_ResistsWithWisdomPlusHalfIntelligence(
+        int resistRoll,
+        int expectedHealth)
+    {
+        // Arrange. 16e0 tests roll(1..255) < (0xc3 - (Wisdom + Intelligence / 2)) * 2 = 250; Charisma is unused.
+        byte[] player = Player(100, 800);
+        Word(player, 0x1e, 0);
+        Word(player, 0x20, 20);
+        Word(player, 0x22, 100);
+        byte[] executable = Executable(
+            new(4, 4),
+            new(7, 4),
+            800);
+        Word(executable, Data + 0x246, 1);
+        var rolls = new Queue<int>([200, 100, 3, resistRoll, 7]);
+        var encounter = Start(
+            executable,
+            player,
+            (_, _) => rolls.Dequeue());
+
+        // Act.
+        encounter.Pass();
+
+        // Assert.
+        encounter.Health.ShouldBe(expectedHealth);
+        rolls.Count.ShouldBe(resistRoll < 250 ? 0 : 1);
+    }
+
+    [Theory]
+    [InlineData(1, "Synthetic notice")]
+    [InlineData(16, "Synthetic notice")]
+    [InlineData(17, null)]
+    [InlineData(200, null)]
+    public void Pass_DormantBoss_RollsOnceAndPrintsExecutableMessageBelow17(
+        int roll,
+        string? expected)
+    {
+        // Arrange. 186f: while DS:0246 is zero, roll(1..200) < 0x11 prints the string at DS:05df.
+        byte[] executable = Executable(
+            new(4, 4),
+            new(7, 4),
+            800);
+        System.Text.Encoding.ASCII.GetBytes("Synthetic notice").CopyTo(executable, Data + 0x5df);
+        var calls = new List<(int Low, int High)>();
+        var encounter = Start(
+            executable,
+            Player(100, 800),
+            (low, high) =>
+            {
+                calls.Add((low, high));
+                return roll;
+            });
+
+        // Act.
+        encounter.Pass();
+        string? first = encounter.EnemyMessage;
+        encounter.Pass();
+
+        // Assert.
+        first.ShouldBe(expected);
+        calls.ShouldBe([(1, 200), (1, 200)]);
     }
 
     [Fact]

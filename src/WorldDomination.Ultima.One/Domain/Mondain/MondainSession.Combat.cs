@@ -101,6 +101,12 @@ public sealed partial class MondainSession
     {
         if (!IsActive)
         {
+            // 187a-189c: while dormant, one roll(1,200) below 17 prints the chanting message.
+            if (Roll(1, 200) < ChantingChance)
+            {
+                EnemyMessage = _arena.Message(ChantingMessage);
+            }
+
             return;
         }
 
@@ -133,7 +139,7 @@ public sealed partial class MondainSession
         switch (Roll(1, 238) % 3)
         {
             case 0:
-                if (Roll(1, 255) < (195 - (Read(WisdomOffset) + Read(CharismaOffset) / 2)) * 2)
+                if (Roll(1, 255) < (195 - (Read(WisdomOffset) + Read(IntelligenceOffset) / 2)) * 2)
                 {
                     DamagePlayer(Roll(1, 100));
                 }
