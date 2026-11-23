@@ -111,6 +111,31 @@ public sealed class MondainFrameTests
         At(screen, 0x7e, 8).ShouldBe(Frame);
     }
 
+    [Fact]
+    public void Paint_AfterTheZtatsTitle_MatchesTheTopBandRestoreOf478e()
+    {
+        // Arrange. 478e ends with a frame fill of (0x64,0)-(0xdc,6) and a bright line at y 7 over the Ztats title caps.
+        var original = Painted();
+        var screen = Painted();
+        for (int y = 0; y < 8; y++)
+        {
+            Array.Fill(screen, Dirt, y * MondainFrame.Width + 0x68, 8);
+            Array.Fill(screen, Dirt, y * MondainFrame.Width + 200, 8);
+        }
+
+        // Act. The arena redraw repaints the border.
+        MondainFrame.Paint(screen, Frame, Bright, Black);
+
+        // Assert.
+        screen.ShouldBe(original);
+        for (int x = 0x64; x <= 0xdc; x++)
+        {
+            At(screen, x, 0).ShouldBe(Frame);
+            At(screen, x, 6).ShouldBe(Frame);
+            At(screen, x, 7).ShouldBe(Bright);
+        }
+    }
+
     private static int[] Painted()
     {
         var screen = new int[MondainFrame.Width * 200];

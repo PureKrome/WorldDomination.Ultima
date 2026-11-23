@@ -337,7 +337,7 @@ public sealed partial class MondainSession
         var action = command();
         if (action == MondainAction.Ztats)
         {
-            // 21d4 shows the inventory screens (478e) before the redraw, 19c8 and the enemy turn (186f).
+            // 21d4 shows the inventory screens (478e) before the redraw (21f9), 19c8 and the enemy turn (186f).
             _turnPending = true;
             return action;
         }
@@ -353,6 +353,9 @@ public sealed partial class MondainSession
         if (_turnPending)
         {
             _turnPending = false;
+
+            // 21f9 redraws the arena (DS:204e, set by 21d4) before 19c8 and the enemy turn.
+            RedrawArena();
             EndTurn(MondainAction.Ztats);
             MarkPrompt();
         }

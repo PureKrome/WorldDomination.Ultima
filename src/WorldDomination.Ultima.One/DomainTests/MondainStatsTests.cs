@@ -149,6 +149,10 @@ public sealed class MondainStatsTests
         pages[0].Caps.ShouldBe([new(13, 0, true), new(25, 0, false), new(16, 19, true), new(23, 19, false)]);
         pages[0].Runs.Count(run => run.Row >= 5 && run.Row < 19).ShouldBe(26);
         pages[1].More.ShouldBeFalse();
+
+        // 4645 erases the title band (3bf6) and the list area after Space, so the next page has no " More " title.
+        pages[1].Caps.ShouldBe([new(13, 0, true), new(25, 0, false)]);
+        pages[1].Runs.Select(run => run.Text).ShouldNotContain(" More ");
         pages[1].Runs[1].Text.ShouldBe("Player: Ada");
         pages[1].Runs.Skip(3).First().Row.ShouldBe(5);
     }
@@ -171,7 +175,7 @@ public sealed class MondainStatsTests
     [Fact]
     public void Ztats_RestartsTheGemGlow()
     {
-        // Arrange. The redraw after Z (DS:204e) sets the glow back to its first frame.
+        // Arrange. 21d4 sets DS:204e; the redraw runs in 21f9 after the screens and sets the glow back to its first frame.
         var encounter = Begin(Player());
         encounter.Refuse(MondainRefusal.Hyperjump);
         encounter.PollWithoutKey();
@@ -181,9 +185,12 @@ public sealed class MondainStatsTests
 
         // Act.
         encounter.Ztats();
+        int duringScreens = encounter.DisplayTileAt(new(14, 4));
+        encounter.ResumeAfterZtats();
 
         // Assert.
         midCycle.ShouldBe(8);
+        duringScreens.ShouldBe(9); // The command's own poll advanced the cycle; no redraw yet.
         encounter.DisplayTileAt(new(14, 4)).ShouldBe(6);
     }
 
