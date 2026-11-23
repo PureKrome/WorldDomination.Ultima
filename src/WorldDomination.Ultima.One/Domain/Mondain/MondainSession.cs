@@ -9,11 +9,11 @@ public sealed partial class MondainSession
 {
     private const int HealthOffset = 0x16, FoodOffset = 0x28, WeaponOffset = 0x2a, SpellOffset = 0x2c;
     private const int StrengthOffset = 0x18, AgilityOffset = 0x1a, StaminaOffset = 0x1c;
-    private const int CharismaOffset = 0x1e, WisdomOffset = 0x20, IntelligenceOffset = 0x22;
+    private const int WisdomOffset = 0x20, IntelligenceOffset = 0x22;
     private const int CoinsOffset = 0x24, ExperienceOffset = 0x26, DisplayLimit = 9999;
     private const int ArmourOffset = 0x2e, ClassOffset = 0x12, SpellStockOffset = 0x80;
     private const int RecoverThreshold = 500, CollapseRecovery = 25, CorneredRecovery = 5;
-    private const int SpellReach = 7, IdlePollLimit = 1500;
+    private const int SpellReach = 7, IdlePollLimit = 1500, ChantingChance = 17, ChantingMessage = 0x5df;
     private readonly OutTransfer _departure;
     private readonly MondainArena _arena;
     private readonly Func<int, int, int> _roll;
@@ -90,6 +90,9 @@ public sealed partial class MondainSession
     public MondainForm Form { get; private set; }
     public bool IsActive { get; private set; }
     public bool GemDestroyed { get; private set; }
+
+    /// <summary>Text the enemy turn printed after the last command, read from the executable (186f).</summary>
+    public string? EnemyMessage { get; private set; }
     public MondainOutcome? Outcome { get; private set; }
     public bool AttackNeedsDirection => ReadiedWeapon is >= 0 and < 16
         && _arena.WeaponRange(ReadiedWeapon) > 0;
@@ -239,6 +242,7 @@ public sealed partial class MondainSession
         }
 
         _idlePolls = 0;
+        EnemyMessage = null;
         if (!polled)
         {
             AdvanceHazard();

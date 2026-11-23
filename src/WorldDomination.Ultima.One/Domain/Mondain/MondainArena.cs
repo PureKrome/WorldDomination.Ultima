@@ -44,6 +44,19 @@ public sealed class MondainArena
             ? arena : null;
     }
 
+    /// <summary>Reads a NUL-terminated executable string at a data-segment offset, or null if absent.</summary>
+    internal string? Message(int offset)
+    {
+        if (offset <= 0 || offset >= _data.Length)
+        {
+            return null;
+        }
+
+        var text = _data.AsSpan(offset, Math.Min(_data.Length - offset, 80));
+        int length = text.IndexOf((byte)0);
+        return length > 0 ? Encoding.ASCII.GetString(text[..length]) : null;
+    }
+
     internal string? ItemName(MondainEquipment equipment, int index)
     {
         int table = equipment switch

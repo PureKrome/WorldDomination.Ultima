@@ -248,6 +248,11 @@ internal sealed partial class LauncherWindow
             MondainAction.SpellSucceeded => "The spell took effect.",
             _ => action.ToString()
         };
+        if (_mondain?.EnemyMessage is { } enemyMessage)
+        {
+            _mondainCommand = enemyMessage;
+        }
+
         ResetMondainPollClock();
         DrawFrame();
     }
