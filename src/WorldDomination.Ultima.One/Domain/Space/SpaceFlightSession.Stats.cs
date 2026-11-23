@@ -5,8 +5,8 @@ public sealed partial class SpaceFlightSession
     private SpaceStats? _stats;
 
     /// <summary>The Ztats prompt (5ae8) and where the host draws it; shown whenever <see cref="ShowingStats"/>.</summary>
-    public static (int Column, int Row, string Text) StatsPrompt { get; } =
-        (SpaceStats.PromptColumn, SpaceStats.PromptRow, SpaceStats.Prompt);
+    public (int Column, int Row, string Text) StatsPrompt =>
+        (SpaceStats.PromptColumn, SpaceStats.PromptRow, Text(SpaceTexts.StatsPrompt));
 
     /// <summary>Gets whether the modal Ztats screen is visible.</summary>
     public bool ShowingStats => _stats is not null;
@@ -27,12 +27,11 @@ public sealed partial class SpaceFlightSession
     };
 
     // 3d6d: Z prints "Ztats", clears the view and shows the screen (662f); the scene is redrawn afterwards (259e).
-    private string StartStats()
+    private void StartStats()
     {
-        _session.Log.PrintLine("Ztats");
+        Line(SpaceTexts.Ztats);
         _scene.ClearRectangle(8, 8, 311, 151);
         _stats = new(_session.RecordSnapshot(), _assets);
-        return string.Empty;
     }
 
     /// <summary>

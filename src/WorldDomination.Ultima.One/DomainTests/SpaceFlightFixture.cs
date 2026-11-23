@@ -30,6 +30,8 @@ internal static class SpaceFlightFixture
         });
     }
 
+    internal static SpaceAssets Cga() => Assets(VideoAdapter.Cga);
+
     internal static byte[] Executable(bool berthInFlightPath = false, bool emptyFirstHitInterval = false)
     {
         const int data = 0x74d0;
@@ -74,7 +76,57 @@ internal static class SpaceFlightFixture
         }
 
         NameTables(file, data);
+        GameTexts(file, data);
         return file;
+    }
+
+    // Synthetic game texts at the DOS addresses (U1-16): the code under test reads them from the executable image.
+    private static void GameTexts(byte[] file, int data)
+    {
+        foreach (var (offset, text) in Texts)
+        {
+            System.Text.Encoding.ASCII.GetBytes(text, file.AsSpan(data + offset));
+        }
+
+        // The three pointer tables: steering names, aim names and berth sides.
+        Pointers(0x1c4, 0x19a, 0x19b, 0x1ad, 0x1b7, 0x1be);
+        Pointers(0x1e4, 0x19a, 0x1ce, 0x1d3, 0x1d9, 0x1df);
+        Pointers(0xe18, 0xe02, 0xe07, 0xe0d, 0xe11);
+
+        void Pointers(int table, params int[] targets)
+        {
+            for (int i = 0; i < targets.Length; i++)
+            {
+                Word(file, data + table + 2 * i, (short)targets[i]);
+            }
+        }
+    }
+
+    /// <summary>The synthetic text at a SPACE data-segment offset (empty where DOS also has the empty string).</summary>
+    internal static string Text(int offset) => Texts.GetValueOrDefault(offset, string.Empty);
+
+    // Every text offset the port reads, with a short unique synthetic string that fits before the next string.
+    private static readonly IReadOnlyDictionary<int, string> Texts = BuildTexts();
+
+    private static Dictionary<int, string> BuildTexts()
+    {
+        var offsets = typeof(SpaceTexts)
+            .GetFields(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(int) && field.Name is not (nameof(SpaceTexts.SteerNames) or nameof(SpaceTexts.AimNames) or nameof(SpaceTexts.BerthSides) or nameof(SpaceTexts.EndLine) or nameof(SpaceTexts.EmptyRefusal)))
+            .Select(field => (int)field.GetRawConstantValue()!)
+            .Concat("ABCDEGKOQRSTUX".Select(letter => SpaceTexts.Refusal(letter)))
+            .Concat([0x19b, 0x1ad, 0x1b7, 0x1be, 0x1ce, 0x1d3, 0x1d9, 0x1df, 0xe02, 0xe07, 0xe0d, 0xe11])
+            .Distinct()
+            .Order()
+            .ToArray();
+        var texts = new Dictionary<int, string>();
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            int room = i + 1 < offsets.Length ? Math.Min(5, offsets[i + 1] - offsets[i] - 1) : 5;
+            texts[offsets[i]] = $"@{offsets[i]:x}"[..Math.Min(room, $"@{offsets[i]:x}".Length)];
+        }
+
+        return texts;
     }
 
     // Synthetic Ztats name tables at the DOS addresses (DS:13e8-1656); the strings are not DOS art.

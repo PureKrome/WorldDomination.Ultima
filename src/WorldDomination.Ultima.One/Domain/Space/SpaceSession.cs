@@ -22,15 +22,20 @@ public sealed class SpaceSession
     private readonly byte[] _record;
     private readonly List<int> _sounds = [];
 
+    private readonly Lazy<SpaceAssets> _assets;
+
     /// <summary>Starts aboard the shuttle and checks the initial shields as SPACE does before the key loop.</summary>
-    public SpaceSession(OutSpaceDeparture departure)
-        : this(departure, new())
+    internal SpaceSession(SpaceAssets assets, OutSpaceDeparture departure)
+        : this(() => assets, departure, new())
     {
     }
 
-    internal SpaceSession(OutSpaceDeparture departure, SpaceMessageLog log)
+    // The assets load on first use: a fatal start returns to OUT without opening the flight banks.
+    internal SpaceSession(Func<SpaceAssets> loadAssets, OutSpaceDeparture departure, SpaceMessageLog log)
     {
+        ArgumentNullException.ThrowIfNull(loadAssets);
         ArgumentNullException.ThrowIfNull(departure);
+        _assets = new(loadAssets);
         Log = log;
         _departure = departure.Transfer;
         _record = _departure.Record.Bytes.ToArray();
@@ -52,6 +57,11 @@ public sealed class SpaceSession
     public SpaceFatalReadout? FatalReadout { get; private set; }
 
     internal SpaceMessageLog Log { get; }
+
+    // The game text at a SPACE.EXE data-segment offset (U1-16).
+    internal SpaceAssets Assets => _assets.Value;
+
+    internal string Text(int offset) => Assets.Text(offset);
     internal int ShipType { get; set; } = Shuttle;
     internal bool FrontView { get; set; }
     internal int Speed { get; private set; } = InitialSpeed;
@@ -94,7 +104,7 @@ public sealed class SpaceSession
         var (x, y) = Sector.Hazard;
         if (x != 0 && Math.Abs(Flight.X - x) < LandingRadius && Math.Abs(Flight.Y - y) < LandingRadius)
         {
-            Log.PrintLine("Thy ship melts near the star!");
+            Log.PrintLine(Text(SpaceTexts.StarMelt));
             Return(fatal: true, clearReserve: false);
             return;
         }
@@ -109,7 +119,7 @@ public sealed class SpaceSession
     // SPACE 350a and 16d3: "Crunch!" and sound 0, then floor(shields / 4) + 5 damage.
     private bool DamageShields()
     {
-        Log.PrintLine("Crunch!");
+        Log.PrintLine(Text(SpaceTexts.Crunch));
         Play(SpaceSounds.Crunch);
         int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
         Shields = (short)Math.Max(0, Shields - damage);
@@ -123,7 +133,7 @@ public sealed class SpaceSession
             return false;
         }
 
-        Log.PrintLine("Thy shield is drained!");
+        Log.PrintLine(Text(SpaceTexts.ShieldDrained));
         Return(fatal: true, clearReserve: false);
         return true;
     }
@@ -158,17 +168,11 @@ public sealed class SpaceSession
         }
 
         // 16d3 prints the command name (DS:01c4 table) before anything else, even with no fuel.
-        Log.PrintLine(command switch
-        {
-            SpaceCommand.Left => "Counter-Clockwise",
-            SpaceCommand.Right => "Clockwise",
-            SpaceCommand.Up => "Thrust",
-            _ => "Retro"
-        });
+        Log.PrintLine(Assets.Name(SpaceTexts.SteerNames, key));
         if (Fuel == 0)
         {
-            Log.PrintLine("No fuel!!");
-            Log.PrintLine("Wilt thou drift forever?!?");
+            Log.PrintLine(Text(SpaceTexts.NoFuel));
+            Log.PrintLine(Text(SpaceTexts.DriftForever));
             return false;
         }
 
@@ -210,7 +214,7 @@ public sealed class SpaceSession
     // 32e4: the text, then sound 2.
     internal void TakeEnemyHit()
     {
-        Log.PrintLine("You've been hit!");
+        Log.PrintLine(Text(SpaceTexts.YouveBeenHit));
         Play(SpaceSounds.Hit);
         Shields = (short)Math.Max(0, Shields - EnemyDamage);
         DrainCheck();
@@ -258,7 +262,7 @@ public sealed class SpaceSession
         WriteWord(KillsOffset, kills);
         Enemies--;
         Play(SpaceSounds.Hit); // 2352: the sound comes before the text.
-        Log.PrintLine("Hit!!!");
+        Log.PrintLine(Text(SpaceTexts.Hit));
         if (kills == AceKills)
         {
             return SpaceShot.Ace;
@@ -266,7 +270,7 @@ public sealed class SpaceSession
 
         if (kills > AceKills)
         {
-            Log.PrintLine("Thou art still a Space ace!");
+            Log.PrintLine(Text(SpaceTexts.StillAce));
         }
 
         return SpaceShot.Hit;
@@ -290,13 +294,13 @@ public sealed class SpaceSession
 
         if (ShipType == Shuttle)
         {
-            Log.PrintLine("Thou hast landed safely!");
+            Log.PrintLine(Text(SpaceTexts.LandedSafely));
             Return(fatal: false, clearReserve: false);
             return;
         }
 
-        Log.PrintLine("Only space shuttles are heat");
-        Log.PrintLine("shielded for landings!");
+        Log.PrintLine(Text(SpaceTexts.ShuttlesOnly));
+        Log.PrintLine(Text(SpaceTexts.ShuttlesOnlyNext));
         Return(fatal: true, clearReserve: true);
     }
 
@@ -310,11 +314,11 @@ public sealed class SpaceSession
 
         // 3567 prints the welcome line before either refusal. The caller waits for an acknowledgement (62af) and
         // ends the refusal line after the coin refusal.
-        Log.PrintLine("Docked!  Welcome to base!");
+        Log.PrintLine(Text(SpaceTexts.Docked));
         if (ReadWord(ArmorOffset) < MinimumDockingArmor)
         {
-            Log.PrintLine("The spacedoors open, exposing");
-            Log.PrintLine("thee to a complete vacuum!");
+            Log.PrintLine(Text(SpaceTexts.VacuumFirst));
+            Log.PrintLine(Text(SpaceTexts.VacuumNext));
             Return(fatal: true, clearReserve: false);
             return false;
         }
@@ -322,9 +326,9 @@ public sealed class SpaceSession
         short coins = ReadWord(CoinsOffset);
         if (coins < DockingCost)
         {
-            Log.PrintLine("Sorry, but thou canst not");
-            Log.PrintLine("refuel thy ship without");
-            Log.Print("the 500p docking fee.");
+            Log.PrintLine(Text(SpaceTexts.NoFeeFirst));
+            Log.PrintLine(Text(SpaceTexts.NoFeeSecond));
+            Log.Print(Text(SpaceTexts.NoFeeThird));
             return false;
         }
 

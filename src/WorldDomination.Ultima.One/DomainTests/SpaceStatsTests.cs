@@ -9,10 +9,14 @@ namespace WorldDomination.Ultima.One.DomainTests;
 // SPACE Z)tats (662f via 3d6d): header, two 13-row columns of dot-leader entries, paging and dismissal.
 public sealed class SpaceStatsTests
 {
+    // 6586/656b: the name, dots out to thirteen columns, then the number in four columns with dot leaders.
+    private static string Entry(int offset, int value) =>
+        SpaceFlightFixture.Text(offset).PadRight(13, '.') + value.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(4, '.');
+
     private static readonly SpaceTextCell[] Header =
     [
         new(13, 0, "►", SpaceTextColor.Accent),
-        new(14, 0, " Inventory ", SpaceTextColor.Normal),
+        new(14, 0, SpaceFlightFixture.Text(SpaceTexts.Inventory), SpaceTextColor.Normal),
         new(25, 0, "◄", SpaceTextColor.Accent)
     ];
 
@@ -43,15 +47,15 @@ public sealed class SpaceStatsTests
         stats.Cells.ShouldBe(
         [
             .. Header,
-            new(2, 2, "Player: Ace", SpaceTextColor.Plain),
-            new(2, 3, "A Level 3 Female Elf Wizard", SpaceTextColor.Plain),
+            new(2, 2, SpaceFlightFixture.Text(SpaceTexts.Player) + "Ace", SpaceTextColor.Plain),
+            new(2, 3, SpaceFlightFixture.Text(SpaceTexts.Level) + "3" + SpaceFlightFixture.Text(SpaceTexts.Female) + "Elf Wizard", SpaceTextColor.Plain),
             new(2, 5, "Hit Points....123", SpaceTextColor.Normal),
             new(2, 6, "Agility........45", SpaceTextColor.Normal),
             new(2, 7, "Intelligence....9", SpaceTextColor.Normal),
-            new(2, 8, "Copper pence....4", SpaceTextColor.Normal),
-            new(2, 9, "Silver pieces...3", SpaceTextColor.Normal),
-            new(2, 10, "Gold crowns....12", SpaceTextColor.Normal),
-            new(2, 11, "Enemy vessels...7", SpaceTextColor.Normal),
+            new(2, 8, Entry(SpaceTexts.Copper, 4), SpaceTextColor.Normal),
+            new(2, 9, Entry(SpaceTexts.Silver, 3), SpaceTextColor.Normal),
+            new(2, 10, Entry(SpaceTexts.Gold, 12), SpaceTextColor.Normal),
+            new(2, 11, Entry(SpaceTexts.Vessels, 7), SpaceTextColor.Normal),
             new(2, 12, "Armor 1.........1", SpaceTextColor.Highlight),
             new(2, 13, "Weapon 2........3", SpaceTextColor.Normal),
             new(2, 14, "Red Gem.........1", SpaceTextColor.Normal)
@@ -91,7 +95,7 @@ public sealed class SpaceStatsTests
         more.ShouldBeTrue();
         first.Count(cell => cell is { Column: 2, Row: <= 17 }).ShouldBe(13);
         first.Where(cell => cell.Column == 19).Select(cell => cell.Row).ShouldBe(Enumerable.Range(5, 13));
-        first.Single(cell => cell.Row == 19 && cell.Column == 17).Text.ShouldBe(" More ");
+        first.Single(cell => cell.Row == 19 && cell.Column == 17).Text.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.More));
         first.Single(cell => cell.Row == 19 && cell.Column == 16).Text.ShouldBe("►");
         first.Single(cell => cell.Row == 19 && cell.Column == 23).Text.ShouldBe("◄");
         first.Single(cell => cell.Column == 19 && cell.Row == 5).Text.ShouldBe("Weapon 2........2");
@@ -163,7 +167,7 @@ public sealed class SpaceStatsTests
         // Assert.
         ship.ShouldNotBe((byte)0);
         cleared.ShouldBe((byte)0);
-        visit.Message.ShouldBe("Ztats");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Ztats));
         ignored.ShouldBeFalse();
         stillShowing.ShouldBeTrue();
         advanced.ShouldBeFalse();
@@ -196,18 +200,18 @@ public sealed class SpaceStatsTests
 
         var visit = Start(record);
         SpaceFlightSessionTests.Poll(visit, (byte)'Z');
-        bool pageOneMore = visit.StatsCells.Any(cell => cell.Text == " More ");
+        bool pageOneMore = visit.StatsCells.Any(cell => cell.Text == SpaceFlightFixture.Text(SpaceTexts.More));
 
         // Act.
         bool next = visit.PollStats(() => (byte)' ');
         var second = visit.StatsCells;
-        bool secondMore = second.Any(cell => cell.Text == " More ");
+        bool secondMore = second.Any(cell => cell.Text == SpaceFlightFixture.Text(SpaceTexts.More));
         bool closed = visit.PollStats(() => (byte)'\r');
 
         // Assert.
         pageOneMore.ShouldBeTrue();
         next.ShouldBeTrue();
-        second.Select(cell => cell.Text).ShouldContain(" Inventory ");
+        second.Select(cell => cell.Text).ShouldContain(SpaceFlightFixture.Text(SpaceTexts.Inventory));
         secondMore.ShouldBeFalse();
         second.Count(cell => cell.Row >= 5).ShouldBe(30 - 26);
         closed.ShouldBeTrue();
@@ -232,7 +236,7 @@ public sealed class SpaceStatsTests
         closed.ShouldBeTrue();
         visit.ShowingStats.ShouldBeFalse();
         visit.IsFrontView.ShouldBeTrue();
-        visit.Message.ShouldBe("Ztats");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Ztats));
     }
 
     [Theory]

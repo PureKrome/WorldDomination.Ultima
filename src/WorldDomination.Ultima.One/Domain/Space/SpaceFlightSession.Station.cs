@@ -4,8 +4,6 @@ public sealed partial class SpaceFlightSession
 {
     private const int BerthCount = 4;
     private const int DockPolls = 1500;
-    private const string ShipPrompt = "Choose thy ship: ";
-    private static readonly string[] BerthSides = ["left", "right", "top", "bottom"];
     private int _dockPolls;
     private bool _dockArrival;
     private SpaceStationShip?[] Ships => _session.Sector.Ships;
@@ -54,7 +52,7 @@ public sealed partial class SpaceFlightSession
         _dockArrival = true;
         if (_selectingShip)
         {
-            _session.Log.Print(ShipPrompt);
+            _session.Log.Print(Text(SpaceTexts.ChooseShip));
         }
     }
 
@@ -71,7 +69,7 @@ public sealed partial class SpaceFlightSession
         }
 
         _dockPolls = 0;
-        _session.Log.PrintLine(string.Empty);
+        Line(SpaceTexts.EndLine);
         if (_awaitingDockAck)
         {
             _awaitingDockAck = false;
@@ -86,10 +84,10 @@ public sealed partial class SpaceFlightSession
                 return true;
             }
 
-            _session.Log.PrintLine("That port is not available.");
+            Line(SpaceTexts.PortUnavailable);
         }
 
-        _session.Log.Print(ShipPrompt);
+        _session.Log.Print(Text(SpaceTexts.ChooseShip));
         return true;
     }
 
@@ -111,9 +109,9 @@ public sealed partial class SpaceFlightSession
                 _session.Flight.SetPose(ship.Pose.X, ship.Pose.Y, ship.Pose.Heading);
                 Redraw();
                 _selectingShip = false;
-                _session.Log.Print("Thou art in the ");
-                _session.Log.Print(BerthSides[selectedBerth]);
-                _session.Log.PrintLine(" ship.");
+                _session.Log.Print(Text(SpaceTexts.InThe));
+                _session.Log.Print(_assets.Name(SpaceTexts.BerthSides, selectedBerth));
+                Line(SpaceTexts.ShipSuffix);
                 return true;
             }
         }

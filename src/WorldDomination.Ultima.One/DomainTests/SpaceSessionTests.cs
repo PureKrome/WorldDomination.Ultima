@@ -25,7 +25,7 @@ public sealed class SpaceSessionTests
     {
         // Arrange.
         var record = Player(fuel, 654);
-        var session = new SpaceSession(Departure(record)) { FrontView = frontView, Enemies = 2 };
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(record)) { FrontView = frontView, Enemies = 2 };
 
         // Act.
         var shot = session.Fire(aimX, 5, Target);
@@ -52,7 +52,7 @@ public sealed class SpaceSessionTests
         Word(original, 0x26, experience);
         Word(original, 0xa6, kills);
         var departure = Departure(original);
-        var session = new SpaceSession(departure) { FrontView = true, Enemies = 2 };
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure) { FrontView = true, Enemies = 2 };
         byte[] expected = (byte[])original.Clone();
         Word(expected, 0x26, expectedExperience);
         Word(expected, 0xa6, (short)(kills + 1));
@@ -79,7 +79,7 @@ public sealed class SpaceSessionTests
     public void SetSpeed_FrontView_ChargesFourFuelPerAbsoluteStep()
     {
         // Arrange.
-        var session = new SpaceSession(Departure(Player(20, 654)));
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(Player(20, 654)));
 
         // Act.
         bool rear = session.SetSpeed(2);
@@ -103,7 +103,7 @@ public sealed class SpaceSessionTests
     public void SteerFlight_LessFuelThanThrustCost_TakesRemainingFuelButStillCoasts()
     {
         // Arrange.
-        var session = new SpaceSession(Departure(Player(3, 654)));
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(Player(3, 654)));
 
         // Act.
         bool thrust = session.SteerFlight(3, atBerth: false);
@@ -125,7 +125,7 @@ public sealed class SpaceSessionTests
         // Arrange.
         byte[] original = Player(321, 6);
         var departure = Departure(original);
-        var session = new SpaceSession(departure);
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure);
         byte[] expected = (byte[])original.Clone();
         ZeroVitals(expected);
 
@@ -147,7 +147,7 @@ public sealed class SpaceSessionTests
         const int stride = 80, earthPixelByte = 15, earthPixelRow = 90;
         byte[] original = Player(321, 654);
         var departure = Departure(original);
-        var session = new SpaceSession(departure);
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure);
         var bank = new byte[7296];
         bank[2 * 152] = 0x08; // Left-facing shuttle's phase at x=62.
         var surface = new byte[stride * 200];
@@ -204,7 +204,7 @@ public sealed class SpaceSessionTests
         bool frontView)
     {
         // Arrange.
-        var session = new SpaceSession(Departure(Player(321, 654))) { FrontView = frontView };
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(Player(321, 654))) { FrontView = frontView };
 
         // Act.
         session.ResolveEarthApproach(
@@ -226,7 +226,7 @@ public sealed class SpaceSessionTests
         // Arrange.
         byte[] original = Player(321, shields);
         var departure = Departure(original);
-        var session = new SpaceSession(departure) { ShipType = ship };
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure) { ShipType = ship };
         byte[] expected = (byte[])original.Clone();
         ZeroVitals(expected);
         Word(expected, 0xb0, 0);
@@ -259,7 +259,7 @@ public sealed class SpaceSessionTests
         Word(original, 0x24, 500);
         Word(original, 0x2e, 4);
         var departure = Departure(original);
-        var session = new SpaceSession(departure) { ShipType = ship };
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure) { ShipType = ship };
         byte[] expected = (byte[])original.Clone();
         Word(expected, 0x24, 0);
         Word(expected, 0xb0, ship == 0 ? fuel : (short)0);
@@ -300,7 +300,7 @@ public sealed class SpaceSessionTests
         Word(original, 0x24, coins);
         Word(original, 0x2e, 4);
         var departure = Departure(original);
-        var session = new SpaceSession(departure);
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure);
         byte[] expected = (byte[])original.Clone();
         Word(expected, 0x24, expectedCoins);
         Word(expected, 0xb0, 1000);
@@ -328,7 +328,7 @@ public sealed class SpaceSessionTests
         Word(original, 0x24, 499);
         Word(original, 0x2e, 3);
         var departure = Departure(original);
-        var session = new SpaceSession(departure);
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), departure);
         byte[] expected = (byte[])original.Clone();
         ZeroVitals(expected);
 

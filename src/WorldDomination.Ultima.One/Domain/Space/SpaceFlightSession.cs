@@ -45,9 +45,9 @@ public sealed partial class SpaceFlightSession
         SpaceLiftOff? liftOff = null)
     {
         ArgumentNullException.ThrowIfNull(loadAssets);
-        var session = new SpaceSession(departure, liftOff?.Log ?? new());
+        var session = new SpaceSession(loadAssets, departure, liftOff?.Log ?? new());
         returned = session.PendingReturn;
-        return returned is null ? new(session, loadAssets(), clock ?? TimeProvider.System) : null;
+        return returned is null ? new(session, session.Assets, clock ?? TimeProvider.System) : null;
     }
 
     /// <summary>Gets the active ship's remaining fuel.</summary>
@@ -81,14 +81,11 @@ public sealed partial class SpaceFlightSession
         _scene.CopyPixels(pixels);
     }
 
-    // Legacy single-line texts print as one log line; empty text prints nothing.
-    private void Say(string text)
-    {
-        if (text.Length != 0)
-        {
-            _session.Log.PrintLine(text);
-        }
-    }
+    // The game text at a SPACE.EXE data-segment offset (U1-16).
+    private string Text(int offset) => _assets.Text(offset);
+
+    // 5b4c: print the EXE text and end the line.
+    private void Line(int offset) => _session.Log.PrintLine(Text(offset));
 
     // SPACE 386b then 6a3f: advance first, and only then sample the keyboard.
     /// <summary>Advances map-view flight and samples one DOS key before the two-tick wait.</summary>
@@ -156,27 +153,50 @@ public sealed partial class SpaceFlightSession
         if (command == SpaceCommand.Fire)
         {
             // 163c: the flight view has nothing to fire at.
-            Refuse("Fire?");
+            Refuse(SpaceTexts.FireRefusal);
             return;
         }
 
-        Say(command switch
+        switch (command)
         {
-            SpaceCommand.Pass => "Pass",
-            SpaceCommand.Hyperjump => "Front view required.",
-            SpaceCommand.ToggleView => ToggleView(),
-            SpaceCommand.Scan => StartScan(),
-            SpaceCommand.Stats => StartStats(),
-            SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
-            SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => Steer(key, command),
-            _ => Reject(key, command)
-        });
+            case SpaceCommand.Pass:
+                Line(SpaceTexts.Pass);
+                break;
+            case SpaceCommand.Hyperjump:
+                Hyperjump();
+                break;
+            case SpaceCommand.ToggleView:
+                ToggleView();
+                break;
+            case SpaceCommand.Scan:
+                StartScan();
+                break;
+            case SpaceCommand.Stats:
+                StartStats();
+                break;
+            case SpaceCommand.ToggleSound:
+                ToggleSound();
+                break;
+            case SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down:
+                Steer(key, command);
+                break;
+            default:
+                Reject(key, command);
+                break;
+        }
+    }
+
+    // 3983: "Noise " then on or off, ending the line.
+    private void ToggleSound()
+    {
+        _session.Log.Print(Text(SpaceTexts.Noise));
+        Line(_session.ToggleSound() ? SpaceTexts.NoiseOn : SpaceTexts.NoiseOff);
     }
 
     // 19bd: print the refusal, then the error beep (sound 1).
-    private void Refuse(string text)
+    private void Refuse(int offset)
     {
-        _session.Log.PrintLine(text);
+        Line(offset);
         _session.Play(SpaceSounds.Error);
     }
 
@@ -184,31 +204,12 @@ public sealed partial class SpaceFlightSession
     public IReadOnlyList<int> TakeSounds() => _session.TakeSounds();
 
     // 3cf4–3d92: A B C D E G K O Q R S T U X have their own refusals; any other byte, F1-F10 and Escape (0f0e) say "Huh?".
-    private string Reject(byte key, SpaceCommand command)
-    {
-        Refuse(command == SpaceCommand.InvalidInSpace ? RefusalText(key) : "Huh?");
-        return string.Empty;
-    }
+    private void Reject(byte key, SpaceCommand command) =>
+        Refuse(command == SpaceCommand.InvalidInSpace
+            ? SpaceTexts.Refusal(char.ToUpperInvariant((char)key))
+            : SpaceTexts.Huh);
 
-    private static string RefusalText(byte key) => char.ToUpperInvariant((char)key) switch
-    {
-        'A' => "Attack?",
-        'B' => "Board?",
-        'C' => "Cast?",
-        'D' => "Drop?",
-        'E' => "Enter?",
-        'G' => "Get?",
-        'K' => "Klimb?",
-        'O' => "Open?",
-        'Q' => "Quit?",
-        'R' => "Ready?",
-        'S' => "Steal?",
-        'T' => "Transact?",
-        'U' => "Unlock?",
-        _ => "X-it?"
-    };
-
-    private string Steer(byte key, SpaceCommand command)
+    private void Steer(byte key, SpaceCommand command)
     {
         var flight = _session.Flight;
         bool atBerth = AtBerth(flight);
@@ -216,8 +217,6 @@ public sealed partial class SpaceFlightSession
         {
             EraseExhaust();
         }
-
-        return string.Empty;
     }
 
     private bool AdvanceFlight()

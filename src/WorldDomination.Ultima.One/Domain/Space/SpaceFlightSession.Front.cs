@@ -29,11 +29,11 @@ public sealed partial class SpaceFlightSession
     public bool ShowingAce { get; private set; }
 
     /// <summary>The three lines inside the Ace panel as (text column, text row, text), from 21fc.</summary>
-    public static IReadOnlyList<(int Column, int Row, string Text)> AcePanelText { get; } =
+    public IReadOnlyList<(int Column, int Row, string Text)> AcePanelText =>
     [
-        (11, 6, "Thou hast achieved"),
-        (14, 8, "the rank of"),
-        (15, 10, "Space Ace!")
+        (11, 6, Text(SpaceTexts.AceAchieved)),
+        (14, 8, Text(SpaceTexts.AceRank)),
+        (15, 10, Text(SpaceTexts.AceTitle))
     ];
 
     /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
@@ -86,7 +86,7 @@ public sealed partial class SpaceFlightSession
         if (!_jumpDecelerating && _session.Enemies != 0 && _front.AdvanceFighter(Speed, jumping: _jumpSpeed != 0))
         {
             _enemyFiring = true;
-            _session.Log.PrintLine("Alien fires!");
+            Line(SpaceTexts.AlienFires);
             return;
         }
 
@@ -160,77 +160,115 @@ public sealed partial class SpaceFlightSession
         }
     }
 
-    private string ToggleView()
+    // 10b3: "View" is printed inline, then either the refusal lines or the end of the line.
+    private void ToggleView()
     {
+        _session.Log.Print(Text(SpaceTexts.View));
         if (IsFrontView)
         {
             if (_session.Enemies != 0)
             {
-                return "Enemy vessels nearby!";
+                Line(SpaceTexts.EmptyRefusal);
+                Line(SpaceTexts.EliminateFirst);
+                Line(SpaceTexts.EliminateFirstNext);
+                return;
             }
 
             _session.LeaveFront();
+            Line(SpaceTexts.EndLine);
             Redraw();
         }
         else
         {
             if (AtBerth(_session.Flight))
             {
-                return "Cannot change view at a berth.";
+                Line(SpaceTexts.EmptyRefusal);
+                Line(SpaceTexts.ViewLocked);
+                Line(SpaceTexts.ViewLockedDock);
+                return;
             }
 
+            Line(SpaceTexts.EndLine);
             if (Fuel == 0)
             {
-                return "Out of fuel.";
+                Line(SpaceTexts.NotEnoughFuel);
+                return;
             }
 
             _session.EnterFront();
             _front.Redraw();
         }
-
-        return string.Empty;
     }
 
     private void DispatchFrontKey(byte key)
     {
         SpaceCommand command = SpaceKeyboard.Decode(key, frontView: true);
-        Say(command switch
+        switch (command)
         {
-            SpaceCommand.Pass => PassFront(),
-            SpaceCommand.ToggleView => ToggleView(),
-            SpaceCommand.Speed => _session.SetSpeed(key - '0') ? string.Empty : "Not enough fuel.",
-            SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => AimFront(command),
-            SpaceCommand.Fire => FireFront(),
-            SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
-            SpaceCommand.Hyperjump => StartJump(),
-            SpaceCommand.Scan => StartScan(),
-            SpaceCommand.Stats => StartStats(),
-            _ => Reject(key, command)
-        });
+            case SpaceCommand.Pass:
+                _front.Pass();
+                Line(SpaceTexts.Center);
+                break;
+            case SpaceCommand.ToggleView:
+                ToggleView();
+                break;
+            case SpaceCommand.Speed:
+                SetSpeed(key - '0');
+                break;
+            case SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down:
+                AimFront(command, key);
+                break;
+            case SpaceCommand.Fire:
+                FireFront();
+                break;
+            case SpaceCommand.ToggleSound:
+                ToggleSound();
+                break;
+            case SpaceCommand.Hyperjump:
+                Hyperjump();
+                break;
+            case SpaceCommand.Scan:
+                StartScan();
+                break;
+            case SpaceCommand.Stats:
+                StartStats();
+                break;
+            default:
+                Reject(key, command);
+                break;
+        }
     }
 
-    private string PassFront()
+    // 165c: "Speed " and the number, the end of the line, then the fuel refusal if the change is not paid.
+    private void SetSpeed(int speed)
     {
-        _front.Pass();
-        return "Pass";
+        _session.Log.Print(Text(SpaceTexts.Speed));
+        _session.Log.Print(speed);
+        Line(SpaceTexts.EndLine);
+        if (!_session.SetSpeed(speed))
+        {
+            Line(SpaceTexts.NotEnoughFuel);
+        }
     }
 
-    private string AimFront(SpaceCommand command)
+    // 1919: the direction's name (DS:01e4 table), then the fuel refusal if the drift is not paid.
+    private void AimFront(SpaceCommand command, byte key)
     {
+        _session.Log.PrintLine(_assets.Name(SpaceTexts.AimNames, key));
         if (!_session.SpendAimFuel())
         {
-            return "Not enough fuel.";
+            Line(SpaceTexts.NotEnoughFuel);
+            return;
         }
 
         _front.Aim(command);
-        return string.Empty;
     }
 
     // 2252: "Fire!" is printed first, then sound 8 for the beam and sound 2 for a hit. "Hit!!!" and the still-an-ace line
     // are printed by SpaceSession.Fire.
-    private string FireFront()
+    private void FireFront()
     {
-        _session.Log.PrintLine("Fire!");
+        Line(SpaceTexts.Fire);
         var shot = _front.Fire(_session);
         if (shot == SpaceShot.Ace)
         {
@@ -238,6 +276,9 @@ public sealed partial class SpaceFlightSession
             _scene.DrawAcePanel();
         }
 
-        return shot == SpaceShot.Blocked ? "Thou hast not enough fuel!" : string.Empty;
+        if (shot == SpaceShot.Blocked)
+        {
+            Line(SpaceTexts.FireNoFuel);
+        }
     }
 }
