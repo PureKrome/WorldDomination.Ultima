@@ -15,21 +15,13 @@ public sealed partial class SpaceFlightSession
     public IReadOnlyList<SpaceTextCell> StatsCells => _stats?.Cells ?? [];
 
     /// <summary>Gets the palette index SPACE uses for a text color on this video adapter (5f5e).</summary>
-    public int ColorIndex(SpaceTextColor color) => (_assets.Adapter == Launcher.VideoAdapter.Cga, color) switch
-    {
-        (true, SpaceTextColor.Accent) => 2,
-        (true, SpaceTextColor.Highlight) => 1,
-        (true, _) => 3,
-        (false, SpaceTextColor.Plain) => 15,
-        (false, SpaceTextColor.Accent) => 1,
-        (false, SpaceTextColor.Highlight) => 12,
-        _ => 11
-    };
+    public int ColorIndex(SpaceTextColor color) => SpacePalette.Index(_assets.Adapter, color);
 
     // 3d6d: Z prints "Ztats", clears the view and shows the screen (662f); the scene is redrawn afterwards (259e).
     private void StartStats()
     {
         Line(SpaceTexts.Ztats);
+        _scene.DrawDecorBar();
         _scene.ClearRectangle(8, 8, 311, 151);
         _stats = new(_session.RecordSnapshot(), _assets);
     }
@@ -41,7 +33,7 @@ public sealed partial class SpaceFlightSession
     public bool PollStats(Func<byte> readKey)
     {
         ArgumentNullException.ThrowIfNull(readKey);
-        if (_stats is not { } stats || readKey() is not ((byte)' ' or (byte)'\r'))
+        if (_stats is not { } stats || ReadKey(readKey, prompt: false) is not ((byte)' ' or (byte)'\r'))
         {
             return false;
         }

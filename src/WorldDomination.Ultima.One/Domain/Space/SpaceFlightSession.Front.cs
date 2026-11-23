@@ -153,7 +153,7 @@ public sealed partial class SpaceFlightSession
             return;
         }
 
-        DispatchKey(readKey());
+        DispatchKey(ReadKey(readKey, prompt: true));
         if (ShowingAce)
         {
             clearKeys();

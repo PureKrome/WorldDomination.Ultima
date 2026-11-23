@@ -88,6 +88,11 @@ internal static class SpaceFlightFixture
             System.Text.Encoding.ASCII.GetBytes(text, file.AsSpan(data + offset));
         }
 
+        for (int i = 0; i < 32; i++)
+        {
+            file[data + 0x2686 + i] = CursorRow(i / 8, i % 8);
+        }
+
         // The three pointer tables: steering names, aim names and berth sides.
         Pointers(0x1c4, 0x19a, 0x19b, 0x1ad, 0x1b7, 0x1be);
         Pointers(0x1e4, 0x19a, 0x1ce, 0x1d3, 0x1d9, 0x1df);
@@ -101,6 +106,9 @@ internal static class SpaceFlightFixture
             }
         }
     }
+
+    /// <summary>The synthetic cursor bitmap row at DS:2686 (frames 0-3 are distinct and non-zero; the fifth is blank).</summary>
+    internal static byte CursorRow(int frame, int row) => (byte)(frame * 8 + row + 1);
 
     /// <summary>The synthetic text at a SPACE data-segment offset (empty where DOS also has the empty string).</summary>
     internal static string Text(int offset) => Texts.GetValueOrDefault(offset, string.Empty);

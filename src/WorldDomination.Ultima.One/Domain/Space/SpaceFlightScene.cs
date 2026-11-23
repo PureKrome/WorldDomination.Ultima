@@ -9,6 +9,7 @@ internal sealed partial class SpaceFlightScene
     private readonly SpaceAssets _assets;
     private readonly int _pixelsPerByte, _bitsPerPixel;
     private readonly byte[] _surface;
+    private bool _decorBar;
 
     internal SpaceFlightScene(SpaceAssets assets)
     {
@@ -22,7 +23,7 @@ internal sealed partial class SpaceFlightScene
 
     internal void DrawScenery(SpaceSector sector, bool home)
     {
-        Array.Clear(_surface);
+        ClearSurface();
         DrawFrame();
         if (home)
         {

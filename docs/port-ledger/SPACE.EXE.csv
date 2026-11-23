@@ -8,8 +8,8 @@ address,size,name,status,port,note
 1000:04ca,90,FUN_1000_04ca,ported,SpaceFlightScene.DrawScenery,Draws the station 20x20 word pattern DS:04da in white
 1000:0524,278,FUN_1000_0524,ported,SpaceFlightScene.DrawScenery,Draws Earth 21x18 word pattern DS:07fa with adapter colours
 1000:063a,72,FUN_1000_063a,ported,SpaceSector.Berth,Maps berth index 0-3 to inward heading (index^1); aborts on bad index
-1000:0682,121,FUN_1000_0682,partial,LauncherWindow.DrawSpaceText,"Prints active ship fuel at text (36,22), low-colour when <100; host status line lacks colour cue and 'Fuel:' layout"
-1000:06fb,121,FUN_1000_06fb,partial,LauncherWindow.DrawSpaceText,"Prints active ship shields at text (36,21), low-colour when <100; host status line lacks colour cue and 'Shld:' layout"
+1000:0682,121,FUN_1000_0682,ported,"SpaceFlightSession.StatusCells,LauncherWindow.DrawSpaceStatus","Prints active ship fuel at text (36,22), red role when <100 (Fuel: label DS:0f79 at (31,22), 3ade); the host redraws it every frame"
+1000:06fb,121,FUN_1000_06fb,ported,"SpaceFlightSession.StatusCells,LauncherWindow.DrawSpaceStatus","Prints active ship shields at text (36,21), red role when <100 (Shld: label DS:0f73 at (31,21), 3ade); the host redraws it every frame"
 1000:0774,55,FUN_1000_0774,ported,SpaceSession.Capacity,"Fuel capacity by ship type: 1000, 5000, 2500"
 1000:07ab,55,FUN_1000_07ab,ported,SpaceSession.Capacity,"Shield capacity by ship type: 1000, 1000, 5000"
 1000:07e2,86,FUN_1000_07e2,ported,SpaceSector.Berth,Berth X: station X plus type-specific offset DS:0aee
@@ -147,8 +147,8 @@ address,size,name,status,port,note
 1000:538f,664,FUN_1000_538f,ported,"SpaceFlightScene.DrawFrame,SpaceFlightScene.ClearViewport,SpaceFlightScene.DrawScan","Fill rectangle in colour, all adapters (frame borders, viewport clear, scan panel)"
 1000:5627,28,FUN_1000_5627,ported,SpaceKeyboard.Decode,Fold ASCII lowercase to uppercase
 1000:5643,31,FUN_1000_5643,host,,"Restore text mode (port 3D8h, INT 10h) before invalid-side abort in 063a"
-1000:5662,162,FUN_1000_5662,partial,SpaceStats.Cells,"Ztats header and More glyphs are drawn as text characters; the (0,24) command prompt marker is not drawn"
-1000:5704,165,FUN_1000_5704,partial,SpaceStats.Cells,The Ztats header and More glyphs are drawn as text characters; the outline lines of the glyph are not
+1000:5662,162,FUN_1000_5662,ported,"SpaceGlyph.Pixels,SpaceMessageLog.MarkPrompt,SpaceStats.Glyphs,LauncherWindow.DrawSpaceGlyph","Prints the BIOS ► (10h, accent), draws its two slanted edges white (583a) and its straight edge accent; the (0,24) prompt marker is drawn before each key read and scrolls with its row; the bitmap is the BIOS ROM font glyph, not read from the EXE"
+1000:5704,165,FUN_1000_5704,ported,"SpaceGlyph.Pixels,SpaceStats.Glyphs,LauncherWindow.DrawSpaceGlyph","Prints the BIOS ◄ (11h, accent), draws its two slanted edges white and its straight edge accent; the bitmap is the BIOS ROM font glyph, not read from the EXE"
 1000:57a9,35,FUN_1000_57a9,ported,SpaceStats.Entry,strlen for the dot-leader padding (string length)
 1000:57cc,55,FUN_1000_57cc,ported,SpaceFlightSession.PollStats,"Blocking key wait (3-tick poll); the port polls without blocking and with no timeout, as the Ztats prompt needs; the disk prompt use is host"
 1000:5803,21,FUN_1000_5803,ported,"SpaceCombatRandom.Reseed,SpaceCombatRandom.Seed",Set RNG seed word DS:12fc
@@ -160,13 +160,13 @@ address,size,name,status,port,note
 1000:59cb,32,FUN_1000_59cb,ported,"SpaceFlightScene.DrawPattern,SpaceFlightScene.DrawStar,SpaceFlightScene.DrawCrosshair","Set pixel colour, CGA/Tandy/EGA (scenery patterns, stars, crosshair)"
 1000:59eb,250,FUN_1000_59eb,ported,SpaceFlightScene.Pixel,"Set pixel colour, register-argument variant used by lines, fills and cursor"
 1000:5ae8,100,FUN_1000_5ae8,ported,"SpaceFlightSession.StatsPrompt,SpaceFlightSession.PollStats","Press Space to continue: at text (1,24); Space or Enter, other keys ignored, no timeout; the prompt row is cleared afterwards"
-1000:5b4c,33,FUN_1000_5b4c,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Prints on the last log row, then scrolls the four-row message window"
+1000:5b4c,33,FUN_1000_5b4c,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Prints on the last log row in the ordinary text colour (DS:5ada), scrolls the four-row window and returns the cursor to column 1"
 1000:5b6d,25,FUN_1000_5b6d,host,LauncherWindow.AdvanceSpace,Wait N BIOS timer ticks; host uses its BIOS-tick clock
 1000:5b86,59,FUN_1000_5b86,host,LauncherWindow.AdvanceSpace,"Hooks INT 1Ch, busy-waits for tick count, restores vector"
 1000:5bd3,41,FUN_1000_5bd3,ported,SpaceCombatRandom.ClockWord,"DOS time (INT 21h 2Ch) folded to 12-bit word, XOR 91EBh"
-1000:5bfc,80,FUN_1000_5bfc,partial,,Draws the filled bar across rows 152-159 before Ztats and after each page; not drawn (the port's flight screen has no such bar)
+1000:5bfc,80,FUN_1000_5bfc,ported,SpaceFlightScene.DrawDecorBar,"Draws the accent bar (80,153)-(216,158) with white edge lines at rows 152 and 159 before Ztats; nothing later clears those rows so it stays after the view redraw"
 1000:5c4c,54,FUN_1000_5c4c,unused,,"Only reached when DS:0124 is 3; the word starts at 4 and nothing writes it, so Ztats never draws the top bar here"
-1000:5c82,117,FUN_1000_5c82,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Scrolls the four log rows (text rows 21-24, 30 columns) up one line and clears the last row"
+1000:5c82,117,FUN_1000_5c82,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Scrolls the log window (text rows 21-24, columns 0-29, including the column 0 prompt marker) up one line and clears the last row; non-CGA modes use the BIOS scroll of the same window"
 1000:5cf7,47,FUN_1000_5cf7,host,"LauncherWindow.AdvanceSpaceFront,SpaceAssets.Retraces",Wait N vertical retraces (port 3DAh); host times retrace counts on a stopwatch
 1000:5d26,29,FUN_1000_5d26,ported,"SpaceSounds,OutSounds.Pulses","Sound effect dispatcher: ids 0-9 index the DS:1152 table (5d43-5e15), ids above 9 do nothing. The ten routines decode to the same pulse lists as OUT's table"
 1000:5e35,86,FUN_1000_5e35,host,SpaceAssets.Load,Read file (fopen rb/fread/fclose) with 'Insert Ultima I diskette' retry; loads inuse.u1 and sprite banks
@@ -184,7 +184,7 @@ address,size,name,status,port,note
 1000:62af,41,FUN_1000_62af,ported,"SpaceFlightSession.HandleStationKey,SpaceFlightSession.PollTicks","Docking key wait: 1,500 polls (three BIOS ticks each, one after a key), then zero; the coin refusal ends and the ship choice re-prompts"
 1000:62d8,107,FUN_1000_62d8,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints HP (clamped 0-9999, low colour below 100) in the Shld slot at text (36,21) on the fatal path; the host hands off to OUT at once and does not draw it"
 1000:6343,107,FUN_1000_6343,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints food (clamped 0-9999, low colour below 100) in the Fuel slot at text (36,22) on the fatal path; the host hands off to OUT at once and does not draw it"
-1000:63ae,75,FUN_1000_63ae,ported,"SpaceSession.Fire,LauncherWindow.DrawSpaceText","Caps XP at 9999 and prints it at row 23; the host HUD line (not DOS text) shows XP in front view only"
+1000:63ae,75,FUN_1000_63ae,ported,"SpaceSession.Fire,SpaceFlightSession.StatusCells","Caps XP at 9999 and prints it at text (36,23) after a kill (no label); shown once the first kill has happened"
 1000:63f9,75,FUN_1000_63f9,ported,SpaceSession.ServiceAtStation,Caps record coins at 9999 after the docking cost is paid; the coin printout is host UI and not ported
 1000:6444,121,FUN_1000_6444,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references
 1000:64bd,41,FUN_1000_64bd,ported,SpaceStats.Entry,Dot leaders: the name is padded with dots to 13 columns
@@ -197,7 +197,7 @@ address,size,name,status,port,note
 1000:69f1,39,FUN_1000_69f1,host,LauncherWindow.DrawSpacePixels,Set Tandy 16-colour mode (INT 10h)
 1000:6a18,39,FUN_1000_6a18,host,LauncherWindow.DrawSpacePixels,Set EGA mode (INT 10h)
 1000:6a3f,153,FUN_1000_6a3f,ported,"SpaceKeyboard.Decode,LauncherWindow.QueueSpaceKey","Nonblocking key read; arrows to 1-4, F1-F10 to C9h-D2h; toggles cursor block (6ad8) when a colour is given"
-1000:6ad8,79,FUN_1000_6ad8,todo,,Draws colour-cycling 8x8 block at the text cursor (blinking input cursor during the key loop); host draws no cursor
+1000:6ad8,79,FUN_1000_6ad8,ported,"SpaceFlightSession.Cursor,LauncherWindow.DrawSpaceCursor","Draws the 8x8 cursor frame (DS:2686, five frames, the last blank) at the text cursor in the ordinary text colour before each key read; a key redraws the blank frame and restarts at frame 1"
 1000:6b27,16,FUN_1000_6b27,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer wrapper; host clears its key queue
 1000:6b37,32,FUN_1000_6b37,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer (skipped on PCjr ID FFh)
 1000:6b57,115,FUN_1000_6b57,runtime,,fclose

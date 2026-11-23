@@ -57,6 +57,7 @@ public sealed class SpaceSession
     public SpaceFatalReadout? FatalReadout { get; private set; }
 
     internal SpaceMessageLog Log { get; }
+    internal bool ExperienceShown { get; private set; }
 
     // The game text at a SPACE.EXE data-segment offset (U1-16).
     internal SpaceAssets Assets => _assets.Value;
@@ -263,6 +264,7 @@ public sealed class SpaceSession
         Enemies--;
         Play(SpaceSounds.Hit); // 2352: the sound comes before the text.
         Log.PrintLine(Text(SpaceTexts.Hit));
+        ExperienceShown = true; // 63ae prints the capped experience at (36,23).
         if (kills == AceKills)
         {
             return SpaceShot.Ace;
