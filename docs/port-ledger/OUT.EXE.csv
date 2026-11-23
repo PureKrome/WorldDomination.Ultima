@@ -55,12 +55,12 @@ address,size,name,status,port,note
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
 1000:2b6d,529,town_attack,partial,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, alert, king immunity, kill XP and castle-only jester key ported; Missed! for a miss or empty cell is the host result text; actors outside the six-entry table at CS:2cae are ignored although DOS damages them"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
-1000:2f3b,171,FUN_1000_2f3b,todo,,Transport shop name banner (Scooter's/Sly Sam's etc. DS:0553-05c5) not shown; roadmap lists shop names as open
-1000:2ff6,186,FUN_1000_2ff6,todo,,Armour shop name banner (DS:05d1-064d) not shown
-1000:30c0,225,FUN_1000_30c0,todo,,Weapon shop name banner (DS:0660-06cc) not shown
-1000:31b1,127,FUN_1000_31b1,todo,,Magic shop name banner (DS:06dc-0733) not shown
-1000:3240,168,FUN_1000_3240,todo,,Food shop name banner (DS:0747-07d3) not shown
-1000:32f8,168,FUN_1000_32f8,ported,OutTavern.Lines,"Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6), read from the EXE at runtime, heads every tavern screen"
+1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) read from the EXE and shown above the list from the B/S key, list row 7 or 6"
+1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) read from the EXE and shown above the list
+1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop",Weapon shop name (DS:0660-06cc) read from the EXE and shown above the list
+1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop",Magic shop name (DS:06dc-0733) read from the EXE and shown above the list
+1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop",Food shop name (DS:0747-07d3) read from the EXE and shown above the prompt
+1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6), read from the EXE at runtime, heads every tavern screen"
 1000:33b0,128,FUN_1000_33b0,ported,DungeonView.DrawSide,Left sloped wall edges from DS:3808/3814
 1000:3430,128,FUN_1000_3430,ported,DungeonView.DrawSide,Right sloped wall edges
 1000:34b0,170,draw_front_wall,ported,DungeonView.FrontWall,Depth 0 inset by 8
@@ -107,9 +107,9 @@ address,size,name,status,port,note
 1000:4bd6,481,princess_reward,ported,"OutSession.RescuePrincess,OutSession.PlaceTimeMachine",text paraphrased; DOS names princess via table DS:31cc and port uses castle name
 1000:4dbf,164,enter_castle,ported,"InteriorVisit.Create,InteriorVisit.RollKeyFit,OutSession.TryEnterInterior",per-visit state (key/alert/storeroom) reset by new visit
 1000:4e63,63,enter_town,ported,"InteriorVisit.Create,OutSession.TryEnterInterior","start (19,17); ad48 tavern counter clear: every visit starts with InteriorVisit.Drinks = 0"
-1000:4ea2,467,FUN_1000_4ea2,todo,,landmark inscription texts (DS:099e-0b59 e.g. 'FORTES FORTUNA ADIUVAT!' / Ozymandias) never shown; port shows location name only
+1000:4ea2,467,FUN_1000_4ea2,ported,"OutBanners.Inscription,OutSession.VisitLandmark","Inscription texts (DS:099e-0b59) read from the EXE and shown above the result at their DOS rows; frame flash is a host matter"
 1000:5085,65,quest_done,ported,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",A quest has been completed! shown and sound 5 played
-1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; sound 5 on gain and 6 + Hmmmm...no effect! ported; inscription (4ea2) absent; gain text paraphrased
+1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; sound 5 on gain and 6 + Hmmmm...no effect! ported; inscription (4ea2) shown; gain text (DS:0b82/0b8d) still paraphrased (#72)
 1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
 1000:53da,143,cmd_fire,ported,"OutSession.BeginFire, OutSession.FireRefusal, OutSurvival.FireVehicle","Frigate cannons / aircar lasers via 1072 (sound 8, range 3, chance 80); towns castles and dungeons Fire? and other vehicles Fire what? with sound 1; every outcome takes a turn"
 1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1

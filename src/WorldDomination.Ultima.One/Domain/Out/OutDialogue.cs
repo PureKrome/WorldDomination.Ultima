@@ -3,12 +3,21 @@ using WorldDomination.Ultima.One.Domain.Out.Interiors;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
-internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops shops, Action<int> play)
+internal sealed class OutDialogue(
+    OutRecord record,
+    OutItemNames names,
+    OutShops shops,
+    OutExecutable executable,
+    Action<int> play)
 {
     private const int PageSize = 26, QuantityDigits = 4, RefusalSound = 1;
     private Func<char, string?>? _reply;
     private int _polls, _timeout;
     private string _quantity = "";
+
+    // 2f3b, 2ff6, 30c0, 31b1 and 3240 redraw the frame with the shop name once the B or S key is read; it stays up
+    // for every later screen of that transaction.
+    private IReadOnlyList<string> _banner = [];
 
     internal bool Active => _reply is not null;
     internal string Prompt { get; private set; } = "";
@@ -39,6 +48,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         }
 
         _reply = null;
+        _banner = [];
         Lines = [];
         Message = message;
         return true;
@@ -53,7 +63,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         int timeout = 0)
     {
         Prompt = prompt;
-        Lines = Array.AsReadOnly(lines?.ToArray() ?? []);
+        Lines = Array.AsReadOnly(_banner.Concat(lines ?? []).ToArray());
         _reply = reply;
         _timeout = timeout;
         _polls = 0;
@@ -161,15 +171,16 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         Func<int, string?> buyTransport,
         Func<bool, string?> tavern)
     {
+        if (visit.CounterTile == OutTavern.Counter)
+        {
+            return tavern(selling);
+        }
+
+        _banner = OutBanners.ShopLines(executable, visit.CounterTile, visit.LayoutIndex);
         if (visit.CounterTile is 0x38 or 0x39)
         {
             _quantity = "";
             return selling ? Acknowledge("This shop only sells food.") : Ask(FoodPrompt(), FoodQuantity);
-        }
-
-        if (visit.CounterTile == OutTavern.Counter)
-        {
-            return tavern(selling);
         }
 
         if (OutShops.EquipmentAt(visit.CounterTile) is { } kind)
@@ -337,7 +348,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     internal string? AcknowledgeKing(string message) =>
         Ask("Space or Enter to continue.", key => key is ' ' or '\r' ? message : null, Wrap(message));
 
-    internal string? AcknowledgeCampaign(string message, Action? complete = null) => Ask(
+    internal string? AcknowledgeCampaign(string message, Action? complete = null, IEnumerable<string>? header = null) => Ask(
         "Press a key to continue.",
         key =>
         {
@@ -349,7 +360,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
             complete?.Invoke();
             return message;
         },
-        Wrap(message));
+        (header ?? []).Concat(Wrap(message)));
 
     private static IEnumerable<string> Wrap(string message)
     {

@@ -115,7 +115,7 @@ public sealed partial class OutSession
         _executable = executable;
         _itemNames = new(executable);
         _shops = new(record);
-        _dialogue = new(record, _itemNames, _shops, Play);
+        _dialogue = new(record, _itemNames, _shops, executable, Play);
         _readAsset = readAsset;
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
@@ -223,7 +223,7 @@ public sealed partial class OutSession
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
         _shops = new(_record);
-        _dialogue = new(_record, _itemNames, _shops, Play);
+        _dialogue = new(_record, _itemNames, _shops, _executable, Play);
         _survival = new(
             _record,
             _map,

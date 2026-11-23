@@ -140,6 +140,29 @@ public sealed class CampaignTests
         session.TakeSounds().ShouldBe([1]);
     }
 
+    [Theory]
+    [InlineData(41, 0, new[] { "        <99e>", "            <9b6>" })]
+    [InlineData(47, 6, new[] { "            <ac8>", "", "         <b2e>" })]
+    public void Enter_Landmark_ShowsTheInscriptionRowsBeforeTheResult(int location, int index, string[] inscription)
+    {
+        // Arrange. 4ea2 places each string at its column and row; 50c6 then prints the result under it.
+        byte[] exe = Castle(location, 39, 39);
+        Word(exe, Data + 0x3708 + 2 * index, 1);
+        foreach (int offset in new[] { 0x99e, 0x9b6, 0xac8, 0xb2e })
+        {
+            System.Text.Encoding.ASCII.GetBytes($"<{offset:x}>\0").CopyTo(exe, Data + offset);
+        }
+
+        var session = Start(Player(39, 39), exe);
+
+        // Act.
+        _ = session.Enter();
+
+        // Assert.
+        session.InteractionLines.Take(inscription.Length).ShouldBe(inscription);
+        session.InteractionLines.Count.ShouldBeGreaterThan(inscription.Length);
+    }
+
     [Fact]
     public void Enter_Landmarks_RequestSoundFiveForAGainAndSixForNoEffect()
     {

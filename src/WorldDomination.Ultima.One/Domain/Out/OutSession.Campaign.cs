@@ -49,7 +49,10 @@ public sealed partial class OutSession
         }
 
         var message = index == LandmarkNoGain ? name : $"{name}: {gain ?? "Hmmmm...no effect!"}";
-        _ = _dialogue.AcknowledgeCampaign(completed ? $"{CompletedQuest} {message}" : message);
+        // 50c6 draws the 4ea2 inscription first (frame cleared, strings placed), then the gain text below it.
+        _ = _dialogue.AcknowledgeCampaign(
+            completed ? $"{CompletedQuest} {message}" : message,
+            header: OutBanners.Inscription(_executable, index));
         return new OutEnterResult.Landmark(name);
     }
 

@@ -53,6 +53,42 @@ public sealed class OutTradeTests
         Read(parked, 0x96 + vehicle * 2).ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData(0x36, new[] { "           <5d1>", "        <5e4>", "" })]
+    [InlineData(0x3a, new[] { "           <660>", "        <5e4>", "" })]
+    [InlineData(0x3c, new[] { "         <6dc>", "" })]
+    [InlineData(0x38, new[] { "     <747>", "" })]
+    [InlineData(0x3e, new[] { "          <553>", "             <569>", "" })]
+    public void Interact_ShopTransaction_ShowsTheShopNameBannerAboveTheList(int counter, string[] banner)
+    {
+        // Arrange. 2ff6, 30c0, 31b1, 3240 and 2f3b draw the name at row 4 (and 5) and return the row where the list starts.
+        var player = InteriorDataFixture.Player(39, 39);
+        Word(player, 0x24, 500);
+        var session = Start(
+            player,
+            GrassMap(),
+            (byte)counter,
+            patch: executable =>
+            {
+                foreach (int offset in new[] { 0x553, 0x569, 0x5d1, 0x5e4, 0x660, 0x6dc, 0x747 })
+                {
+                    System.Text.Encoding.ASCII.GetBytes($"<{offset:x}>\0").CopyTo(executable, 0xd680 + offset);
+                }
+            });
+        _ = session.Enter();
+
+        // Act.
+        Keys(session, "TB");
+        var screen = session.InteractionLines;
+        Keys(session, " ");
+        bool leftOver = session.IsInteracting;
+
+        // Assert. The banner is part of the screen only while the transaction runs.
+        screen.Take(banner.Length).ShouldBe(banner);
+        session.InteractionLines.ShouldBeEmpty();
+        leftOver.ShouldBeFalse();
+    }
+
     [Fact]
     public void Interact_ReadyAndStats_UseOwnedIndicesWithoutSpendingInventory()
     {
@@ -192,7 +228,7 @@ public sealed class OutTradeTests
         // Assert.
         entered.ShouldBeOfType<OutEnterResult.Entered>();
         north.ShouldBe(OutMoveResult.Moved);
-        offers.Count.ShouldBe(parkedCount == 14 ? 1 : 4);
+        offers.Count(line => line.Length > 1 && line[1] == ')').ShouldBe(parkedCount == 14 ? 1 : 4);
         offers.ShouldContain("F) QA Shuttle 1260");
         stillWaiting.ShouldBeTrue();
         Read(beforeAcknowledgement, 0x24).ShouldBe(668);
@@ -443,8 +479,11 @@ public sealed class OutTradeTests
         byte[] player,
         byte[] map,
         byte counter = 0,
-        byte northCounter = 0x3f)
+        byte northCounter = 0x3f,
+        Action<byte[]>? patch = null)
     {
+        byte[] executable = TownExecutable();
+        patch?.Invoke(executable);
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(2 * 38 + 19) * 18 + 17] = counter;
         layouts[(2 * 38 + 19) * 18 + 16] = northCounter;
@@ -453,7 +492,7 @@ public sealed class OutTradeTests
             (file, _) => file switch
             {
                 "PLAYER2.U1" => player,
-                "OUT.EXE" => TownExecutable(),
+                "OUT.EXE" => executable,
                 "MAP.BIN" => map,
                 "TCD.BIN" => layouts,
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
