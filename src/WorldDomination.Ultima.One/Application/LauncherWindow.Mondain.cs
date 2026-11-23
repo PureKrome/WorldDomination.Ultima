@@ -378,6 +378,7 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        DrawMondainBorder(palette);
         _speaker.Play(encounter.TakeSounds());
         if (_mondainStats is { } stats)
         {
