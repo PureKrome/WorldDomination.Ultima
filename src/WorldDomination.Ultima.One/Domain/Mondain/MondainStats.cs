@@ -5,7 +5,7 @@ using System.Text;
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>One screen of Z)tats: everything drawn at once, and whether the " More " title is showing.</summary>
-public sealed record MondainStatsPage(IReadOnlyList<MondainTextRun> Runs, bool More);
+public sealed record MondainStatsPage(IReadOnlyList<MondainTextRun> Runs, bool More, IReadOnlyList<MondainCap> Caps);
 
 /// <summary>The inventory screen 478e builds from the player record, paged by 46e5 after 26 entries.</summary>
 public sealed class MondainStats
@@ -16,7 +16,6 @@ public sealed class MondainStats
     private const int MoreTitle = 0x1f56, InventoryTitle = 0x1f63, PlayerLabel = 0x1f6f, LevelLabel = 0x1f78;
     private const int MaleWord = 0x1f81, FemaleWord = 0x1f88, CopperLabel = 0x1f91, SilverLabel = 0x1f9f;
     private const int GoldLabel = 0x1fad, VesselsLabel = 0x1fbb;
-    private const char RightPointer = '►', LeftPointer = '◄';
     private readonly List<MondainStatsPage> _pages = [];
 
     private MondainStats()
@@ -62,9 +61,7 @@ public sealed class MondainStats
         string Text(int offset) => arena.Message(offset) ?? string.Empty;
         var header = new List<MondainTextRun>
         {
-            new(13, 0, RightPointer.ToString()),
             new(14, 0, Text(InventoryTitle)),
-            new(25, 0, LeftPointer.ToString()),
             new(2, 2, Text(PlayerLabel) + Name(record), Ink: MondainInk.Bright),
             new(
                 2,
@@ -96,10 +93,8 @@ public sealed class MondainStats
 
                 if (counter > PageEntries - 1)
                 {
-                    page.Add(new(16, 19, RightPointer.ToString()));
                     page.Add(new(17, 19, Text(MoreTitle)));
-                    page.Add(new(23, 19, LeftPointer.ToString()));
-                    _pages.Add(new(page, More: true));
+                    _pages.Add(new(page, true, [new(13, 0, true), new(25, 0, false), new(16, 19, true), new(23, 19, false)]));
                     page = [.. header];
                     counter = 0;
                 }
@@ -139,6 +134,6 @@ public sealed class MondainStats
         Table(0x80, SpellNames, 1, 10, Word(record, 0x2c));
         Table(0x96, VesselNames, 1, 7, Word(record, 0x30));
         Table(0x4c, GemNames, 0, 3, -1);
-        _pages.Add(new(page, More: false));
+        _pages.Add(new(page, false, [new(13, 0, true), new(25, 0, false)]));
     }
 }

@@ -12,8 +12,8 @@ public sealed partial class MondainArena
     internal static MondainPosition GemPosition => new(14, 4);
     private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
     private const int ArmourNames = 0xf5c, WeaponShortNames = 0xdf8, SpellNames = 0xf04, DirectionNames = 0x1dc8;
-    // The read must also cover the direction-name table and its strings (0x1db0-0x1dc7) and the Ztats strings (to 0x1fc9).
-    private const int TextEnd = 0x1fd0;
+    // The read must also cover the direction-name table and its strings (0x1db0-0x1dc7) and the Ztats strings (to 0x1fc9), the cursor shapes (0x1fee-0x200d) and the flash palette (0x0c5e).
+    private const int TextEnd = 0x2010;
     private const int HeaderSize = 0x200, DataStart = HeaderSize + DataParagraphsFromCode * 16;
     internal const int ReadLength = DataStart + TextEnd;
     internal const int EndingSize = EndingWidth * EndingHeight / 8;

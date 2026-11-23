@@ -142,6 +142,7 @@ public sealed partial class MondainSession
         Array.Copy(_log, 1, _log, 0, _log.Length - 1);
         _log[^2] = line;
         _log[^1] = string.Empty;
+        ScrollMarks();
     }
 
     private string Direction(OutDirection direction) => _arena.DirectionName((int)direction) ?? string.Empty;
