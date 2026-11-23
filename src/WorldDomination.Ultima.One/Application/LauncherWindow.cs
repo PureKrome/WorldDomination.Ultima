@@ -608,7 +608,7 @@ internal sealed partial class LauncherWindow : Form
     private void StartGen(GenHandoff handoff)
     {
         _timer.Stop();
-        _genText = new GenText(File.ReadAllBytes(Path.Combine(_gameDirectory, "GEN.EXE")), handoff.Adapter);
+        _genText = new GenText(handoff.Adapter);
         _gen = new GenSession(handoff, _storage);
         UpdateGenTitle(_gen);
     }
