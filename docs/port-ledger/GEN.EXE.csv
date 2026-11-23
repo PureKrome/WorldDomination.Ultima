@@ -3,30 +3,30 @@ address,size,name,status,port,note
 1000:03ae,46,FUN_1000_03ae,runtime,,rt_parse_decimal: startup argument digit parser
 1000:03dc,13,FUN_1000_03dc,runtime,,rt_fatal_error: INT 21h AH=09 message then AH=4Ch exit(1)
 1000:03e9,161,FUN_1000_03e9,host,"LauncherSession.Adapter, GenText.GenText","Video init: adapter detect, colour vars da6/da8/daa/dac, CGA override, mode set. Port uses launcher's adapter and palette"
-1000:048a,296,FUN_1000_048a,todo,,Frame corner notches (black diagonals 1-4 px and corner pixels) not drawn by LauncherWindow.DrawFrame
+1000:048a,296,FUN_1000_048a,ported,"GenFrame.DrawNotches","Corner notches: black diagonals 1-4 px and 12 corner pixels (bottom pair omitted on the 3ad7 loading frame)"
 1000:05b2,190,FUN_1000_05b2,ported,LauncherWindow.DrawFrame,GEN border fill (da8) and edge rectangle 7..312 x 7..192; corner notches are 048a
-1000:0670,75,FUN_1000_0670,ported,LauncherWindow.DrawFrame,Clears interior and restores top border over the heading; port redraws whole frame per screen
+1000:0670,75,FUN_1000_0670,ported,LauncherWindow.DrawFrame,Clears interior and restores top border over the heading; port redraws whole frame per screen; edge line stays under the heading as in DOS
 1000:06bb,237,main_menu,ported,"GenText.Lines, GenSession.PressKey","Menu text/positions/colours from EXE; A/B case-insensitive; Q returns but main loops (port ignores Q, same effect)"
-1000:07a8,58,FUN_1000_07a8,ported,GenText.CreationLines,Redraws attribute value at col 28 width 2; EGA colour differs (DOS dac accent; port normal)
-1000:07e2,427,FUN_1000_07e2,ported,"GenCreation.PressKey, GenCreation.ApplyRaceBonus, GenText.Lines","Race A-D bonuses, 'Race: X' at (14,13); EGA colours differ (DOS all dac; port heading/label normal)"
-1000:0995,252,FUN_1000_0995,ported,"GenCreation.PressKey, GenText.Lines","Sex A/B, 'Sex: X' at (15,14); EGA colours differ (DOS all dac)"
-1000:0a91,403,FUN_1000_0a91,ported,"GenCreation.PressKey, GenCreation.ApplyClassBonus, GenText.Lines","Class A-D bonuses, 'Class: X' at (13,15); EGA colours differ (DOS all dac)"
+1000:07a8,58,FUN_1000_07a8,ported,GenText.CreationLines,Redraws attribute value at col 28 width 2; colour dac (accent) in GenText
+1000:07e2,427,FUN_1000_07e2,ported,"GenCreation.PressKey, GenCreation.ApplyRaceBonus, GenText.Lines","Race A-D bonuses, 'Race: X' at (14,13); all text colour dac"
+1000:0995,252,FUN_1000_0995,ported,"GenCreation.PressKey, GenText.Lines","Sex A/B, 'Sex: X' at (15,14); all text colour dac"
+1000:0a91,403,FUN_1000_0a91,ported,"GenCreation.PressKey, GenCreation.ApplyClassBonus, GenText.Lines","Class A-D bonuses, 'Class: X' at (13,15); all text colour dac"
 1000:0c2c,236,FUN_1000_0c2c,ported,"GenCreation.EditName, GenText.CreationLines","14-byte name, no leading space, BS/Left; port bars DEL and blank names (documented); DOS BS leaves old glyph visible"
-1000:0d18,42,FUN_1000_0d18,partial,GenText.Lines,Creation heading drawn 1 col left (DOS text starts col 9; port col 8); arrow end caps (387e/3920) missing
+1000:0d18,42,FUN_1000_0d18,ported,"GenText.Lines, GenText.Caps","Creation heading text at col 9 after the 387e cap at col 8, 3920 cap at col 31"
 1000:0d42,14,FUN_1000_0d42,unused,,No callers; only caller of 3f62 (table dispatch via DS:0836)
-1000:0d50,114,FUN_1000_0d50,ported,"GenCreation.PressKey, GenText.CreationLines","Y/N only; N restarts allocation. 'Yes' echo (DS:0325, inferred) not shown; EGA colour differs (dac)"
+1000:0d50,114,FUN_1000_0d50,ported,"GenCreation.PressKey, GenText.CreationLines","Y/N only; N restarts allocation. 'Yes' echo (DS:0325, inferred) not shown; colour dac"
 1000:0dc2,69,FUN_1000_0dc2,ported,GenText.CreationLines,Erases row markers at cols 11/30; port draws markers only for the selected row
-1000:0e07,43,FUN_1000_0e07,ported,GenText.CreationLines,Row markers at cols 11 and 30; arrow glyphs approximated as '>' '<' (see 387e/3920)
+1000:0e07,43,FUN_1000_0e07,ported,GenText.CreationLines,Row markers at cols 11 and 30; arrow caps 387e (col 11) and 3920 (col 30) via GenText.Caps
 1000:0e32,47,FUN_1000_0e32,ported,GenCreation.Allocate,Left: refund if attr > 10. Reached via 106a jump table at CS:10d6 (handlers not disassembled)
 1000:0e61,61,FUN_1000_0e61,ported,GenCreation.Allocate,Right: spend if attr < 25 and points > 0. Reached via 106a jump table CS:10d6
 1000:0e9e,44,FUN_1000_0e9e,ported,GenCreation.Allocate,Up: wrap selection 1..6 upward. Reached via 106a jump table CS:10d6
 1000:0eca,44,FUN_1000_0eca,ported,GenCreation.Allocate,Down: wrap selection 1..6 downward. Reached via 106a jump table CS:10d6
-1000:0ef6,372,FUN_1000_0ef6,ported,"GenCreation.ResetAllocation, GenText.Lines",Allocation screen text and attrs=10; EGA colours differ (DOS all dac; port 'Points left'/attrs normal)
+1000:0ef6,372,FUN_1000_0ef6,ported,"GenCreation.ResetAllocation, GenText.Lines",Allocation screen text and attrs=10; all text colour dac
 1000:106a,723,FUN_1000_106a,ported,"GenCreation.PressKey, InitialPlayerRecord.Create, PlayerSlotStorage.WriteSlot, GenSession.PressKey","Pool 30, dispatch, flow, initializer, 820-byte write. Error text at (7,18) and Press RETURN (14,19) in colour daa (EXE strings); host adds exception text rows 9-16 (no DOS counterpart)"
 1000:13b2,113,FUN_1000_13b2,ported,"GenSession.RefreshSlots, PlayerSlotStorage.ReadSlot, SaveSlot.Read",Roster scan of 4 slots; port validates size/name more strictly (documented)
 1000:1423,50,FUN_1000_1423,ported,GenSession.PressKey,First free slot via Array.IndexOf(default); unusable slots count as occupied
 1000:1455,102,FUN_1000_1455,ported,GenText.AddRoster,Numbered rows col 15 rows 6-9; port also shows slot problem text (host text not in EXE)
-1000:14bb,248,FUN_1000_14bb,ported,"GenSession.PressKey, GenText.Lines","1-4/Esc replacement; heading 1 col left; port adds Y/N confirm, 'Replace slot N? (Y-N)' host text not in EXE"
+1000:14bb,248,FUN_1000_14bb,ported,"GenSession.PressKey, GenText.Lines","1-4/Esc replacement; port adds Y/N confirm, 'Replace slot N? (Y-N)' host text not in EXE"
 1000:15b3,144,insert_disk_prompt,host,LauncherWindow.StartOut,Disk prompt replaced by host MessageBox on OUT load failure (host text not in EXE)
 1000:1643,153,launch_out,ported,"GenSession.PressKey, LauncherWindow.StartOut, OutSession.Start","Video+1-based slot handoff, 'Please wait whilst thy game loads'; exec retry replaced by host error"
 1000:16dc,375,FUN_1000_16dc,ported,"GenSession.PressKey, GenText.Lines","Empty roster Enter->create slot 1, 1-4 occupied->OUT, Esc; 'No usable saves. Press ESCAPE.' host text not in EXE"
@@ -94,12 +94,12 @@ address,size,name,status,port,note
 1000:3599,49,print_string,host,LauncherWindow.DrawText,print_string: BIOS teletype string
 1000:35ca,664,fill_rect,host,LauncherWindow.DrawFrame,fill_rect pixel fill; host uses Graphics.FillRectangle
 1000:3862,28,to_upper,ported,"GenCreation.PressKey, GenSession.PressKey",ASCII-only uppercase for menu choices
-1000:387e,162,FUN_1000_387e,partial,LauncherWindow.DrawFrame,"Left arrow cap (char 10h in da8 plus white diagonals) not drawn; port only gaps edge line, uses '>' for markers"
-1000:3920,165,FUN_1000_3920,partial,GenText.CreationLines,"Right arrow cap (char 11h plus diagonals) not drawn; port uses '<' for markers, nothing at heading end"
+1000:387e,162,FUN_1000_387e,ported,"GenFrame.DrawCap, GenText.Caps","Left arrow cap: glyph 10h in da8 plus da6 outline and da8 edge, at heading and row markers"
+1000:3920,165,FUN_1000_3920,ported,"GenFrame.DrawCap, GenText.Caps","Right arrow cap: glyph 11h in da8 plus da6 outline and da8 edge, at heading and row markers"
 1000:39c5,55,FUN_1000_39c5,host,LauncherWindow.PressGenKey,"Wait for key with blinking cursor; host key events, static '_' only on menu and name prompts"
 1000:39fc,33,FUN_1000_39fc,host,LauncherWindow.DrawFrame,Line draw wrapper; host uses Graphics.DrawRectangle
 1000:3a1d,186,FUN_1000_3a1d,host,LauncherWindow.DrawFrame,Bresenham line drawing
-1000:3ad7,436,FUN_1000_3ad7,partial,LauncherWindow.DrawFrame,"Loading screen frame with OUT status split (y 159, x 241/246) not drawn; port shows GEN frame"
+1000:3ad7,436,FUN_1000_3ad7,ported,"GenFrame.DrawLoading, LauncherWindow.DrawFrame","Loading frame (y 0..158, status split lines at y 159 and x 241/246, top notches only) drawn on the OutHandoff screen"
 1000:3c8b,152,FUN_1000_3c8b,host,GenText.CreationLines,Print padded decimal number; host uses string formatting
 1000:3d23,30,FUN_1000_3d23,host,GenText.CreationLines,Teletype digit helper for 3c8b
 1000:3d41,32,FUN_1000_3d41,host,LauncherWindow.DrawFrame,Plot pixel (CGA/Tandy/EGA video memory)

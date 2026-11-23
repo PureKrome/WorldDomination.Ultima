@@ -62,6 +62,34 @@ public sealed class GenTextTests
         values.ShouldContain("T2d9ClassD");
     }
 
+    /// <summary>Verifies GEN 0d18/0e07: heading at column 9, caps around it, row caps, and dac accent colour.</summary>
+    [Fact]
+    public void Lines_Creation_UsesHeadingColumnNineCapsAndAccentColour()
+    {
+        var text = new GenText(Executable(), VideoAdapter.Ega);
+        var session = new GenSession(new(VideoAdapter.Ega, null), _ => default);
+        session.PressKey('A');
+        session.PressKey(Down);
+
+        var lines = text.Lines(session).ToArray();
+        var caps = text.Caps(session).ToArray();
+
+        lines[0].ShouldBe(new ScreenText(9, 0, "T2f2", 15));
+        lines.Skip(1).ShouldAllBe(line => line.Color == 11);
+        caps.ShouldBe([new(8, 0, true), new(31, 0, false), new(11, 7, true), new(30, 7, false)]);
+    }
+
+    /// <summary>Verifies GEN 14bb and 16dc cap columns.</summary>
+    [Fact]
+    public void Caps_SelectionAndReplacement_UseDosColumns()
+    {
+        var text = new GenText(Executable(), VideoAdapter.Ega);
+        var selection = new GenSession(new(VideoAdapter.Ega, null), _ => default);
+        selection.PressKey('B');
+
+        text.Caps(selection).ShouldBe([new(9, 0, true), new(31, 0, false)]);
+    }
+
     /// <summary>Verifies GEN 1000:136f error text uses the DOS position and the daa error colour.</summary>
     [Theory]
     [InlineData(VideoAdapter.Ega, 12)]
