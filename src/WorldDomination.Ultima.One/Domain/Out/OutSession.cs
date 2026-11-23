@@ -241,6 +241,7 @@ public sealed partial class OutSession
         IsDead = false;
         IsAiming = false;
         _firing = false;
+        _castSpell = -1;
         PendingSpaceDeparture = null;
         PendingMondainDeparture = null;
         PrepareRecord();
@@ -944,6 +945,12 @@ public sealed partial class OutSession
                 return false;
             }
 
+            if (IsCasting)
+            {
+                _ = CompleteCast(null, timedOut: true);
+                return true;
+            }
+
             // b9b9 returns zero, which passes 108c and draws damage in 0fef/1026.
             // 0cf3's direction-zero offsets are undefined: do not invent a ray or hit.
             _ = _firing ? _survival.RollVehicleDamage() : _survival.RollWeaponDamage();
@@ -1016,7 +1023,7 @@ public sealed partial class OutSession
     /// <summary>Completes the pending attack. A null direction cancels it and spends its turn.</summary>
     public OutAttackResult FinishAttack(OutDirection? direction)
     {
-        if (!IsAiming)
+        if (!IsAiming || IsCasting)
         {
             return OutAttackResult.Unavailable;
         }
