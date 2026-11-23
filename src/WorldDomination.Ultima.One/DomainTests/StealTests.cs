@@ -50,10 +50,10 @@ public sealed class StealTests
     public void Steal_WeaponCounter_UsesTheArticleAndLineBreakOf5bfa(string name, string[] expected)
     {
         // Arrange.
-        var session = Start(WeaponCounter, Thief, exe => Names(exe, 0x277e, 16, name));
+        OutSession Begin() => Start(WeaponCounter, Thief, exe => Names(exe, 0x277e, 16, name));
 
         // Act.
-        string[] messages = Attempt(session, "S", messages => messages[0] != Caught);
+        var (session, messages) = Escape(Begin);
         int stolen = Enumerable.Range(1, 15).Sum(weapon => Read(session, Weapons + 2 * weapon));
 
         // Assert.
@@ -65,10 +65,10 @@ public sealed class StealTests
     public void Steal_ArmourCounter_PrefixesAOnlyForArmourFive()
     {
         // Arrange.
-        var session = Start(ArmourCounter, Thief, exe => Names(exe, 0x2968, 6, "QA mail"));
+        static OutSession Begin() => Start(ArmourCounter, Thief, exe => Names(exe, 0x2968, 6, "QA mail"));
 
         // Act.
-        string[] messages = Attempt(session, "S", messages => messages[0] != Caught);
+        var (session, messages) = Escape(Begin);
         int armour = Enumerable.Range(1, 5).Single(index => Read(session, Armours + 2 * index) == 1);
 
         // Assert.
@@ -134,6 +134,22 @@ public sealed class StealTests
         handled.ShouldBeTrue();
         session.InteractionText.ShouldBe("Steal?");
         session.TakeSounds().ShouldBe([1]);
+    }
+
+    // A caught attempt alerts the guards for the rest of the visit (5b8a), so retry with a fresh session.
+    private static (OutSession Session, string[] Messages) Escape(Func<OutSession> start)
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            var session = start();
+            Keys(session, "S");
+            if (session.TurnMessages[0] != Caught)
+            {
+                return (session, [.. session.TurnMessages]);
+            }
+        }
+
+        throw new InvalidOperationException("Every attempt was caught.");
     }
 
     private static string[] Attempt(OutSession session, string key, Func<string[], bool> wanted)
