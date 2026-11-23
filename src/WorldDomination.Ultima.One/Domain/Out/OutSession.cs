@@ -82,6 +82,8 @@ public sealed partial class OutSession
     public bool IsDead { get; private set; }
     /// <summary>Whether the current attack command is waiting for a direction.</summary>
     public bool IsAiming { get; private set; }
+
+    private bool _firing;
     /// <summary>Whether a command is waiting for a reply.</summary>
     public bool IsInteracting => _dialogue.Active;
     /// <summary>The current prompt, or the last completed interaction's message.</summary>
@@ -238,6 +240,7 @@ public sealed partial class OutSession
         _pollTicks = 0;
         IsDead = false;
         IsAiming = false;
+        _firing = false;
         PendingSpaceDeparture = null;
         PendingMondainDeparture = null;
         PrepareRecord();
@@ -943,7 +946,7 @@ public sealed partial class OutSession
 
             // b9b9 returns zero, which passes 108c and draws damage in 0fef/1026.
             // 0cf3's direction-zero offsets are undefined: do not invent a ray or hit.
-            _ = _survival.RollWeaponDamage();
+            _ = _firing ? _survival.RollVehicleDamage() : _survival.RollWeaponDamage();
             _ = FinishAttack(null);
             return true;
         }
@@ -1019,11 +1022,44 @@ public sealed partial class OutSession
         }
 
         IsAiming = false;
+        bool firing = _firing;
+        _firing = false;
         var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
-            ? AttackInZone(aim)
+            ? firing ? _survival.FireVehicle(aim, _waterPhase, Play) : AttackInZone(aim)
             : OutAttackResult.Cancelled;
         AfterCommand();
         return result;
+    }
+
+    /// <summary>Whether the pending direction prompt belongs to F)ire rather than A)ttack.</summary>
+    public bool IsFiring => _firing;
+
+    /// <summary>The command line while the direction is awaited:DS:0bd0 plus DS:0bdc or DS:0be6 for F)ire.</summary>
+    public string FirePrompt => _record.Vehicle == OutVehicle.Frigate ? "Fire cannons: " : "Fire lasers: ";
+
+    /// <summary>The refusal line of F)ire: DS:0bca ("Fire?") underground, in towns and castles, else DS:0bd0 + DS:0bd6.</summary>
+    public string FireRefusal => Zone == OutZone.Overworld ? "Fire what?" : "Fire?";
+
+    /// <summary>Starts F)ire (cmd_fire, 53da): a frigate's cannons or an aircar's lasers, optionally with a direction.</summary>
+    public OutAttackResult BeginFire(OutDirection? direction = null)
+    {
+        if (!CanDispatch)
+        {
+            return OutAttackResult.Unavailable;
+        }
+
+        BeforeKeyCommand();
+        if (Zone != OutZone.Overworld || _record.Vehicle is not (OutVehicle.Frigate or OutVehicle.Aircar))
+        {
+            Play(CommandSound); // 53da: DS:0bca, or DS:0bd0 + DS:0bd6, then sound 1.
+            AfterCommand();
+            return OutAttackResult.CannotAttack;
+        }
+
+        _polls = 0;
+        IsAiming = true;
+        _firing = true;
+        return direction is null ? OutAttackResult.AwaitingDirection : FinishAttack(direction);
     }
 
     private OutAttackResult AttackInZone(OutDirection aim)

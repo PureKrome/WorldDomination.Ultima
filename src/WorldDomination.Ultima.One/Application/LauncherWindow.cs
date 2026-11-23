@@ -141,7 +141,7 @@ internal sealed partial class LauncherWindow : Form
     {
         Keys letter = key & ~Keys.Shift;
         bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
-            || letter is Keys.A or Keys.E or Keys.Q or Keys.Space
+            || letter is Keys.A or Keys.E or Keys.F or Keys.Q or Keys.Space
                 or Keys.Escape or Keys.Enter or Keys.Back
             // Outside a dungeon, I, K, O, U (and G, H, V) arrive as text and run through OutSession.Interact.
             || session.Zone == OutZone.Dungeon && letter is Keys.C or Keys.I or Keys.K or Keys.O or Keys.U;
@@ -189,6 +189,11 @@ internal sealed partial class LauncherWindow : Form
             (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
             _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)), session);
+        }
+        else if (letter == Keys.F)
+        {
+            var fire = session.BeginFire();
+            _outCommand = fire == OutAttackResult.CannotAttack ? session.FireRefusal : DescribeAttack(fire, session);
         }
         else if (letter == Keys.E)
         {
@@ -256,7 +261,7 @@ internal sealed partial class LauncherWindow : Form
 
     private static string DescribeAttack(OutAttackResult result, OutSession session) => result switch
     {
-        OutAttackResult.AwaitingDirection => "Attack - direction?",
+        OutAttackResult.AwaitingDirection => session.IsFiring ? session.FirePrompt : "Attack - direction?",
         OutAttackResult.CannotAttack => session.AttackRefusal,
         OutAttackResult.NoTarget => "Nothing there.",
         OutAttackResult.Missed => "Missed.",
