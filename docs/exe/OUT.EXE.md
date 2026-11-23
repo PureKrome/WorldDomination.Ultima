@@ -425,8 +425,16 @@ WinForms uses nominal BIOS cadence and omits the per-key wait, cursor animation,
 projectile presentation and input-buffer flushing. No foreground host parity run was
 performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
 shares `DS:267c` with the overworld, including the generator's reseeds. Controlled
-original-game verification of the resulting RNG sequence on exit is pending. F)ire,
-overworld magic and full DOS combat messages are not part of this port.
+original-game verification of the resulting RNG sequence on exit is pending. Overworld magic
+and full DOS combat messages are not part of this port.
+
+### Firing: `cmd_fire` (`1000:53da`)
+
+In zones 1-3 it prints "Fire?" (`DS:0bca`) with sound 1; on foot, horse, cart, raft, shuttle or time machine it prints
+"Fire " (`DS:0bd0`) + "what?" (`DS:0bd6`) with sound 1. A frigate (4) prints "cannons: " (`DS:0bdc`), an aircar (5)
+"lasers: " (`DS:0be6`), then calls `1072(-1, 8)`. `1072` shares the A)ttack direction prompt; `0fef` then rolls
+`30 + random(1, vehicle * 10)` damage and calls `0cf3` with sound 8, range 3 and hit chance 80 (the "8" is the sound id,
+not a range). Every path takes a turn.
 
 ## Towns and castles: dropping (`cmd_drop`, `1000:204d`)
 

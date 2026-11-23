@@ -14,7 +14,8 @@ internal sealed class OutSurvival(
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
     private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
-    private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7;
+    private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7, FireSound = 8,
+        FireBaseDamage = 30, FireRange = 3, FireChance = 80;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
@@ -280,6 +281,9 @@ internal sealed class OutSurvival(
         return maximumDamage > 2 ? _random.Next(2, maximumDamage) : null;
     }
 
+    // 0fef non-weapon branch (cmd_fire): damage 30 + random(1, vehicle * 10), range 3, hit chance 80.
+    internal int RollVehicleDamage() => FireBaseDamage + _random.Next(1, (int)record.Vehicle * 10);
+
     internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase, Action<int> play)
     {
         if (RollWeaponDamage() is not { } damage)
@@ -287,14 +291,31 @@ internal sealed class OutSurvival(
             return OutAttackResult.Unavailable;
         }
 
-        play(SwingSound); // 0cf3 plays sound 7 on the first projectile step, hit or not.
-        int index = FindTarget(direction, waterPhase);
+        return Shoot(direction, waterPhase, play, SwingSound, ReadiedWeaponRange(), damage, unchecked((short)(record.Agility + 50)));
+    }
+
+    // 1072 with a vehicle: 0fef draws the damage after the direction, then 0cf3 runs with sound 8, range 3, chance 80.
+    internal OutAttackResult FireVehicle(OutDirection direction, int waterPhase, Action<int> play) =>
+        Shoot(direction, waterPhase, play, FireSound, FireRange, RollVehicleDamage(), FireChance);
+
+    // 0cf3 for the overworld: the sound argument plays on the first projectile step, hit or not.
+    private OutAttackResult Shoot(
+        OutDirection direction,
+        int waterPhase,
+        Action<int> play,
+        int sound,
+        int range,
+        int damage,
+        int chance)
+    {
+        play(sound);
+        int index = FindTarget(direction, waterPhase, range);
         if (index < 0)
         {
             return OutAttackResult.NoTarget;
         }
 
-        if (_random.Next(1, 100) > unchecked((short)(record.Agility + 50)))
+        if (_random.Next(1, 100) > chance)
         {
             return OutAttackResult.Missed;
         }
@@ -315,10 +336,10 @@ internal sealed class OutSurvival(
         return OutAttackResult.Killed;
     }
 
-    private int FindTarget(OutDirection direction, int waterPhase)
+    private int FindTarget(OutDirection direction, int waterPhase, int range)
     {
         var (dx, dy) = OutSession.DirectionDelta(direction);
-        for (int step = 1, range = ReadiedWeaponRange(); step <= range; step++)
+        for (int step = 1; step <= range; step++)
         {
             var point = (record.Position.X + step * dx, record.Position.Y + step * dy);
             int index = record.FindObject(point, first: 1);

@@ -14,9 +14,9 @@ address,size,name,status,port,note
 1000:0953,599,attack_dungeon_cell,partial,DungeonRun.Hit,Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; text paraphrased
 1000:0baa,168,find_dungeon_target,ported,DungeonRun.FindTarget,Range scan stops at wall/secret/field/door; monster on door counts
 1000:0c52,161,dungeon_attack,ported,DungeonRun.Attack,Target then damage random(2 Str+8*weapon) and Agility+50 chance ported; sound 7 played before the target search
-1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; sound 7 on the first step and 2 on a wound or kill played; projectile animation absent; Missed/Hit/Killed the <name> and damage text not shown
-1000:0fef,131,FUN_1000_0fef,partial,OutSurvival.RollWeaponDamage,Weapon branch (param 7) ported; cmd_fire branch (range 3 chance 80 dmg 30+rand(vehicle*10)) not ported since F)ire is not ported
-1000:1072,80,FUN_1000_1072,partial,"OutSession.BeginAttack, OutSession.FinishAttack, OutSession.PollWithoutKey",Direction prompt and 1500-poll timeout ported for Attack; cmd_fire caller path absent
+1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; sound 7 (8 for F)ire) on the first step and 2 on a wound or kill played; projectile animation absent; Missed/Hit/Killed the <name> and damage text not shown
+1000:0fef,131,FUN_1000_0fef,ported,"OutSurvival.RollWeaponDamage, OutSurvival.RollVehicleDamage",Weapon branch (param 7) and cmd_fire branch (range 3 chance 80 damage 30+random(1 vehicle*10) drawn after the direction) ported
+1000:1072,80,FUN_1000_1072,ported,"OutSession.BeginAttack, OutSession.BeginFire, OutSession.FinishAttack, OutSession.PollWithoutKey","Direction prompt and 1500-poll timeout ported for Attack (sound 7) and Fire (sound 8); host shows Fire cannons: / Fire lasers: instead of the DOS direction-name line"
 1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, OutSession.AttackRefusal, DungeonRun.Attack","Zero-range refusal (Attack with <weapon>? from DS:2804, sound 1) and town/castle attacks via 0cf3->2b6d ported; the host direction prompt is not the DOS Attack with <weapon> - <direction> line"
 1000:1135,88,exec_with_player,host,"OutSession.CaptureTransfer, OutSession.PendingSpaceDeparture, OutSession.PendingMondainDeparture",inuse.u1 write + execl replaced by in-process SPACE/MONDAIN handoff
 1000:118d,357,cmd_board,partial,"OutSession.Board, OutSession.BoardTimeMachine","Tile 11-18 boarding/vehicle mapping/gem check ported; Board?, X-it thy craft first! and Nothing to Board! with sound 1 ported; Mount/Board prefix and DS:028d text paraphrased"
@@ -111,7 +111,7 @@ address,size,name,status,port,note
 1000:5085,65,quest_done,ported,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",A quest has been completed! shown and sound 5 played
 1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; sound 5 on gain and 6 + Hmmmm...no effect! ported; inscription (4ea2) absent; gain text paraphrased
 1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
-1000:53da,143,cmd_fire,todo,,F)ire not ported: cannons (frigate) / lasers (aircar) range-8 attack via 1072; 'Fire - not here' + sound 1
+1000:53da,143,cmd_fire,ported,"OutSession.BeginFire, OutSession.FireRefusal, OutSurvival.FireVehicle","Frigate cannons / aircar lasers via 1072 (sound 8, range 3, chance 80); towns castles and dungeons Fire? and other vehicles Fire what? with sound 1; every outcome takes a turn"
 1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1
 1000:5492,35,FUN_1000_5492,ported,InteriorVisit.Get,storeroom armour: allowance-1 then steal_armour(0)
 1000:54b5,35,FUN_1000_54b5,ported,InteriorVisit.Get,storeroom weapon
