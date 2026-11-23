@@ -18,7 +18,7 @@ public sealed partial class MondainSession
     private readonly MondainArena _arena;
     private readonly Func<int, int, int> _roll;
     private readonly byte[] _record, _tiles;
-    private int _idlePolls, _glow;
+    private int _idlePolls, _glow, _glowStep, _bossFrame;
 
     private MondainSession(
         OutTransfer departure,
@@ -72,13 +72,30 @@ public sealed partial class MondainSession
 
     public MondainPosition Player { get; private set; }
     public MondainPosition Boss { get; private set; }
-    // 13a3 draws boss base tile plus the animation frame; the host uses the base frame.
+    // 1477 and 13a3 draw the form's base tile (DS:0240) plus the animation frame (DS:0242).
     public int BossTile => Form switch
     {
         MondainForm.Standing => 2,
         MondainForm.Fleeing => 11,
         _ => 4
-    };
+    } + _bossFrame;
+
+    /// <summary>The tile DOS has on screen at a cell: the arena tile with the animation frames drawn by 1477.</summary>
+    public int DisplayTileAt(MondainPosition position)
+    {
+        if (position == Boss)
+        {
+            return BossTile;
+        }
+
+        if (_hazardPolls != 0 && position == _hazard)
+        {
+            // Frame n of the seven polls is tile 14 + n; the first poll draws frame 0 and the last one erases it.
+            return HazardTile + Math.Max(0, HazardPolls - 1 - _hazardPolls);
+        }
+
+        return _glow != 0 && !GemDestroyed && position == MondainArena.GemPosition ? _glow + 5 : TileAt(position);
+    }
     public int Health => Read(HealthOffset);
     public int Food => Read(FoodOffset);
     public int Experience => Read(ExperienceOffset);
@@ -117,7 +134,7 @@ public sealed partial class MondainSession
             return false;
         }
 
-        AdvanceHazard();
+        Animate();
         if (++_idlePolls < IdlePollLimit)
         {
             return false;
@@ -132,7 +149,7 @@ public sealed partial class MondainSession
     {
         if (Outcome is null)
         {
-            AdvanceHazard();
+            Animate();
         }
     }
 
@@ -195,11 +212,13 @@ public sealed partial class MondainSession
         if (index is not int value || value < 0 || value >= count || Read(stock + value * sizeof(short)) == 0)
         {
             Line(_arena.ItemName(equipment, Read(selection)) ?? string.Empty);
+            RedrawArena();
             return MondainAction.Cancelled;
         }
 
         Write(selection, value);
         Line(_arena.ItemName(equipment, value) ?? string.Empty);
+        RedrawArena();
         return MondainAction.Readied;
     });
 
@@ -294,7 +313,7 @@ public sealed partial class MondainSession
         _messages.Clear();
         if (!polled)
         {
-            AdvanceHazard();
+            Animate();
         }
 
         var action = command();
@@ -308,6 +327,12 @@ public sealed partial class MondainSession
             <= RecoverThreshold => MondainForm.Fleeing,
             _ => MondainForm.Standing
         };
+        if (Form != previous && Form != MondainForm.Standing)
+        {
+            // 19c8 restarts the frame cycle when the body changes to fleeing or collapsed (DS:0242 = 0).
+            _bossFrame = 0;
+        }
+
         if (Form == MondainForm.Collapsed && previous != MondainForm.Collapsed)
         {
             Print(MondainText.MondainDead);

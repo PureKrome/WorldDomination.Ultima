@@ -117,7 +117,7 @@ internal sealed partial class LauncherWindow
         }
 
         long polls = BiosTicksSince(_mondainClock) / (aiming ? DirectionPollTicks : MondainPollTicks);
-        var hazard = encounter.Hazard;
+        long before = _mondainPolls;
         while (_mondainPolls < polls)
         {
             _mondainPolls++;
@@ -132,7 +132,7 @@ internal sealed partial class LauncherWindow
             }
         }
 
-        if (hazard != encounter.Hazard && _mondainEquipment is null)
+        if (_mondainPolls != before && _mondainEquipment is null)
         {
             DrawFrame();
         }
@@ -406,7 +406,7 @@ internal sealed partial class LauncherWindow
             for (int x = 0; x < MondainArena.Width; x++)
             {
                 var position = new MondainPosition(x, y);
-                int tile = position == encounter.Boss ? encounter.BossTile : encounter.TileAt(position);
+                int tile = encounter.DisplayTileAt(position);
                 for (int row = 0; row < size; row++)
                 {
                     int start = (y * size + row + border) * _frame.Width + x * size + border;
