@@ -680,7 +680,7 @@ public sealed class MondainTests
             DateTimeOffset.UnixEpoch);
 
         // Assert.
-        reads.ShouldBe([("MONDAIN.EXE", Data + 0x1dd0), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        reads.ShouldBe([("MONDAIN.EXE", Data + 0x1fd0), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
         bundle.Ending.Length.ShouldBe(320 * 168);
         session.CastNeedsDirection.ShouldBeTrue();
         session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Fixture spell");

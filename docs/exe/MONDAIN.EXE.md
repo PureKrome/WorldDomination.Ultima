@@ -37,13 +37,17 @@ Source inspection confirms the host wiring for the following subset:
 | `I` | Inform and Search (`219d` → `1124`); the hint depends on whether the gem is destroyed. |
 | `N` | Noise on/off: toggles the record sound flag at `+0x38` (`21a7` → `0576`). |
 | Any other key, Escape | "Huh?" (`21f6` → `055f`); the unmatched-key path takes a turn like every other command. |
-| `Z` | Ztats (`21d4` → `478e`): not ported yet (issue 77); the host ignores the key. |
+| `Z` | Ztats (`21d4` → `478e`), see below. It takes a turn like every command, then sets the redraw flag `DS:204e`. |
 
 Escape is accepted as a non-direction reply to an open prompt; at the command line it prints "Huh?" (`21f0`).
 
 ### Animation (`1477`)
 
 Every main-loop poll, and every poll inside a direction prompt, runs `1477`. (1) The hazard counter `DS:0130` draws tile `14 + n` at the hazard cell and increments; at 6 it erases the cell and the counter returns to -1. (2) When the gem is lit (`DS:0190` is nonzero) it adds `DS:0192` to it (1 sets the step to 1, above 4 sets it to -1) and draws tile `DS:0190 + 5` at (14, 4). `13a3` resets both to 1 after every full redraw while it is lit; Ready and Get set that redraw flag. (3) The boss tile is the base `DS:0240` (2 standing, 11 fleeing, 4 collapsed) plus `DS:0242`: standing draws `roll(1..200) < 100` every poll, fleeing cycles 0, 1, 2. `19c8` sets `DS:0242` to 0 when the body becomes fleeing or collapsed. `MondainSession.DisplayTileAt` returns the tile DOS has on screen; the standing roll is a real draw from the encounter's random stream.
+
+### Ztats (`478e`)
+
+The screen clears the arena area (8,8)-(311,151) and prints, in this order: the title " Inventory " at column 14 between two pointer glyphs (`33f3` at column 13, `3495` at column 25); "Player: <name>" at (2, 2) and "A Level n Male|Female <race> <class>" at (2, 3), both in the bright colour (`DS:2040`); then the nonzero entries, each placed by `468f` (column 2, or 21 from the 14th entry, row 5 + n mod 13) as the name, `13 - length` dots (`461c`) and the count right-aligned in 4 with dot padding (`46ca`, `390f`). The order of the entries is the seven statistics (`+0x16`..`+0x22`), copper pence, silver pieces and gold crowns from the coin word (`+0x24`), enemy vessels (`+0xa6`), armour 1-5, weapons 1-15, spells 1-10, vehicles 1-7 and gems 0-3 (`46e5`). The readied armour, weapon, spell and vehicle use the highlight colour (`DS:2044`). Level is experience / 1000 + 1 (`40e9`). After 26 entries `4645` shows " More " at (16..23, 19), waits for Space or Enter (`3ae2`) and clears the list area below row 4; the header stays. The last screen also waits for Space or Enter. `MondainStats` builds the screens; the host shows one at a time.
 
 ### Message area
 
@@ -100,7 +104,7 @@ The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and th
 and the per-poll random call of the boss animation (`1477`), but not sound and retrace waits or prompt
 timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
 model the gem-lit retrace variant (`1b46`). Screen flashes and the exact status layout are not implemented. The host
-answers every key of the command table except Ztats (issue 77), but plays no sounds (issue 76) and omits the DOS failed-launch retry dialogue.
+answers every key of the command table, but plays no sounds (issue 76) and omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
 No DOS runtime comparison or WinForms smoke check was run.
