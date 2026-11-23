@@ -220,6 +220,14 @@ Names: pointer table `DS:2ab8` (the Thief entry reuses the class name "Thief").
   On reaching the player and rolling below `200 − stamina/2 − 8·armour`, draw
   `random(1,2·factor+1)` and subtract it from HP. Use the word read at
   `DS:368c + 2·((tile−19)/2)`, not the spawn-strength lookup at `DS:3698`.
+- Messages (#56): `81fc` prints the name from the `DS:2ab8` pointer table (`0742`, index
+  `(tile−19)/2`) followed by " attacks!", then plays sound 3 on the first projectile step. A hit plays
+  sound 2. Names shorter than 11 characters end the line with " Hit!" (`DS:16ea`). Longer names put
+  "Hit! " (`DS:1ac`) at the start of the next line. `a966` prints the damage two characters wide, padded with
+  spaces, then " damage" (`DS:20c`). A miss or blocked ray prints "Missed!" (`DS:1e1`), after a space on the
+  same line for names shorter than 9 characters, otherwise on a new line. The port reports these lines and
+  sounds; it does not draw the tile `0x32` projectile or the `ac2b(2)` step delays. OUT startup rejects a
+  missing name for tiles 19–47.
 
 ### Objects
 

@@ -204,7 +204,7 @@ public sealed class CampaignTests
         int coins = session.Coins;
         int experience = session.Experience;
         var kill = KillAhead(session, run, rawType);
-        var killMessages = session.DungeonTurnMessages.ToArray();
+        var killMessages = session.TurnMessages.ToArray();
         for (int level = floor; level > 0; level--)
         {
             SetLadder(run, DungeonCell.LadderUp);
