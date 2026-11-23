@@ -4,7 +4,7 @@ using System.Text;
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>Initial encounter data read from a caller-supplied MONDAIN executable.</summary>
-public sealed class MondainArena
+public sealed partial class MondainArena
 {
     public const int Width = 19, Height = 9;
     public const int EndingWidth = 320, EndingHeight = 168;
