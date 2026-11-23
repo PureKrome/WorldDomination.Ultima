@@ -706,6 +706,15 @@ internal sealed partial class LauncherWindow : Form
         {
             DrawMondainText(graphics, palette);
         }
+        else if (_gen is { Screen: GenScreen.OutHandoff } && _out is null && _genText is { } loadingText)
+        {
+            // GEN 1000:1643 clears the screen, then 1000:3ad7 draws the OUT-style loading frame.
+            GenFrame.DrawLoading(graphics, ToColor(palette[_gen.Adapter == VideoAdapter.Cga ? 2 : 1]), ToColor(palette[^1]), ToColor(palette[0]));
+            foreach (var line in loadingText.Lines(_gen))
+            {
+                DrawText(graphics, line, palette[line.Color]);
+            }
+        }
         else if (_gen is { } gen && _genText is { } genText)
         {
             using var border = new SolidBrush(ToColor(palette[gen.Adapter == VideoAdapter.Cga ? 2 : 1]));
@@ -768,15 +777,15 @@ internal sealed partial class LauncherWindow : Form
             }
             else
             {
-                if (gen.Screen is GenScreen.CharacterSelection or GenScreen.Creation
-                    or GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation)
-                {
-                    graphics.FillRectangle(border, 72, 7, 184, 1);
-                }
-
+                GenFrame.DrawNotches(graphics, ToColor(palette[0]), bottom: true);
                 foreach (var line in genText.Lines(gen))
                 {
                     DrawText(graphics, line, palette[line.Color]);
+                }
+
+                foreach (var cap in genText.Caps(gen))
+                {
+                    GenFrame.DrawCap(graphics, cap, border.Color, edge.Color);
                 }
             }
         }
