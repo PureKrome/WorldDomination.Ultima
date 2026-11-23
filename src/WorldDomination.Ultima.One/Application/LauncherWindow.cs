@@ -141,9 +141,10 @@ internal sealed partial class LauncherWindow : Form
     {
         Keys letter = key & ~Keys.Shift;
         bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
-            || letter is Keys.A or Keys.E or Keys.I or Keys.K or Keys.Q or Keys.Space
+            || letter is Keys.A or Keys.E or Keys.Q or Keys.Space
                 or Keys.Escape or Keys.Enter or Keys.Back
-            || session.Zone == OutZone.Dungeon && letter is Keys.C or Keys.O or Keys.U;
+            // Outside a dungeon, I, K, O, U (and G, H, V) arrive as text and run through OutSession.Interact.
+            || session.Zone == OutZone.Dungeon && letter is Keys.C or Keys.I or Keys.K or Keys.O or Keys.U;
         if (!isCommandKey)
         {
             // Ordinary printable input is dispatched by OnKeyPress, not by its key-down message.
@@ -193,11 +194,10 @@ internal sealed partial class LauncherWindow : Form
         {
             _outCommand = session.Enter() switch
             {
-                OutEnterResult.Entered entered => entered.Name,
-                OutEnterResult.Landmark landmark => landmark.Name,
+                OutEnterResult.Entered or OutEnterResult.Landmark => "Entering...", // 52ab: DS:0bb0 + DS:0bb6.
                 OutEnterResult.OtherLocation => "Location not supported.",
                 OutEnterResult.Unavailable unavailable => unavailable.Problem,
-                _ => "Nothing here."
+                _ => "Enter?" // DS:0bb0 + DS:0235.
             };
         }
         else if (letter == Keys.Q)
@@ -293,7 +293,7 @@ internal sealed partial class LauncherWindow : Form
         DungeonCommandResult.Turned => "Turn around",
         DungeonCommandResult.FoundDoor => "Thou dost find a secret door!",
         DungeonCommandResult.FoundNothing => "Nothing.",
-        DungeonCommandResult.NoLadder => "No ladder!",
+        DungeonCommandResult.NoLadder => "K-Limb what?", // DS:0cdc + DS:0ce3.
         DungeonCommandResult.FaceLadder => "Thou must face the ladder!",
         DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {floor ?? 0}",
         DungeonCommandResult.Descended => $"Down to level {floor}",
