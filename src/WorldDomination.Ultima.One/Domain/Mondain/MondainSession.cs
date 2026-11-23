@@ -19,6 +19,7 @@ public sealed partial class MondainSession
     private readonly Func<int, int, int> _roll;
     private readonly byte[] _record, _tiles;
     private int _idlePolls, _glow, _glowStep, _bossFrame;
+    private bool _turnPending;
 
     private MondainSession(
         OutTransfer departure,
@@ -246,6 +247,7 @@ public sealed partial class MondainSession
     private MondainAction Block()
     {
         Line(MondainText.Blocked);
+        Play(0);
         return MondainAction.Blocked;
     }
 
@@ -256,6 +258,7 @@ public sealed partial class MondainSession
         if (!NearGem())
         {
             Line(MondainText.NothingHere);
+            Play(1);
             return MondainAction.NoGem;
         }
 
@@ -268,6 +271,11 @@ public sealed partial class MondainSession
         Print(MondainText.Ellipsis);
         PrintNumber(damage);
         Line(MondainText.Damage);
+        for (int hit = 0; hit < 5; hit++)
+        {
+            Play(2); // 1057 plays five hit sounds before "The Gem is DESTROYED!".
+        }
+
         Line(MondainText.GemDestroyed);
         DamagePlayer(damage);
         return MondainAction.GemDestroyed;
@@ -288,6 +296,11 @@ public sealed partial class MondainSession
         _tiles[Player.Index] = MondainArena.Floor;
         Player = target;
         _tiles[target.Index] = MondainArena.PlayerTile;
+        if (direction is not null)
+        {
+            Play(4); // 0696 steps with sound 4; Blink (0d88) plays its own.
+        }
+
         return MondainAction.Moved;
     }
 
@@ -295,15 +308,18 @@ public sealed partial class MondainSession
     {
         int damage = Health / 10;
         damage = damage == 0 ? 1 : damage;
+        Play(0);
         Print(MondainText.Burned);
         PrintNumber(damage);
         Line(MondainText.Damage);
+        Play(2);
         DamagePlayer(damage);
         return MondainAction.Burned;
     }
 
     private MondainAction Dispatch(Func<MondainAction> command, bool polled = false)
     {
+        ResumeAfterZtats();
         if (Outcome is not null)
         {
             return MondainAction.Ignored;
@@ -318,6 +334,29 @@ public sealed partial class MondainSession
         }
 
         var action = command();
+        if (action == MondainAction.Ztats)
+        {
+            // 21d4 shows the inventory screens (478e) before the redraw, 19c8 and the enemy turn (186f).
+            _turnPending = true;
+            return action;
+        }
+
+        EndTurn(action);
+        return action;
+    }
+
+    /// <summary>Runs the enemy turn Z)tats postponed until its screens were dismissed; a no-op otherwise.</summary>
+    public void ResumeAfterZtats()
+    {
+        if (_turnPending)
+        {
+            _turnPending = false;
+            EndTurn(MondainAction.Ztats);
+        }
+    }
+
+    private void EndTurn(MondainAction action)
+    {
         bool wonByGet = action == MondainAction.GemDestroyed && Form == MondainForm.Collapsed;
         TrySpawnHazard();
         // 19c8 updates form before the victory check, then 186f precedes the loss check.
@@ -344,7 +383,15 @@ public sealed partial class MondainSession
         {
             Outcome = new MondainOutcome.Victory();
             Ending = new MondainEnding(_arena);
-            return action;
+
+            // 1ea8 forces the sound flag on (DS:2090) and plays sound 5 three times under the victory box.
+            Write(SoundFlagOffset, 1);
+            for (int tone = 0; tone < 3; tone++)
+            {
+                Play(5);
+            }
+
+            return;
         }
 
         Respond();
@@ -356,8 +403,6 @@ public sealed partial class MondainSession
             Line(MondainText.ThouArtDead);
             Outcome = new MondainOutcome.Defeat(_departure with { Record = new PlayerRecord(_record) });
         }
-
-        return action;
     }
 
     private static MondainPosition Step(MondainPosition point, OutDirection direction) => direction switch

@@ -5,6 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Mondain;
 public sealed partial class MondainSession
 {
     private const byte HazardTile = 14, HazardPolls = 7;
+    private const int AttackSound = 7, MissileSound = 5;
     private MondainPosition _hazard;
     private int _hazardPolls;
 
@@ -22,6 +23,7 @@ public sealed partial class MondainSession
         if (range <= 0)
         {
             Line(MondainText.WeaponQuestion);
+            Play(1); // 0a55.
             return MondainAction.Cancelled;
         }
 
@@ -35,6 +37,7 @@ public sealed partial class MondainSession
         Line(Direction(direction.Value));
         return Trace(
             direction.Value,
+            AttackSound,
             range,
             Roll(2, Read(StrengthOffset) + weapon * 3),
             Read(AgilityOffset) + 50);
@@ -42,11 +45,13 @@ public sealed partial class MondainSession
 
     private MondainAction Trace(
         OutDirection direction,
+        int sound,
         int range,
         int damage,
         int accuracy)
     {
         var point = Player;
+        Play(sound); // 0831 plays the projectile sound before the trace.
         for (int distance = 0; distance < range; distance++)
         {
             point = Step(point, direction);
@@ -67,6 +72,7 @@ public sealed partial class MondainSession
                 Print(MondainText.HitMondain);
                 PrintNumber(damage);
                 Line(MondainText.Damage);
+                Play(2);
                 return MondainAction.Hit;
             }
 
@@ -175,6 +181,7 @@ public sealed partial class MondainSession
         {
             // 1664: "Attacked by Mondain!" precedes the hit roll.
             Line(MondainText.Attacked);
+            Play(3);
             if (Roll(1, 255) <= (185 - Read(StaminaOffset) / 2 + Read(ArmourOffset) * 8) * 2)
             {
                 HitPlayer(Health / 32 + Roll(1, 20));
@@ -202,6 +209,7 @@ public sealed partial class MondainSession
         {
             case 0:
                 Line(MondainText.MagicMissile);
+                Play(5);
                 landed = Roll(1, 255) < (195 - (Read(WisdomOffset) + Read(IntelligenceOffset) / 2)) * 2;
                 if (landed)
                 {
@@ -211,6 +219,7 @@ public sealed partial class MondainSession
                 break;
             case 1:
                 Line(MondainText.MindBlaster);
+                Play(5);
                 landed = Roll(1, 200) > 140;
                 if (landed)
                 {
@@ -225,6 +234,7 @@ public sealed partial class MondainSession
                 break;
             default:
                 Line(MondainText.PsionicShock);
+                Play(5);
                 landed = Roll(1, 200) > 140;
                 if (landed)
                 {
@@ -247,6 +257,7 @@ public sealed partial class MondainSession
         Print(MondainText.HitPlayer);
         PrintNumber(damage);
         Line(MondainText.Damage);
+        Play(2);
         DamagePlayer(damage);
     }
 

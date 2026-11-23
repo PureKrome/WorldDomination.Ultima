@@ -37,7 +37,7 @@ Source inspection confirms the host wiring for the following subset:
 | `I` | Inform and Search (`219d` → `1124`); the hint depends on whether the gem is destroyed. |
 | `N` | Noise on/off: toggles the record sound flag at `+0x38` (`21a7` → `0576`). |
 | Any other key, Escape | "Huh?" (`21f6` → `055f`); the unmatched-key path takes a turn like every other command. |
-| `Z` | Ztats (`21d4` → `478e`), see below. It takes a turn like every command, then sets the redraw flag `DS:204e`. |
+| `Z` | Ztats (`21d4` → `478e`), see below. The screens come first; then the redraw flag `DS:204e` is handled and the enemy turn (`19c8`, `186f`) runs, so the port postpones the turn until the last screen is dismissed (`MondainSession.ResumeAfterZtats`). |
 
 Escape is accepted as a non-direction reply to an open prompt; at the command line it prints "Huh?" (`21f0`).
 
@@ -48,6 +48,23 @@ Every main-loop poll, and every poll inside a direction prompt, runs `1477`. (1)
 ### Ztats (`478e`)
 
 The screen clears the arena area (8,8)-(311,151) and prints, in this order: the title " Inventory " at column 14 between two pointer glyphs (`33f3` at column 13, `3495` at column 25); "Player: <name>" at (2, 2) and "A Level n Male|Female <race> <class>" at (2, 3), both in the bright colour (`DS:2040`); then the nonzero entries, each placed by `468f` (column 2, or 21 from the 14th entry, row 5 + n mod 13) as the name, `13 - length` dots (`461c`) and the count right-aligned in 4 with dot padding (`46ca`, `390f`). The order of the entries is the seven statistics (`+0x16`..`+0x22`), copper pence, silver pieces and gold crowns from the coin word (`+0x24`), enemy vessels (`+0xa6`), armour 1-5, weapons 1-15, spells 1-10, vehicles 1-7 and gems 0-3 (`46e5`). The readied armour, weapon, spell and vehicle use the highlight colour (`DS:2044`). Level is experience / 1000 + 1 (`40e9`). After 26 entries `4645` shows " More " at (16..23, 19), waits for Space or Enter (`3ae2`) and clears the list area below row 4; the header stays. The last screen also waits for Space or Enter. `MondainStats` builds the screens; the host shows one at a time.
+
+### Sounds (`053d`, `3d20`)
+
+`053d(n)` calls `3d20(n)` only while the record word `+0x38` (`DS:2090`) is nonzero; N)oise (`0576`) toggles it and plays nothing itself. `3d20` ignores `n > 9` and calls the routine at `DS:0aa2 + 2n`. The ten routines (`3d3d`–`3e0f`, not split by Ghidra) are the same PC-speaker pulse lists as OUT's table at `DS:24ca` (buzz, click, three sweeps, two warbles, rise, fall, last sweep), so the port queues the ids and the host plays them with `OutSounds`. The calls, in the order each command makes them:
+
+| Id | Where |
+|---|---|
+| 0 | Blocked move (`0696`, after "Blocked!"); the burn (`0696`, before the flash and "Burned!") |
+| 1 | Unknown key (`055f`), every refusal (`117e`), range-0 weapon "?" (`0a55`), Get with no gem (`1057`) |
+| 2 | After "n damage!" for the burn (`0696`), a projectile hit (`0831`), a boss hit (`161e`); five times in `1057` before "The Gem is DESTROYED!" |
+| 3 | Boss melee, after "Attacked by Mondain!" (`1664`) |
+| 4 | A step (`0696`) |
+| 5 | Magic missile shot (`0831` argument), Create and Destroy success (`0b07`, `0be4`) before "Done.", Kill (`0cac`) after its lines, Blink (`0d88`) before "Done.", each boss spell after its name (`16e0`), three times under the victory box (`1ea8`, which first sets `DS:2090` to 1) |
+| 6 | A refused Create/Destroy/Missile direction (`0b31`, `0c0e`, `0d32`), a failed handler (`0e56`, before "Failed!"), used-up spell and a spell with no handler (`0f1e`, `0f66`) |
+| 7 | The shot of a readied weapon (`0a0d` → `09c0` → `0944` → `0831`) |
+
+Pass (`0551`) and N)oise play nothing. The prayer handler `0ad9` (sound 6) is unreachable.
 
 ### Message area
 
@@ -73,7 +90,7 @@ Attacking Mondain or approaching the gem activates the encounter. Proximity cove
 
 **Victory requires both destroying the gem and defeating Mondain.** With the gem intact, reaching zero boss HP downs him (`19c8`), allowing later regeneration (`186f`). After destroying the gem, defeating him sets the victory flag (`1b29`). Destroying the gem while he is still down also sets it (`1119`).
 
-Victory (`220d` → `1f31`) first runs the prelude `1ea8`: the collapsed boss tile (4) stays on the arena, the small dialog frame is drawn and "THOU ART VICTORIOUS!" is printed at (11, 8), with three sounds. After `3b67(10)` and a keyboard flush it polls for a key (up to 10,000 polls). Then `1f31` clears the screen and shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
+Victory (`220d` → `1f31`) first runs the prelude `1ea8`: the collapsed boss tile (4) stays on the arena, the small dialog frame is drawn and "THOU ART VICTORIOUS!" is printed at (11, 8), with three sound-5 calls after forcing the sound flag on. After `3b67(10)` and a keyboard flush it polls for a key (up to 10,000 polls). Then `1f31` clears the screen and shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
 and sequential bit expansion (`1e03`) establish a packed 320×168 1-bpp image without a consumed header.
 The executable's `DS:08bb` mask table supplies the bit order (high bit first in the supported file).
 Foreground is index 3 on CGA and 15 otherwise. The restart prompt leads to an indefinite loop
@@ -101,10 +118,10 @@ Victory leaves the ending in the current window. Defeat alone resumes the same O
 death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome writes a file in the port.
 
 The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and the roll recurrence (`4069`),
-and the per-poll random call of the boss animation (`1477`), but not sound and retrace waits or prompt
+and the per-poll random call of the boss animation (`1477`), but not retrace waits or prompt
 timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
 model the gem-lit retrace variant (`1b46`). Screen flashes and the exact status layout are not implemented. The host
-answers every key of the command table, but plays no sounds (issue 76) and omits the DOS failed-launch retry dialogue.
+answers every key of the command table, and plays the sounds above through the OUT speaker player, but omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
 No DOS runtime comparison or WinForms smoke check was run.

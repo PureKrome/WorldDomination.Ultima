@@ -523,7 +523,7 @@ public sealed class MondainMessageTests
         encounter.ReadyPromptFor(MondainEquipment.Armour).ShouldBe("Ready armour: ");
     }
 
-    private static byte[] Caster(
+    internal static byte[] Caster(
         int spell,
         int intelligence = 0)
     {
@@ -534,7 +534,7 @@ public sealed class MondainMessageTests
         return player;
     }
 
-    private static MondainSession Begin(
+    internal static MondainSession Begin(
         MondainPosition player,
         MondainPosition boss,
         int bossHealth,

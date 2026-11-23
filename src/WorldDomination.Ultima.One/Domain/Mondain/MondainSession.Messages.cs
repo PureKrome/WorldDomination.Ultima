@@ -5,6 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Mondain;
 public sealed partial class MondainSession
 {
     private const int SoundFlagOffset = 0x38;
+    private readonly List<int> _sounds = [];
     private readonly List<string> _messages = [];
     private readonly string[] _log = ["", "", "", ""];
 
@@ -64,6 +65,7 @@ public sealed partial class MondainSession
             _glow = 1;
         }
 
+        Play(1); // 117e.
         return MondainAction.Refused;
     });
 
@@ -102,8 +104,26 @@ public sealed partial class MondainSession
     public MondainAction Unrecognized() => Dispatch(() =>
     {
         Line(MondainText.Huh);
+        Play(1); // 055f.
         return MondainAction.Unrecognized;
     });
+
+    /// <summary>Returns and clears the sound routine ids (OUT's table) requested since the last call.</summary>
+    public IReadOnlyList<int> TakeSounds()
+    {
+        int[] sounds = [.. _sounds];
+        _sounds.Clear();
+        return sounds;
+    }
+
+    // 053d: nothing is requested while the record's sound flag (word 0x38, DS:2090) is zero.
+    private void Play(int id)
+    {
+        if (Read(SoundFlagOffset) != 0)
+        {
+            _sounds.Add(id);
+        }
+    }
 
     private string Text(int offset) => _arena.Message(offset) ?? string.Empty;
 
