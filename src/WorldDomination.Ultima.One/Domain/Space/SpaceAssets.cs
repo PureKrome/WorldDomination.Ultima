@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.One.Domain.Space;
@@ -8,7 +9,8 @@ public sealed class SpaceAssets
 {
     private const int FlightBankSize = 7296, FightBankSize = 3192, HeaderSize = 0x200;
     private const int DataSegment = 0x72d, DataStart = HeaderSize + DataSegment * 16;
-    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = RetraceTable + (MaxSpeed + 1) * sizeof(short);
+    // The layout runs through the Ztats name tables (DS:13e8-1656 and the strings they point to).
+    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = 0x1700;
     private readonly byte[] _layout, _ships, _fighters;
 
     private SpaceAssets(
@@ -96,6 +98,21 @@ public sealed class SpaceAssets
     }
 
     internal int Retraces(int speed) => ReadWord(RetraceTable + speed * sizeof(short));
+
+    // A near-pointer table in the data segment: word `index` at `table` points at a NUL-terminated name.
+    // A pointer outside the loaded layout has no name.
+    internal string Name(int table, int index)
+    {
+        int pointer = (ushort)ReadWord(table + index * sizeof(short));
+        if (pointer >= _layout.Length)
+        {
+            return string.Empty;
+        }
+
+        var text = _layout.AsSpan(pointer);
+        int end = text.IndexOf((byte)0);
+        return Encoding.ASCII.GetString(end < 0 ? text : text[..end]);
+    }
 
     private bool ValidCombatLayout()
     {

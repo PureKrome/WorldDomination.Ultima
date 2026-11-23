@@ -147,10 +147,10 @@ address,size,name,status,port,note
 1000:538f,664,FUN_1000_538f,ported,"SpaceFlightScene.DrawFrame,SpaceFlightScene.ClearViewport,SpaceFlightScene.DrawScan","Fill rectangle in colour, all adapters (frame borders, viewport clear, scan panel)"
 1000:5627,28,FUN_1000_5627,ported,SpaceKeyboard.Decode,Fold ASCII lowercase to uppercase
 1000:5643,31,FUN_1000_5643,host,,"Restore text mode (port 3D8h, INT 10h) before invalid-side abort in 063a"
-1000:5662,162,FUN_1000_5662,todo,,"Draws '►' glyph (char 10h plus line outline) at a text cell: the (0,24) command prompt marker and Ztats header; host draws none"
-1000:5704,165,FUN_1000_5704,todo,,Draws '◄' glyph at a text cell; only used by Ztats header and '% More' break (662f/64e6)
-1000:57a9,35,FUN_1000_57a9,todo,,strlen used only by Ztats list (6586) for dot-leader padding
-1000:57cc,55,FUN_1000_57cc,todo,,"Blocking key wait with cursor, 3-tick poll; used by Ztats 'Press Space' (5ae8) and disk prompt 39be (host)"
+1000:5662,162,FUN_1000_5662,partial,SpaceStats.Cells,"Ztats header and More glyphs are drawn as text characters; the (0,24) command prompt marker is not drawn"
+1000:5704,165,FUN_1000_5704,partial,SpaceStats.Cells,The Ztats header and More glyphs are drawn as text characters; the outline lines of the glyph are not
+1000:57a9,35,FUN_1000_57a9,ported,SpaceStats.Entry,strlen for the dot-leader padding (string length)
+1000:57cc,55,FUN_1000_57cc,ported,SpaceFlightSession.PollStats,"Blocking key wait (3-tick poll); the port polls without blocking and with no timeout, as the Ztats prompt needs; the disk prompt use is host"
 1000:5803,21,FUN_1000_5803,ported,"SpaceCombatRandom.Reseed,SpaceCombatRandom.Seed",Set RNG seed word DS:12fc
 1000:5818,34,FUN_1000_5818,ported,SpaceFlightScene.DrawScan,Line-to wrapper over 585b (scan frame lines in 0f62/14e5)
 1000:583a,33,FUN_1000_583a,ported,"SpaceFlightScene.DrawBeam,SpaceFlightScene.DrawScan",Line wrapper over 585b
@@ -159,13 +159,13 @@ address,size,name,status,port,note
 1000:59ad,30,FUN_1000_59ad,host,LauncherWindow.DrawSpaceText,BIOS write character (INT 10h) for 5915
 1000:59cb,32,FUN_1000_59cb,ported,"SpaceFlightScene.DrawPattern,SpaceFlightScene.DrawStar,SpaceFlightScene.DrawCrosshair","Set pixel colour, CGA/Tandy/EGA (scenery patterns, stars, crosshair)"
 1000:59eb,250,FUN_1000_59eb,ported,SpaceFlightScene.Pixel,"Set pixel colour, register-argument variant used by lines, fills and cursor"
-1000:5ae8,100,FUN_1000_5ae8,todo,,"'Press Space to continue:' prompt, waits Space/Enter, clears bottom line; only used by Ztats (662f/64e6)"
+1000:5ae8,100,FUN_1000_5ae8,ported,"SpaceFlightSession.StatsPrompt,SpaceFlightSession.PollStats","Press Space to continue: at text (1,24); Space or Enter, other keys ignored, no timeout; the prompt row is cleared afterwards"
 1000:5b4c,33,FUN_1000_5b4c,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Prints on the last log row, then scrolls the four-row message window"
 1000:5b6d,25,FUN_1000_5b6d,host,LauncherWindow.AdvanceSpace,Wait N BIOS timer ticks; host uses its BIOS-tick clock
 1000:5b86,59,FUN_1000_5b86,host,LauncherWindow.AdvanceSpace,"Hooks INT 1Ch, busy-waits for tick count, restores vector"
 1000:5bd3,41,FUN_1000_5bd3,ported,SpaceCombatRandom.ClockWord,"DOS time (INT 21h 2Ch) folded to 12-bit word, XOR 91EBh"
-1000:5bfc,80,FUN_1000_5bfc,todo,,Draws filled bar with edge lines across rows 152-159; only used by Ztats (662f/64e6)
-1000:5c4c,54,FUN_1000_5c4c,todo,,Draws top bar rows 0-8 with line; only used by Ztats (662f)
+1000:5bfc,80,FUN_1000_5bfc,partial,,Draws the filled bar across rows 152-159 before Ztats and after each page; not drawn (the port's flight screen has no such bar)
+1000:5c4c,54,FUN_1000_5c4c,unused,,"Only reached when DS:0124 is 3; the word starts at 4 and nothing writes it, so Ztats never draws the top bar here"
 1000:5c82,117,FUN_1000_5c82,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Scrolls the four log rows (text rows 21-24, 30 columns) up one line and clears the last row"
 1000:5cf7,47,FUN_1000_5cf7,host,"LauncherWindow.AdvanceSpaceFront,SpaceAssets.Retraces",Wait N vertical retraces (port 3DAh); host times retrace counts on a stopwatch
 1000:5d26,29,FUN_1000_5d26,todo,,Sound effect dispatcher: index <10 into DS:1152 table of PC-speaker routines (5d43-5e15); SPACE sounds not ported
@@ -178,7 +178,7 @@ address,size,name,status,port,note
 1000:6136,24,FUN_1000_6136,ported,SpaceFlightScene.DrawShip,EGA latch read of plane 0 for overlap test before XOR write
 1000:614e,168,FUN_1000_614e,ported,SpaceFlightScene.DrawFighter,Combat fighter sprite: OR to draw / AND-not to erase
 1000:61f6,65,FUN_1000_61f6,unused,,Is-vowel test (A/E/I/O/U after toupper); no callers or pointer references
-1000:6237,21,FUN_1000_6237,todo,,Player level = XP/1000 + 1; only used by Ztats (662f)
+1000:6237,21,FUN_1000_6237,ported,SpaceStats.BuildHeader,Level = experience / 1000 + 1 as a signed word
 1000:624c,41,FUN_1000_624c,unused,,"Screen quadrant from (x>83, y>77); no callers or pointer references"
 1000:6275,58,FUN_1000_6275,ported,"SpaceFlightSession.HandleStationKey,LauncherWindow.ReadSpaceKey","Read key, uppercase, wait 3 ticks if none else 1 tick"
 1000:62af,41,FUN_1000_62af,ported,"SpaceFlightSession.HandleStationKey,SpaceFlightSession.PollTicks","Docking key wait: 1,500 polls (three BIOS ticks each, one after a key), then zero; the coin refusal ends and the ship choice re-prompts"
@@ -187,12 +187,12 @@ address,size,name,status,port,note
 1000:63ae,75,FUN_1000_63ae,ported,"SpaceSession.Fire,LauncherWindow.DrawSpaceText","Caps XP at 9999 and prints it at row 23; text paraphrased, host shows XP in front view only"
 1000:63f9,75,FUN_1000_63f9,ported,SpaceSession.ServiceAtStation,Caps record coins at 9999 after the docking cost is paid; the coin printout is host UI and not ported
 1000:6444,121,FUN_1000_6444,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references
-1000:64bd,41,FUN_1000_64bd,todo,,Print N '.' leader characters; Ztats list only
-1000:64e6,74,FUN_1000_64e6,todo,,"Ztats '% More' page break: header glyphs, Press Space, clear list area"
-1000:6530,59,FUN_1000_6530,todo,,Ztats list cursor: two columns of 13 rows
-1000:656b,27,FUN_1000_656b,todo,,Ztats list value: number padded with '.' to width 4
-1000:6586,169,FUN_1000_6586,todo,,"Ztats list: prints nonzero entries with names, dot leaders and counts, highlights equipped item"
-1000:662f,713,FUN_1000_662f,todo,,"Z Ztats screen: player, level, sex/race/class, stats, pence/silver/gold, Enemy vessels, inventory; port says 'Not ported yet.'"
+1000:64bd,41,FUN_1000_64bd,ported,SpaceStats.Entry,Dot leaders: the name is padded with dots to 13 columns
+1000:64e6,74,FUN_1000_64e6,ported,"SpaceStats.NextPage,SpaceStats.Cells,SpaceFlightSession.PollStats","Page break: the '► More ◄' marker at row 19, the prompt, then the entry rows (pixel y 39 and below) are cleared and the next 26 entries laid out; the decor bars at rows 0-7 and 152-159 are not drawn (the port's flight screen has none)"
+1000:6530,59,FUN_1000_6530,ported,SpaceStats.Cells,"Entry cursor: index above 12 goes to column 19, rows 5-17"
+1000:656b,27,FUN_1000_656b,ported,SpaceStats.Entry,Value as an unsigned word in four columns padded with dots
+1000:6586,169,FUN_1000_6586,ported,"SpaceStats.BuildEntries,SpaceStats.Inventory","Prints nonzero entries from the name table, readied item in red (highlight), paging after 26 entries; the inventory view is OUT's OutInventory"
+1000:662f,713,FUN_1000_662f,ported,"SpaceStats,SpaceFlightSession.StartStats,SpaceFlightSession.PollStats,LauncherWindow.DrawSpaceText","Z Ztats: prints Ztats, clears (8,8)-(311,151), header (Player, A Level N sex race class), stats, pence/silver/gold, Enemy vessels, armor, weapons, spells, vehicles, gems in two 13-row columns with 26 entries a page; Space or Enter closes and the view is redrawn; the decor bars at rows 0-7 and 152-159 are not drawn (the port's flight screen has none)"
 1000:68f8,246,FUN_1000_68f8,ported,SpaceFlightScene.ToggleExhaust,"XOR pixel, all adapters (exhaust plumes via 27ee)"
 1000:69f1,39,FUN_1000_69f1,host,LauncherWindow.DrawSpacePixels,Set Tandy 16-colour mode (INT 10h)
 1000:6a18,39,FUN_1000_6a18,host,LauncherWindow.DrawSpacePixels,Set EGA mode (INT 10h)

@@ -196,7 +196,7 @@ public sealed class SpaceFlightSessionTests
         exe.AsSpan(0x74d0 + 0x22e, 19 * 18 * 2).Clear();
         exe.AsSpan(0x74d0 + 0x4da, 20 * 20 * 2).Clear();
         exe.AsSpan(0x74d0 + 0x7fa, 21 * 18 * 2).Clear();
-        const int end = 0x74d0 + 0xcb0;
+        const int end = 0x74d0 + 0x1700;
 
         // Act.
         var assets = SpaceAssets.Load(VideoAdapter.Cga, (name, size) =>

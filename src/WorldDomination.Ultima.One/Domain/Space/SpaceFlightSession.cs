@@ -95,7 +95,7 @@ public sealed partial class SpaceFlightSession
     public bool BeginPoll(Func<byte> readKey)
     {
         ArgumentNullException.ThrowIfNull(readKey);
-        if (IsFrontView || ShowingScan || _waitingForTimer || PendingReturn is not null)
+        if (IsFrontView || ShowingScan || ShowingStats || _waitingForTimer || PendingReturn is not null)
         {
             return false;
         }
@@ -166,7 +166,7 @@ public sealed partial class SpaceFlightSession
             SpaceCommand.Hyperjump => "Front view required.",
             SpaceCommand.ToggleView => ToggleView(),
             SpaceCommand.Scan => StartScan(),
-            SpaceCommand.Stats => "Not ported yet.",
+            SpaceCommand.Stats => StartStats(),
             SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
             SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => Steer(key, command),
             _ => Reject(key, command)

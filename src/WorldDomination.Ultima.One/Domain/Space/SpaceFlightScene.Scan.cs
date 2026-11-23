@@ -15,6 +15,9 @@ internal sealed partial class SpaceFlightScene
 
     internal void DrawAcePanel() => DrawPanel();
 
+    // 538f with color 0: clear an inclusive pixel rectangle (the Ztats screen clears (8,8)-(311,151)).
+    internal void ClearRectangle(int x, int y, int endX, int endY) => ScanLine(x, y, endX, endY, visible: false);
+
     internal void DrawScan(SpaceSectorGrid grid)
     {
         DrawPanel();
