@@ -179,6 +179,9 @@ internal sealed partial class LauncherWindow
                 if (_mondainStatsPage >= stats.Pages.Count)
                 {
                     _mondainStats = null;
+
+                    // 21d4 runs the redraw, hazard and enemy turn only after the last screen.
+                    _mondain?.ResumeAfterZtats();
                     ResetMondainPollClock();
                 }
 
@@ -363,6 +366,7 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        _speaker.Play(encounter.TakeSounds());
         if (_mondainStats is not null)
         {
             // 478e clears the arena area (8,8)-(311,151); the inventory is text only.

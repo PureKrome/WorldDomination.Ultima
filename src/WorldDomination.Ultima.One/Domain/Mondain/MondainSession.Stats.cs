@@ -6,8 +6,8 @@ public sealed partial class MondainSession
     public MondainStats? Stats { get; private set; }
 
     /// <summary>
-    /// Z)tats (21d4 → 478e): prints "Ztats", shows the inventory screens, then the turn goes on and the arena is
-    /// redrawn (DS:204e).
+    /// Z)tats (21d4 → 478e): prints "Ztats" and shows the inventory screens. The arena redraw (DS:204e) and the
+    /// enemy turn follow the last screen, so they wait for <see cref="ResumeAfterZtats" />.
     /// </summary>
     public MondainAction Ztats() => Dispatch(() =>
     {

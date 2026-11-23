@@ -7,46 +7,46 @@ address,size,name,status,port,note
 1000:04a2,28,FUN_1000_04a2,ported,"MondainTextRun,LauncherWindow.DrawMondainDialogText","gotoxy + print string in the text colour; intro, victory box and (with 3ae2) the intro prompt"
 1000:04be,90,FUN_1000_04be,ported,"MondainDialog.Frame,LauncherWindow.DrawMondainDialogFrame","Small dialog outline (34,26)-(284,124); used by the death and victory boxes"
 1000:0518,37,FUN_1000_0518,ported,"MondainDialog.Clear,LauncherWindow.DrawMondainDialogFrame","Clears (31,23)-(287,127) and draws the small frame"
-1000:053d,20,FUN_1000_053d,todo,,Plays sound effect n if record sound flag (0x38) is on; MONDAIN sounds not played anywhere in the port
-1000:0551,14,FUN_1000_0551,partial,MondainSession.Pass,"Space: prints ""Pass"" (also the idle 1,500-poll Pass); sound not played (#76)"
-1000:055f,23,FUN_1000_055f,partial,MondainSession.Unrecognized,"Unrecognised key and Escape: prints ""Huh?"" and takes a turn; sound not played (#76)"
-1000:0576,59,FUN_1000_0576,partial,MondainSession.Noise,"N: prints ""Noise on/off"" and toggles record word 0x38; sound not played (#76)"
+1000:053d,20,FUN_1000_053d,ported,"MondainSession.Play,MondainSession.TakeSounds,LauncherWindow.DrawMondainPixels","Plays sound effect n if record sound flag (0x38) is on: Play queues the id, the host drains TakeSounds into PcSpeakerPlayer"
+1000:0551,14,FUN_1000_0551,ported,MondainSession.Pass,"Space: prints ""Pass"" (also the idle 1,500-poll Pass); DOS plays no sound here"
+1000:055f,23,FUN_1000_055f,ported,MondainSession.Unrecognized,"Unrecognised key and Escape: prints ""Huh?"", plays sound 1 and takes a turn"
+1000:0576,59,FUN_1000_0576,ported,MondainSession.Noise,"N: prints ""Noise on/off"" and toggles record word 0x38 (which gates every sound); plays no sound itself"
 1000:05b1,42,FUN_1000_05b1,ported,MondainSession.MoveBoss,Sign of an int (-1/0/1); Math.Sign
 1000:05db,61,FUN_1000_05db,ported,"MondainSession.PollDirectionPrompt,LauncherWindow.ReplyToMondainPrompt",Direction prompt: polls key while animating (1477) every 3 ticks
 1000:0618,50,FUN_1000_0618,ported,MondainSession.SpellWorks,Spell success roll(1..249) < INT(0x22)+160 or class 1
 1000:064a,76,FUN_1000_064a,ported,MondainSession.InSpellReach,Manhattan distance player-boss < 7
-1000:0696,411,FUN_1000_0696,partial,MondainSession.Move,"Move/Blocked/Burned and gem wake (only while DS:0190 is zero) ported; direction word, ""Blocked!"" and ""Burned! n damage!"" printed; no sound or flash (#76)"
-1000:0831,275,FUN_1000_0831,partial,MondainSession.Trace,"Projectile trace + hit roll ported; ""Hit Mondain! n damage!"" and ""Missed!"" printed; no sound (#76)"
+1000:0696,411,FUN_1000_0696,partial,MondainSession.Move,"Move/Blocked/Burned and gem wake (only while DS:0190 is zero) ported; direction word, ""Blocked!"" and ""Burned! n damage!"" printed; sound 4 on a step, 0 when blocked, 0 then 2 around the burn; the burn flash (4031/3ff9) is not modelled"
+1000:0831,275,FUN_1000_0831,ported,MondainSession.Trace,"Projectile trace + hit roll ported; ""Hit Mondain! n damage!"" and ""Missed!"" printed; plays its sound argument first (7 weapon, 5 missile) and 2 after a hit"
 1000:0944,124,FUN_1000_0944,ported,MondainSession.Attack,Weapon attack params (range table 0xcd2; STR+3w dmg; AGI+50 acc). Non-7 branch is dead (only caller passes 7)
 1000:09c0,77,FUN_1000_09c0,ported,MondainSession.Attack,"Direction word echoed; a refused direction prints ""nothing"""
-1000:0a0d,109,FUN_1000_0a0d,partial,MondainSession.Attack,"Attack: activates boss, prints ""Attack with <weapon>"", the range-0 ""?"" and the direction; no sound (#76)"
+1000:0a0d,109,FUN_1000_0a0d,ported,MondainSession.Attack,"Attack: activates boss, prints ""Attack with <weapon>"", the range-0 ""?"" (plays sound 1) and the direction; the shot plays 7 through 0944/0831"
 1000:0a7a,95,FUN_1000_0a7a,ported,MondainSession.Missile,Missile dmg roll(2..INT(0x22)) x weapon bonus (8:1.5x 9:2x 10/11:3x)
 1000:0ad9,46,FUN_1000_0ad9,unused,,"Prayer cast: ""Hmmm...no effect!""; only via 0e56 case 0, which 0ed3 never passes (spell 0 prints Failed!)"
-1000:0b07,221,FUN_1000_0b07,partial,MondainSession.ChangeBlock,"Create block ported with ': <direction>', ""Done."" and ""nothing""; no sound (#76)"
-1000:0be4,200,FUN_1000_0be4,partial,MondainSession.ChangeBlock,"Destroy block ported with ': <direction>', ""Done."" and ""nothing""; no sound (#76)"
-1000:0cac,92,FUN_1000_0cac,partial,MondainSession.Kill,Kill doubles boss HP if <15000; INTERFICIO-NUNC text printed; no sound (#76)
-1000:0d08,128,FUN_1000_0d08,partial,MondainSession.CastMissile,"Magic missile prompt/reach/trace; a refused direction prints ""nothing"" then ""Failed!""; no sound (#76)"
-1000:0d88,206,FUN_1000_0d88,partial,MondainSession.Blink,"Blink to random floor ported; ""Done."" printed; no sound (#76)"
-1000:0e56,103,FUN_1000_0e56,partial,MondainSession.Cast,"Spell switch and ""Failed!"" printed after any failed handler; failure sound missing (#76)"
-1000:0ed3,168,FUN_1000_0ed3,partial,MondainSession.Cast,"Cast: ""Cast <spell>"", stock check/decrement, used-up text ported; no sound (#76)"
+1000:0b07,221,FUN_1000_0b07,ported,MondainSession.ChangeBlock,"Create block ported with "": <direction>"", ""Done."" (sound 5 first) and ""nothing"" (sound 6)"
+1000:0be4,200,FUN_1000_0be4,ported,MondainSession.ChangeBlock,"Destroy block ported with "": <direction>"", ""Done."" (sound 5 first) and ""nothing"" (sound 6)"
+1000:0cac,92,FUN_1000_0cac,ported,MondainSession.Kill,Kill doubles boss HP if <15000; INTERFICIO-NUNC text printed; plays sound 5 afterwards
+1000:0d08,128,FUN_1000_0d08,ported,MondainSession.CastMissile,"Magic missile prompt/reach/trace (sound 5); a refused direction prints ""nothing"", plays 6 and then fails with 0e56's 6 and ""Failed!"""
+1000:0d88,206,FUN_1000_0d88,ported,MondainSession.Blink,"Blink to random floor ported; plays sound 5 then prints ""Done."""
+1000:0e56,103,FUN_1000_0e56,ported,MondainSession.Cast,"Spell switch ported; after any failed handler plays sound 6 then prints ""Failed!"""
+1000:0ed3,168,FUN_1000_0ed3,ported,MondainSession.Cast,"Cast: ""Cast <spell>"", stock check/decrement, used-up text (sound 6) ported; a spell with no handler prints ""Failed!"" then plays 6"
 1000:0f7b,76,FUN_1000_0f7b,ported,MondainSession.NearGem,Tests whether the cell at a player offset holds the gem tile 6
 1000:0fc7,144,FUN_1000_0fc7,ported,MondainSession.NearGem,Gem in any of the 8 cells around the player
-1000:1057,205,FUN_1000_1057,partial,MondainSession.Get,"Get gem ported: ""Get (Gem)"", ""... n damage!"", ""The Gem is DESTROYED!"" and the nothing-here text; 5 hit sounds missing (#76)"
+1000:1057,205,FUN_1000_1057,ported,MondainSession.Get,"Get gem ported: ""Get (Gem)"", ""... n damage!"", five sound-2 hits, ""The Gem is DESTROYED!""; the nothing-here text plays sound 1"
 1000:1124,90,FUN_1000_1124,ported,MondainSession.Inform,"I: ""Inform and Search"" then the gem-dependent hint (creating the evil gem / aura diminished)"
-1000:117e,22,FUN_1000_117e,partial,MondainSession.Refuse,Prints a refusal line; sound 1 not played (#76)
-1000:1194,14,FUN_1000_1194,partial,MondainSession.Refuse,"B: prints ""Board?""; sound not played (#76)"
-1000:11a2,14,FUN_1000_11a2,partial,MondainSession.Refuse,"D: prints ""Drop?""; sound not played (#76)"
-1000:11b0,14,FUN_1000_11b0,partial,MondainSession.Refuse,"E: prints ""Enter?""; sound not played (#76)"
-1000:11be,14,FUN_1000_11be,partial,MondainSession.Refuse,"F: prints ""Fire?""; sound not played (#76)"
-1000:11cc,14,FUN_1000_11cc,partial,MondainSession.Refuse,"H: prints ""Hyperjump?"" and sets gem-lit flag 0x190 (MondainSession.GemLit); sound not played (#76)"
-1000:11da,14,FUN_1000_11da,partial,MondainSession.Refuse,"K: prints ""Klimb?""; sound not played (#76)"
-1000:11e8,14,FUN_1000_11e8,partial,MondainSession.Refuse,"O: prints ""Open?""; sound not played (#76)"
-1000:11f6,14,FUN_1000_11f6,partial,MondainSession.Refuse,"Q: prints ""Quit...is not allowed!""; sound not played (#76)"
-1000:1204,23,FUN_1000_1204,partial,MondainSession.Refuse,"S: prints ""Steal...he's watching,"" and ""That would be foolish!""; sound not played (#76)"
-1000:121b,23,FUN_1000_121b,partial,MondainSession.Refuse,"T: prints ""Transact...Mondain will"" and ""not negotiate!""; sound not played (#76)"
-1000:1232,14,FUN_1000_1232,partial,MondainSession.Refuse,"U: prints ""Unlock?""; sound not played (#76)"
-1000:1240,14,FUN_1000_1240,partial,MondainSession.Refuse,"V: prints ""View?""; sound not played (#76)"
-1000:124e,14,FUN_1000_124e,partial,MondainSession.Refuse,"X: prints ""Xit?""; sound not played (#76)"
+1000:117e,22,FUN_1000_117e,ported,MondainSession.Refuse,Prints a refusal line and plays sound 1
+1000:1194,14,FUN_1000_1194,partial,MondainSession.Refuse,"B: prints ""Board?""; plays sound 1"
+1000:11a2,14,FUN_1000_11a2,partial,MondainSession.Refuse,"D: prints ""Drop?""; plays sound 1"
+1000:11b0,14,FUN_1000_11b0,partial,MondainSession.Refuse,"E: prints ""Enter?""; plays sound 1"
+1000:11be,14,FUN_1000_11be,partial,MondainSession.Refuse,"F: prints ""Fire?""; plays sound 1"
+1000:11cc,14,FUN_1000_11cc,partial,MondainSession.Refuse,"H: prints ""Hyperjump?"" and sets gem-lit flag 0x190 (MondainSession.GemLit); plays sound 1"
+1000:11da,14,FUN_1000_11da,partial,MondainSession.Refuse,"K: prints ""Klimb?""; plays sound 1"
+1000:11e8,14,FUN_1000_11e8,partial,MondainSession.Refuse,"O: prints ""Open?""; plays sound 1"
+1000:11f6,14,FUN_1000_11f6,partial,MondainSession.Refuse,"Q: prints ""Quit...is not allowed!""; plays sound 1"
+1000:1204,23,FUN_1000_1204,partial,MondainSession.Refuse,"S: prints ""Steal...he's watching,"" and ""That would be foolish!""; plays sound 1"
+1000:121b,23,FUN_1000_121b,partial,MondainSession.Refuse,"T: prints ""Transact...Mondain will"" and ""not negotiate!""; plays sound 1"
+1000:1232,14,FUN_1000_1232,partial,MondainSession.Refuse,"U: prints ""Unlock?""; plays sound 1"
+1000:1240,14,FUN_1000_1240,partial,MondainSession.Refuse,"V: prints ""View?""; plays sound 1"
+1000:124e,14,FUN_1000_124e,partial,MondainSession.Refuse,"X: prints ""Xit?""; plays sound 1"
 1000:125c,144,FUN_1000_125c,host,,"Disk prompt ""Insert Ultima I diskette / Hit space"" when exec of OUT fails"
 1000:12ec,161,FUN_1000_12ec,ported,"MondainSession.DefeatDialog,MondainSession.Dispatch,LauncherWindow.AdvanceMondain","Death: ""THOU ART DEAD!"" line, small box with its three lines, 50-tick hold, OUT M handoff; no file write by design"
 1000:138d,22,FUN_1000_138d,ported,MondainSession.Dispatch,"Loss: zeroes HP and food, refreshes status, enters death handler"
@@ -56,9 +56,9 @@ address,size,name,status,port,note
 1000:1477,238,FUN_1000_1477,ported,"MondainSession.Animate,MondainSession.DisplayTileAt","Per poll: hazard frames 14+n for six polls then erase, gem glow DS:0190 1..5 and back (tile 6-10), boss frame DS:0242 (standing: roll(1..200)<100; fleeing: 0,1,2 cycle); called per main-loop poll and per poll in a direction prompt"
 1000:1565,36,FUN_1000_1565,ported,MondainSession.MoveBoss,Random sign from roll(1..255)-128 for fleeing boss
 1000:1589,149,FUN_1000_1589,ported,MondainSession.TryMoveBoss,Moves boss by delta into an in-bounds floor cell
-1000:161e,70,FUN_1000_161e,partial,MondainSession.HitPlayer,"Boss damages player: ""Hit! n damage!"" printed; sound missing (#76)"
-1000:1664,124,FUN_1000_1664,partial,MondainSession.Respond,"Boss melee: ""Attacked by Mondain!"", hit roll + damage, ""Missed!"" printed; sound missing (#76)"
-1000:16e0,399,FUN_1000_16e0,partial,MondainSession.EnemyCast,"Boss spells ported with ""Mondain casts <spell>"", ""Hit!  Stats are reduced!"" and ""Missed!"" (missile resist uses WIS+INT/2); sounds and flash missing (#76)"
+1000:161e,70,FUN_1000_161e,ported,MondainSession.HitPlayer,"Boss damages player: ""Hit! n damage!"" printed, then sound 2"
+1000:1664,124,FUN_1000_1664,ported,MondainSession.Respond,"Boss melee: ""Attacked by Mondain!"", sound 3, hit roll + damage, ""Missed!"" printed"
+1000:16e0,399,FUN_1000_16e0,partial,MondainSession.EnemyCast,"Boss spells ported with ""Mondain casts <spell>"" (sound 5 after each name), ""Hit!  Stats are reduced!"" and ""Missed!"" (missile resist uses WIS+INT/2); the flash (4031/3ff9) is not modelled"
 1000:186f,345,FUN_1000_186f,partial,MondainSession.Respond,Boss turn ported incl. dormant roll(1..200)<17 chanting message; no sound or flash
 1000:19c8,382,FUN_1000_19c8,partial,"MondainSession.TrySpawnHazard,MondainSession.Dispatch","Hazard spawn + form/victory ported; ""Mondain is dead!"" / ""...or is he?"" printed; boss frame reset on fleeing/collapse"
 1000:1b46,85,FUN_1000_1b46,host,LauncherWindow.PollMondain,"Main-loop key poll (uppercased) with tick waits, gem-lit retrace wait; host uses nominal 3-tick cadence"
@@ -68,7 +68,7 @@ address,size,name,status,port,note
 1000:1d94,82,FUN_1000_1d94,ported,"MondainArena.IntroPages,MondainIntro","Intro screen 4: face to face with Mondain, ""Good luck, this is it!"""
 1000:1de6,29,FUN_1000_1de6,ported,"MondainIntro,LauncherWindow.PressMondainKey",Shows the four intro screens with a Space/Enter wait after each
 1000:1e03,165,FUN_1000_1e03,ported,"MondainArena.DecodeEnding,LauncherWindow.DrawMondainPixels",Reads NIF.BIN and plots 320x168 1-bpp ending via mask table 0x8bb
-1000:1ea8,137,FUN_1000_1ea8,partial,"MondainEnding,LauncherWindow.DrawMondainPixels","Victory prelude: collapsed boss tile and ""THOU ART VICTORIOUS!"" box, 10-tick delay then any key; the 3 sounds (#76), the single pixel at (50,7) and the 10,000-poll key timeout are not modelled"
+1000:1ea8,137,FUN_1000_1ea8,partial,"MondainEnding,MondainSession,LauncherWindow.DrawMondainPixels","Victory prelude: collapsed boss tile and ""THOU ART VICTORIOUS!"" box, 10-tick delay then any key; forces the sound flag on and plays sound 5 three times; the single pixel at (50,7) and the 10,000-poll key timeout are not modelled"
 1000:1f31,84,FUN_1000_1f31,ported,"MondainEnding,LauncherWindow.DrawMondainPixels","Ending: prelude, cleared screen with the image, 75-tick hold, ""Press CONTROL-ALT-DEL to Restart"" at (4,24) from the EXE, then waits forever"
 1000:1f85,358,FUN_1000_1f85,ported,"MondainAssets.Load,MondainSession.Dispatch,MondainSession.PollWithoutKey,LauncherWindow.PressMondainKey","Main: load, seed, intro, idle Pass, per-poll animation, turn order and every key of the CS:20b1 table; gem-lit retrace timing (1b46) not modelled"
 1000:2230,27,FUN_1000_2230,runtime,,execl: exec with variadic args (used to launch out.exe)
@@ -140,7 +140,7 @@ address,size,name,status,port,note
 1000:3c46,54,FUN_1000_3c46,todo,,Erase top-border title band (0x50-0xd8; y 0-8) and redraw border line; host draws no frame
 1000:3c7c,117,FUN_1000_3c7c,ported,MondainSession.Line,Scrolls the 4-line message area (rows 21-24; cols 0-29) up one line; MondainSession.Log
 1000:3cf1,47,FUN_1000_3cf1,host,,Wait N vertical retraces (port 3DAh); used by gem-lit poll variant 1b46 which host does not model
-1000:3d20,29,FUN_1000_3d20,todo,,Sound-effect dispatcher: 10 PC-speaker effects via DS:0aa2 (code 3d3d-3e0f); MONDAIN host plays no sounds
+1000:3d20,29,FUN_1000_3d20,ported,"OutSounds.Pulses,MondainSession.Play","Sound-effect dispatcher: 10 PC-speaker effects via DS:0aa2 (code 3d3d-3e0f, not split by Ghidra); the routines decode identically to OUT's DS:24ca table, so the host plays them through OutSounds"
 1000:3e2f,86,FUN_1000_3e2f,host,MondainAssets.Load,"Load file ""rb"" via fopen/fread/fclose with disk-prompt retry (125c); host reads assets and shows error instead"
 1000:3e85,86,FUN_1000_3e85,host,MondainOutcome.Defeat,"Save file ""wb"" with retry (used by loss write 12ec); host passes the record to OUT in memory, no file write"
 1000:3edb,125,FUN_1000_3edb,host,,Build scanline offset table and bytes-per-pixel mode for the adapter

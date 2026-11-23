@@ -21,6 +21,7 @@ public sealed partial class MondainSession
         {
             Line(MondainText.Empty);
             Line(MondainText.UsedUp);
+            Play(6); // 0f1e.
             return MondainAction.Unstocked;
         }
 
@@ -43,10 +44,16 @@ public sealed partial class MondainSession
             // 0e56 prints this after any handler that returned zero, and for spells with no handler (0ed3).
             if (spell is not (missile or blink or create or destroy or kill))
             {
+                // 0f50 prints the failure itself and then plays sound 6.
                 Line(MondainText.Empty);
+                Line(MondainText.Failed);
+                Play(6);
             }
-
-            Line(MondainText.Failed);
+            else
+            {
+                Play(6); // 0e56 plays sound 6 before "Failed!".
+                Line(MondainText.Failed);
+            }
         }
 
         return action;
@@ -69,6 +76,7 @@ public sealed partial class MondainSession
         if (direction is not { } aim)
         {
             Line(MondainText.Nothing);
+            Play(6); // 0b31 and 0c0e.
             return MondainAction.Cancelled;
         }
 
@@ -83,6 +91,7 @@ public sealed partial class MondainSession
         if (direction is not { } aim)
         {
             Line(MondainText.Nothing);
+            Play(6); // 0d32, then 0e56 plays it again with "Failed!".
             return MondainAction.SpellFailed;
         }
 
@@ -102,6 +111,7 @@ public sealed partial class MondainSession
         };
         return Trace(
             direction,
+            MissileSound,
             5,
             damage,
             500);
@@ -128,6 +138,7 @@ public sealed partial class MondainSession
         while (TileAt(target) != MondainArena.Floor);
 
         MovePlayer(target);
+        Play(5);
         Line(MondainText.Done);
         return MondainAction.SpellSucceeded;
     }
@@ -143,6 +154,7 @@ public sealed partial class MondainSession
         }
 
         _tiles[target.Index] = create ? MondainArena.Block : MondainArena.Floor;
+        Play(5);
         Line(MondainText.Done);
         return MondainAction.SpellSucceeded;
     }
@@ -163,6 +175,7 @@ public sealed partial class MondainSession
             ChangeBossHealth(BossHealth);
         }
 
+        Play(5);
         return MondainAction.SpellSucceeded;
     }
 }
