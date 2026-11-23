@@ -14,34 +14,54 @@ public sealed partial class OutSession
     {
         get
         {
-            var pending = new List<string>();
-            string open = "";
-            if (IsInteracting)
-            {
-                // A king or landmark prompt follows a command line that has already ended; a shop or Drop prompt is the line.
-                if (_dialogue.PromptIsOwnLine && CommandLine.Length > 0)
-                {
-                    pending.Add(CommandLine);
-                }
-
-                open = _dialogue.Prompt;
-            }
-            else if (CommandLine.Length > 0)
-            {
-                pending.Add(CommandLine);
-            }
-
-            pending.AddRange(_turnMessages);
-            return _area.Snapshot(pending, open);
+            var (pending, open) = PendingLines();
+            return _area.SnapshotMarked(pending, open);
         }
     }
 
-    /// <summary>The prompt marker (8ec3, <c>a3ea</c> at column 0, row 24) and the dungeon label caps (4577, 3cf3).</summary>
+    private (List<(string Text, bool Marked)> Pending, string Open) PendingLines()
+    {
+        // The command line is the text printed after the prompt marker, so it carries one; the lines a command
+        // prints after it (TurnMessages) do not.
+        var pending = new List<(string Text, bool Marked)>();
+        string open = "";
+        if (IsInteracting)
+        {
+            // A king or landmark prompt follows a command line that has already ended; a shop or Drop prompt is the line.
+            if (_dialogue.PromptIsOwnLine && CommandLine.Length > 0)
+            {
+                pending.Add((CommandLine, true));
+            }
+
+            open = _dialogue.Prompt;
+        }
+        else if (CommandLine.Length > 0)
+        {
+            pending.Add((CommandLine, true));
+        }
+
+        pending.AddRange(_turnMessages.Select(message => (message, false)));
+        return (pending, open);
+    }
+
+    /// <summary>
+    /// The prompt markers (8ec3, <c>a3ea</c> at column 0: a fresh one on row 24 every poll and the older ones
+    /// <c>add3</c> has scrolled up beside their command lines) and the dungeon label caps (4577, 3cf3).
+    /// </summary>
     public IReadOnlyList<OutCap> Caps
     {
         get
         {
             var caps = new List<OutCap>();
+            var scrolled = _area.ScrolledMarks(PendingLines().Pending);
+            for (int row = 0; row < scrolled.Length - 1; row++)
+            {
+                if (scrolled[row])
+                {
+                    caps.Add(new(0, PromptRow - (scrolled.Length - 1) + row, true));
+                }
+            }
+
             if (!IsDead && !IsDeparting)
             {
                 caps.Add(new(0, PromptRow, true));
@@ -80,7 +100,7 @@ public sealed partial class OutSession
     {
         if (CommandLine.Length > 0)
         {
-            _area.Line(CommandLine);
+            _area.Line(CommandLine, true);
         }
 
         foreach (string message in _turnMessages)

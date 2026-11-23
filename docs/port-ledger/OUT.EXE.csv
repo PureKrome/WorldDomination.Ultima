@@ -249,7 +249,7 @@ address,size,name,status,port,note
 1000:a363,26,map_tile_at,ported,OutMap.TileAt,MAP.BIN nibble lookup wrapper
 1000:a37d,61,map_tile_at_impl,ported,"OutMap.TileAt,OutMap.ProjectileTerrain",Nibble decode; unwrapped projectile aliasing documented
 1000:a3ba,48,location_at,ported,OutExecutable.LocationAt,First match in DS:18c8/191c tables; returns 1..84 or 0
-1000:a3ea,162,FUN_1000_a3ea,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Right-arrow cap: character 0x10 in DS:3a72, two lines and the edge; drawn at (0,24) as the prompt marker, at the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
+1000:a3ea,162,FUN_1000_a3ea,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Right-arrow cap: character 0x10 in DS:3a72, two lines and the edge; drawn at (0,24) as the prompt marker (add3 scrolls it up with its command line: OutSession.Caps), at the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
 1000:a48c,165,FUN_1000_a48c,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Left-arrow cap: character 0x11 in DS:3a72, two lines and the edge; closes the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
 1000:a531,35,FUN_1000_a531,runtime,,strlen used by callers to choose message line breaks
 1000:a554,96,animate_water,ported,"OutSession.AnimateWater,OutTileSet.Row",Water tile row rotation
@@ -266,7 +266,7 @@ address,size,name,status,port,note
 1000:aa3c,250,FUN_1000_aa3c,ported,DungeonView,Pixel plot by adapter; DungeonView/host write palette indices
 1000:ab39,100,FUN_1000_ab39,partial,"OutDialogue.AcknowledgeKing,OutDialogue.StatsPage",Space/Enter wait ported; DOS text 'Press Space to continue: ' shown as 'Space or Enter to continue.'
 1000:ab9d,109,FUN_1000_ab9d,ported,OutSession.DrawSkull,"95 rows x 4 words from DS:1a14, MSB first, in the [3a70] colour"
-1000:ac0a,33,FUN_1000_ac0a,ported,"OutSession.CommandLine, OutSession.MessageRows, OutMessageArea.Line","Prints a line, scrolls (add3) and returns the cursor to column 1, row 24: the command line and TurnMessages are the finished lines, the prompt is the open row 24"
+1000:ac0a,33,FUN_1000_ac0a,ported,"OutSession.CommandLine, OutSession.MessageRows, OutMessageArea.Line","Prints a line, scrolls (add3) and returns the cursor to column 1, row 24: the command line (which keeps the prompt marker beside it) and TurnMessages (no marker) are the finished lines, the prompt is the open row 24"
 1000:ac2b,25,FUN_1000_ac2b,ported,"OutSession.AdvanceDosTimerTick,OutSession.AdvanceDeath","Wait N INT 1Ch ticks; modelled for main poll (3 ticks) and death (80 + 1/step). Delays in other callers (81fc,a81d,0cf3,4bd6,7738) not verified"
 1000:ac44,59,FUN_1000_ac44,host,LauncherWindow.AdvanceOut,Hooks INT 1Ch via INT 21h and busy-waits ticks; host supplies nominal PIT/65536 ticks
 1000:ac91,117,FUN_1000_ac91,ported,DungeonView.Sprite,"Dungeon vector sprite strokes (chest, coffin, ladders, monsters) with depth origin/shift clamp"
@@ -274,7 +274,7 @@ address,size,name,status,port,note
 1000:ad24,41,clock_seed,ported,"DungeonRandom.ContentsSeed,OutSurvival",INT 21h time mixed to 12 bits; used for main RNG seed and dungeon contents
 1000:ad4d,80,FUN_1000_ad4d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame",Bottom-centre dungeon facing label hidden during Ztats and Ready and death (#74); the frame ornament restore is host drawing
 1000:ad9d,54,FUN_1000_ad9d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame",Top-centre dungeon Level label hidden during Ztats and Ready and death (#74)
-1000:add3,117,FUN_1000_add3,ported,"OutMessageArea, OutSession.MessageRows","Scrolls the four text rows (21 to 24, 30 columns) up one row and clears the bottom one; modelled as the stored lines plus the finished lines of the current command, newest three above the prompt row"
+1000:add3,117,FUN_1000_add3,ported,"OutMessageArea, OutSession.MessageRows, OutSession.Caps","Scrolls the four text rows (21 to 24, 30 columns from column 0, so the prompt markers climb too) up one row and clears the bottom one; modelled as the stored lines plus the finished lines of the current command, newest three above the prompt row"
 1000:ae48,29,play_sound_dispatch,ported,"OutSounds.Pulses,PcSpeakerPlayer.Play",Dispatch sound id 0-9 via DS:24ca; higher ids ignored
 1000:af57,317,FUN_1000_af57,ported,"OutSurvival.AnimateTile,OutSession.RecordMainPoll","Per-poll animation of water, tile 4/7/14/25 and monsters (random low bit)"
 1000:b094,33,FUN_1000_b094,ported,OutDialogue.ReadQuantity,isdigit helper for read_number

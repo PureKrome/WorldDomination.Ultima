@@ -106,6 +106,66 @@ public sealed class OutFurnitureTests
     }
 
     [Fact]
+    public void Caps_AfterCommands_PromptMarkersScrollUpWithTheirCommandLines()
+    {
+        // Arrange. add3 scrolls column 0 as well, so each command line keeps the marker it was typed after.
+        var session = Start();
+        session.Pass();
+
+        // Act.
+        session.Pass();
+
+        // Assert. The first command has climbed to row 22 and the second is the finished line on row 23.
+        session.Caps.ShouldBe([new OutCap(0, 22, true), new OutCap(0, 23, true), new OutCap(0, 24, true)]);
+        session.MessageRows.ShouldBe(["", OutText.PassWord, OutText.PassWord, ""]);
+    }
+
+    [Fact]
+    public void Caps_LinesPrintedAfterTheCommandLine_HaveNoMarker()
+    {
+        // Arrange. A line a command prints after its command line is finished by ac0a without a marker.
+        var session = Start();
+        session.Pass();
+
+        // Act.
+        session.Notice("host");
+
+        // Assert. Row 22 is the command line (marked), row 23 the later line (not marked).
+        session.Caps.ShouldBe([new OutCap(0, 22, true), new OutCap(0, 24, true)]);
+    }
+
+    [Fact]
+    public void Caps_UnmarkedLineScrolledUp_StaysUnmarked()
+    {
+        // Arrange.
+        var session = Start();
+        session.Pass();
+        session.Notice("host");
+
+        // Act.
+        session.Pass();
+
+        // Assert. Rows 21 and 23 are command lines; row 22 is the unmarked later line.
+        session.Caps.ShouldBe([new OutCap(0, 21, true), new OutCap(0, 23, true), new OutCap(0, 24, true)]);
+    }
+
+    [Fact]
+    public void Caps_MarkersBeyondTheFourthRow_ScrollOffTheArea()
+    {
+        // Arrange.
+        var session = Start();
+
+        // Act.
+        for (int i = 0; i < 6; i++)
+        {
+            session.Pass();
+        }
+
+        // Assert. Only the newest three lines remain above the prompt, each with its marker.
+        session.Caps.ShouldBe([new OutCap(0, 21, true), new OutCap(0, 22, true), new OutCap(0, 23, true), new OutCap(0, 24, true)]);
+    }
+
+    [Fact]
     public void Caps_Dungeon_AddTheLevelAndFacingCaps()
     {
         // Arrange and act.
