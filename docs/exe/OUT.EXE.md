@@ -425,7 +425,7 @@ WinForms uses nominal BIOS cadence and omits the per-key wait, cursor animation,
 projectile presentation and input-buffer flushing. No foreground host parity run was
 performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
 shares `DS:267c` with the overworld, including the generator's reseeds. Controlled
-original-game verification of the resulting RNG sequence on exit is pending. Overworld magic
+original-game verification of the resulting RNG sequence on exit is pending. The projectile animation
 and full DOS combat messages are not part of this port.
 
 ### Firing: `cmd_fire` (`1000:53da`)
@@ -435,6 +435,21 @@ In zones 1-3 it prints "Fire?" (`DS:0bca`) with sound 1; on foot, horse, cart, r
 "lasers: " (`DS:0be6`), then calls `1072(-1, 8)`. `1072` shares the A)ttack direction prompt; `0fef` then rolls
 `30 + random(1, vehicle * 10)` damage and calls `0cf3` with sound 8, range 3 and hit chance 80 (the "8" is the sound id,
 not a range). Every path takes a turn.
+
+### Casting outside dungeons: `cmd_cast` (`1000:19ff`)
+
+Zones 1 and 2 print "Cast -- " (`DS:0385`) + "Hmmmm... no effect!" (`DS:034c`) with sound 6. Elsewhere "Cast " + the
+spell name (`DS:2910`). Prayer (`1769`) prints the incantation (`DS:2b56`, first entry): outdoors it raises hit points,
+then food, below 15 to 15 (" Shazam!", sound 5), else with random(1, 100) < 25 removes the first object in `8194` range
+(distance 1, or 3 for tiles `0x17 0x19 0x1f 0x2f`) with "Monster removed!" and sound 5; otherwise "Hmmmm... no effect!" and sound 6.
+Any other spell with no charges prints "You've used up that spell!" (`DS:0394`) and sound 6; otherwise the charge goes first, and
+outdoors only Magic Missile (3) and Kill (10) run `18fc`, the rest print "Failed, dungeon spell only!" (`DS:03af`) and sound 6.
+
+`18fc` prints ": ", waits for a direction as A)ttack does and prints it; any other key prints "Nothing" and returns the charge.
+Then it prints the incantation (`DS:0360` "DELCIO-ERE-UI" or `DS:0371` "INTERFICIO-NUNC!"), rolls Magic Missile damage (`12f2`) or
+uses 9999, and succeeds always when `[3a8a]` (class) is 1 (Cleric) or when random(1, 100) < `[3a98]` (Wisdom) + 50. Success
+plays sound 5 and calls `0cf3(dir, 7, 3, damage, 101, 0x31)`; failure appends "Failed!" (`DS:032a`) and plays sound 6. (The
+issue text names Wizard and Intelligence; the listing tests class 1 and Wisdom.)
 
 ## Towns and castles: dropping (`cmd_drop`, `1000:204d`)
 

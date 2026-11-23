@@ -100,6 +100,25 @@ public sealed class TownNpcTests
     }
 
     [Fact]
+    public void BeginCast_InATown_HasNoEffectWithSoundSixAndSpendsTheTurn()
+    {
+        // Arrange.
+        var session = Start(_ => { });
+        session.Enter();
+        session.TakeSounds();
+        uint before = session.Turns;
+
+        // Act.
+        var result = session.BeginCast();
+
+        // Assert. 19ff zones 1 and 2: DS:0385 + DS:034c ("Cast -- Hmmmm... no effect!") and sound 6.
+        result.ShouldBe(OutCastResult.NoEffect);
+        session.CastLine.ShouldBe("Cast -- Hmmmm... no effect!");
+        session.TakeSounds().Take(1).ShouldBe([6]);
+        session.Turns.ShouldBe(before + 1);
+    }
+
+    [Fact]
     public void BeginAttack_KillTownBard_GivesNoKey()
     {
         // Arrange. Replace the fixture guard with a one-hit bard, walled in next to the player.
