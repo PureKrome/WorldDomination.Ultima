@@ -7,7 +7,12 @@ How these docs connect to the Ghidra output: [../how-the-docs-link.md](../how-th
 attract loop and returns the selected graphics mode and unchanged argument to the host at the GEN
 handoff. The [Windows host](../../src/WorldDomination.Ultima.One/Application/) opens the GEN menu. DOS BIOS,
 memory checks and floppy retries do not apply to the managed host; missing or unsupported assets
-are reported at startup. The port uses a Windows monospace font rather than the BIOS font and
+are reported at startup. ULTIMA.EXE is never read at run time: its logo tables (DS:3262, DS:4320), flag frames
+(DS:0124), palettes (DS:49AA, DS:49BC), random seed (DS:4992) and screen text are ported verbatim into
+[LauncherData](../../src/WorldDomination.Ultima.One/Domain/Launcher/LauncherData.cs). At startup the host only checks
+that ULTIMA.EXE, GEN.EXE, OUT.EXE, SPACE.EXE and MONDAIN.EXE exist in the game directory
+([ProofOfPurchase](../../src/WorldDomination.Ultima.One/Domain/Launcher/ProofOfPurchase.cs)); their contents are
+never opened. The port uses a Windows monospace font rather than the BIOS font and
 paces the CPU-driven reveals for modern displays, while the explicit waits use DOS timer ticks.
 See the [README](../../README.md#run-the-port) to run or publish the launcher.
 
