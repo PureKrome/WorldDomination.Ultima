@@ -6,10 +6,10 @@ address,size,name,status,port,note
 1000:0441,53,load_tiles,ported,"OutTileSet.FileName, OutSession.StartOverworld",Adapter-specific tile file load
 1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerPlayer.Play",Gated on sound flag; sounds 0 to 7 are requested at their DOS points (see each caller); only F)ire and D)rop (todo) and the tavern are missing
 1000:048a,37,blocked_message,ported,"OutSession.Move, LauncherWindow.DescribeMove",Sound 0 played; DS:37ae message text paraphrased by host
-1000:04af,440,can_move_overworld,partial,OutSession.CheckMovement,Checks/order/sound 0 ported; monster-blocked message omits the monster name (DS:2ab8); tile 0x2f extra handling (add3) not reproduced
+1000:04af,440,can_move_overworld,partial,"OutSession.CheckMovement,OutSession.BlockedText",Checks/order/sound 0 ported; blocked messages (DS:37ae) and Blocked by a(n) name ported (#72); tile 0x2f extra handling (add3) not reproduced
 1000:066f,203,cmd_move,ported,"OutSession.Move, InteriorVisit.Move, OutSession.NavigateDungeon",Zone dispatch; step sound 4 for vehicle<3; continent despawn; seam Y shift
-1000:0742,31,FUN_1000_0742,partial,OutExecutable.MonsterName,Used by the monster attack lines (81fc); the blocked message at 04af still omits the name (#72)
-1000:0761,397,award_coins,partial,OutRecord.Earn,Coin add and 9999 cap ported; copper/silver/gold breakdown message not shown (dungeon prints 'Found N coins'; overworld nothing)
+1000:0742,31,FUN_1000_0742,ported,"OutExecutable.MonsterName,OutSession.BlockedText",Used by the monster attack lines (81fc) and the blocked message (04af)
+1000:0761,397,award_coins,partial,"OutRecord.Earn,OutText.CoinLines","Dungeon breakdown after Thou dost find: ported (#72); the overworld kill call (nonzero column) is not printed because the Killed the lines belong to #56"
 1000:08ee,57,quest_kill_check,ported,"DungeonRun.MonsterKilled, OutSession.OnDungeonMonsterKilled",Quest kill check for types 9/14/19/24 before rewards
 1000:0953,599,attack_dungeon_cell,partial,DungeonRun.Hit,Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; text paraphrased
 1000:0baa,168,find_dungeon_target,ported,DungeonRun.FindTarget,Range scan stops at wall/secret/field/door; monster on door counts
@@ -76,10 +76,10 @@ address,size,name,status,port,note
 1000:3a54,209,draw_door,ported,DungeonView.FrontDoor,No door at depth 5; black sill at depth 0
 1000:3b25,64,FUN_1000_3b25,ported,DungeonView.Edge,Left vertical edge
 1000:3b65,64,FUN_1000_3b65,ported,DungeonView.Edge,Right vertical edge
-1000:3ba5,80,draw_dungeon_monster,partial,DungeonView.DrawActor,Sprite and cube-as-wall ported; visible monster name is not printed to the message area as the original does
-1000:3bf5,30,draw_coffin,partial,DungeonView.DrawItem,Coffin sprite ported; 'Coffin' label not printed
-1000:3c13,30,draw_chest,partial,DungeonView.DrawItem,Chest sprite ported; 'Chest' label not printed
-1000:3c31,51,print_monster_name,partial,DungeonData.MonsterName,Table names used; type 11 is not replaced by 'Mimic' (DS:085d) so port prints the table name 'Chest'
+1000:3ba5,80,draw_dungeon_monster,ported,DungeonView.DrawActor,Sprite and cube-as-wall; the table name is added to the turn messages after the monsters act (#72)
+1000:3bf5,30,draw_coffin,ported,DungeonView.DrawItem,Coffin sprite and label (#72)
+1000:3c13,30,draw_chest,ported,DungeonView.DrawItem,Chest sprite and label (#72)
+1000:3c31,51,print_monster_name,ported,DungeonData.PrintedName,Type 11 prints DS:085d (#72); the 3ba5 label uses the raw table name
 1000:3c64,42,sign,ported,Math.Sign,Used by DungeonRun.Act and InteriorVisit.Approach
 1000:3c8e,45,facing_dx,ported,DungeonRun.Delta,Facing to dx
 1000:3cbb,45,facing_dy,ported,DungeonRun.Delta,Facing to dy
@@ -109,7 +109,7 @@ address,size,name,status,port,note
 1000:4e63,63,enter_town,ported,"InteriorVisit.Create,OutSession.TryEnterInterior","start (19,17); ad48 tavern counter clear: every visit starts with InteriorVisit.Drinks = 0"
 1000:4ea2,467,FUN_1000_4ea2,ported,"OutBanners.Inscription,OutSession.VisitLandmark","Inscription texts (DS:099e-0b59) read from the EXE and shown above the result at their DOS rows; frame flash is a host matter"
 1000:5085,65,quest_done,ported,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",A quest has been completed! shown and sound 5 played
-1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; sound 5 on gain and 6 + Hmmmm...no effect! ported; inscription (4ea2) shown; gain text (DS:0b82/0b8d) still paraphrased (#72)
+1000:50c6,485,enter_landmark,ported,"OutSession.VisitLandmark,OutSession.LandmarkGain","Rules, sounds 5/6, inscription (4ea2) and gain text (DS:0b82/0b8d/0b9d) ported (#72)"
 1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
 1000:53da,143,cmd_fire,ported,"OutSession.BeginFire, OutSession.FireRefusal, OutSurvival.FireVehicle","Frigate cannons / aircar lasers via 1072 (sound 8, range 3, chance 80); towns castles and dungeons Fire? and other vehicles Fire what? with sound 1; every outcome takes a turn"
 1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1
@@ -188,7 +188,7 @@ address,size,name,status,port,note
 1000:8598,104,FUN_1000_8598,ported,OutSurvival.Chase,Axis order from low bit of 91d4 state reproduced
 1000:8600,225,FUN_1000_8600,ported,OutSurvival.Act,Queue in-range attackers then attack in reverse while HP>0; c3ca redraw by host
 1000:86e1,92,despawn_continent_monsters,ported,OutSurvival.Despawn,Tile>18 on continent removed; count decremented; index rewind kept
-1000:873d,711,dungeon_monster_attack,partial,DungeonRun.MonsterAttack,"Rules ported; sounds 3 (attack) and 2 (damage) played; DOS texts (Attacked by, Missed!, Armor destroyed!, Thief stole a/an <weapon>) paraphrased"
+1000:873d,711,dungeon_monster_attack,ported,DungeonRun.MonsterAttack,"Rules, sounds 3 and 2, and DOS texts (Attacked by, Missed!, Armor destroyed!, Thief stole a/an weapon, Hit! N damage!) ported (#72)"
 1000:8a04,197,dungeon_monster_step,ported,DungeonRun.Step,Type-only move with HP left behind; bugs_and_differences.md #3 still says Not ported (stale)
 1000:8ac9,343,dungeon_monsters_act,ported,"DungeonRun.Act,DungeonRun.Chase",Column-major scan; distance<7 chase with carried step result; inner-loop break on death
 1000:8c20,203,FUN_1000_8c20,ported,OutSurvival.Resurrect,Random(3..23)-13 offsets with clamp; same-continent grass/woods; port guards nonterminating loop
@@ -298,7 +298,7 @@ address,size,name,status,port,note
 1000:b7cd,133,FUN_1000_b7cd,ported,"OutSession.Move,OutSession.DrawView",East scroll of view cache; port recomputes view
 1000:b852,50,FUN_1000_b852,ported,OutSession.Move,X-1 with wrap 0->167 and Y shifted by 77 at the seam
 1000:b884,124,FUN_1000_b884,ported,"OutSession.Move,OutSession.DrawView",West scroll of view cache; port recomputes view
-1000:b900,65,FUN_1000_b900,partial,InteriorVisit.IsVowel,"Used by 5bfa; 04af, 50c6 and 873d messages still omit names/articles (#72)"
+1000:b900,65,FUN_1000_b900,ported,OutText.IsVowel,Used by 04af and 50c6 and 5bfa and 873d
 1000:b941,21,player_level,ported,"OutSurvival,OutDialogue.Stats",experience/1000+1
 1000:b956,41,continent_of,ported,OutMap.Continent,
 1000:b97f,58,FUN_1000_b97f,ported,OutSession.AdvanceDosTimerTick,"Key read then wait 3 ticks if empty, 1 after key (NoKeyWait); key read itself is host"
@@ -306,10 +306,10 @@ address,size,name,status,port,note
 1000:b9e2,69,FUN_1000_b9e2,partial,LauncherWindow.DrawOutInteraction,Clears view for Ready menu; ' Ready ' title box (a3ea/a48c) not drawn
 1000:ba27,60,FUN_1000_ba27,host,LauncherWindow.DrawFrame,Clears top title strip and sets redraw flag [ad44]; host redraws every frame
 1000:ba63,310,FUN_1000_ba63,ported,OutDialogue.ReadyItem,"Lists owned items, invalid/unowned keeps current. Layout differs: DOS centred at col 15 with lowercase letters"
-1000:bb99,45,FUN_1000_bb99,partial,OutDialogue.ReadyItem,"Ready weapon works; DOS line reads 'Ready weapon: <name>', port result is just the name"
-1000:bbc6,45,FUN_1000_bbc6,partial,OutDialogue.ReadyItem,"Ready armour works; DOS line reads 'Ready armour: <name>', port result is just the name"
-1000:bbf3,45,FUN_1000_bbf3,partial,OutDialogue.ReadyItem,"Ready spell works; DOS line reads 'Ready spell: <name>', port result is just the name"
-1000:bc20,111,cmd_ready,partial,OutDialogue.Ready,Invalid key/timeout prints 'nothing' (DS:26be) in DOS; port shows invented 'Ready cancelled.'
+1000:bb99,45,FUN_1000_bb99,ported,OutDialogue.ReadyItem,Ready weapon: name line (#72)
+1000:bbc6,45,FUN_1000_bbc6,ported,OutDialogue.ReadyItem,Ready armour: name line (#72)
+1000:bbf3,45,FUN_1000_bbf3,ported,OutDialogue.ReadyItem,Ready spell: name line (#72)
+1000:bc20,111,cmd_ready,ported,OutDialogue.Ready,Prompt DS:26a3 and nothing (DS:26be) lines from the EXE (#72)
 1000:bc8f,107,FUN_1000_bc8f,partial,"OutRecord.SetVitals,LauncherWindow.DrawFrame",HP clamp 0..9999 and position ported; values < 100 drawn in warning colour [3a74] not reproduced
 1000:bcfa,107,FUN_1000_bcfa,partial,"OutRecord.SetVitals,LauncherWindow.DrawFrame",Food clamp 0..9999 and position ported; values < 100 drawn in warning colour [3a74] not reproduced
 1000:bd65,75,FUN_1000_bd65,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Exp clamp 9999 and display at col 36 row 23

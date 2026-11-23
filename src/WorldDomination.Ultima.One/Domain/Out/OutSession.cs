@@ -65,6 +65,8 @@ public sealed partial class OutSession
     public OutDirection? DungeonFacing => _dungeon?.Facing;
     /// <summary>Combat and reward messages from the last dispatched overworld or dungeon turn.</summary>
     public IReadOnlyList<string> TurnMessages { get; }
+    /// <summary>The command-line text DOS prints after an overworld step: the direction, or the blocked message (048a, 04af).</summary>
+    public string? MoveText { get; private set; }
     /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
     /// <summary>Displayed hit points.</summary>
@@ -520,6 +522,7 @@ public sealed partial class OutSession
         }
 
         var (dx, dy) = DirectionDelta(direction);
+        MoveText = null;
         BeforeKeyCommand();
         if (_interior is { } interior)
         {
@@ -547,7 +550,9 @@ public sealed partial class OutSession
 
         int x = Position.X + dx;
         var target = OutMap.Wrap(x, Position.Y + dy);
-        var result = CheckMovement(_survival.TileAt(target, firstObject: 1), _record.Vehicle);
+        byte targetTile = _survival.TileAt(target, firstObject: 1);
+        var result = CheckMovement(targetTile, _record.Vehicle);
+        MoveText = BlockedText(result, targetTile) ?? _itemNames.DirectionName((int)direction);
         if (result == OutMoveResult.Moved)
         {
             // 04af checks a normally wrapped neighbor, but b79a/b852 additionally shift Y when
@@ -843,6 +848,15 @@ public sealed partial class OutSession
         else
         {
             _dungeon?.Act(_record, _turnMessages);
+            if (_dungeon is { } active && _dungeonData is { } data)
+            {
+                // 9054: draw_dungeon_view runs after the monsters; 3ba5, 3bf5 and 3c13 print the visible
+                // monster, coffin and chest names to the message area as they draw.
+                var labels = new List<string>();
+                new DungeonView(data, new byte[ViewWidth * ViewHeight], _handoff.Adapter, labels).Draw(active);
+                _turnMessages.AddRange(labels);
+            }
+
             // 8ceb runs 2a73 in towns and castles; it skips NPCs while [8b9c] still holds the old zone.
             if (!enteringInterior && _interior is { } visit)
             {
@@ -1172,6 +1186,36 @@ public sealed partial class OutSession
         Play(DeathSound);
         Play(DeathSound);
         _turnMessages.Add($"{_record.Name}, thou art dead");
+    }
+
+    // 048a prints message n of the DS:37ae table; 04af's monster case prints "Blocked by a" (DS:378c), "n" before a
+    // vowel (b900), a space, the 0742 name and DS:018d. The extra handling for tile 0x2f (add3) is not reproduced.
+    private string? BlockedText(OutMoveResult result, byte tile)
+    {
+        int message = result switch
+        {
+            OutMoveResult.Water => 0,
+            OutMoveResult.Mountains => 1,
+            OutMoveResult.Woods => 2,
+            OutMoveResult.FrigateNeedsWater => 3,
+            OutMoveResult.RaftNeedsWater => 4,
+            OutMoveResult.CannotMoveOnLand => 6,
+            OutMoveResult.Monster => OutText.BlockedByMonster,
+            _ => -1
+        };
+        if (message < 0)
+        {
+            return null;
+        }
+
+        string text = _executable.TextAt(_executable.Word(OutText.BlockedTable, message));
+        if (result != OutMoveResult.Monster)
+        {
+            return text;
+        }
+
+        string name = _executable.MonsterName(tile) ?? "";
+        return text + (OutText.IsVowel(name) ? "n" : "") + " " + name + _executable.TextAt(OutText.Exclaim);
     }
 
     // OUT 1000:04af: preserve the order of the checks and the inclusive 19–47 range.
