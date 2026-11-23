@@ -2,15 +2,22 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 
 internal sealed partial class SpaceFlightScene
 {
-    internal void DrawScan(SpaceSectorGrid grid)
+    // 0fbc/0f62: the boxed panel over the current view, shared by the scan (14e5) and the Ace message (21fc).
+    internal void DrawPanel()
     {
-        // 0fbc/0f62: inset scan panel over the current view.
         ScanLine(31, 23, 287, 127, visible: false);
         int accent = _pixelsPerByte == 4 ? 2 : 1;
         ScanLine(34, 26, 284, 26, color: accent);
         ScanLine(34, 124, 284, 124, color: accent);
         ScanLine(34, 26, 34, 124, color: accent);
         ScanLine(284, 26, 284, 124, color: accent);
+    }
+
+    internal void DrawAcePanel() => DrawPanel();
+
+    internal void DrawScan(SpaceSectorGrid grid)
+    {
+        DrawPanel();
         ScanLine(130, 44, 200, 44);
         ScanLine(130, 115, 200, 115);
         ScanLine(130, 44, 130, 115);

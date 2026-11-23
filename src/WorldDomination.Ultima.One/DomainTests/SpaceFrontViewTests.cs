@@ -63,7 +63,19 @@ public sealed class SpaceFrontViewTests
         visit.FrontPauseTicks.ShouldBe(ace ? 5 : 0);
         if (ace)
         {
-            visit.Message.ShouldBe("Space Ace!");
+            visit.Message.ShouldBe("Hit!!!");
+
+            // 21fc: a box over the cockpit, not a blank screen. The target inside it is cleared; the frame is not.
+            visit.CopyPixels(pixels);
+            pixels[74 * 320 + 157].ShouldBe((byte)0);
+            pixels[26 * 320 + 100].ShouldNotBe((byte)0);
+            pixels[60 * 320 + 9].ShouldNotBe((byte)0);
+            SpaceFlightSession.AcePanelText.ShouldBe(
+            [
+                (11, 6, "Thou hast achieved"),
+                (14, 8, "the rank of"),
+                (15, 10, "Space Ace!")
+            ]);
             keys.ShouldBeEmpty();
             keys.Enqueue((byte)'8');
             visit.FinishFrontPause(
@@ -237,7 +249,7 @@ public sealed class SpaceFrontViewTests
         visit.Experience.ShouldBe((short)6000);
         visit.VesselsDestroyed.ShouldBe((short)19);
         visit.ShowingAce.ShouldBeFalse();
-        visit.Message.ShouldBe("Fire");
+        visit.Message.ShouldBe("Fire!");
     }
 
     [Theory]

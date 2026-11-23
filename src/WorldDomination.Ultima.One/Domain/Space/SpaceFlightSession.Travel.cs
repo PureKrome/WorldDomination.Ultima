@@ -77,7 +77,7 @@ public sealed partial class SpaceFlightSession
         TransferActiveShip();
         // The arrival call to 254b leaves the fighter unset while DS:c9c is set.
         _front.ResetFighter();
-        Message = "Hyperjump complete.";
+        Say("Hyperjump complete.");
     }
 
     private void TransferActiveShip()
@@ -114,7 +114,6 @@ public sealed partial class SpaceFlightSession
         if (readKey() != 0)
         {
             ShowingScan = false;
-            Message = string.Empty;
             if (IsFrontView)
             {
                 _front.Redraw();

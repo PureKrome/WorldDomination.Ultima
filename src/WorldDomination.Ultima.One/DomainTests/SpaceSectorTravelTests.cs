@@ -129,7 +129,7 @@ public sealed class SpaceSectorTravelTests
         // Assert.
         pixels[91 * 320 + 170].ShouldBe((byte)3);
         pixels[100 * 320 + 200].ShouldBe((byte)0);
-        visit.Message.ShouldBe("Down: reverse out of berth");
+        visit.Message.ShouldBe("Docked!  Welcome to base!");
         visit.Fuel.ShouldBe((short)1000);
         visit.Shields.ShouldBe((short)1000);
         SpaceFlightSessionTests.Poll(visit, 4);

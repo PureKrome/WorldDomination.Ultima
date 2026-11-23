@@ -28,6 +28,14 @@ public sealed partial class SpaceFlightSession
     /// <summary>Gets whether the exact-twentieth-kill presentation is active.</summary>
     public bool ShowingAce { get; private set; }
 
+    /// <summary>The three lines inside the Ace panel as (text column, text row, text), from 21fc.</summary>
+    public static IReadOnlyList<(int Column, int Row, string Text)> AcePanelText { get; } =
+    [
+        (11, 6, "Thou hast achieved"),
+        (14, 8, "the rank of"),
+        (15, 10, "Space Ace!")
+    ];
+
     /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
     public bool AwaitingAceAcknowledgement => _aceAcknowledgementPolls != 0;
 
@@ -78,7 +86,7 @@ public sealed partial class SpaceFlightSession
         if (!_jumpDecelerating && _session.Enemies != 0 && _front.AdvanceFighter(Speed, jumping: _jumpSpeed != 0))
         {
             _enemyFiring = true;
-            Message = "Enemy firing!";
+            _session.Log.PrintLine("Alien fires!");
             return;
         }
 
@@ -101,7 +109,6 @@ public sealed partial class SpaceFlightSession
             if (_front.FinishAttack())
             {
                 _session.TakeEnemyHit();
-                Message = "Hit!";
             }
 
             if (PendingReturn is null)
@@ -135,7 +142,6 @@ public sealed partial class SpaceFlightSession
         _aceAcknowledgementPolls = 0;
         ShowingAce = false;
         _front.FinishAce(_session.Enemies);
-        Message = string.Empty;
     }
 
     private void CompleteFrontPoll(Func<byte> readKey, Action clearKeys)
@@ -188,7 +194,7 @@ public sealed partial class SpaceFlightSession
     private void DispatchFrontKey(byte key)
     {
         SpaceCommand command = SpaceKeyboard.Decode(key, frontView: true);
-        Message = command switch
+        Say(command switch
         {
             SpaceCommand.Pass => PassFront(),
             SpaceCommand.ToggleView => ToggleView(),
@@ -199,8 +205,8 @@ public sealed partial class SpaceFlightSession
             SpaceCommand.Hyperjump => StartJump(),
             SpaceCommand.Scan => StartScan(),
             SpaceCommand.Stats => "Not ported yet.",
-            _ => "Invalid command."
-        };
+            _ => Reject(key, command)
+        });
     }
 
     private string PassFront()
@@ -220,20 +226,18 @@ public sealed partial class SpaceFlightSession
         return string.Empty;
     }
 
+    // 2252: "Fire!" is printed first (sound 8 for the beam, 2 for a hit; #76). "Hit!!!" and the still-an-ace line are
+    // printed by SpaceSession.Fire.
     private string FireFront()
     {
+        _session.Log.PrintLine("Fire!");
         var shot = _front.Fire(_session);
         if (shot == SpaceShot.Ace)
         {
             ShowingAce = true;
+            _scene.DrawAcePanel();
         }
 
-        return shot switch
-        {
-            SpaceShot.Blocked => "Not enough fuel.",
-            SpaceShot.Missed => "Fire",
-            SpaceShot.Hit => "Enemy destroyed!",
-            _ => "Space Ace!"
-        };
+        return shot == SpaceShot.Blocked ? "Thou hast not enough fuel!" : string.Empty;
     }
 }
