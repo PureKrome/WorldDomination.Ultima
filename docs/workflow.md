@@ -1,7 +1,8 @@
 # Issue workflow
 
 Work lands directly on `main`: no pull requests and no squash merges. The gates below run locally;
-nothing else checks a commit before it reaches `main`.
+nothing else checks a commit before it reaches `main`. The [PR automation](pr-automation.md) stays in
+the repository, dormant, for a possible return to pull requests.
 
 ## Claiming work
 
