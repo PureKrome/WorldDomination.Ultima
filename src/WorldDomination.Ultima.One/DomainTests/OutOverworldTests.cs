@@ -56,6 +56,25 @@ public sealed class OutOverworldTests
     }
 
     [Fact]
+    public void Move_IntoTile47_EndsTheLineBeforeTheName()
+    {
+        // Arrange. 04af calls add3 and 9fd6(1,0x18) after "Blocked by a" and its space only for tile 0x2f,
+        // so the name and DS:018d start the next line.
+        var player = Player();
+        Object(player, 1, 47, 21, 30);
+        var session = Start(player);
+
+        // Act.
+        var result = session.Move(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutMoveResult.Monster);
+        session.CommandLine.ShouldBe(session.MoveText);
+        session.MoveText.ShouldEndWith(" ");
+        session.TurnMessages[0].ShouldBe("QA imp" + OutText.Exclaim); // The monster then attacks.
+    }
+
+    [Fact]
     public void Ready_PromptAndSelectionLinesComeFromTheExecutable()
     {
         // Arrange. bc20 prints DS:26a3; an unknown key prints "Ready " (its first six characters) and DS:26be.

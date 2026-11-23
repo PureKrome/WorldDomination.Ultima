@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
+using WorldDomination.Ultima.One.Domain.Out.Sound;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
@@ -8,8 +9,17 @@ internal sealed class OutSurvival(
     OutMap map,
     OutTileSet tiles,
     OutExecutable executable,
-    DateTimeOffset time)
+    DateTimeOffset time,
+    Func<byte[]?>? shownTiles = null)
 {
+    // a5b4 draws into the 19 × 9 view; 0x32 is the projectile tile of 0fef and 81fc, 0x31 the spell's (18fc).
+    internal const int Columns = 19, Rows = 9, CenterColumn = 9, CenterRow = 4, ArrowTile = 0x32, SpellTile = 0x31;
+    private const int StepTicks = 2; // ac2b(2) between the later projectile steps.
+    // INT 1Ch ticks at the PIT rate over the 16-bit divisor (as in OutSession's host clock).
+    private const double TicksPerSecond = 1_193_182.0 / 65_536;
+    private readonly List<OutAnimationFrame> _frames = [];
+    private byte[]? _screen;
+
     internal const int FirstMonster = 19, LastMonster = 47;
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
@@ -145,6 +155,68 @@ internal sealed class OutSurvival(
         }
     }
 
+    // The a5b4 draws of one scene (a player attack, or the monsters' attacks after c3ca redraws the view).
+    // The scene starts from the tiles DOS shows: the last poll's animated tiles, or a fresh view.
+    private void BeginScene(byte[]? shown)
+    {
+        if (shown is { Length: Columns * Rows })
+        {
+            _screen = [.. shown];
+            return;
+        }
+
+        _screen = new byte[Columns * Rows];
+        for (int row = 0; row < Rows; row++)
+        {
+            for (int column = 0; column < Columns; column++)
+            {
+                var point = OutMap.Wrap(
+                    record.Position.X + column - CenterColumn,
+                    record.Position.Y + row - CenterRow);
+                _screen[row * Columns + column] = TileAt(point, firstObject: 0);
+            }
+        }
+    }
+
+    // a5b4(tile, column, row): the cell changes at once; Hold keeps it on screen while DOS waits.
+    private void Draw(int column, int row, byte tile)
+    {
+        if (_screen is not null && (uint)column < Columns && (uint)row < Rows)
+        {
+            _screen[row * Columns + column] = tile;
+        }
+    }
+
+    private void Hold(int ticks)
+    {
+        if (_screen is not null && ticks > 0)
+        {
+            _frames.Add(new([.. _screen], ticks));
+        }
+    }
+
+    // play_sound blocks for the length of its routine (a speaker loop), and does nothing with sound off.
+    private int SoundTicks(int id) => record.SoundEnabled
+        ? (int)Math.Ceiling(OutSounds.Pulses(id).Sum(pulse => pulse.Loops) * OutSounds.LoopSeconds * TicksPerSecond)
+        : 0;
+
+    // The projectile of 0cf3 and 81fc at one step: tile on screen while the sound plays (step 1) or ac2b(2) waits.
+    private void DrawStep(int step, int sound, int column, int row, byte projectile, byte restore)
+    {
+        Draw(column, row, projectile);
+        Hold(step == 1 ? SoundTicks(sound) : StepTicks);
+        Draw(column, row, restore);
+    }
+
+    /// <summary>Takes the stills drawn since the last call, in order.</summary>
+    internal IReadOnlyList<OutAnimationFrame> TakeFrames()
+    {
+        OutAnimationFrame[] frames = [.. _frames];
+        _frames.Clear();
+        _screen = null;
+        return frames;
+    }
+
     private static int Reach(byte tile, (int X, int Y) delta)
     {
         int limit = tile is 23 or 25 or 31 or 47 ? 3 : 1;
@@ -172,6 +244,11 @@ internal sealed class OutSurvival(
             {
                 Chase(index, item);
             }
+        }
+
+        if (count > 0)
+        {
+            BeginScene(null); // c3ca redraws the view after the monsters have moved.
         }
 
         while (count > 0 && record.HitPoints > 0)
@@ -243,10 +320,19 @@ internal sealed class OutSurvival(
         for (int step = 1; step <= range; step++)
         {
             source = (source.X + Math.Sign(delta.X), source.Y + Math.Sign(delta.Y));
-            if (source == record.Position || ProjectileTile(
-                    source,
-                    record.FindObject(source, first: 0),
-                    waterPhase) == OutMap.Mountains)
+            // 81fc draws tile 0x32 at the step, then redraws the tile_at(…, 0) it covered.
+            byte restore = ProjectileTile(
+                source,
+                record.FindObject(source, first: 0),
+                waterPhase);
+            DrawStep(
+                step,
+                AttackSound,
+                CenterColumn + source.X - record.Position.X,
+                CenterRow + source.Y - record.Position.Y,
+                ArrowTile,
+                restore);
+            if (source == record.Position || restore == OutMap.Mountains)
             {
                 break;
             }
@@ -255,8 +341,11 @@ internal sealed class OutSurvival(
         int roll = _random.Next(1, 255); // 8320: even a ray that never reaches the player draws this.
         if (source == record.Position && roll < 200 - record.Stamina / 2 - 8 * record.Armour)
         {
+            Draw(CenterColumn, CenterRow, ArrowTile); // 81fc: the projectile lands on the player for the length of sound 2.
             int damage = _random.Next(1, 2 * DamageFactor(tile) + 1);
             play(HitSound);
+            Hold(SoundTicks(HitSound));
+            Draw(CenterColumn, CenterRow, record.Objects[0].Tile);
 
             // Short names end the line with " Hit!" (DS:16ea); longer names put "Hit! " (DS:1ac) on the
             // damage line. a966 prints the damage two characters wide before " damage" (DS:20c).
@@ -294,16 +383,16 @@ internal sealed class OutSurvival(
             return OutAttackResult.Unavailable;
         }
 
-        return Shoot(direction, waterPhase, messages, play, SwingSound, ReadiedWeaponRange(), damage, unchecked((short)(record.Agility + 50)));
+        return Shoot(direction, waterPhase, messages, play, SwingSound, ReadiedWeaponRange(), damage, unchecked((short)(record.Agility + 50)), ArrowTile);
     }
 
     // 1072 with a vehicle: 0fef draws the damage after the direction, then 0cf3 runs with sound 8, range 3, chance 80.
     internal OutAttackResult FireVehicle(OutDirection direction, int waterPhase, List<string> messages, Action<int> play) =>
-        Shoot(direction, waterPhase, messages, play, FireSound, FireRange, RollVehicleDamage(), FireChance);
+        Shoot(direction, waterPhase, messages, play, FireSound, FireRange, RollVehicleDamage(), FireChance, ArrowTile);
 
     // 18fc: 0cf3(dir, 7, 3, damage, 101, 0x31). The hit roll is still drawn, but 101 can never be exceeded.
     internal OutAttackResult CastRay(OutDirection direction, int waterPhase, List<string> messages, Action<int> play, int damage) =>
-        Shoot(direction, waterPhase, messages, play, SwingSound, FireRange, damage, SpellChance);
+        Shoot(direction, waterPhase, messages, play, SwingSound, FireRange, damage, SpellChance, SpellTile);
 
     // 0cf3 for the overworld:the sound argument plays on the first projectile step, hit or not.
     private OutAttackResult Shoot(
@@ -314,10 +403,12 @@ internal sealed class OutSurvival(
         int sound,
         int range,
         int damage,
-        int chance)
+        int chance,
+        byte projectile)
     {
         play(sound);
-        int index = FindTarget(direction, waterPhase, range);
+        BeginScene(shownTiles?.Invoke());
+        int index = FindTarget(direction, waterPhase, range, sound, projectile);
         if (index < 0)
         {
             messages.Add(OutText.Miss); // 0cf3: DS:01f1 when the ray reaches no monster.
@@ -332,9 +423,17 @@ internal sealed class OutSurvival(
             return OutAttackResult.Missed;
         }
 
+        // 0cf3 draws the projectile on the target again; it stays while sound 2 plays, then the monster
+        // (a wound) or the terrain it stood on (a kill) is redrawn.
+        int column = CenterColumn + monster.Position.X - record.Position.X;
+        int row = CenterRow + monster.Position.Y - record.Position.Y;
+        byte standing = monster.Tile;
+        Draw(column, row, projectile);
         play(HitSound); // 0cf3: sound 2 on a wound and again on a kill.
+        Hold(SoundTicks(HitSound));
         if (record.DamageObject(index, damage) > 0)
         {
+            Draw(column, row, standing);
             // DS:0203 and the name, then DS:018f after a short name (under 7 characters) or DS:018d ending the line,
             // and the damage two characters wide before DS:020c.
             string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + OutText.DamageWord;
@@ -347,6 +446,7 @@ internal sealed class OutSurvival(
 
         var target = record.Objects[index];
         record.RemoveObjectAt(target.Position);
+        Draw(column, row, map.TileAt(target.Position)); // 0cf3: map_tile_at once the monster is gone.
         _monsterCount--;
         int factor = DamageFactor(target.Tile);
         int coins = _random.Next(1, 4 * factor) + 10;
@@ -361,7 +461,7 @@ internal sealed class OutSurvival(
         return OutAttackResult.Killed;
     }
 
-    private int FindTarget(OutDirection direction, int waterPhase, int range)
+    private int FindTarget(OutDirection direction, int waterPhase, int range, int sound, byte projectile)
     {
         var (dx, dy) = OutSession.DirectionDelta(direction);
         for (int step = 1; step <= range; step++)
@@ -372,6 +472,7 @@ internal sealed class OutSurvival(
                 point,
                 index,
                 waterPhase);
+            DrawStep(step, sound, CenterColumn + step * dx, CenterRow + step * dy, projectile, tile);
             if (tile >= FirstMonster)
             {
                 return index;

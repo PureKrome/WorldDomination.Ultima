@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Out.Sound;
 using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -210,6 +211,7 @@ public sealed class OverworldSurvivalTests
         map[22 * 84 + 29] = 0x31;
         var session = Start(record, map);
         session.Pass();
+        _ = RunAnimation(session); // The attacker's ray (81fc) ends before the next key is taken.
 
         // Act.
         session.Move(OutDirection.West);
@@ -587,6 +589,131 @@ public sealed class OverworldSurvivalTests
         recoverySounds.ShouldBe([5]);
         session.TurnMessages.ShouldBe(afterPause); // Left on screen until the next command.
     }
+
+    [Fact]
+    public void BeginAttack_KillWithSoundOn_DrawsTheProjectileThroughSoundsSevenAndTwo()
+    {
+        // Arrange. 0cf3 draws tile 0x32 on the target (a5b4) while sound 7 plays, again while sound 2 plays, then
+        // redraws the terrain. play_sound blocks, so no key is taken until then.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+        bool animating = session.IsAnimating;
+        var refused = session.Move(OutDirection.West);
+        var projectile = Cell(session, 10, 4);
+        int ticks = RunAnimation(session);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        animating.ShouldBeTrue();
+        refused.ShouldBe(OutMoveResult.Unavailable);
+        projectile.ShouldBe(Cell(Start(ObjectView(0x32, 58)), 10, 4));
+        ticks.ShouldBe(SoundTicks(7) + SoundTicks(2));
+        session.IsAnimating.ShouldBeFalse();
+        Cell(session, 10, 4).ShouldBe(Cell(Start(Player()), 10, 4));
+    }
+
+    [Fact]
+    public void BeginFire_NoTargetWithSoundOn_DrawsEachStepOfTheRay()
+    {
+        // Arrange. The aircar's range of three: sound 8 on the first step, ac2b(2) on the other two; nothing is hit.
+        byte[] record = Player(5);
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 61, 22, 1);
+        var session = Start(record);
+
+        // Act.
+        var result = session.BeginFire(OutDirection.East);
+        Advance(session, SoundTicks(8));
+        var secondStep = Cell(session, 11, 4);
+        int ticks = SoundTicks(8) + RunAnimation(session);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.NoTarget);
+        secondStep.ShouldBe(Cell(Start(ObjectView(0x32, 59, 5)), 11, 4));
+        ticks.ShouldBe(SoundTicks(8) + 2 + 2);
+    }
+
+    [Fact]
+    public void Pass_AdjacentAttackersWithSoundOn_DrawTheProjectileAndHoldItOnTheHit()
+    {
+        // Arrange. The attack vector of Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout: the long archer
+        // misses (sound 3 on its step), then the imp steps on sound 3 and lands on the player while sound 2 plays.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 2, 25, 57, 23, 10);
+        var session = Start(record);
+
+        // Act.
+        session.Pass();
+        Advance(session, 2 * SoundTicks(3));
+        var landed = Cell(session, 9, 4);
+        int ticks = 2 * SoundTicks(3) + RunAnimation(session);
+
+        // Assert.
+        landed.ShouldBe(Cell(Start(ObjectView(0x32, 58)), 10, 4));
+        ticks.ShouldBe(2 * SoundTicks(3) + SoundTicks(2));
+    }
+
+    [Fact]
+    public void BeginAttack_KillOverworld_PrintsTheKilledLineAndTheCoinBreakdown()
+    {
+        // Arrange. 0cf3 prints "Killed the <name>" inline, then 0761 continues the line for a short name.
+        byte[] record = Player();
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        session.Coins.ShouldBe(16);
+        session.TurnMessages.ShouldBe(
+            [OutText.KilledThe + "QA imp" + OutText.ShortExclaim + "6" + OutText.Copper, " 1" + OutText.Silver]);
+    }
+
+    private static byte[] ObjectView(int tile, int x, int vehicle = 0)
+    {
+        byte[] record = Player(vehicle);
+        AddObject(record, 1, tile, x, 22, 10);
+        return record;
+    }
+
+    private static byte[] Cell(OutSession session, int column, int row)
+    {
+        byte[] pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        session.DrawView(pixels);
+        byte[] cell = new byte[16 * 16];
+        for (int y = 0; y < 16; y++)
+        {
+            pixels.AsSpan((row * 16 + y) * OutSession.ViewWidth + column * 16, 16).CopyTo(cell.AsSpan(y * 16));
+        }
+
+        return cell;
+    }
+
+    // Ticks the animation to its end, counting them.
+    private static int RunAnimation(OutSession session)
+    {
+        int ticks = 0;
+        while (session.IsAnimating)
+        {
+            session.AdvanceDosTimerTick();
+            ticks++;
+        }
+
+        return ticks;
+    }
+
+    // play_sound blocks for the routine's length: the pulse loops at 4 microseconds, in 18.2 Hz timer ticks.
+    private static int SoundTicks(int id) => (int)Math.Ceiling(
+        OutSounds.Pulses(id).Sum(pulse => pulse.Loops) * OutSounds.LoopSeconds * 1_193_182.0 / 65_536);
 
     private static void Advance(OutSession session, int ticks)
     {

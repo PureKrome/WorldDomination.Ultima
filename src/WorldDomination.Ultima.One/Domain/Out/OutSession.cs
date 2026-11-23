@@ -126,7 +126,7 @@ public sealed partial class OutSession
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
         _occupant = occupant;
-        _survival = new(record, map, tiles, executable, _clock.GetLocalNow());
+        _survival = new(record, map, tiles, executable, _clock.GetLocalNow(), ShownTiles);
         Turns = record.Turns;
         PrepareRecord();
     }
@@ -235,7 +235,9 @@ public sealed partial class OutSession
             _map,
             _tiles,
             _executable,
-            _clock.GetLocalNow());
+            _clock.GetLocalNow(),
+            ShownTiles);
+        _animation = null;
         _dungeon = null;
         _turnMessages.Clear();
         _area.Clear();
@@ -262,7 +264,7 @@ public sealed partial class OutSession
         _record.ClampStatus();
     }
 
-    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && !IsDeparting;
+    private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && !IsDeparting && !IsAnimating;
 
     /// <summary>Dispatches B, X, R, Z, T, S, G, H, V and outside a dungeon I, K, O, U, or supplies a DOS key byte to a prompt.</summary>
     public bool Interact(char key)
@@ -578,7 +580,12 @@ public sealed partial class OutSession
         var target = OutMap.Wrap(x, Position.Y + dy);
         byte targetTile = _survival.TileAt(target, firstObject: 1);
         var result = CheckMovement(targetTile, _record.Vehicle);
-        MoveText = BlockedText(result, targetTile) ?? _itemNames.DirectionName((int)direction);
+        MoveText = BlockedText(result, targetTile, out string? nameLine) ?? _itemNames.DirectionName((int)direction);
+        if (nameLine is not null)
+        {
+            _turnMessages.Add(nameLine); // 04af tile 0x2f: add3 and 9fd6(1,0x18) start a new line before the name.
+        }
+
         CommandLine = MoveText;
         if (result == OutMoveResult.Moved)
         {
@@ -908,6 +915,7 @@ public sealed partial class OutSession
             }
         }
 
+        StartAnimation();
         CheckDeath();
     }
 
@@ -978,7 +986,7 @@ public sealed partial class OutSession
     /// <summary>Records one DOS poll with no key. Returns true if it completed a command.</summary>
     public bool PollWithoutKey()
     {
-        if (IsDead || IsDeparting)
+        if (IsDead || IsDeparting || IsAnimating)
         {
             return false;
         }
@@ -1166,6 +1174,11 @@ public sealed partial class OutSession
             return false;
         }
 
+        if (IsAnimating)
+        {
+            return AdvanceAnimation();
+        }
+
         if (IsDead)
         {
             return AdvanceDeath();
@@ -1179,6 +1192,45 @@ public sealed partial class OutSession
         _pollTicks = 0;
         bool completed = PollWithoutKey();
         return completed || !IsAiming && !IsInteracting && Zone == OutZone.Overworld;
+    }
+
+    /// <summary>
+    /// Whether an attack's projectile is still being drawn: 0cf3 and 81fc draw tile 0x32 (0x31 for a spell) with
+    /// <c>a5b4</c> and wait on sounds and <c>ac2b(2)</c> between the steps, so DOS accepts no key until they end.
+    /// </summary>
+    public bool IsAnimating => _animation is not null;
+
+    private IReadOnlyList<OutAnimationFrame>? _animation;
+    private int _frame, _frameTicks;
+
+    // The tiles on screen when an attack starts: the last poll's animated view, if it is showing.
+    private byte[]? ShownTiles() => _showPollTiles ? _pollTiles : null;
+
+    private void StartAnimation()
+    {
+        var frames = _survival.TakeFrames();
+        if (frames.Count > 0)
+        {
+            _animation = frames;
+            _frame = 0;
+            _frameTicks = 0;
+        }
+    }
+
+    private bool AdvanceAnimation()
+    {
+        if (++_frameTicks < _animation![_frame].Ticks)
+        {
+            return false;
+        }
+
+        _frameTicks = 0;
+        if (++_frame >= _animation.Count)
+        {
+            _animation = null;
+        }
+
+        return true;
     }
 
     private bool AdvanceDeath()
@@ -1245,9 +1297,11 @@ public sealed partial class OutSession
     }
 
     // 048a prints message n of the DS:37ae table; 04af's monster case prints "Blocked by a" (DS:378c), "n" before a
-    // vowel (b900), a space, the 0742 name and DS:018d. The extra handling for tile 0x2f (add3) is not reproduced.
-    private string? BlockedText(OutMoveResult result, byte tile)
+    // vowel (b900), a space, the 0742 name and DS:018d. For tile 0x2f add3 and 9fd6(1,0x18) end the line after the
+    // space, so the name and DS:018d are a second line (nameLine).
+    private string? BlockedText(OutMoveResult result, byte tile, out string? nameLine)
     {
+        nameLine = null;
         int message = result switch
         {
             OutMoveResult.Water => 0,
@@ -1271,7 +1325,14 @@ public sealed partial class OutSession
         }
 
         string name = _executable.MonsterName(tile) ?? "";
-        return text + (OutText.IsVowel(name) ? "n" : "") + " " + name + OutText.Exclaim;
+        string first = text + (OutText.IsVowel(name) ? "n" : "") + " ";
+        if (tile == OutSurvival.LastMonster)
+        {
+            nameLine = name + OutText.Exclaim;
+            return first;
+        }
+
+        return first + name + OutText.Exclaim;
     }
 
     // OUT 1000:04af: preserve the order of the checks and the inclusive 19–47 range.
@@ -1294,6 +1355,12 @@ public sealed partial class OutSession
         if (pixels.Length < ViewWidth * ViewHeight)
         {
             throw new ArgumentException("The buffer must hold the complete OUT view.", nameof(pixels));
+        }
+
+        if (_animation is { } frames)
+        {
+            DrawTiles(pixels, frames[_frame].Tiles);
+            return;
         }
 
         if (IsDead)
@@ -1319,11 +1386,16 @@ public sealed partial class OutSession
             return;
         }
 
+        DrawTiles(pixels, _showPollTiles ? _pollTiles : null);
+    }
+
+    private void DrawTiles(Span<byte> pixels, byte[]? shown)
+    {
         for (int row = 0; row < ViewRows; row++)
         {
             for (int column = 0; column < ViewColumns; column++)
             {
-                byte tile = _showPollTiles ? _pollTiles[row * ViewColumns + column] : ViewTile(column, row);
+                byte tile = shown is null ? ViewTile(column, row) : shown[row * ViewColumns + column];
                 for (int y = 0; y < OutTileSet.Size; y++)
                 {
                     int start = (row * OutTileSet.Size + y) * ViewWidth + column * OutTileSet.Size;

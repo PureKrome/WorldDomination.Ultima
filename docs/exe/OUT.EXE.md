@@ -192,8 +192,9 @@ crossed into another continent, `despawn_continent_monsters(old)` removes the mo
 Message text (#72): `048a` prints entry *n* of `DS:37ae` (0 water, 1 mountains, 2 woods, 3 frigate, 4 raft, 6 land;
 entry 5 is "Blocked by a" at `DS:378c`). The monster case prints that string, "n" when the name's first letter is a
 vowel (`b900`: A, E, I, O or U after `to_upper`), a space, the `0742` name (`DS:2ab8`, index `(tile−19)/2`) and
-`DS:018d` ("!"). For tile 47 `04af` also calls `add3` and `9fd6(1,0x18)` before the name; the port does not
-reproduce that. The port exposes the text as `OutSession.MoveText`.
+`DS:018d` ("!"). For tile 47 `04af` also calls `add3` and `9fd6(1,0x18)` after the space (the `ac0a` newline), so the name and `!` are a
+second line (#130): `OutSession.MoveText` and the command line end at the space and the name line is the first turn message.
+The port exposes the text as `OutSession.MoveText`.
 
 ### Names, coins and dungeon monster texts (#72)
 
@@ -302,7 +303,7 @@ Names: pointer table `DS:2ab8` (the Thief entry reuses the class name "Thief").
   "Hit! " (`DS:1ac`) at the start of the next line. `a966` prints the damage two characters wide, padded with
   spaces, then " damage" (`DS:20c`). A miss or blocked ray prints "Missed!" (`DS:1e1`), after a space on the
   same line for names shorter than 9 characters, otherwise on a new line. The port reports these lines and
-  sounds; it does not draw the tile `0x32` projectile or the `ac2b(2)` step delays. OUT startup rejects a
+  sounds, and the projectile frames described under `0cf3` (#130). OUT startup rejects a
   missing name for tiles 19–47.
 
 ### Objects
@@ -447,6 +448,16 @@ the object's word at `+8`; on death, compact, decrement the spawn count, draw co
 Projectile map reads pass raw coordinates to `a37d`; unlike movement, they do not wrap at the
 seams. The packed byte address can alias the adjacent record or tile data.
 
+**Projectile animation (#130).** `0cf3` (player, tile `0x32`; spell `0x31`) and `81fc` (monster, tile `0x32`) draw
+with `a5b4(tile, column, row)` at view cell `(9+dx, 4+dy)` per step, then `play_sound(n)` on the first step (the sound
+blocks for its length) or `ac2b(2)` (two INT 1Ch ticks) on the later ones, then redraw `tile_at` (`81fc` with objects
+from index 0, `0cf3` from 1). A hit draws the projectile again on the target (`0cf3`) or the player (`81fc`, cell (9,4)); it
+stays while sound 2 plays, then the monster is redrawn (a wound), the `map_tile_at` terrain (a kill) or the player tile. The port
+records these draws as stills (`OutAnimationFrame`: the 19 x 9 view tiles and a tick count). `OutSession.IsAnimating` is true
+while they last; `AdvanceDosTimerTick` steps through them, `DrawView` draws the current one and commands wait (DOS takes no
+key until the loop ends). A sound's length is its `OutSounds` pulse loops at 4 microseconds, rounded up to 18.2 Hz ticks; with
+sound off the first step shows nothing, as in DOS. The text lines are still shown at once, not interleaved with the stills.
+
 ### Death and recovery (`c47c`, `8c20`)
 
 `8e8f/8ea8` check HP and food before entering the key loop. `c47c` starts by clearing HP,
@@ -501,12 +512,12 @@ draw the caps as pixels (the prompt marker at column 0, row 24 every poll, the
 dungeon level and facing labels, the Ready and Z)tats titles) and `c655` blinks the `DS:3a24` cursor after the text on
 row 24 every three timer ticks while OUT waits for a key.
 
-WinForms uses nominal BIOS cadence and omits the per-key wait, audio,
-projectile presentation and input-buffer flushing. No foreground host parity run was
+WinForms uses nominal BIOS cadence and omits the per-key wait, audio
+and input-buffer flushing. No foreground host parity run was
 performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
 shares `DS:267c` with the overworld, including the generator's reseeds. Controlled
 original-game verification of the resulting RNG sequence on exit is pending. The projectile animation
-and full DOS combat messages are not part of this port.
+is modelled as stills (above); the host draws them through `DrawView`.
 
 ### Firing: `cmd_fire` (`1000:53da`)
 
