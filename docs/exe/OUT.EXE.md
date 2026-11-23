@@ -428,6 +428,26 @@ shares `DS:267c` with the overworld, including the generator's reseeds. Controll
 original-game verification of the resulting RNG sequence on exit is pending. F)ire,
 overworld magic and full DOS combat messages are not part of this port.
 
+## Towns and castles: dropping (`cmd_drop`, `1000:204d`)
+
+Only in a town or castle (`[8b9a]` 1 or 2); elsewhere it prints "Drop?" (`DS:0423`) with sound 1. Otherwise it asks
+"Drop Pence,Weapon,Armour:" (`DS:0429`) and reads one key (`to_upper`): `P` runs `1bc0`, `W` `1d71`, `A` `1edf`,
+anything else prints "nothing". Every path takes a turn like any other OUT command.
+
+- **Pence (`1bc0`)**: "pence: " and a four-digit amount (`b0b5`). Zero prints "none"; more than the coins prints
+  "Thou hast not that much!" with sound 1. Otherwise the coins drop and the outcome depends on the zone:
+  - Town, tile `'3'`: hits += amount * 3 / 2, then `random(1, 255)`; below 17 picks `random(1, 7)` (3 becomes 4),
+    raises the word at `DS:3afa + 2 * spell` (spell-table index spell + 1, no cap) and prints "Alakazot!",
+    otherwise "Shazam!"; sound 5 either way. Other town tiles print "Ok!" with no draw and no sound.
+  - Castle (`1ae4`), tile `'3'`, `'4'` or `'5'`: "Shazam!" and sound 5 first, then tile `'5'` adds amount * 3 food,
+    tile `'4'` with an amount of 10 or more adds one `random(1, 15)` weapon (below 255), tile `'3'` adds
+    amount / 10 to attribute `random(1, 6)` (capped at 99). Other castle tiles print "Ok!".
+- **Weapon / armour (`1d71`, `1edf`)**: "weapon: " / "armour: "; owned items 1.. are listed in a window (`1cf6`)
+  as the letter `'a' + index`, `)` and the name. None owned prints "none" with no window. The reply is lowercased
+  (`a30c`) and minus `'a'` is the index; a bad or unowned index prints "none". A valid choice prints the name and
+  decrements the count; if it was the record's readied weapon (`0x2a`) or armour (`0x2e`) and the count reaches
+  zero, the readied field becomes 0. `1d35` closes the window and sets the redraw flag `[ad44]`.
+
 ## Towns and castles: stealing (`cmd_steal`, `1000:5db1`)
 
 Only works in a town or castle (`[8b9a]` 1 or 2); anywhere else it prints "?". You must be standing on a shop

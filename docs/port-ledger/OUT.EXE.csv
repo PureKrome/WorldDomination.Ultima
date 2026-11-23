@@ -26,13 +26,13 @@ address,size,name,status,port,note
 1000:1769,403,cast_prayer,partial,DungeonRun.Cast,Dungeon prayer (random 1-10 with 4->5) ported; overworld prayer (HP/food to 15 or 25% monster removal via 8194) not ported; C outdoors not wired
 1000:18fc,259,FUN_1000_18fc,todo,,Outdoor Magic Missile/Kill cast (direction prompt; Wizard auto-success else Int+50 roll; 0cf3 ray dmg 12f2 or 9999); not ported
 1000:19ff,229,cmd_cast,partial,DungeonRun.Cast,Dungeon path ported incl. used-up spell sound 6; town/castle Cast -- no effect + sound 6 and overworld routing (1769/18fc/dungeon spell only) not ported; host only accepts C underground
-1000:1ae4,220,FUN_1000_1ae4,todo,,Castle pence drop on tiles '3'/'4'/'5': attribute/weapon/food gains; D)rop not ported
-1000:1bc0,310,FUN_1000_1bc0,todo,,Drop pence: amount prompt; coin check; town tile '3' HP gain + 16/255 random spell; castle -> 1ae4; not ported
-1000:1cf6,63,FUN_1000_1cf6,todo,,Drop item list window (clear box + header); part of unported D)rop
-1000:1d35,60,FUN_1000_1d35,todo,,Closes Drop window and flags interior redraw (DS:ad44); part of unported D)rop
-1000:1d71,366,FUN_1000_1d71,todo,,Drop weapon menu: list owned weapons; decrement; unready if last; not ported
-1000:1edf,366,FUN_1000_1edf,todo,,Drop armour menu: list owned armour; decrement; unready if last; not ported
-1000:204d,175,cmd_drop,todo,,D)rop command (towns/castles only; Pence/Weapon/Armour; else message + sound 1); key not wired in host
+1000:1ae4,220,FUN_1000_1ae4,ported,OutSession.DropAtCastle,"Castle tiles 3/4/5 after a pence drop: Shazam! + sound 5, then attribute (random 1-6, capped 99), weapon (random 1-15, 10+ pence) or 3 food per pence; other tiles Ok!"
+1000:1bc0,310,FUN_1000_1bc0,ported,"OutSession.DropPence,OutSession.DropInTown","Pence prompt; none / not that much (sound 1); town tile 3 hits +3/2 per pence, 16/255 random spell (Alakazot!), Shazam! + sound 5; other Ok!"
+1000:1cf6,63,FUN_1000_1cf6,ported,OutDialogue.DropItem,Drop item window: modelled as OutDialogue lines (host draws the generic window)
+1000:1d35,60,FUN_1000_1d35,ported,OutDialogue.DropItem,Window close and redraw flag: the dialogue ends and the host redraws the frame
+1000:1d71,366,FUN_1000_1d71,ported,OutDialogue.DropItem,"Weapon list a)-letters by index, decrement, readied weapon (0x2a) cleared when the last one goes; none for bad key"
+1000:1edf,366,FUN_1000_1edf,ported,OutDialogue.DropItem,"Armour list, decrement, readied armour (0x2e) cleared when the last one goes; none for bad key"
+1000:204d,175,cmd_drop,ported,"OutSession.Drop,OutDialogue.Drop","Towns/castles: Drop Pence,Weapon,Armour: menu, nothing for other keys; elsewhere Drop? with sound 1; takes a turn"
 1000:20fc,69,load_town_people,ported,InteriorVisit.Create,Copies 15 actor slots from DS:31dc + layout*0x78
 1000:2141,39,FUN_1000_2141,host,"OutDialogue.Acknowledge, OutDialogue.AcknowledgeCampaign",10001-poll key wait replaced by explicit key acknowledgement (documented in OUT.EXE.md)
 1000:2168,90,FUN_1000_2168,host,LauncherWindow.DrawOutInteraction,Draws dialog frame lines and sets cursor; host draws its own interaction panel
