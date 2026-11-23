@@ -5,6 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 public sealed partial class OutSession
 {
     private const int LastCastleQuest = 8, QuestPending = -1, QuestComplete = 1;
+    private const int QuestSound = 5, NoEffectSound = 6;
     private const int LandmarkWeapon = 2, LandmarkNoGain = 6, LandmarkAttributes = 0x3708;
     private const int MaximumAttribute = 99, StrengthAttribute = 1;
     private const int RescueReward = 500, SpaceAceVessels = 20, TimeTravelExperience = 7000;
@@ -41,7 +42,13 @@ public sealed partial class OutSession
             gain = LandmarkGain(index, selector);
         }
 
-        var message = index == LandmarkNoGain ? name : $"{name}: {gain ?? "No gain."}";
+        if (index != LandmarkNoGain)
+        {
+            // 50c6: sound 5 after a gain; otherwise DS:0b9d and sound 6, also on a repeat visit.
+            Play(gain is null ? NoEffectSound : QuestSound);
+        }
+
+        var message = index == LandmarkNoGain ? name : $"{name}: {gain ?? "Hmmmm...no effect!"}";
         _ = _dialogue.AcknowledgeCampaign(completed ? $"{CompletedQuest} {message}" : message);
         return new OutEnterResult.Landmark(name);
     }
@@ -95,6 +102,7 @@ public sealed partial class OutSession
         }
 
         _record.SetQuest(castle, QuestComplete);
+        Play(QuestSound); // 5085: DS:0b66 then sound 5.
         return true;
     }
 
@@ -193,6 +201,11 @@ public sealed partial class OutSession
     {
         if (pence == 0 || pence > _record.Coins)
         {
+            if (pence != 0)
+            {
+                Play(CommandSound); // 794e: DS:03e4 "not that much" with sound 1.
+            }
+
             return pence == 0 ? "Nothing offered." : "Thou hast not that much!";
         }
 

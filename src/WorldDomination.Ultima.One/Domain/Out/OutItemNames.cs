@@ -26,6 +26,10 @@ internal sealed class OutItemNames(OutExecutable executable)
         return FormattableString.Invariant($"{kind} {index}");
     }
 
+    // 10c2 prints this lowercase table (DS:2804), not the Ready-menu names at DS:277e.
+    internal string ShortWeaponName(int index) => (uint)index < OutInventory.Count(OutItemKind.Weapon) && Read(0x2804, index) is { } name
+        ? name : FormattableString.Invariant($"Weapon {index}");
+
     internal string Identity(OutRecord record)
     {
         string? race = (uint)record.Race < 4 ? Read(0x283c, record.Race) : null;

@@ -183,12 +183,12 @@ internal sealed partial class LauncherWindow : Form
                 return false;
             }
 
-            _outCommand = DescribeAttack(session.FinishAttack(aim));
+            _outCommand = DescribeAttack(session.FinishAttack(aim), session);
         }
         else if (session.Zone != OutZone.Dungeon &&
             (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
-            _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)));
+            _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)), session);
         }
         else if (letter == Keys.E)
         {
@@ -219,14 +219,14 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (session.Zone == OutZone.Dungeon && ToDungeonCommand(letter) is { } command)
         {
-            _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session.DungeonFloor);
+            _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session);
         }
         else if (session.Zone == OutZone.Dungeon && ToAttackShortcut(key) is not null)
         {
             _outCommand = DescribeDungeonCommand(
                 session.NavigateDungeon(DungeonCommand.Attack),
                 DungeonCommand.Attack,
-                session.DungeonFloor);
+                session);
         }
         else if (session.Zone != OutZone.Dungeon && ToOutDirection(key) is { } direction)
         {
@@ -254,10 +254,10 @@ internal sealed partial class LauncherWindow : Form
         _ => null
     };
 
-    private static string DescribeAttack(OutAttackResult result) => result switch
+    private static string DescribeAttack(OutAttackResult result, OutSession session) => result switch
     {
         OutAttackResult.AwaitingDirection => "Attack - direction?",
-        OutAttackResult.CannotAttack => "Cannot attack with that item.",
+        OutAttackResult.CannotAttack => session.AttackRefusal,
         OutAttackResult.NoTarget => "Nothing there.",
         OutAttackResult.Missed => "Missed.",
         OutAttackResult.Hit => "Hit.",
@@ -284,7 +284,7 @@ internal sealed partial class LauncherWindow : Form
     private static string DescribeDungeonCommand(
         DungeonCommandResult result,
         DungeonCommand command,
-        int? floor) => result switch
+        OutSession session) => result switch
     {
         DungeonCommandResult.Moved => "Forward",
         DungeonCommandResult.Blocked => "Forward - path blocked!",
@@ -294,18 +294,20 @@ internal sealed partial class LauncherWindow : Form
         DungeonCommandResult.FoundDoor => "Thou dost find a secret door!",
         DungeonCommandResult.FoundNothing => "Nothing.",
         DungeonCommandResult.NoLadder => "K-Limb what?", // DS:0cdc + DS:0ce3.
-        DungeonCommandResult.FaceLadder => "Thou must face the ladder!",
-        DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {floor ?? 0}",
-        DungeonCommandResult.Descended => $"Down to level {floor}",
+        DungeonCommandResult.FaceLadder => "K-Limb", // 581a: DS:0cdc, then DS:0cea on its own line.
+        DungeonCommandResult.AmbushBlocked => "Open coffin", // 59d7: 58f8 spawns nothing and prints nothing.
+        DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {session.DungeonFloor ?? 0}",
+        DungeonCommandResult.Descended => $"Down to level {session.DungeonFloor}",
         DungeonCommandResult.Passed => "Pass",
-        DungeonCommandResult.CannotAttack => "Cannot attack with that item.",
+        DungeonCommandResult.CannotAttack => session.AttackRefusal,
         DungeonCommandResult.NoTarget => "Nothing there.",
         DungeonCommandResult.Missed => "Missed.",
         DungeonCommandResult.Hit => "Hit!",
         DungeonCommandResult.Killed => "Killed!",
-        DungeonCommandResult.NothingToOpen => "Nothing opened.",
-        DungeonCommandResult.Ambushed => "A monster appeared!",
-        DungeonCommandResult.Trapped => "Thou hast set off a trap!",
+        DungeonCommandResult.NothingToOpen when command == DungeonCommand.Unlock => "Unlock chest - none here!", // 7b63: DS:163d, DS:0d20.
+        DungeonCommandResult.NothingToOpen => "Open coffin - none here!", // 59d7: DS:0d18, DS:0d20.
+        DungeonCommandResult.Ambushed => "Open coffin", // 59d7: 58f8 spawns the monster silently.
+        DungeonCommandResult.Trapped => "Unlock chest", // 7b63: the trap text follows on its own line.
         DungeonCommandResult.Looted => "Thou dost find treasure!",
         DungeonCommandResult.NoSpell => "Out of that spell.",
         DungeonCommandResult.SpellFailed => "Spell failed.",
@@ -365,7 +367,7 @@ internal sealed partial class LauncherWindow : Form
         AdvanceOut(session);
         if (session.IsAiming)
         {
-            _outCommand = DescribeAttack(session.FinishAttack(null));
+            _outCommand = DescribeAttack(session.FinishAttack(null), session);
         }
         else if (PressOutInteraction(session, key))
         {

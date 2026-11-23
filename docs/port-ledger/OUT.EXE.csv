@@ -4,28 +4,28 @@ address,size,name,status,port,note
 1000:03dc,13,FUN_1000_03dc,runtime,,Startup fatal error: INT 21h AH=09 print then exit 1 (jump target from entry)
 1000:03e9,88,load_player,ported,"OutSession.Start, OutSession.ResumeFromTransfer",Loads selected playerN.u1 (820 bytes); inuse.u1 resume replaced by in-process transfer
 1000:0441,53,load_tiles,ported,"OutTileSet.FileName, OutSession.StartOverworld",Adapter-specific tile file load
-1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerPlayer.Play",Gated on sound flag; but only sounds 0/1/4 are ever requested by the port (see callers)
+1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerPlayer.Play",Gated on sound flag; sounds 0 to 7 are requested at their DOS points (see each caller); only F)ire and D)rop (todo) and the tavern are missing
 1000:048a,37,blocked_message,ported,"OutSession.Move, LauncherWindow.DescribeMove",Sound 0 played; DS:37ae message text paraphrased by host
 1000:04af,440,can_move_overworld,partial,OutSession.CheckMovement,Checks/order/sound 0 ported; monster-blocked message omits the monster name (DS:2ab8); tile 0x2f extra handling (add3) not reproduced
 1000:066f,203,cmd_move,ported,"OutSession.Move, InteriorVisit.Move, OutSession.NavigateDungeon",Zone dispatch; step sound 4 for vehicle<3; continent despawn; seam Y shift
 1000:0742,31,FUN_1000_0742,partial,OutExecutable.MonsterName,Used by the monster attack lines (81fc); the blocked message at 04af still omits the name (#72)
 1000:0761,397,award_coins,partial,OutRecord.Earn,Coin add and 9999 cap ported; copper/silver/gold breakdown message not shown (dungeon prints 'Found N coins'; overworld nothing)
 1000:08ee,57,quest_kill_check,ported,"DungeonRun.MonsterKilled, OutSession.OnDungeonMonsterKilled",Quest kill check for types 9/14/19/24 before rewards
-1000:0953,599,attack_dungeon_cell,partial,DungeonRun.Hit,Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) not played; text paraphrased
+1000:0953,599,attack_dungeon_cell,partial,DungeonRun.Hit,Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; text paraphrased
 1000:0baa,168,find_dungeon_target,ported,DungeonRun.FindTarget,Range scan stops at wall/secret/field/door; monster on door counts
-1000:0c52,161,dungeon_attack,partial,DungeonRun.Attack,Target then damage random(2 Str+8*weapon) and Agility+50 chance ported; sound 7 not played
-1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; projectile animation absent; sounds 2/param absent; 'Missed/Hit/Killed the <name>' and damage text not shown
+1000:0c52,161,dungeon_attack,ported,DungeonRun.Attack,Target then damage random(2 Str+8*weapon) and Agility+50 chance ported; sound 7 played before the target search
+1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; sound 7 on the first step and 2 on a wound or kill played; projectile animation absent; Missed/Hit/Killed the <name> and damage text not shown
 1000:0fef,131,FUN_1000_0fef,partial,OutSurvival.RollWeaponDamage,Weapon branch (param 7) ported; cmd_fire branch (range 3 chance 80 dmg 30+rand(vehicle*10)) not ported since F)ire is not ported
 1000:1072,80,FUN_1000_1072,partial,"OutSession.BeginAttack, OutSession.FinishAttack, OutSession.PollWithoutKey",Direction prompt and 1500-poll timeout ported for Attack; cmd_fire caller path absent
-1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, DungeonRun.Attack","Zero-range refusal (sound 1) and town/castle attacks via 0cf3->2b6d ported; DOS prints Attack with <weapon>? while the host shows its own text"
+1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, OutSession.AttackRefusal, DungeonRun.Attack","Zero-range refusal (Attack with <weapon>? from DS:2804, sound 1) and town/castle attacks via 0cf3->2b6d ported; the host direction prompt is not the DOS Attack with <weapon> - <direction> line"
 1000:1135,88,exec_with_player,host,"OutSession.CaptureTransfer, OutSession.PendingSpaceDeparture, OutSession.PendingMondainDeparture",inuse.u1 write + execl replaced by in-process SPACE/MONDAIN handoff
-1000:118d,357,cmd_board,partial,"OutSession.Board, OutSession.BoardTimeMachine",Tile 11-18 boarding/vehicle mapping/gem check ported; sound 1 on refusals not played; Mount/Board prefix and DS:028d text paraphrased
+1000:118d,357,cmd_board,partial,"OutSession.Board, OutSession.BoardTimeMachine","Tile 11-18 boarding/vehicle mapping/gem check ported; Board?, X-it thy craft first! and Nothing to Board! with sound 1 ported; Mount/Board prefix and DS:028d text paraphrased"
 1000:12f2,95,magic_missile_damage,ported,DungeonRun.MagicMissile,random(1 Int) with weapon 8/9/10/11 multipliers; outdoor caller 18fc not ported
 1000:1351,87,loot_dungeon_container,ported,DungeonRun.Loot,Clears item and awards random(3 level^2+9) coins
-1000:13a8,941,cast_spell_effect,partial,DungeonRun.ApplySpell,All spell effects ported; success sound 5 / failure sound 6 not played; incantation text (DS:2b56) not shown
+1000:13a8,941,cast_spell_effect,partial,"DungeonRun.ApplySpell, DungeonRun.Cast",All spell effects ported; success sound 5 and failure sound 6 played (attack spells play 5 from 0953 on a hit); incantation text (DS:2b56) not shown
 1000:1769,403,cast_prayer,partial,DungeonRun.Cast,Dungeon prayer (random 1-10 with 4->5) ported; overworld prayer (HP/food to 15 or 25% monster removal via 8194) not ported; C outdoors not wired
 1000:18fc,259,FUN_1000_18fc,todo,,Outdoor Magic Missile/Kill cast (direction prompt; Wizard auto-success else Int+50 roll; 0cf3 ray dmg 12f2 or 9999); not ported
-1000:19ff,229,cmd_cast,partial,DungeonRun.Cast,Dungeon path ported; town/castle 'Cast -- no effect' + sound 6 and overworld routing (1769/18fc/'dungeon spell only') not ported; host only accepts C underground
+1000:19ff,229,cmd_cast,partial,DungeonRun.Cast,Dungeon path ported incl. used-up spell sound 6; town/castle Cast -- no effect + sound 6 and overworld routing (1769/18fc/dungeon spell only) not ported; host only accepts C underground
 1000:1ae4,220,FUN_1000_1ae4,todo,,Castle pence drop on tiles '3'/'4'/'5': attribute/weapon/food gains; D)rop not ported
 1000:1bc0,310,FUN_1000_1bc0,todo,,Drop pence: amount prompt; coin check; town tile '3' HP gain + 16/255 random spell; castle -> 1ae4; not ported
 1000:1cf6,63,FUN_1000_1cf6,todo,,Drop item list window (clear box + header); part of unported D)rop
@@ -53,7 +53,7 @@ address,size,name,status,port,note
 1000:286b,227,guard_step,ported,InteriorVisit.MoveGuard,Town and castle guard approach (x first; dist<13); sound 4 on step
 1000:294e,293,guard_attack,ported,InteriorVisit.GuardAttack,"Hit roll, damage random(2 HP/128+15), 'Attacked by guard!', 'Missed!'/'Hit!...N damage!' and sounds 7/2"
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
-1000:2b6d,529,town_attack,partial,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, alert, king immunity, kill XP and castle-only jester key ported; player attack sounds 7/2 and damage/name text absent"
+1000:2b6d,529,town_attack,partial,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, alert, king immunity, kill XP and castle-only jester key ported; Missed! for a miss or empty cell is the host result text; actors outside the six-entry table at CS:2cae are ignored although DOS damages them"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
 1000:2f3b,171,FUN_1000_2f3b,todo,,Transport shop name banner (Scooter's/Sly Sam's etc. DS:0553-05c5) not shown; roadmap lists shop names as open
 1000:2ff6,186,FUN_1000_2ff6,todo,,Armour shop name banner (DS:05d1-064d) not shown
@@ -108,8 +108,8 @@ address,size,name,status,port,note
 1000:4dbf,164,enter_castle,ported,"InteriorVisit.Create,InteriorVisit.RollKeyFit,OutSession.TryEnterInterior",per-visit state (key/alert/storeroom) reset by new visit
 1000:4e63,63,enter_town,ported,"InteriorVisit.Create,OutSession.TryEnterInterior","start (19,17); ad48 tavern counter clear has no port (tavern absent)"
 1000:4ea2,467,FUN_1000_4ea2,todo,,landmark inscription texts (DS:099e-0b59 e.g. 'FORTES FORTUNA ADIUVAT!' / Ozymandias) never shown; port shows location name only
-1000:5085,65,quest_done,partial,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",'A quest has been completed!' shown but sound 5 not played
-1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; inscription (4ea2) absent; sound 5 on gain and 6 + 'Hmmmm...no effect!' absent; gain text paraphrased
+1000:5085,65,quest_done,ported,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",A quest has been completed! shown and sound 5 played
+1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; sound 5 on gain and 6 + Hmmmm...no effect! ported; inscription (4ea2) absent; gain text paraphrased
 1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
 1000:53da,143,cmd_fire,todo,,F)ire not ported: cannons (frigate) / lasers (aircar) range-8 attack via 1072; 'Fire - not here' + sound 1
 1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1
@@ -123,12 +123,12 @@ address,size,name,status,port,note
 1000:564b,172,cmd_inform,ported,"OutSession.Inform,OutSession.NavigateDungeon,DungeonRun.Search","Outside a dungeon: the city of <town>, castle/landmark/dungeon name, You are at sea / in the woods / in the lands + continent; takes a turn"
 1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon",exit HP bonus capped 9999; bonus text paraphrased
 1000:57df,59,climb_down,ported,"DungeonRun.Climb,LauncherWindow.DescribeDungeonCommand",
-1000:581a,163,cmd_klimb,partial,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1 and No ladder shows K-Limb what?; must-face-ladder text is one line in the host, DOS splits it"
+1000:581a,163,cmd_klimb,ported,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1: K-Limb what?, or K-Limb then Thou must face the ladder! on its own row"
 1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,LauncherWindow.PressOutText",'Noise on/off'
 1000:58f8,223,spawn_monster_at,ported,DungeonRun.Populate,bounded 50-try type draw; open/ladder + empty check in DungeonRun.Open
-1000:59d7,311,cmd_open,partial,"DungeonRun.Open,OutSession.Interact","Dungeon coffin ported; Open? + sound 1 outside a dungeon; dungeon none-here sound 1 absent"
+1000:59d7,311,cmd_open,ported,"DungeonRun.Open,OutSession.Interact,LauncherWindow.DescribeDungeonCommand","Dungeon coffin ported; Open? + sound 1 outside a dungeon; Open coffin - none here! plays sound 1; a coffin ambush roll onto a door/field spawns nothing silently (58f8), no sound"
 1000:5b0e,70,save_selected_player,ported,"OutSession.Save,OutRecord.Snapshot,PlayerSlotStorage.UpdateSlot",host shows 'Game saved.'
-1000:5b54,54,cmd_quit,partial,"OutSession.Save,LauncherWindow.PressOutKey",'Quit - only allowed outdoors!' shown but sound 1 absent
+1000:5b54,54,cmd_quit,ported,"OutSession.Save,LauncherWindow.PressOutKey",Quit - only allowed outdoors! shown with sound 1
 1000:5b8a,112,steal_caught_check,ported,InteriorVisit.Caught,"One random(1,255): alerted or <38 caught; thief or >77 escapes; 'Oh no!  Thou wert caught!' sets the alert"
 1000:5bfa,192,steal_weapon,ported,InteriorVisit.Find,"random(1,15) weapon; 'Thou dost find a(n)' with b900 vowel test and the nine-character line break; count capped at 255"
 1000:5cba,122,steal_food,ported,InteriorVisit.Find,"random(2,31) food; 'Thou dost find N bags of' / 'food!'"
@@ -137,7 +137,7 @@ address,size,name,status,port,note
 1000:5e4f,29,FUN_1000_5e4f,host,LauncherWindow.DrawOutInteraction,clears shop/tavern message box
 1000:5e6c,28,FUN_1000_5e6c,partial,OutDialogue.Acknowledge,purchase box message DS:0da6 not reproduced; port acknowledges with item name
 1000:5e88,28,FUN_1000_5e88,partial,OutDialogue.Acknowledge,sale box message DS:0dac not reproduced; port acknowledges with item name
-1000:5ea4,37,FUN_1000_5ea4,partial,"OutShops.NoMoney,OutDialogue.Acknowledge",'Thou canst not afford it!' paraphrased 'Not enough coins.'; sound 1 absent
+1000:5ea4,37,FUN_1000_5ea4,partial,"OutShops.NoMoney,OutDialogue.Priced",Thou canst not afford it! paraphrased Not enough coins.; sound 1 played
 1000:5ec9,660,FUN_1000_5ec9,todo,,tavern: seduced/back after night and barkeep tips 1-8 (incl. two-page Mondain story) not ported
 1000:616f,45,FUN_1000_616f,todo,,tavern: courtier (0x32) adjacency test not ported
 1000:619c,144,FUN_1000_619c,todo,,tavern: any adjacent courtier check (seduction) not ported
@@ -160,18 +160,18 @@ address,size,name,status,port,note
 1000:7034,30,FUN_1000_7034,ported,OutShops.TransportPrice,
 1000:7052,125,FUN_1000_7052,ported,OutDialogue.Transport,transport offer line
 1000:70cf,680,FUN_1000_70cf,ported,"OutShops.TransportStock,OutShops.TransportClosed,OutShops.AcceptsShuttleChoice,OutDialogue.Transport",'Closed for the day.' / used-stuff text paraphrased; shuttle fuel/shields 1000
-1000:7377,413,transact_shop,partial,"OutSession.Transact, OutDialogue.Transact",'None will talk to thee!' when alerted ported; tavern (0x3d) unsupported (#68); sound 1 on 'not by a counter' absent
+1000:7377,413,transact_shop,partial,"OutSession.Transact, OutDialogue.Transact",None will talk to thee! when alerted ported; Transact then Thou art not by a counter! with sound 1 ported; tavern (0x3d) unsupported (#68)
 1000:7526,315,king_give_quest,ported,OutSession.RequestQuest,quest target/monster texts paraphrased
 1000:767d,32,king_on_quest,ported,OutSession.RequestQuest,
 1000:769d,155,quest_reward_strength,ported,OutSession.RewardQuest,(99-Str)/8 min 1; text paraphrased
 1000:7738,367,quest_reward_gem,ported,"OutSession.RewardQuest,InteriorVisit.GrantStoreroomAllowance",gem by continent; storeroom 9; text paraphrased
 1000:78af,159,king_check_quest,ported,OutSession.TransactKing,
-1000:794e,457,king_transact,partial,"OutSession.TransactKing,OutSession.PayKing",rules ported; sound 1 on 'not that much' absent; texts paraphrased
-1000:7b17,53,cmd_transact,partial,OutSession.Transact,outside town/castle message shown but sound 1 absent
+1000:794e,457,king_transact,partial,"OutSession.TransactKing,OutSession.PayKing",rules ported; sound 1 on not that much played; texts paraphrased
+1000:7b17,53,cmd_transact,ported,OutSession.Transact,Transact? with sound 1 outside a town or castle
 1000:7b4c,23,cmd_view,ported,OutSession.Interact,"View? + sound 1; takes a turn"
-1000:7b63,206,unlock_dungeon_chest,partial,"DungeonRun.Unlock,DungeonRun.Loot",trap sound 2 and ' - none here!' sound 1 absent
-1000:7c31,193,unlock_cell,partial,InteriorVisit.Unlock,sound 1 when not at a cell lock absent; port adds Y==0 guard
-1000:7cf2,121,cmd_unlock,partial,"InteriorVisit.Unlock,DungeonRun.Unlock,OutSession.Unlock","Town (Unlock what?) and overworld (Unlock?) refusals with sound 1 ported; castle/dungeon texts and sounds not checked against 7c31/7b63"
+1000:7b63,206,unlock_dungeon_chest,ported,"DungeonRun.Unlock,DungeonRun.Loot","Unlock chest, trap text on its own row with sound 2, and chest - none here! with sound 1"
+1000:7c31,193,unlock_cell,ported,InteriorVisit.Unlock,Unlock what? + sound 1 away from a cell lock; Thou hast not a key! / Thou hast not + the correct key! / The door is open! on rows below Unlock; port adds a Y==0 guard
+1000:7cf2,121,cmd_unlock,ported,"InteriorVisit.Unlock,DungeonRun.Unlock,OutSession.Unlock",Town (Unlock what?) and overworld (Unlock?) refusals with sound 1; castle (7c31) and dungeon (7b63) texts and sounds compared with the DOS strings
 1000:7d6b,240,cmd_xit,ported,OutSession.Disembark,"X-it?, X-it what?, Thy canst not leave it here! with sound 1; X-it on success; shuttle parks like any vehicle"
 1000:7e5b,14,cmd_pass,ported,"OutSession.Pass,LauncherWindow.PressOutKey",'Pass'
 1000:7e69,23,cmd_unknown,ported,"OutSession.UnknownKey,LauncherWindow.PressOutText",'Huh?' + sound 1
@@ -188,7 +188,7 @@ address,size,name,status,port,note
 1000:8598,104,FUN_1000_8598,ported,OutSurvival.Chase,Axis order from low bit of 91d4 state reproduced
 1000:8600,225,FUN_1000_8600,ported,OutSurvival.Act,Queue in-range attackers then attack in reverse while HP>0; c3ca redraw by host
 1000:86e1,92,despawn_continent_monsters,ported,OutSurvival.Despawn,Tile>18 on continent removed; count decremented; index rewind kept
-1000:873d,711,dungeon_monster_attack,partial,DungeonRun.MonsterAttack,"Rules ported; DOS texts ('Attacked by', 'Missed!', 'Armor destroyed!', 'Thief stole a/an <weapon>') paraphrased; sounds 3/2 not played"
+1000:873d,711,dungeon_monster_attack,partial,DungeonRun.MonsterAttack,"Rules ported; sounds 3 (attack) and 2 (damage) played; DOS texts (Attacked by, Missed!, Armor destroyed!, Thief stole a/an <weapon>) paraphrased"
 1000:8a04,197,dungeon_monster_step,ported,DungeonRun.Step,Type-only move with HP left behind; bugs_and_differences.md #3 still says Not ported (stale)
 1000:8ac9,343,dungeon_monsters_act,ported,"DungeonRun.Act,DungeonRun.Chase",Column-major scan; distance<7 chase with carried step result; inner-loop break on death
 1000:8c20,203,FUN_1000_8c20,ported,OutSurvival.Resurrect,Random(3..23)-13 offsets with clamp; same-continent grass/woods; port guards nonterminating loop

@@ -5,6 +5,7 @@ internal sealed partial class DungeonRun
     private const int Prayer = 0, OpenSpell = 1, UnlockSpell = 2, Missile = 3, Steal = 4;
     private const int LadderDown = 5, LadderUp = 6, Blink = 7, Create = 8, Destroy = 9, Kill = 10;
     private const int ThiefClass = 3, CoffinAmbush = 104, TrapRoll = 75, MissileRange = 5;
+    private const int RefusalSound = 1, TrapSound = 2, SpellSuccessSound = 5, SpellFailureSound = 6;
 
     private static bool OpenOrLadder(DungeonCell cell) =>
         cell is DungeonCell.Open or DungeonCell.LadderUp or DungeonCell.LadderDown;
@@ -13,6 +14,7 @@ internal sealed partial class DungeonRun
     {
         if (Grid.ItemAt(Position) != DungeonLevel.Coffin)
         {
+            Sound(RefusalSound); // 59d7: " coffin - none here!" and sound 1.
             return DungeonCommandResult.NothingToOpen;
         }
 
@@ -21,17 +23,17 @@ internal sealed partial class DungeonRun
             && Grid.MonsterAt(ahead) == DungeonLevel.Empty
             && Grid.TerrainAt(ahead) is not (DungeonCell.Wall or DungeonCell.SecretDoor))
         {
-            // 59d7 can select the ambush branch on a door or field, where 58f8 does nothing.
+            // 59d7 can select the ambush branch on a door or field, where 58f8 spawns nothing and prints nothing.
             if (!OpenOrLadder(Grid.TerrainAt(ahead)))
             {
-                return DungeonCommandResult.NothingToOpen;
+                return DungeonCommandResult.AmbushBlocked;
             }
 
             Populate(
                 Grid,
                 ahead,
                 bounded: true);
-            messages.Add($"A {_data.MonsterName(Grid.MonsterAt(ahead))} appeared.");
+            // 58f8 prints nothing; the monster simply appears.
             return DungeonCommandResult.Ambushed;
         }
 
@@ -43,11 +45,14 @@ internal sealed partial class DungeonRun
         int roll = _random.Next(1, TrapRoll);
         if (Grid.ItemAt(Position) != DungeonLevel.Chest)
         {
+            Sound(RefusalSound); // 7b63: " chest - none here!" and sound 1.
             return DungeonCommandResult.NothingToOpen;
         }
 
         if (record.Agility < roll && record.Class != ThiefClass)
         {
+            messages.Add("Thou hast set off a trap!");
+            Sound(TrapSound);
             record.SetVitals(record.HitPoints - Level, record.Food);
             return DungeonCommandResult.Trapped;
         }
@@ -77,6 +82,7 @@ internal sealed partial class DungeonRun
         }
         else if (record.Inventory.Owned(OutItemKind.Spell, spell) == 0)
         {
+            Sound(SpellFailureSound); // 19ff: "You've used up that spell!" and sound 6.
             return DungeonCommandResult.NoSpell;
         }
         else
@@ -87,10 +93,25 @@ internal sealed partial class DungeonRun
                 -1);
         }
 
-        return ApplySpell(
+        var result = ApplySpell(
             record,
             messages,
             spell);
+        // 13a8: a failed effect plays 6; any other effect plays 5 except the attack spells, whose hit plays it in 0953.
+        switch (result)
+        {
+            case DungeonCommandResult.SpellFailed:
+                Sound(SpellFailureSound);
+                break;
+            case DungeonCommandResult.Missed or DungeonCommandResult.Hit or DungeonCommandResult.Killed
+                or DungeonCommandResult.StalledRoll:
+                break;
+            default:
+                Sound(SpellSuccessSound);
+                break;
+        }
+
+        return result;
     }
 
     private DungeonCommandResult ApplySpell(
@@ -124,6 +145,7 @@ internal sealed partial class DungeonRun
                     ahead,
                     101,
                     10000,
+                    SpellSuccessSound,
                     messages);
             case Steal:
                 // 13a8 has no Steal effect and falls through to the success sound.
@@ -160,6 +182,7 @@ internal sealed partial class DungeonRun
             target,
             101,
             damage,
+            SpellSuccessSound,
             messages);
     }
 

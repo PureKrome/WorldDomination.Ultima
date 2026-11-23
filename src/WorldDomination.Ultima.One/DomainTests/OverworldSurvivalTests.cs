@@ -218,6 +218,41 @@ public sealed class OverworldSurvivalTests
     }
 
     [Fact]
+    public void FinishAttack_AdjacentKill_RequestsSwingSoundSevenThenHitSoundTwo()
+    {
+        // Arrange. 0cf3 plays its sound argument (7 for the player) on the first projectile step, then 2 on the kill.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        session.TakeSounds().ShouldBe([7, 2]);
+    }
+
+    [Fact]
+    public void BeginAttack_NothingInReach_RequestsOnlyTheSwingSound()
+    {
+        // Arrange.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.NoTarget);
+        session.TakeSounds().ShouldBe([7]);
+    }
+
+    [Fact]
     public void FinishAttack_AdjacentKill_DrawsCoinsBeforeXpAndLeavesStaleTail()
     {
         // Arrange.

@@ -255,13 +255,13 @@ up to 39 + the player). So **saving the game saves the monsters around you**. He
 | Id | Entry | Pattern (all counts are loop iterations of `dec/jnz`) | Played by |
 |---|---|---|---|
 | 0 | `ae65` | 16 writes, 1000 loops each | `blocked_message`, blocked overworld/dungeon moves |
-| 1 | `ae7d` | 48 writes, 355 (`0x163`) loops each | `cmd_unknown` and most commands |
-| 2 | `ae9b` | 200 writes; delay is `dh` (starts `0x7e`, `+5` per write, 8-bit, 0 = 256) | |
-| 3 | `aea2` | as 2 with 255 writes | |
+| 1 | `ae7d` | 48 writes, 355 (`0x163`) loops each | `cmd_unknown`, and the refusal of most commands (`118d`, `52ab`, `581a`, `59d7`, `5b54`, `5ea4`, `7b17`, `7b63`, `7c31`, `794e`, `7d6b`, ...) |
+| 2 | `ae9b` | 200 writes; delay is `dh` (starts `0x7e`, `+5` per write, 8-bit, 0 = 256) | hits and damage: `0953`, `0cf3`, `2b6d`, `81fc`, `873d`, `294e`; chest trap (`7b63`); death (`c47c`) |
+| 3 | `aea2` | as 2 with 255 writes | a monster or ranged attack starting (`81fc`, `873d`) |
 | 4 | `aea9` | as 2 with 8 writes | `cmd_move` on foot, horse or cart |
-| 5 | `aec9` | `ch=0xc0` falling, `cl=1` rising, 26 steps × 60 repeats of a 2-write cycle | |
-| 6 | `aed0` | 160 writes, delay falls `0xa0 → 1` | |
-| 7 | `aeea` | as 5 with `ch=5`, 15 repeats | |
+| 5 | `aec9` | `ch=0xc0` falling, `cl=1` rising, 26 steps × 60 repeats of a 2-write cycle | spell success (`13a8`, `0953`), quest done (`5085`), landmark gain (`50c6`), resurrection (`c47c`) |
+| 6 | `aed0` | 160 writes, delay falls `0xa0 → 1` | spell failure and no effect (`13a8`, `19ff`, `50c6`) |
+| 7 | `aeea` | as 5 with `ch=5`, 15 repeats | the player's swing: `0c52`, `0cf3`, `2b6d`; guard attack (`294e`) |
 | 8 | `af1e` | 251 writes, delay `256 − bl` for `bl = 0xfb → 1` | never called |
 | 9 | `af37` | as 2 with `dh` starting at 0, 4 writes | never called |
 
@@ -466,7 +466,14 @@ print("Oh no!  Thou wert caught!");  guardsAlerted = 1;  return CAUGHT;   // you
 ### What "alerted" means: `[ad46]`
 
 `[ad46]` is set by being caught stealing **or by attacking anyone** in the town (`town_attack`, `2b6d`). It's
-cleared only when you enter a town or castle, so leaving and coming back resets it. While it's set:
+cleared only when you enter a town or castle, so leaving and coming back resets it.
+
+The player's attack (`2b6d`) plays sound 7 first, then walks the ray like `0cf3`. A miss or empty cell prints
+"Missed!" (`DS:1e1`). A hit prints "Hit " (`DS:4e0`) and then looks the target tile up in a six-entry table at
+`CS:2cae` (word pairs, searched from the last entry: tile, handler). Each handler prints one name and jumps to `2d4a`:
+`0x14` "King! ", `0x11` "Guard! ", `0x15` "Merchant! ", `0x16` "Princess! ", `0x13` "Bard! " in a town or "Jester! "
+in a castle, `0x32` "Wench! " for a male player or "Lecher! " for a female one (`DS:4e5..522`). `2d4a` sets `[ad46]`,
+plays sound 2, then prints the damage (width 2) and " damage!" or "Killed!" (`DS:52b`). While it's set:
 
 - **Guards (town tile `0x11`) hunt you** (`town_monsters_act`): a guard within Manhattan distance 12 steps towards
   you, along x first and then y (`guard_step`, `286b`). A guard next to you, diagonals included, attacks
