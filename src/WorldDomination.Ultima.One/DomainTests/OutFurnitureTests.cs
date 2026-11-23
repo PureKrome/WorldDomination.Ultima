@@ -32,7 +32,24 @@ public sealed class OutFurnitureTests
     }
 
     [Fact]
-    public void Snapshot_LongLine_IsCutAtTheThirtyColumnsOfTheRegion()
+    public void Snapshot_TwentyNineCharacterLine_KeepsEveryCharacter()
+    {
+        // Arrange. add3 scrolls columns 0 to 29 and ac0a starts text at column 1, so 29 characters fit exactly.
+        var area = new OutMessageArea();
+        string full = new('x', 29);
+
+        // Act.
+        string[] rows = area.Snapshot([full], full);
+
+        // Assert. The status labels start at column 31 (bdfb), after column 30 which only holds the cursor.
+        rows[2].ShouldBe(full);
+        rows[3].ShouldBe(full);
+        OutMessageArea.ScrolledColumns.ShouldBe(30);
+        (1 + OutMessageArea.TextColumns).ShouldBe(OutMessageArea.ScrolledColumns);
+    }
+
+    [Fact]
+    public void Snapshot_LongLine_IsCutAtColumn29WhereTheTextAreaEnds()
     {
         // Arrange.
         var area = new OutMessageArea();
@@ -41,8 +58,8 @@ public sealed class OutFurnitureTests
         string[] rows = area.Snapshot([new string('x', 40)], new string('y', 35));
 
         // Assert.
-        rows[2].ShouldBe(new string('x', 30));
-        rows[3].ShouldBe(new string('y', 30));
+        rows[2].ShouldBe(new string('x', 29));
+        rows[3].ShouldBe(new string('y', 29));
     }
 
     [Fact]

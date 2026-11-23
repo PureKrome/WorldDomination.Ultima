@@ -193,7 +193,7 @@ address,size,name,status,port,note
 1000:8ac9,343,dungeon_monsters_act,ported,"DungeonRun.Act,DungeonRun.Chase",Column-major scan; distance<7 chase with carried step result; inner-loop break on death
 1000:8c20,203,FUN_1000_8c20,ported,OutSurvival.Resurrect,Random(3..23)-13 offsets with clamp; same-continent grass/woods; port guards nonterminating loop
 1000:8ceb,51,monsters_act,ported,OutSession.AfterCommand,"Overworld, dungeon, town and castle branches dispatched"
-1000:8d1e,144,insert_disk_prompt,host,,Insert-diskette prompt; no disk swapping in the host
+1000:8d1e,144,insert_disk_prompt,host,,Insert-diskette prompt; no disk swapping in the host; its extra add3 scroll before the two lines has no port path (#135)
 1000:8dae,415,main,ported,"OutSession.Start,OutSession.AfterCommand,OutSession.PollWithoutKey","Startup loads, seed, death check, 1500-poll Space, spawn<11, turn++, act, food; argv via OutHandoff"
 1000:908b,27,execl,host,OutSession.CaptureTransfer,execl to SPACE/MONDAIN replaced by in-process module handoff
 1000:90a6,26,FUN_1000_90a6,runtime,,execv-style wrapper; no callers
@@ -241,7 +241,7 @@ address,size,name,status,port,note
 1000:9fd6,27,FUN_1000_9fd6,host,LauncherWindow.DrawText,BIOS set cursor position
 1000:9ff1,53,FUN_1000_9ff1,host,,CGA mode set and colour register init
 1000:a026,29,FUN_1000_a026,host,LauncherWindow.DrawText,BIOS write char with colour
-1000:a043,49,FUN_1000_a043,host,LauncherWindow.DrawText,BIOS write string
+1000:a043,49,FUN_1000_a043,host,LauncherWindow.DrawText,BIOS write string (teletype per character; no clip or wrap, no DOS line passes column 29: #135)
 1000:a074,664,FUN_1000_a074,host,LauncherWindow.DrawFrame,"Video-memory rectangle fill (screen/text area clear); host redraws the whole frame over the GEN 3ad7 border (GenBorder.Paint), which OUT never repaints except for the title-band cuts and strip refills, not reproduced because they repaint the border's own pixels"
 1000:a30c,28,FUN_1000_a30c,ported,OutDialogue.Upper,ASCII tolower for input compares; .NET case handling equivalent
 1000:a328,28,to_upper,ported,"OutSession.UnknownKey,OutDialogue.Upper",ASCII toupper for keys and argv adapter letter
@@ -274,7 +274,7 @@ address,size,name,status,port,note
 1000:ad24,41,clock_seed,ported,"DungeonRandom.ContentsSeed,OutSurvival",INT 21h time mixed to 12 bits; used for main RNG seed and dungeon contents
 1000:ad4d,80,FUN_1000_ad4d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame","Bottom title-band cut: fill (0x50,0x99)-(0xd8,0x9e) in the frame colour and lines at y 0x9f and 0x98, hiding the dungeon facing label during Ztats, Ready and death (#74). The cut repaints the 3ad7 border's own pixels, so the port hides the label and keeps the frame intact (same pixels)"
 1000:ad9d,54,FUN_1000_ad9d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame","Top title-band cut: fill (0x50,0)-(0xd8,8) in the frame colour and the line at y 7, hiding the dungeon Level label during Ztats, Ready and death (#74). Rows 0-7 equal the 3ad7 border, so the port keeps the frame intact; the transient fill of view row 8 is not reproduced (the view is cleared or redrawn straight after)"
-1000:add3,117,FUN_1000_add3,ported,"OutMessageArea, OutSession.MessageRows, OutSession.Caps","Scrolls the four text rows (21 to 24, 30 columns from column 0, so the prompt markers climb too) up one row and clears the bottom one; modelled as the stored lines plus the finished lines of the current command, newest three above the prompt row"
+1000:add3,117,FUN_1000_add3,ported,"OutMessageArea, OutSession.MessageRows, OutSession.Caps","Scrolls the four text rows (21 to 24, columns 0 to 29 (30 words), text in columns 1 to 29 (#135), so the prompt markers climb too) up one row and clears the bottom one; modelled as the stored lines plus the finished lines of the current command, newest three above the prompt row"
 1000:ae48,29,play_sound_dispatch,ported,"OutSounds.Pulses,PcSpeakerPlayer.Play",Dispatch sound id 0-9 via DS:24ca; higher ids ignored
 1000:af57,317,FUN_1000_af57,ported,"OutSurvival.AnimateTile,OutSession.RecordMainPoll","Per-poll animation of water, tile 4/7/14/25 and monsters (random low bit)"
 1000:b094,33,FUN_1000_b094,ported,OutDialogue.ReadQuantity,isdigit helper for read_number

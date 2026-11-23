@@ -8,7 +8,7 @@ public sealed partial class OutSession
     /// <summary>
     /// The four message rows (21 to 24) as DOS leaves them: <c>ac0a</c> ends a line and <c>add3</c> scrolls, so the
     /// newest finished line is on the third row and the last row is the text being typed (the prompt), each cut at
-    /// the 30 columns of the scrolled region.
+    /// columns 1 to 29 (add3 scrolls 30 columns from 0).
     /// </summary>
     public IReadOnlyList<string> MessageRows
     {
@@ -83,7 +83,7 @@ public sealed partial class OutSession
     /// </summary>
     public (int Column, int Row)? CursorCell => IsDead || IsDeparting
         ? null
-        : (Math.Min(1 + (IsInteracting ? _dialogue.Prompt.Length : 0), OutMessageArea.Width), PromptRow);
+        : (Math.Min(1 + (IsInteracting ? _dialogue.Prompt.Length : 0), OutMessageArea.ScrolledColumns), PromptRow);
 
     /// <summary>The four phase shapes of the cursor (<c>c655</c>, <c>DS:3a24</c>): eight rows of eight pixels, least significant bit leftmost.</summary>
     public IReadOnlyList<byte> CursorRows(int phase)

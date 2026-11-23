@@ -503,14 +503,26 @@ do not cause Pass can advance RNG when a monster is visible. Synthetic MTP vecto
 control the poll count and seed to distinguish those cases.
 
 Since #75 the message area is modelled as DOS leaves it: `ac0a` ends a line and `add3` scrolls the four rows
-(21 to 24, columns 1 to 30) up, so `OutSession.MessageRows` is the newest three finished lines above the prompt on
+(21 to 24; width below) up, so `OutSession.MessageRows` is the newest three finished lines above the prompt on
 row 24. Text uses `DS:3a76` (cyan `0xb` on EGA and Tandy, 3 on CGA), hit points and food below 100 use `DS:3a74`
-(`bc8f`, `bcfa`), `add3` copies 30 words per pixel row from column 0 (the same loop as MONDAIN `3c7c`), so the
+(`bc8f`, `bcfa`), and `add3` scrolls from column 0 (the same loop as MONDAIN `3c7c`), so the
 prompt marker climbs with its command line: each command line keeps its `►`, the lines a command prints after it
 have none, and `OutSession.Caps` lists the markers on rows 21 to 23 plus the fresh one on row 24. `a3ea` and `a48c`
 draw the caps as pixels (the prompt marker at column 0, row 24 every poll, the
 dungeon level and facing labels, the Ready and Z)tats titles) and `c655` blinks the `DS:3a24` cursor after the text on
 row 24 every three timer ticks while OUT waits for a key.
+
+Width and over-long lines (#135): `add3` copies 30 words per pixel row from column 0 (columns 0 to 29) and
+`ac0a` ends with `9fd6(1,0x18)`, so text fills columns 1 to 29 (`OutMessageArea.TextColumns`); the status labels start
+at column 31. `a043` is a loop of BIOS teletype calls (`INT 10h`, `AH=0Eh`, after `AH=0Fh`), with no clip, wrap or
+length check of its own; a longer line would run on past column 29 over the status panel (the 40-column BIOS wrap
+is BIOS behaviour, not seen in the EXE). No DOS path prints such a line: composed lines reach at most 29
+characters (for example `Killed the Wandering warlock!`), `04af` scrolls with `add3` and `9fd6(1,0x18)` before the name for tile 0x2f (`Wandering warlock`) because
+`Blocked by a Wandering warlock!` would be 31, the other `Blocked by a(n) ...!` lines are at most 27, and the
+Thief theft in `873d` breaks the line with `ac0a(0x19b)` when the weapon name is longer than 11 characters. The port
+therefore never reaches the 29-character cut in `OutMessageArea`, which is only defensive. `insert_disk_prompt`
+(`8d1e`) has one more `add3` before its two lines; it is only called to swap the original diskettes
+(`load_file`, `exec_with_player`, `save_file`), which the host never does, so the port has no path to it.
 
 WinForms uses nominal BIOS cadence and omits the per-key wait, audio
 and input-buffer flushing. No foreground host parity run was
