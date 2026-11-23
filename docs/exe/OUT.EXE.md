@@ -97,7 +97,14 @@ castle doors are reset on entry. Q still takes a turn but cannot save inside (`5
 the listing and synthetic fixtures, not a live DOS or WinForms interior.
 
 The original #10 slice used static NPCs. Castle turns and the rescue path are now covered by
-[provisional #14](#provisional-campaign-port-14); town NPC movement is still deferred.
+[provisional #14](#provisional-campaign-port-14). Since #58, towns use the same NPC turn (`8ceb` runs `2a73`
+for zones 1 and 2, skipping the entry turn), and `0cf3` sends town attacks to `2b6d` as well. Differences by
+zone: `252c` prints "Iolo stole something!" (`DS:443`) or "Iolo the Bard sings:" / "Ho eyoh he hum!"
+(`DS:476`/`48b`) in a town, and " The jester stole something!" (`DS:459`) or "Gwino the jester sings:" /
+"I've got the key!" (`DS:49b`/`4b3`) in a castle. Only a castle jester's death grants the key. Every NPC
+step plays sound 4. A guard's attack (`294e`) prints "Attacked by guard!" (`DS:4c5`) with sound 7, then
+"Missed!" or "Hit!..." (`DS:4d8`), the damage and " damage!" with sound 2. S)teal (`5db1`), the other
+way to alert the guards, is not ported yet.
 Only the observed rendering/passability classes are used for the remaining TCD markers.
 
 At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and

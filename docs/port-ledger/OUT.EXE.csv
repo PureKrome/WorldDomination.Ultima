@@ -17,7 +17,7 @@ address,size,name,status,port,note
 1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; projectile animation absent; sounds 2/param absent; 'Missed/Hit/Killed the <name>' and damage text not shown
 1000:0fef,131,FUN_1000_0fef,partial,OutSurvival.RollWeaponDamage,Weapon branch (param 7) ported; cmd_fire branch (range 3 chance 80 dmg 30+rand(vehicle*10)) not ported since F)ire is not ported
 1000:1072,80,FUN_1000_1072,partial,"OutSession.BeginAttack, OutSession.FinishAttack, OutSession.PollWithoutKey",Direction prompt and 1500-poll timeout ported for Attack; cmd_fire caller path absent
-1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, DungeonRun.Attack",Zero-range refusal ported but sound 1 not played; port rejects A in towns (original attacks townsfolk via 0cf3->2b6d)
+1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, DungeonRun.Attack",Zero-range refusal and town/castle attacks via 0cf3->2b6d ported; sound 1 on refusal not played
 1000:1135,88,exec_with_player,host,"OutSession.CaptureTransfer, OutSession.PendingSpaceDeparture, OutSession.PendingMondainDeparture",inuse.u1 write + execl replaced by in-process SPACE/MONDAIN handoff
 1000:118d,357,cmd_board,partial,"OutSession.Board, OutSession.BoardTimeMachine",Tile 11-18 boarding/vehicle mapping/gem check ported; sound 1 on refusals not played; Mount/Board prefix and DS:028d text paraphrased
 1000:12f2,95,magic_missile_damage,ported,DungeonRun.MagicMissile,random(1 Int) with weapon 8/9/10/11 multipliers; outdoor caller 18fc not ported
@@ -46,14 +46,14 @@ address,size,name,status,port,note
 1000:23e7,137,town_cell_kind,ported,InteriorVisit.CellAt,0x3f out of bounds/hidden; actor id; 0 solid; -1 passable
 1000:2470,45,princess_at_offset,ported,InteriorVisit.IsPrincess,Tile 0x16 at player offset
 1000:249d,143,princess_adjacent,ported,InteriorVisit.PrincessAdjacent,West tested twice; northeast omitted
-1000:252c,320,jester_act,partial,InteriorVisit.ActJester,Castle jester wander/steal/notice/sing ported; town Bard (Iolo) never acts since town NPCs are not run; step sound 4 absent; text paraphrased
-1000:266c,118,townsfolk_wander,partial,InteriorVisit.Wander,Castle courtier/princess wander ported; town townsfolk never wander; sound 4 on step not played
+1000:252c,320,jester_act,ported,InteriorVisit.ActJester,Castle jester and town Bard (Iolo) wander/steal/notice/sing with DOS texts and step sound 4
+1000:266c,118,townsfolk_wander,ported,InteriorVisit.Wander,Town and castle townsfolk wander; sound 4 on step
 1000:26e2,148,town_person_step,ported,InteriorVisit.TryStep,In-bounds and passable (-1 or 0x3f) step
-1000:2776,245,princess_act,partial,"InteriorVisit.Act, InteriorVisit.Approach",Wander when calm; 50% vertical-first follow when alerted; sound 4 on step not played
-1000:286b,227,guard_step,partial,InteriorVisit.MoveGuard,Castle guard approach (x first; dist<13) ported; town guards never act; sound 4 not played
-1000:294e,293,guard_attack,partial,InteriorVisit.GuardAttack,Castle hit roll and damage random(2 HP/128+15) ported; 'Attacked by guard!' sounds 7/2 and damage text absent; town guards never attack
-1000:2a73,250,town_monsters_act,partial,"InteriorVisit.Act, OutSession.AfterCommand",Castle NPC turn and entry-turn skip ported; towns (zone 1) never run NPC actions (documented as deferred)
-1000:2b6d,529,town_attack,partial,"InteriorVisit.Attack, InteriorVisit.Hit",Castle attack/alert/king immunity/kill XP/jester key ported; unreachable in towns; sounds 7/2 and damage/name text absent
+1000:2776,245,princess_act,ported,"InteriorVisit.Act, InteriorVisit.Approach",Wander when calm; 50% vertical-first follow when alerted; sound 4 on step
+1000:286b,227,guard_step,ported,InteriorVisit.MoveGuard,Town and castle guard approach (x first; dist<13); sound 4 on step
+1000:294e,293,guard_attack,ported,InteriorVisit.GuardAttack,"Hit roll, damage random(2 HP/128+15), 'Attacked by guard!', 'Missed!'/'Hit!...N damage!' and sounds 7/2"
+1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
+1000:2b6d,529,town_attack,partial,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, alert, king immunity, kill XP and castle-only jester key ported; player attack sounds 7/2 and damage/name text absent"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
 1000:2f3b,171,FUN_1000_2f3b,todo,,Transport shop name banner (Scooter's/Sly Sam's etc. DS:0553-05c5) not shown; roadmap lists shop names as open
 1000:2ff6,186,FUN_1000_2ff6,todo,,Armour shop name banner (DS:05d1-064d) not shown
@@ -192,7 +192,7 @@ address,size,name,status,port,note
 1000:8a04,197,dungeon_monster_step,ported,DungeonRun.Step,Type-only move with HP left behind; bugs_and_differences.md #3 still says Not ported (stale)
 1000:8ac9,343,dungeon_monsters_act,ported,"DungeonRun.Act,DungeonRun.Chase",Column-major scan; distance<7 chase with carried step result; inner-loop break on death
 1000:8c20,203,FUN_1000_8c20,ported,OutSurvival.Resurrect,Random(3..23)-13 offsets with clamp; same-continent grass/woods; port guards nonterminating loop
-1000:8ceb,51,monsters_act,partial,OutSession.AfterCommand,Overworld/dungeon/castle dispatched; town (zone 1) branch to 2a73 never called so town NPCs do not act
+1000:8ceb,51,monsters_act,ported,OutSession.AfterCommand,"Overworld, dungeon, town and castle branches dispatched"
 1000:8d1e,144,insert_disk_prompt,host,,Insert-diskette prompt; no disk swapping in the host
 1000:8dae,415,main,ported,"OutSession.Start,OutSession.AfterCommand,OutSession.PollWithoutKey","Startup loads, seed, death check, 1500-poll Space, spawn<11, turn++, act, food; argv via OutHandoff"
 1000:908b,27,execl,host,OutSession.CaptureTransfer,execl to SPACE/MONDAIN replaced by in-process module handoff
