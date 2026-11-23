@@ -141,14 +141,15 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     internal void Transact(
         InteriorVisit visit,
         uint turns,
-        Func<int, string?> buyTransport)
+        Func<int, string?> buyTransport,
+        Func<bool, string?> tavern)
     {
         _ = Ask(
             "Transact: Buy or Sell?",
             key => Upper(key) switch
             {
-                'B' => Shop(visit, turns, false, buyTransport),
-                'S' => Shop(visit, turns, true, buyTransport),
+                'B' => Shop(visit, turns, false, buyTransport, tavern),
+                'S' => Shop(visit, turns, true, buyTransport, tavern),
                 _ => OutShops.Nothing
             });
     }
@@ -157,12 +158,18 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         InteriorVisit visit,
         uint turns,
         bool selling,
-        Func<int, string?> buyTransport)
+        Func<int, string?> buyTransport,
+        Func<bool, string?> tavern)
     {
         if (visit.CounterTile is 0x38 or 0x39)
         {
             _quantity = "";
             return selling ? Acknowledge("This shop only sells food.") : Ask(FoodPrompt(), FoodQuantity);
+        }
+
+        if (visit.CounterTile == OutTavern.Counter)
+        {
+            return tavern(selling);
         }
 
         if (OutShops.EquipmentAt(visit.CounterTile) is { } kind)
@@ -360,6 +367,10 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
 
     internal string? OfferKing(Func<char, string?> offer) =>
         Ask("Dost thou offer pence or service?", key => offer(Upper(key)));
+
+    // 622c shows its text, polls once (2141) and ends on the command-line word; the port waits for a key.
+    internal string? TavernScreen(string word, IEnumerable<string> lines, Func<string?> next) =>
+        Ask($"{word} [key]", _ => next(), lines);
 
     // 5ea4 (every shop except the tavern) plays sound 1 with its "canst not afford it" box.
     internal string Priced(string message)

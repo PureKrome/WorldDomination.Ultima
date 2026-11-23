@@ -110,7 +110,14 @@ Only the observed rendering/passability classes are used for the remaining TCD m
 
 At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and
 `62f5`–`6304` compares it with Stamina (`DS:3a94`) divided by four. This records the observed
-operations only; the port does not model this state or the tavern interaction.
+operations only; since #68 the port keeps the count as `InteriorVisit.Drinks` (new on every entry) and runs the
+tavern in `OutTavern`: `622c` charges 1 coin per drink; when Stamina/4 is below the count and `619c` finds a
+courtier (`0x32`) among the eight neighbours, `5ec9(0)` shows the seduction, coins are halved and Wisdom
+(`DS:3a98`, not Charisma) drops by one (a result of 4 is put back to 5); then `random_range(1,255) < 75` draws
+`random_range(11,89)/10` as tip 1-8 (8 is the two-page Mondain story). Selling shows "We have plenty of booze
+already!", no coins shows "Thou art broke!"; the command line ends on "ale" or "nothing" and no sound plays.
+Banner (`32f8`), seduction, tip and story texts are read from OUT.EXE at runtime; every screen waits for a key
+where DOS polls once (`2141`) or, for the story pages, loops on `c5bc`.
 
 ## Commands (`CS:8f13`)
 
@@ -350,7 +357,7 @@ main command loop. The port requires an explicit key for shop acknowledgements r
 than guessing a wall-clock duration. Exact prompt presentation and unchecked transport
 placement beyond world edges remain unverified; the port does not substitute a placement.
 King transactions and time-machine boarding were outside #11; see
-[provisional #14](#provisional-campaign-port-14). Tavern transactions, casting outside dungeons
+[provisional #14](#provisional-campaign-port-14). Casting outside dungeons
 and module gameplay are still out of scope here.
 
 The supplied DOS food observation is the `(39,39)` route that buys ten food for four
