@@ -3,9 +3,9 @@ using WorldDomination.Ultima.One.Domain.Out.Interiors;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
-internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops shops)
+internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops shops, Action<int> play)
 {
-    private const int PageSize = 26, QuantityDigits = 4;
+    private const int PageSize = 26, QuantityDigits = 4, RefusalSound = 1;
     private Func<char, string?>? _reply;
     private int _polls, _timeout;
     private string _quantity = "";
@@ -216,7 +216,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
             key =>
             {
                 int index = Upper(key) - 'A';
-                return stock.Contains(index) ? Acknowledge(trade(index)) : OutShops.Nothing;
+                return stock.Contains(index) ? Acknowledge(Priced(trade(index))) : OutShops.Nothing;
             },
             // 6c53 omits Steal from display but applies the same parity check to its letter.
             stock.Where(index => kind != OutItemKind.Spell || index != 4)
@@ -268,7 +268,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
 
     private string? FinishFood(int lots)
     {
-        string message = shops.BuyFood(lots);
+        string message = Priced(shops.BuyFood(lots));
         return lots == 0 ? message : Acknowledge(message);
     }
 
@@ -315,6 +315,17 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
 
     internal string? OfferKing(Func<char, string?> offer) =>
         Ask("Dost thou offer pence or service?", key => offer(Upper(key)));
+
+    // 5ea4 (every shop except the tavern) plays sound 1 with its "canst not afford it" box.
+    internal string Priced(string message)
+    {
+        if (message == OutShops.NoMoney)
+        {
+            play(RefusalSound);
+        }
+
+        return message;
+    }
 
     private string Option(OutItemKind kind, int index) =>
         $"{(char)('A' + index - (kind == OutItemKind.Vehicle ? 1 : 0))}) {names.Get(kind, index)}";

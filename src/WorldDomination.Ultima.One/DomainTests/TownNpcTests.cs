@@ -79,18 +79,24 @@ public sealed class TownNpcTests
         // Act.
         var results = new List<OutAttackResult>();
         string[] messages = [];
+        var sounds = new List<int>();
+        session.TakeSounds();
         for (int i = 0; i < 20 && messages.Length == 0; i++)
         {
             results.Add(session.BeginAttack(OutDirection.East));
+            sounds.AddRange(session.TakeSounds());
             messages = [.. session.TurnMessages];
         }
 
         // Assert. 0cf3 sends town attacks to 2b6d, not to the overworld object table.
         results.ShouldNotContain(OutAttackResult.NoTarget);
         results[^1].ShouldBe(OutAttackResult.Hit);
-        messages[0].ShouldBe("Attacked by guard!");
-        messages[1].ShouldMatch(@"^(Missed!|Hit!\.\.\.\d+ damage!)$");
-        messages.Length.ShouldBe(2);
+        sounds.Take(results.Count - 1).ShouldAllBe(sound => sound == 7); // Each missed swing: 2b6d sound 7 only.
+        sounds.Skip(results.Count - 1).Take(2).ShouldBe([7, 2]); // The hit: sound 7, then sound 2.
+        messages[0].ShouldMatch(@"^Hit Guard! [ \d]\d damage!$"); // 2b6d: DS:04e0, DS:04ec, a966 width 2, DS:01d8.
+        messages[1].ShouldBe("Attacked by guard!");
+        messages[2].ShouldMatch(@"^(Missed!|Hit!\.\.\.\d+ damage!)$");
+        messages.Length.ShouldBe(3);
     }
 
     [Fact]

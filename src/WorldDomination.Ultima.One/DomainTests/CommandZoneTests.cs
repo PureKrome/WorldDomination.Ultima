@@ -36,6 +36,11 @@ public sealed class CommandZoneTests
     [InlineData(Overworld, 'X', "X-it what?")]
     [InlineData(Town, 'X', "X-it?")]
     [InlineData(Dungeon, 'X', "X-it?")]
+    [InlineData(Overworld, 'B', "Nothing to Board!")]
+    [InlineData(Town, 'B', "Board?")]
+    [InlineData(Dungeon, 'B', "Board?")]
+    [InlineData(Overworld, 'T', "Transact?")]
+    [InlineData(Dungeon, 'T', "Transact?")]
     public void Interact_RefusedCommand_PrintsTheDosLinePlaysSoundOneAndTakesATurn(int zone, char key, string expected)
     {
         // Arrange.
@@ -51,6 +56,22 @@ public sealed class CommandZoneTests
         session.InteractionText.ShouldBe(expected);
         session.TakeSounds().ShouldContain(1);
         session.Turns.ShouldBe(turns + 1);
+    }
+
+    [Fact]
+    public void Interact_TransactAwayFromACounter_PrintsTheCounterLineOnItsOwnRowWithSoundOne()
+    {
+        // Arrange. 7377: "Transact", then DS:128a on the next line, then sound 1.
+        var session = Start(Town);
+        session.TakeSounds();
+
+        // Act.
+        session.Interact('T');
+
+        // Assert.
+        session.InteractionText.ShouldBe("Transact");
+        session.TurnMessages.ShouldBe(["Thou art not by a counter!"]);
+        session.TakeSounds().ShouldBe([1]);
     }
 
     [Theory]

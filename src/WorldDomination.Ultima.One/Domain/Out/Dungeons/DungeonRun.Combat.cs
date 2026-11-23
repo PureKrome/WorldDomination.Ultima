@@ -3,6 +3,7 @@ namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 internal sealed partial class DungeonRun
 {
     private const int InitialSpawns = 3, TypesPerFloor = 5;
+    private const int HitSound = 2, AttackSound = 3, SpellHitSound = 5, SwingSound = 7;
     private const int SpawnFailures = 500, CoffinTypeAttempts = 50, ChaseLimit = 7;
     private const int Thief = 2, Cube = 9, Gremlin = 16, MindWhipper = 21;
     private int _exitBonus;
@@ -125,6 +126,7 @@ internal sealed partial class DungeonRun
 
         int type = Grid.MonsterAt(source);
         string name = _data.MonsterName(type);
+        Sound(AttackSound); // 873d: sound 3 after the name, before the hit roll.
         if (_random.Next(1, 255) <= record.Stamina / 2 + record.Armour * 8 + 56)
         {
             messages.Add($"{name} missed.");
@@ -164,6 +166,7 @@ internal sealed partial class DungeonRun
                 messages.Add($"{name} stole a weapon.");
             }
 
+            Sound(HitSound); // 873d: sound 2 with the damage, unless a special attack replaced it.
             record.SetVitals(record.HitPoints - damage, record.Food);
             messages.Add($"{name} hit for {damage}.");
         }
@@ -196,6 +199,7 @@ internal sealed partial class DungeonRun
             return DungeonCommandResult.CannotAttack;
         }
 
+        Sound(SwingSound); // 0c52 plays sound 7 before it looks for a target.
         if (FindTarget(range) is not { } target)
         {
             return DungeonCommandResult.NoTarget;
@@ -210,6 +214,7 @@ internal sealed partial class DungeonRun
                 target,
                 unchecked((short)(record.Agility + 50)),
                 damage,
+                HitSound,
                 messages)
             : DungeonCommandResult.StalledRoll;
     }
@@ -244,6 +249,7 @@ internal sealed partial class DungeonRun
         (int X, int Y) target,
         int chance,
         int damage,
+        int sound,
         List<string> messages)
     {
         if (_random.Next(1, 100) > chance || DungeonLevel.BlocksMovement(Current)
@@ -251,6 +257,8 @@ internal sealed partial class DungeonRun
         {
             return DungeonCommandResult.Missed;
         }
+
+        Sound(sound); // 0953 plays its sound argument (2 weapon, 5 spell) once the hit lands.
 
         int remaining = Grid.HitsAt(target) - damage;
         int type = Grid.MonsterAt(target);

@@ -235,6 +235,26 @@ public sealed class OutTradeTests
         Read(record, ObjectZero + 6).ShouldBe(38);
     }
 
+    [Fact]
+    public void Interact_UnaffordableTransport_RequestsSoundOneWithTheCannotAffordBox()
+    {
+        // Arrange. 5ea4 draws DS:0db2 and plays sound 1.
+        byte[] player = ShuttleBuyer(3001, 1259, 0);
+        Word(player, 0x38, 1);
+        byte[] map = GrassMap();
+        Array.Fill(map, (byte)0x11);
+        var session = Start(player, map, 0x3e);
+        _ = session.Enter();
+        session.TakeSounds();
+
+        // Act.
+        Keys(session, "TBF");
+        int[] sounds = [.. session.TakeSounds()];
+
+        // Assert.
+        sounds.ShouldBe([1]);
+    }
+
     [Theory]
     [InlineData(2999, 2100, 0, 0x11, 'F', "None.")]
     [InlineData(3001, 1259, 0, 0x11, 'F', "Not enough coins.")]

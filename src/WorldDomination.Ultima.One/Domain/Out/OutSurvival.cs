@@ -14,7 +14,7 @@ internal sealed class OutSurvival(
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
     private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
-    private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3;
+    private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
@@ -280,13 +280,14 @@ internal sealed class OutSurvival(
         return maximumDamage > 2 ? _random.Next(2, maximumDamage) : null;
     }
 
-    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase)
+    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase, Action<int> play)
     {
         if (RollWeaponDamage() is not { } damage)
         {
             return OutAttackResult.Unavailable;
         }
 
+        play(SwingSound); // 0cf3 plays sound 7 on the first projectile step, hit or not.
         int index = FindTarget(direction, waterPhase);
         if (index < 0)
         {
@@ -298,6 +299,7 @@ internal sealed class OutSurvival(
             return OutAttackResult.Missed;
         }
 
+        play(HitSound); // 0cf3: sound 2 on a wound and again on a kill.
         if (record.DamageObject(index, damage) > 0)
         {
             return OutAttackResult.Hit;
