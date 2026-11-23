@@ -7,12 +7,13 @@ public sealed class SpaceLiftOff
     public const int TicksPerStep = 18;
     private const int Start = 10;
     private int _number = Start;
+    private readonly SpaceAssets _assets;
     private bool _closing;
 
     /// <summary>Gets the text log, four rows, oldest first; the countdown prints on the last row.</summary>
     public IReadOnlyList<string> Lines => Log.Lines;
 
-    /// <summary>Gets whether "Thou hast lifted off!" has been printed and flight may start.</summary>
+    /// <summary>Gets whether the lift-off line has been printed and flight may start.</summary>
     public bool IsComplete { get; private set; }
 
     /// <summary>Gets the BIOS timer callbacks to wait before the next <see cref="Step"/>.</summary>
@@ -20,9 +21,16 @@ public sealed class SpaceLiftOff
 
     internal SpaceMessageLog Log { get; } = new();
 
+    /// <summary>Starts the countdown with the texts read from the executable.</summary>
+    public SpaceLiftOff(SpaceAssets assets)
+    {
+        ArgumentNullException.ThrowIfNull(assets);
+        _assets = assets;
+    }
+
     /// <summary>
     /// Runs one countdown step: prints the number, then reads one key. A key stops the countdown after this step;
-    /// the closing step then prints the blank line and "Thou hast lifted off!".
+    /// the closing step then prints the blank line and the lift-off line.
     /// </summary>
     public void Step(Func<byte> readKey)
     {
@@ -35,8 +43,8 @@ public sealed class SpaceLiftOff
         WaitTicks = 0;
         if (_closing)
         {
-            Log.PrintLine(string.Empty);
-            Log.PrintLine("Thou hast lifted off!");
+            Log.PrintLine(_assets.Text(SpaceTexts.EndLine));
+            Log.PrintLine(_assets.Text(SpaceTexts.LiftedOff));
             IsComplete = true;
             return;
         }
@@ -44,7 +52,7 @@ public sealed class SpaceLiftOff
         Log.Print(_number);
         if (_number != 1)
         {
-            Log.Print("..");
+            Log.Print(_assets.Text(SpaceTexts.CountdownDots));
         }
 
         // The key is read once per step and is never dispatched as a command.

@@ -10,7 +10,6 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 // and its index ranges are the same as OUT's (OutInventory); the layout is not OUT's paraphrased page model.
 internal sealed class SpaceStats
 {
-    internal const string Prompt = "Press Space to continue: ";
     internal const int PromptColumn = 1, PromptRow = 24;
     private const int PageSize = 26, Rows = 13, NameWidth = 13, ValueWidth = 4;
     private const int LeftColumn = 2, RightColumn = 19, FirstRow = 5;
@@ -19,10 +18,12 @@ internal sealed class SpaceStats
     private const int StatNames = 0x1514, RaceNames = 0x14a6, ClassNames = 0x14ca;
     private readonly List<SpaceTextCell> _header = [];
     private readonly List<SpaceTextCell> _entries = [];
+    private readonly SpaceAssets _assets;
     private int _page;
 
     internal SpaceStats(byte[] record, SpaceAssets assets)
     {
+        _assets = assets;
         BuildHeader(record, assets);
         BuildEntries(record, assets);
         Cells = Page();
@@ -55,7 +56,7 @@ internal sealed class SpaceStats
         {
             // 64e6: the "► More ◄" marker at row 19.
             cells.Add(new(16, 19, "►", SpaceTextColor.Accent));
-            cells.Add(new(17, 19, " More ", SpaceTextColor.Normal));
+            cells.Add(new(17, 19, _assets.Text(SpaceTexts.More), SpaceTextColor.Normal));
             cells.Add(new(23, 19, "◄", SpaceTextColor.Accent));
         }
 
@@ -66,17 +67,17 @@ internal sealed class SpaceStats
     {
         // 5662 and 5704 draw the arrow glyphs around " Inventory ".
         _header.Add(new(13, 0, "►", SpaceTextColor.Accent));
-        _header.Add(new(14, 0, " Inventory ", SpaceTextColor.Normal));
+        _header.Add(new(14, 0, assets.Text(SpaceTexts.Inventory), SpaceTextColor.Normal));
         _header.Add(new(25, 0, "◄", SpaceTextColor.Accent));
         int end = record.AsSpan().IndexOf((byte)0);
-        _header.Add(new(2, 2, "Player: " + Encoding.ASCII.GetString(record, 0, end < 0 ? record.Length : end), SpaceTextColor.Plain));
+        _header.Add(new(2, 2, assets.Text(SpaceTexts.Player) + Encoding.ASCII.GetString(record, 0, end < 0 ? record.Length : end), SpaceTextColor.Plain));
 
         // 6237: level is experience / 1000 + 1 as a signed word.
         int level = Word(record, ExperienceOffset) / 1000 + 1;
-        string sex = Word(record, SexOffset) == 0 ? " Male " : " Female ";
+        string sex = assets.Text(Word(record, SexOffset) == 0 ? SpaceTexts.Male : SpaceTexts.Female);
         string race = Known(Word(record, RaceOffset)) ? assets.Name(RaceNames, Word(record, RaceOffset)) : string.Empty;
         string role = Known(Word(record, ClassOffset)) ? assets.Name(ClassNames, Word(record, ClassOffset)) : string.Empty;
-        _header.Add(new(2, 3, $"A Level {level.ToString(CultureInfo.InvariantCulture)}{sex}{race} {role}", SpaceTextColor.Plain));
+        _header.Add(new(2, 3, $"{assets.Text(SpaceTexts.Level)}{level.ToString(CultureInfo.InvariantCulture)}{sex}{race} {role}", SpaceTextColor.Plain));
     }
 
     private static bool Known(int index) => index is >= 0 and < 4;
@@ -92,22 +93,22 @@ internal sealed class SpaceStats
         int coins = Word(record, CoinsOffset);
         if (coins % 10 != 0)
         {
-            Entry("Copper pence.", coins % 10, SpaceTextColor.Normal);
+            Entry(assets.Text(SpaceTexts.Copper), coins % 10, SpaceTextColor.Normal);
         }
 
         if (coins % 100 > 9)
         {
-            Entry("Silver pieces", coins % 100 / 10, SpaceTextColor.Normal);
+            Entry(assets.Text(SpaceTexts.Silver), coins % 100 / 10, SpaceTextColor.Normal);
         }
 
         if (coins > 99)
         {
-            Entry("Gold crowns..", coins / 100, SpaceTextColor.Normal);
+            Entry(assets.Text(SpaceTexts.Gold), coins / 100, SpaceTextColor.Normal);
         }
 
         if (Word(record, KillsOffset) != 0)
         {
-            Entry("Enemy vessels", Word(record, KillsOffset), SpaceTextColor.Normal);
+            Entry(assets.Text(SpaceTexts.Vessels), Word(record, KillsOffset), SpaceTextColor.Normal);
         }
 
         var inventory = new OutInventory(record);

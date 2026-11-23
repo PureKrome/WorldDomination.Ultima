@@ -63,8 +63,15 @@ Comparing the SPACE entry and landing-return records, only the shuttle fuel word
 
 ## Playable center-sector flight (#16)
 
-- The port needs the executable data through the Ztats name tables (`DS:1656`; the retrace table ends at `DS:0cb0`)
+- The port needs the executable data through the Ztats texts (`DS:2640`; the retrace table ends at `DS:0cb0`)
   and the two DOS sprite-bank prefixes described above, not the original file lengths.
+- Every message text is the NUL-terminated string at its `DS` offset in `SPACE.EXE`, read at runtime (U1-16; offsets in
+  `SpaceTexts`). Commands print inline (`535e`) or end the line (`5b4c`, which also returns the cursor to column 1): `V` prints
+  `View` (`DS:0b36`) then the refusal lines or an empty line end; `I` prints `Inform and Search` (`DS:0ba5`) and ends the line when
+  a key closes the scan; digits print `Speed ` and the number then `Not enough fuel!` if unpaid; arrows print the name from the
+  `DS:01c4` (flight) or `DS:01e4` (front) table; `H` prints `HyperJump`, the dots and `Lightspeed!`, then moves the cursor to column
+  10 so the padded `DS:0cf6` text overwrites both; `N` prints `Noise ` and `on` or `off`; a space prints `Pass` (flight) or
+  `Center` (front). The berth side is the `DS:0e18` table entry for the chosen arrow.
 - Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (`3983`). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap. After successful service, choose the ship with the arrow key for its berth side (`3567` reads bytes 1–4 through `62af`) if prompted, then use Down to back out. If no other ship is parked there, use Down directly.
 - WinForms samples a queued key after the scene update and dispatches it after two BIOS timer callbacks. No input for 1,500 flight polls invokes Pass. The host uses its existing font and adds an arrow-key hint; sounds play on the host speaker path (see [Sound](#sound-5d26-and-the-effect-table)). DOS message texts are in [Messages and the text log](#messages-and-the-text-log-78).
 - OUT remains paused until a typed `OutTransfer` returns, including the asset-free zero-shield path. The same OUT session owns death and resurrection after a fatal return. Missing/unsupported assets show an error and leave the departure pending. No DOS process, numbered save access, or `inuse.u1` access is involved in the handoff.

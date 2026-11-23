@@ -29,8 +29,8 @@ public sealed class SpaceSoundTests
     public void TakeSounds_Collision_RequestsCrunchOnlyWhileSoundFlagIsOn()
     {
         // Arrange.
-        var on = new SpaceSession(Departure(sound: 1));
-        var off = new SpaceSession(Departure(sound: 0));
+        var on = new SpaceSession(SpaceFlightFixture.Cga(), Departure(sound: 1));
+        var off = new SpaceSession(SpaceFlightFixture.Cga(), Departure(sound: 0));
 
         // Act.
         on.ResolveCollision((0, 0));
@@ -46,7 +46,7 @@ public sealed class SpaceSoundTests
     public void TakeSounds_ToggledNoise_FollowsTheRecordFlag()
     {
         // Arrange.
-        var session = new SpaceSession(Departure(sound: 1));
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(sound: 1));
 
         // Act.
         session.ToggleSound();
@@ -62,7 +62,7 @@ public sealed class SpaceSoundTests
     public void TakeSounds_ShotThatHits_RequestsHitBeforeTheMessage()
     {
         // Arrange.
-        var session = new SpaceSession(Departure(sound: 1)) { FrontView = true, Enemies = 2 };
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(sound: 1)) { FrontView = true, Enemies = 2 };
 
         // Act.
         _ = session.Fire(5, 5, new SpaceHitBox(3, 5, 21, 17));
@@ -75,7 +75,7 @@ public sealed class SpaceSoundTests
     public void TakeSounds_EnemyHit_RequestsHit()
     {
         // Arrange.
-        var session = new SpaceSession(Departure(sound: 1));
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(sound: 1));
 
         // Act.
         session.TakeEnemyHit();
@@ -88,7 +88,7 @@ public sealed class SpaceSoundTests
     public void TakeSounds_SteeringIntoBerth_RequestsCrunch()
     {
         // Arrange.
-        var session = new SpaceSession(Departure(sound: 1));
+        var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure(sound: 1));
 
         // Act.
         _ = session.SteerFlight(3, atBerth: true);
