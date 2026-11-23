@@ -12,8 +12,8 @@ public sealed partial class MondainArena
     internal static MondainPosition GemPosition => new(14, 4);
     private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
     private const int ArmourNames = 0xf5c, WeaponShortNames = 0xdf8, SpellNames = 0xf04, DirectionNames = 0x1dc8;
-    // The read must also cover the direction-name table and the strings it points at (0x1db0-0x1dc7).
-    private const int TextEnd = 0x1dd0;
+    // The read must also cover the direction-name table and its strings (0x1db0-0x1dc7) and the Ztats strings (to 0x1fc9).
+    private const int TextEnd = 0x1fd0;
     private const int HeaderSize = 0x200, DataStart = HeaderSize + DataParagraphsFromCode * 16;
     internal const int ReadLength = DataStart + TextEnd;
     internal const int EndingSize = EndingWidth * EndingHeight / 8;
@@ -71,6 +71,9 @@ public sealed partial class MondainArena
 
     /// <summary>The lower-case weapon name printed by the Attack echo (0a0d reads the table at DS:0df8).</summary>
     internal string? WeaponShortName(int weapon) => Indirect(WeaponShortNames, weapon);
+
+    /// <summary>A string reached through a table of word pointers (race, class, stat, vessel and gem names).</summary>
+    internal string? Name(int table, int index) => Indirect(table, index);
 
     /// <summary>The spell name printed by the Cast echo (0ed3 reads the table at DS:0f04).</summary>
     internal string? SpellName(int spell) => Indirect(SpellNames, spell);

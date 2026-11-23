@@ -18,6 +18,8 @@ internal sealed partial class LauncherWindow
     private MondainIntro? _mondainIntro;
     private VideoAdapter _mondainAdapter;
     private long? _mondainEndingClock;
+    private MondainStats? _mondainStats;
+    private int _mondainStatsPage;
 
     private void AdvanceMondain(OutSession overworld, OutTransfer departure)
     {
@@ -33,7 +35,7 @@ internal sealed partial class LauncherWindow
             return;
         }
 
-        if (_mondainIntro is { IsComplete: false })
+        if (_mondainIntro is { IsComplete: false } || _mondainStats is not null)
         {
             return;
         }
@@ -99,6 +101,7 @@ internal sealed partial class LauncherWindow
         _mondainLossClock = null;
         _mondainIntro = null;
         _mondainEndingClock = null;
+        _mondainStats = null;
         _mondainPrompt = Keys.None;
         _mondainEquipment = null;
         _outClockStart = Stopwatch.GetTimestamp();
@@ -167,6 +170,24 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (_mondainStats is { } stats)
+        {
+            // 3ae2 after every Ztats screen: only Space or Enter continues.
+            if ((keyData & ~Keys.Shift) is Keys.Space or Keys.Enter)
+            {
+                _mondainStatsPage++;
+                if (_mondainStatsPage >= stats.Pages.Count)
+                {
+                    _mondainStats = null;
+                    ResetMondainPollClock();
+                }
+
+                DrawFrame();
+            }
+
+            return;
+        }
+
         if (_mondain is { Ending: { } ending })
         {
             if (_mondainEndingClock is { } started && ending.Press(BiosTicksSince(started)))
@@ -220,8 +241,7 @@ internal sealed partial class LauncherWindow
                 Keys.Space => encounter.Pass(),
                 Keys.I => encounter.Inform(),
                 Keys.N => encounter.Noise(),
-                // Z)tats (478e) is not ported here yet; DOS answers it, so it must not read as "Huh?".
-                Keys.Z => MondainAction.Ignored,
+                Keys.Z => encounter.Ztats(),
                 _ when MondainRefusalFor(key) is { } refusal => encounter.Refuse(refusal),
                 _ when IsMondainTypedKey(key) => encounter.Unrecognized(),
                 _ => MondainAction.Ignored
@@ -325,6 +345,12 @@ internal sealed partial class LauncherWindow
     {
         _mondainPrompt = Keys.None;
         _mondainEquipment = null;
+        if (action == MondainAction.Ztats && _mondain?.Stats is { } stats)
+        {
+            _mondainStats = stats;
+            _mondainStatsPage = 0;
+        }
+
         ResetMondainPollClock();
         DrawFrame();
     }
@@ -334,6 +360,12 @@ internal sealed partial class LauncherWindow
         Array.Fill(_rgb, palette[0]);
         if (_mondain is not { } encounter || _mondainAssets is not { } assets)
         {
+            return;
+        }
+
+        if (_mondainStats is not null)
+        {
+            // 478e clears the arena area (8,8)-(311,151); the inventory is text only.
             return;
         }
 
@@ -445,7 +477,15 @@ internal sealed partial class LauncherWindow
         }
         else if (_mondain is { } encounter)
         {
-            if (_mondainIntro is { IsComplete: false } intro)
+            if (_mondainStats is { } stats)
+            {
+                DrawMondainRuns(
+                    graphics,
+                    palette,
+                    stats.Pages[_mondainStatsPage].Runs);
+                DrawText(graphics, new(1, 24, stats.Prompt, 0), ink);
+            }
+            else if (_mondainIntro is { IsComplete: false } intro)
             {
                 DrawMondainDialogText(
                     graphics,
@@ -481,10 +521,26 @@ internal sealed partial class LauncherWindow
         ReadOnlySpan<int> palette,
         MondainDialog dialog)
     {
-        int ink = palette[MondainColours.Text(_mondainAdapter)];
-        foreach (var run in dialog.Runs)
+        DrawMondainRuns(
+            graphics,
+            palette,
+            dialog.Runs);
+    }
+
+    private void DrawMondainRuns(
+        Graphics graphics,
+        ReadOnlySpan<int> palette,
+        IReadOnlyList<MondainTextRun> runs)
+    {
+        foreach (var run in runs)
         {
-            DrawText(graphics, new(run.Column, run.Row, run.Text, 0), run.Colour is { } colour ? palette[colour] : ink);
+            int index = run.Colour ?? run.Ink switch
+            {
+                MondainInk.Bright => MondainColours.Bright(_mondainAdapter),
+                MondainInk.Highlight => MondainColours.Highlight(_mondainAdapter),
+                _ => MondainColours.Text(_mondainAdapter)
+            };
+            DrawText(graphics, new(run.Column, run.Row, run.Text, 0), palette[index]);
         }
     }
 
@@ -496,7 +552,7 @@ internal sealed partial class LauncherWindow
     {
         int ink = palette[MondainColours.Text(_mondainAdapter)];
         // 4437 and 44a2 switch to the low-value colour below 100.
-        int low = palette[MondainColours.Low(_mondainAdapter)];
+        int low = palette[MondainColours.Highlight(_mondainAdapter)];
         // 3c7c leaves the newest line on row 23 and the cursor on row 24, where an open prompt is printed.
         string? prompt = _mondainPrompt switch
         {
