@@ -171,6 +171,32 @@ Looks at the tile in that direction, then:
 Messages: pointer table `DS:37ae`. On a successful move, the direction name is printed (`North`…). If you've
 crossed into another continent, `despawn_continent_monsters(old)` removes the monsters you left behind.
 
+Message text (#72): `048a` prints entry *n* of `DS:37ae` (0 water, 1 mountains, 2 woods, 3 frigate, 4 raft, 6 land;
+entry 5 is "Blocked by a" at `DS:378c`). The monster case prints that string, "n" when the name's first letter is a
+vowel (`b900`: A, E, I, O or U after `to_upper`), a space, the `0742` name (`DS:2ab8`, index `(tile−19)/2`) and
+`DS:018d` ("!"). For tile 47 `04af` also calls `add3` and `9fd6(1,0x18)` before the name; the port does not
+reproduce that. The port exposes the text as `OutSession.MoveText`.
+
+### Names, coins and dungeon monster texts (#72)
+
+- `3c31` `print_monster_name` prints `DS:085d` for type 11 and the `DS:3930` name otherwise. `3ba5`, `3bf5` and
+  `3c13` print the table name (never "Mimic"), "Coffin" (`DS:02e1`) or "Chest" (`DS:02e8`) to the message area as
+  `draw_dungeon_view` (`414a`, called after the monsters act) draws each visible monster at depth below 5, coffin
+  or chest. The port collects these in draw order after `Act`.
+- `0761` (coins, column 0): the caller prints `DS:01c7` ("Thou dost find: "), then the amount, capped at
+  `9999 − coins`, is shown as units (`DS:0192`), the tens digit (`DS:019c`, two wide) and thousands (`DS:01a5`,
+  two wide), two parts to a line with the first after the prefix. The hundreds digit is never shown. With a
+  nonzero column (the overworld kill, which the port does not print yet) `DS:018f` or `DS:018d` ends the first line.
+- `873d` prints "Attacked by " (`DS:16f0`), the `3c31` name and "!". A miss prints "Missed!" (`DS:01e1`). A hit
+  prints "Armor destroyed!" (`16fd`, type 9 with armour), "A gremlin stole some food!" (`170e`), "Mental attack!"
+  (`1729`), or "Hit! " (`01ac`), the damage and " damage!" (`01d8`). A thief (type 2) first prints "Thief stole a"
+  (`1738`), "n " (`1746`) before a vowel (`b900` on the `DS:277e` name) or a space, then the name; names over 11
+  characters go on the next line. `0953`/`0aa7` print the name with " killed!" (`01be`) or, for the Kill spell
+  (damage 10000), " destroyed!" (`01b2`), then "Thou dost find: " and the coin lines.
+- `bc20` prints "Ready Weapon,Armour,Spell:" (`DS:26a3`), clears from column 7 and leaves "Ready ". `bb99`, `bbc6`
+  and `bbf3` print "weapon: " (`2689`), "armour: " (`2692`) or "spell: " (`269b`) there, and `ba63` ends the line with
+  the chosen name (the current one for an invalid key). An unknown first key prints "nothing" (`DS:26be`).
+
 ### Food: `consume_food` (`1000:7e80`)
 
 Overworld only. Startup sets `DS:8b8e` to 1 (`8e5e`), independently of the saved turn count.
@@ -710,7 +736,10 @@ the **last** landmark, not a set of visited places. `5106` reads the attribute s
 the corresponding record word is at `0x16 + 2 × selector`. For an attribute below 99, the gain is
 `(value + 8) / 10`, capped at 99. Index 2 with selector zero instead grants the lowest unowned weapon
 (nonzero IDs); index 6 gives no gain but still updates the last index. All landmark screens reach `2141`,
-including repeat visits and index 6.
+including repeat visits and index 6. The gain text (#72) is "You find a" (`DS:0b82`), "n" before a vowel (`b900` on
+the `DS:2804` name), a space, the `DS:277e` weapon name and "!" (`DS:018d`); or "Thou dost gain " (`DS:0b8d`), the
+amount, a space and the `DS:28aa` attribute name. Otherwise it prints "Hmmmm...no effect!" (`DS:0b9d`). The name of
+the landmark is not repeated.
 
 The supplied DOS fixture at `(98,88)` begins with quest #1 at −1, Stamina 10, last landmark 0,
 turn 0 and food 200. E then Space produces quest 1, Stamina 11, last landmark 7 and turn 1; Q

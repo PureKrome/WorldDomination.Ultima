@@ -181,6 +181,7 @@ public sealed class CampaignTests
 
         // Act.
         _ = session.Enter();
+        string gainScreen = string.Join("|", session.InteractionLines);
         Keys(session, " ");
         int[] gain = [.. session.TakeSounds()];
         _ = session.Enter();
@@ -195,8 +196,9 @@ public sealed class CampaignTests
 
         // Assert.
         gain.ShouldBe([5]);
+        gainScreen.ShouldContain(OutMessageFixture.Text(0xb82) + " Weapon 2" + OutMessageFixture.Text(0x18d)); // 50c6 weapon gain: DS:0b82, article, name, DS:018d.
         noEffect.ShouldBe([6]);
-        repeat.ShouldContain("Hmmmm...no effect!");
+        repeat.ShouldContain(OutMessageFixture.Text(0xb9d));
         silent.ShouldBeEmpty();
     }
 

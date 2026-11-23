@@ -3,7 +3,7 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
 // Coordinates here are DOS screen coordinates. Plot removes the host's eight-pixel border.
-internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapter adapter)
+internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapter adapter, List<string>? labels = null)
 {
     internal const int MaxDepth = 5;
     private const int Cube = 9, Mimic = 11, InvisibleSeeker = 20;
@@ -184,6 +184,8 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
             return;
         }
 
+        // 3ba5: the table name (not print_monster_name) goes to the message area before the sprite.
+        labels?.Add(data.MonsterName(monster));
         if (monster == Cube)
         {
             FrontWall(depth);
@@ -200,6 +202,7 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
     {
         if (item is 4 or 5)
         {
+            labels?.Add(data.Text(item == 4 ? OutText.Chest : OutText.Coffin)); // 3c13 and 3bf5 name the item first.
             Sprite(item == 4 ? DungeonData.Chest : DungeonData.Coffin, depth);
         }
     }

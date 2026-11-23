@@ -25,6 +25,7 @@ internal static class DungeonDataFixture
         {
             Word(file, 0x368c, type, 1);
         }
+        OutMessageFixture.Write(file);
         file.AsSpan(Data + 0x18c8, 168).Fill(0xff);
         file[Data + 0x18c8 + location - 1] = x;
         file[Data + 0x191c + location - 1] = y;

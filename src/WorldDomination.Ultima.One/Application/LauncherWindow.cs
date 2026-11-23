@@ -240,7 +240,8 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (session.Zone != OutZone.Dungeon && ToOutDirection(key) is { } direction)
         {
-            _outCommand = DescribeMove(session.Move(direction), direction);
+            var moved = session.Move(direction);
+            _outCommand = session.MoveText ?? DescribeMove(moved, direction);
         }
         else if (letter == Keys.Space && session.Pass())
         {
@@ -452,13 +453,6 @@ internal sealed partial class LauncherWindow : Form
         OutMoveResult.Moved => direction.ToString(),
         OutMoveResult.InteriorBlocked => "Blocked!",
         OutMoveResult.ExitedInterior => string.Empty,
-        OutMoveResult.Monster => "A monster blocks the way.",
-        OutMoveResult.Mountains => "Mountains are impassable.",
-        OutMoveResult.Water => "Cannot cross water.",
-        OutMoveResult.Woods => "Aircars cannot cross woods.",
-        OutMoveResult.FrigateNeedsWater => "Frigate requires water.",
-        OutMoveResult.RaftNeedsWater => "Raft requires water.",
-        OutMoveResult.CannotMoveOnLand => "Cannot move on land.",
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 
