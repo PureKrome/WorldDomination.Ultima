@@ -185,7 +185,7 @@ address,size,name,status,port,note
 1000:62d8,107,FUN_1000_62d8,partial,SpaceSession.Return,"Prints HP (clamped 0-9999, red <100) in the Shld slot; only reached on fatal path, host never shows it"
 1000:6343,107,FUN_1000_6343,partial,SpaceSession.Return,"Prints Food (clamped 0-9999, red <100) in the Fuel slot; only reached on fatal path, host never shows it"
 1000:63ae,75,FUN_1000_63ae,ported,"SpaceSession.Fire,LauncherWindow.DrawSpaceText","Caps XP at 9999 and prints it at row 23; text paraphrased, host shows XP in front view only"
-1000:63f9,75,FUN_1000_63f9,partial,SpaceSession.ServiceAtStation,Caps record coins at 9999 and prints them after docking; host shows no coins and lacks the 9999 write-back
+1000:63f9,75,FUN_1000_63f9,ported,SpaceSession.ServiceAtStation,Caps record coins at 9999 after the docking cost is paid; the coin printout is host UI and not ported
 1000:6444,121,FUN_1000_6444,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references
 1000:64bd,41,FUN_1000_64bd,todo,,Print N '.' leader characters; Ztats list only
 1000:64e6,74,FUN_1000_64e6,todo,,"Ztats '% More' page break: header glyphs, Press Space, clear list area"

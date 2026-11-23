@@ -287,6 +287,39 @@ public sealed class SpaceSessionTests
         AssertReturn(session, departure, expected);
     }
 
+    [Theory]
+    [InlineData(10500, 9999)]
+    [InlineData(10499, 9999)]
+    [InlineData(10498, 9998)]
+    public void ServiceAtStation_CoinsAboveCapAfterPayment_CapsAtNineThousandNineHundredNinetyNine(
+        short coins,
+        short expectedCoins)
+    {
+        // Arrange.
+        byte[] original = Player(321, 654);
+        Word(original, 0x24, coins);
+        Word(original, 0x2e, 4);
+        var departure = Departure(original);
+        var session = new SpaceSession(departure);
+        byte[] expected = (byte[])original.Clone();
+        Word(expected, 0x24, expectedCoins);
+        Word(expected, 0xb0, 1000);
+        Word(expected, 0xb2, 1000);
+
+        // Act.
+        bool serviced = session.ServiceAtStation();
+        session.ResolveEarthApproach(
+            3,
+            3,
+            60,
+            75,
+            overlap: true);
+
+        // Assert.
+        serviced.ShouldBeTrue();
+        AssertReturn(session, departure, expected);
+    }
+
     [Fact]
     public void ServiceAtStation_PoorArmorAndInsufficientCoins_KillsBeforePaymentAndKeepsReserve()
     {

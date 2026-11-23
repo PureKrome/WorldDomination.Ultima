@@ -17,7 +17,7 @@ public sealed class SpaceSession
     internal const int JumpCost = 100;
     private const int KillExperience = 100, AceKills = 20, EnemyDamage = 321;
     private const int SoundOffset = 0x38;
-    private const short MaximumExperience = 9999;
+    private const short MaximumExperience = 9999, MaximumCoins = 9999;
     private readonly OutTransfer _departure;
     private readonly byte[] _record;
 
@@ -244,7 +244,8 @@ public sealed class SpaceSession
             return false;
         }
 
-        WriteWord(CoinsOffset, (short)(coins - DockingCost));
+        // SPACE 63f9 clamps the coins after the docking cost is paid and before they are printed.
+        WriteWord(CoinsOffset, Math.Min((short)(coins - DockingCost), MaximumCoins));
         (Fuel, Shields) = Capacity(ShipType);
         return true;
     }
