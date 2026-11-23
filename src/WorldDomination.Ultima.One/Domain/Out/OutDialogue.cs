@@ -34,6 +34,9 @@ internal sealed class OutDialogue(
     internal IReadOnlyList<string> Lines { get; private set; } = [];
     internal string Message { get; private set; } = "";
 
+    /// <summary>Whether the command line has already ended above the prompt (the king and landmark screens), not continued by it.</summary>
+    internal bool PromptIsOwnLine { get; private set; }
+
     /// <summary>Placed text for the Z)tats and Ready screens, which replace the whole view; empty for other prompts.</summary>
     internal IReadOnlyList<OutTextCell> Cells { get; private set; } = [];
 
@@ -76,8 +79,10 @@ internal sealed class OutDialogue(
         Func<char, string?> reply,
         IEnumerable<string>? lines = null,
         int timeout = 0,
-        IEnumerable<OutTextCell>? cells = null)
+        IEnumerable<OutTextCell>? cells = null,
+        bool ownLine = false)
     {
+        PromptIsOwnLine = ownLine;
         Prompt = prompt;
         Cells = Array.AsReadOnly((cells ?? []).ToArray());
         Lines = Array.AsReadOnly(_banner.Concat(lines ?? []).ToArray());
@@ -425,11 +430,11 @@ internal sealed class OutDialogue(
     }
 
     /// <summary>b0b5: reads up to four digits after <paramref name="label"/>; <paramref name="finish"/> gets the amount and the line.</summary>
-    internal string? OfferPence(string label, Func<int, string, string> finish)
+    internal string? OfferPence(string label, Func<int, string, string> finish, bool ownLine = false)
     {
         _quantity = "";
         string PromptText() => label + _quantity;
-        return Ask(PromptText(), key => ReadQuantity(key, PromptText, amount => finish(amount, PromptText())));
+        return Ask(PromptText(), key => ReadQuantity(key, PromptText, amount => finish(amount, PromptText())), ownLine: ownLine);
     }
 
     private string? ReadQuantity(
@@ -483,7 +488,8 @@ internal sealed class OutDialogue(
             complete?.Invoke();
             return line;
         },
-        cells: cells);
+        cells: cells,
+        ownLine: true);
 
     /// <summary>
     /// 2141 after a screen of placed text (the princess, the time machine without its gems): any key ends it.
@@ -500,7 +506,8 @@ internal sealed class OutDialogue(
             complete?.Invoke();
             return line;
         },
-        cells: cells);
+        cells: cells,
+        ownLine: true);
 
     /// <summary>
     /// 50c6: the inscription fills the view and the gain text is printed at the cursor of the message area before
@@ -518,10 +525,11 @@ internal sealed class OutDialogue(
             complete?.Invoke();
             return "";
         },
-        inscription);
+        inscription,
+        ownLine: true);
 
     internal string? OfferKing(Func<char, string?> offer) =>
-        Ask(Text(OutText.OfferSecond), key => offer(Upper(key)));
+        Ask(Text(OutText.OfferSecond), key => offer(Upper(key)), ownLine: true);
 
     // 622c shows its text, polls once (2141) and ends on the word printed at the cursor; the port waits for a key.
     internal string? TavernScreen(string word, IEnumerable<string> lines, Func<string?> next) =>

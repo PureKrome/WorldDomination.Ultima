@@ -133,6 +133,7 @@ public sealed partial class OutSession
     private string? TransactKing(InteriorVisit visit)
     {
         string line = Text(OutText.TransactKing);
+        CommandLine = line; // 794e ends it at once with ac0a; the answers are lines under it.
         if (visit.CounterTile != InteriorVisit.Throne)
         {
             _turnMessages.Add(Text(OutText.NotHere));
@@ -161,7 +162,7 @@ public sealed partial class OutSession
             {
                 case 'P':
                     _turnMessages.Add(offer + Text(OutText.PenceWord));
-                    return _dialogue.OfferPence(Text(OutText.HowMuch), (pence, prompt) => PayKing(line, pence, prompt));
+                    return _dialogue.OfferPence(Text(OutText.HowMuch), (pence, prompt) => PayKing(line, pence, prompt), ownLine: true);
                 case 'S':
                     _turnMessages.Add(offer);
                     return RequestQuest(castle, line);
@@ -279,6 +280,7 @@ public sealed partial class OutSession
             if (_record.Inventory.Owned(OutItemKind.Gem, gem) == 0)
             {
                 // 12dd clears the frame, places DS:028d, DS:02aa and DS:02c7, then calls 2141.
+                CommandLine = line;
                 return _dialogue.Wait(
                     [
                         Placed(6, 7, Text(OutText.TimeMachineFirst)),

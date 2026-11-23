@@ -69,6 +69,9 @@ internal sealed class OutExecutable(byte[] data)
         return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : null;
     }
 
+    /// <summary>The byte at a data segment offset; zero when out of range.</summary>
+    internal int ByteAt(int offset) => (uint)offset < (uint)data.Length ? data[offset] : 0;
+
     internal short SignedWord(int offset) => BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(offset));
 
     internal int Word(int table, int index) =>

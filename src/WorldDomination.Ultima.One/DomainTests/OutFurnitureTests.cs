@@ -1,0 +1,206 @@
+using System.Buffers.Binary;
+using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
+
+namespace WorldDomination.Ultima.One.DomainTests;
+
+/// <summary>
+/// OUT screen furniture: the four-row scrolling message area (add3, ac0a), the prompt marker and caps (a3ea, a48c)
+/// and the blinking cursor (c5bc, c655). Synthetic data only.
+/// </summary>
+public sealed class OutFurnitureTests
+{
+    private const int Data = 0xd680, CursorTable = 0x3a24;
+
+    private static string T(int offset) => OutMessageFixture.Text(offset);
+
+    [Fact]
+    public void Snapshot_PendingAndOpenLines_ScrollTheNewestThreeAboveThePrompt()
+    {
+        // Arrange. ac0a prints a line and add3 scrolls: finished lines sit on rows 21 to 23, the open text on row 24.
+        var area = new OutMessageArea();
+        area.Line("one");
+        area.Line("two");
+
+        // Act.
+        string[] rows = area.Snapshot(["three", "four"], "open");
+
+        // Assert.
+        rows.ShouldBe(["two", "three", "four", "open"]);
+        area.Snapshot([], "").ShouldBe(["", "one", "two", ""]);
+    }
+
+    [Fact]
+    public void Snapshot_LongLine_IsCutAtTheThirtyColumnsOfTheRegion()
+    {
+        // Arrange.
+        var area = new OutMessageArea();
+
+        // Act.
+        string[] rows = area.Snapshot([new string('x', 40)], new string('y', 35));
+
+        // Assert.
+        rows[2].ShouldBe(new string('x', 30));
+        rows[3].ShouldBe(new string('y', 30));
+    }
+
+    [Fact]
+    public void MessageRows_RepeatedCommands_ScrollEachFinishedLineUp()
+    {
+        // Arrange.
+        var session = Start();
+        string[] first = [.. session.MessageRows];
+
+        // Act.
+        session.Pass();
+        string[] one = [.. session.MessageRows];
+        session.Pass();
+        string[] two = [.. session.MessageRows];
+        session.Pass();
+        session.Pass();
+        string[] four = [.. session.MessageRows];
+
+        // Assert. 16c1 ends each line; the four rows keep the newest three above an empty prompt row.
+        first.ShouldBe(["", "", "", ""]);
+        one.ShouldBe(["", "", T(0x16c1), ""]);
+        two.ShouldBe(["", T(0x16c1), T(0x16c1), ""]);
+        four.ShouldBe([T(0x16c1), T(0x16c1), T(0x16c1), ""]);
+    }
+
+    [Fact]
+    public void MessageRows_PromptAndTurnMessages_ShowTheMessagesAboveTheTypedLine()
+    {
+        // Arrange. Z) shows its title on the command line while it waits; T) away from a counter prints a line below Transact.
+        var session = Start();
+        session.Interact('Z').ShouldBeTrue();
+
+        // Act and assert. cmd_ztats leaves "Ztats" on the line being typed, with the cursor after it.
+        session.MessageRows[3].ShouldBe(T(0x3969));
+        session.CursorCell.ShouldBe((1 + T(0x3969).Length, 24));
+        session.Interact(' ').ShouldBeTrue();
+        session.CursorCell.ShouldBe((1, 24));
+    }
+
+    [Fact]
+    public void Notice_HostLine_JoinsTheMessagesLikeAnyOther()
+    {
+        // Arrange.
+        var session = Start();
+
+        // Act.
+        session.Notice("host");
+
+        // Assert.
+        session.MessageRows.ShouldBe(["", "", "host", ""]);
+    }
+
+    [Fact]
+    public void Caps_Overworld_HasOnlyThePromptMarker()
+    {
+        // Arrange and act.
+        var session = Start();
+
+        // Assert. 8ec3 draws a3ea at column 0, row 24 on every key poll.
+        session.Caps.ShouldBe([new OutCap(0, 24, true)]);
+    }
+
+    [Fact]
+    public void Caps_Dungeon_AddTheLevelAndFacingCaps()
+    {
+        // Arrange and act.
+        var session = StartDungeon();
+
+        // Assert. 4577 draws (15,0) and (26,0); 3cf3 draws (16,19) and (24,19).
+        session.Caps.ShouldBe(
+        [
+            new OutCap(0, 24, true),
+            new OutCap(0xf, 0, true),
+            new OutCap(0x1a, 0, false),
+            new OutCap(0x10, 0x13, true),
+            new OutCap(0x18, 0x13, false)
+        ]);
+    }
+
+    [Fact]
+    public void Pixels_RightAndLeftCap_FollowTheGlyphLinesAndEdge()
+    {
+        // Act.
+        var right = OutCaps.Pixels(true);
+        var left = OutCaps.Pixels(false);
+
+        // Assert. a3ea: glyph 0x10 in DS:3a72, lines (0,0)-(7,3) and (7,3)-(0,7) in DS:3a70, edge at x = 0 rows 1 to 6.
+        right[0].ShouldBe(OutCapRole.Bright);
+        right[3 * 8 + 7].ShouldBe(OutCapRole.Bright);
+        right[7 * 8].ShouldBe(OutCapRole.Bright);
+        right[2 * 8 + 1].ShouldBe(OutCapRole.Frame);
+        right[8 + 0].ShouldBe(OutCapRole.Frame);
+        right[7].ShouldBe(OutCapRole.Background);
+        // a48c is the mirror image with the edge at x = 7.
+        left[7].ShouldBe(OutCapRole.Bright);
+        left[3 * 8].ShouldBe(OutCapRole.Bright);
+        left[8 + 7].ShouldBe(OutCapRole.Frame);
+        left[0].ShouldBe(OutCapRole.Background);
+    }
+
+    [Fact]
+    public void CursorRows_Phase_ReadsEightBytesFromTheExecutable()
+    {
+        // Arrange. DS:3a24 holds four shapes of eight rows each.
+        var session = Start(exe =>
+        {
+            for (int i = 0; i < 32; i++)
+            {
+                exe[Data + CursorTable + i] = (byte)(i + 1);
+            }
+        });
+
+        // Act and assert.
+        session.CursorRows(0).ShouldBe([1, 2, 3, 4, 5, 6, 7, 8]);
+        session.CursorRows(3).ShouldBe([25, 26, 27, 28, 29, 30, 31, 32]);
+        session.CursorRows(4).ShouldBe([1, 2, 3, 4, 5, 6, 7, 8]);
+    }
+
+    private static OutSession Start(Action<byte[]>? patch = null)
+    {
+        byte[] exe = DungeonDataFixture.Create();
+        patch?.Invoke(exe);
+        byte[] record = PlayerRecordFixture.Create();
+        Word(record, 0xaa, 0);
+        Word(record, 0x38, 1);
+        var map = new byte[13104];
+        map.AsSpan().Fill(0x11);
+        return OutSession.Start(
+            new(VideoAdapter.Ega, 2),
+            (file, _) => file switch
+            {
+                "PLAYER2.U1" => record,
+                "MAP.BIN" => map,
+                "OUT.EXE" => exe,
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock);
+    }
+
+    private static OutSession StartDungeon()
+    {
+        byte[] exe = DungeonDataFixture.Create(49, 48, 11);
+        byte[] record = PlayerRecordFixture.Create();
+        Word(record, 0x32, 0);
+        Word(record, 0x34, 48);
+        Word(record, 0x36, 11);
+        Word(record, 0xb8, 48);
+        Word(record, 0xba, 11);
+        var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
+        {
+            "PLAYER2.U1" => record,
+            "OUT.EXE" => exe,
+            _ => DungeonDataFixture.ReadAsset(file)
+        }, DungeonDataFixture.Clock);
+        session.EnterDungeon();
+        return session;
+    }
+
+    private static void Word(byte[] bytes, int offset, int value) =>
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(offset), (ushort)value);
+}
