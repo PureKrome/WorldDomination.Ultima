@@ -50,7 +50,7 @@ public sealed class StealTests
     public void Steal_WeaponCounter_UsesTheArticleAndLineBreakOf5bfa(string name, string[] expected)
     {
         // Arrange.
-        OutSession Begin() => Start(WeaponCounter, Thief, exe => Names(exe, 0x277e, 16, name));
+        OutSession Begin(TimeProvider clock) => Start(WeaponCounter, Thief, exe => Names(exe, 0x277e, 16, name), clock);
 
         // Act.
         var (session, messages) = Escape(Begin);
@@ -65,7 +65,7 @@ public sealed class StealTests
     public void Steal_ArmourCounter_PrefixesAOnlyForArmourFive()
     {
         // Arrange.
-        static OutSession Begin() => Start(ArmourCounter, Thief, exe => Names(exe, 0x2968, 6, "QA mail"));
+        static OutSession Begin(TimeProvider clock) => Start(ArmourCounter, Thief, exe => Names(exe, 0x2968, 6, "QA mail"), clock);
 
         // Act.
         var (session, messages) = Escape(Begin);
@@ -136,12 +136,13 @@ public sealed class StealTests
         session.TakeSounds().ShouldBe([1]);
     }
 
-    // A caught attempt alerts the guards for the rest of the visit (5b8a), so retry with a fresh session.
-    private static (OutSession Session, string[] Messages) Escape(Func<OutSession> start)
+    // A caught attempt alerts the guards for the rest of the visit (5b8a), so retry with a fresh session. The RNG
+    // seed comes from the clock (to the hundredth), so each retry gets its own fixed time.
+    private static (OutSession Session, string[] Messages) Escape(Func<TimeProvider, OutSession> start)
     {
         for (int i = 0; i < 200; i++)
         {
-            var session = start();
+            var session = start(new FixedClock(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero).AddMilliseconds(10 * i)));
             Keys(session, "S");
             if (session.TurnMessages[0] != Caught)
             {
@@ -167,7 +168,7 @@ public sealed class StealTests
         throw new InvalidOperationException("The wanted outcome never happened.");
     }
 
-    private static OutSession Start(byte counter, int role, Action<byte[]>? patch = null)
+    private static OutSession Start(byte counter, int role, Action<byte[]>? patch = null, TimeProvider? clock = null)
     {
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(Layout * 38 + 19) * 18 + 17] = counter; // The entry cell (19,17).
@@ -175,7 +176,7 @@ public sealed class StealTests
         Word(record, 0x38, 1); // Sound on.
         Word(record, 0x12, role);
         Word(record, 0x16, 9999); // Hit points, so the guard cannot end the run.
-        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, layouts, patch ?? (_ => { })));
+        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, layouts, patch ?? (_ => { })), clock);
         session.Enter();
         return session;
     }
@@ -218,4 +219,11 @@ public sealed class StealTests
 
     private static void Word(byte[] bytes, int offset, int value) =>
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(offset), (ushort)value);
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
 }
