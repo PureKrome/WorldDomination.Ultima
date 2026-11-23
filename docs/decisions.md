@@ -14,6 +14,7 @@ when an issue changes a decision; split out longer records only when needed.
 | U1-05 | Accepted for M1 | Keep the DOS intro as Ultima I's launcher. Defer a separate multi-game selector. | In M3, [U1-10](#decisions-for-m2-and-m3) adds a shared launcher before the intro; the intro itself is unchanged. |
 | U1-06 | Deferred | Alternate flavors and authoritative multiplayer. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. Audio moved to [U1-13](#decisions-for-m2-and-m3). |
 | U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. In M3, [U1-09](#decisions-for-m2-and-m3) moves the default directory; every other rule stands. |
+| U1-16 | Accepted for M1 | **Game text is the verbatim DOS string, read from the user's EXE at runtime.** Paraphrases and invented messages are replaced at the DOS call point; layout (line breaks, padding, number widths) follows the original print calls. | Owner decision on #81. Keeps the rule against inventing behaviour and ships no game text (see U1-03). Asset-free tests use synthetic strings. Host-only prompts with no DOS counterpart (for example save-slot and missing-asset prompts) stay as they are until the owner decides the second question on #81. |
 
 ## Decisions for M2 and M3
 
