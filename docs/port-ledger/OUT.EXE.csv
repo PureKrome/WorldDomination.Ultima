@@ -17,7 +17,7 @@ address,size,name,status,port,note
 1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; projectile animation absent; sounds 2/param absent; 'Missed/Hit/Killed the <name>' and damage text not shown
 1000:0fef,131,FUN_1000_0fef,partial,OutSurvival.RollWeaponDamage,Weapon branch (param 7) ported; cmd_fire branch (range 3 chance 80 dmg 30+rand(vehicle*10)) not ported since F)ire is not ported
 1000:1072,80,FUN_1000_1072,partial,"OutSession.BeginAttack, OutSession.FinishAttack, OutSession.PollWithoutKey",Direction prompt and 1500-poll timeout ported for Attack; cmd_fire caller path absent
-1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, DungeonRun.Attack",Zero-range refusal and town/castle attacks via 0cf3->2b6d ported; sound 1 on refusal not played
+1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, DungeonRun.Attack","Zero-range refusal (sound 1) and town/castle attacks via 0cf3->2b6d ported; DOS prints Attack with <weapon>? while the host shows its own text"
 1000:1135,88,exec_with_player,host,"OutSession.CaptureTransfer, OutSession.PendingSpaceDeparture, OutSession.PendingMondainDeparture",inuse.u1 write + execl replaced by in-process SPACE/MONDAIN handoff
 1000:118d,357,cmd_board,partial,"OutSession.Board, OutSession.BoardTimeMachine",Tile 11-18 boarding/vehicle mapping/gem check ported; sound 1 on refusals not played; Mount/Board prefix and DS:028d text paraphrased
 1000:12f2,95,magic_missile_damage,ported,DungeonRun.MagicMissile,random(1 Int) with weapon 8/9/10/11 multipliers; outdoor caller 18fc not ported
@@ -110,23 +110,23 @@ address,size,name,status,port,note
 1000:4ea2,467,FUN_1000_4ea2,todo,,landmark inscription texts (DS:099e-0b59 e.g. 'FORTES FORTUNA ADIUVAT!' / Ozymandias) never shown; port shows location name only
 1000:5085,65,quest_done,partial,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",'A quest has been completed!' shown but sound 5 not played
 1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; inscription (4ea2) absent; sound 5 on gain and 6 + 'Hmmmm...no effect!' absent; gain text paraphrased
-1000:52ab,303,cmd_enter,partial,"OutSession.Enter,OutSession.TryEnterLocation",sound 1 on nothing-to-enter absent; 'Entering... The city of' prefix not shown
-1000:53da,143,cmd_fire,todo,,F)ire not ported: cannons (frigate) / lasers (aircar) range-8 attack via 1072; 'Fire - not here' + sound 1; F takes no turn
+1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
+1000:53da,143,cmd_fire,todo,,F)ire not ported: cannons (frigate) / lasers (aircar) range-8 attack via 1072; 'Fire - not here' + sound 1
 1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1
 1000:5492,35,FUN_1000_5492,ported,InteriorVisit.Get,storeroom armour: allowance-1 then steal_armour(0)
 1000:54b5,35,FUN_1000_54b5,ported,InteriorVisit.Get,storeroom weapon
 1000:54d8,35,FUN_1000_54d8,ported,InteriorVisit.Get,storeroom food
 1000:54fb,85,castle_get_item,ported,InteriorVisit.Get,Counter dispatch; 'Get - nothing here!'
-1000:5550,74,cmd_get,partial,"OutSession.Interact,InteriorVisit.Get",castle path ported; G in town/overworld/dungeon (not-here msg + sound 1 + turn) not dispatched
-1000:559a,23,cmd_hyperjump,todo,,H)yperjump: 'HyperJump?' + sound 1 + turn; H key ignored by port
+1000:5550,74,cmd_get,ported,"OutSession.Get,InteriorVisit.Get","Castle path via 54fb; elsewhere Get? (Get what? in a town) + sound 1; takes a turn"
+1000:559a,23,cmd_hyperjump,ported,OutSession.Interact,"HyperJump? + sound 1; takes a turn"
 1000:55b1,154,dungeon_search,ported,"DungeonRun.Search,LauncherWindow.DescribeDungeonCommand",
-1000:564b,172,cmd_inform,partial,"OutSession.NavigateDungeon,DungeonRun.Search",dungeon search only; outside: location name / 'You are at sea' / 'in the woods' / 'in the lands of <continent>' absent; no turn
+1000:564b,172,cmd_inform,ported,"OutSession.Inform,OutSession.NavigateDungeon,DungeonRun.Search","Outside a dungeon: the city of <town>, castle/landmark/dungeon name, You are at sea / in the woods / in the lands + continent; takes a turn"
 1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon",exit HP bonus capped 9999; bonus text paraphrased
 1000:57df,59,climb_down,ported,"DungeonRun.Climb,LauncherWindow.DescribeDungeonCommand",
-1000:581a,163,cmd_klimb,partial,"DungeonRun.Climb,OutSession.NavigateDungeon",sound 1 on 'No ladder'/'must face the ladder' absent; K outside dungeon (not-here + sound 1 + turn) not dispatched
+1000:581a,163,cmd_klimb,partial,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1 and No ladder shows K-Limb what?; must-face-ladder text is one line in the host, DOS splits it"
 1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,LauncherWindow.PressOutText",'Noise on/off'
 1000:58f8,223,spawn_monster_at,ported,DungeonRun.Populate,bounded 50-try type draw; open/ladder + empty check in DungeonRun.Open
-1000:59d7,311,cmd_open,partial,DungeonRun.Open,dungeon coffin ported; ' - none here!' sound 1 absent; O outside dungeon (not-here + sound 1 + turn) not dispatched
+1000:59d7,311,cmd_open,partial,"DungeonRun.Open,OutSession.Interact","Dungeon coffin ported; Open? + sound 1 outside a dungeon; dungeon none-here sound 1 absent"
 1000:5b0e,70,save_selected_player,ported,"OutSession.Save,OutRecord.Snapshot,PlayerSlotStorage.UpdateSlot",host shows 'Game saved.'
 1000:5b54,54,cmd_quit,partial,"OutSession.Save,LauncherWindow.PressOutKey",'Quit - only allowed outdoors!' shown but sound 1 absent
 1000:5b8a,112,steal_caught_check,ported,InteriorVisit.Caught,"One random(1,255): alerted or <38 caught; thief or >77 escapes; 'Oh no!  Thou wert caught!' sets the alert"
@@ -168,11 +168,11 @@ address,size,name,status,port,note
 1000:78af,159,king_check_quest,ported,OutSession.TransactKing,
 1000:794e,457,king_transact,partial,"OutSession.TransactKing,OutSession.PayKing",rules ported; sound 1 on 'not that much' absent; texts paraphrased
 1000:7b17,53,cmd_transact,partial,OutSession.Transact,outside town/castle message shown but sound 1 absent
-1000:7b4c,23,cmd_view,todo,,V)iew: message + sound 1 + turn; V key ignored by port
+1000:7b4c,23,cmd_view,ported,OutSession.Interact,"View? + sound 1; takes a turn"
 1000:7b63,206,unlock_dungeon_chest,partial,"DungeonRun.Unlock,DungeonRun.Loot",trap sound 2 and ' - none here!' sound 1 absent
 1000:7c31,193,unlock_cell,partial,InteriorVisit.Unlock,sound 1 when not at a cell lock absent; port adds Y==0 guard
-1000:7cf2,121,cmd_unlock,partial,"InteriorVisit.Unlock,DungeonRun.Unlock,OutSession.Interact",castle/dungeon ported; U in town/overworld (not-here + sound 1 + turn) not dispatched
-1000:7d6b,240,cmd_xit,partial,OutSession.Disembark,rules ported; sound 1 on failures absent; shuttle X refused with port-only message
+1000:7cf2,121,cmd_unlock,partial,"InteriorVisit.Unlock,DungeonRun.Unlock,OutSession.Unlock","Town (Unlock what?) and overworld (Unlock?) refusals with sound 1 ported; castle/dungeon texts and sounds not checked against 7c31/7b63"
+1000:7d6b,240,cmd_xit,ported,OutSession.Disembark,"X-it?, X-it what?, Thy canst not leave it here! with sound 1; X-it on success; shuttle parks like any vehicle"
 1000:7e5b,14,cmd_pass,ported,"OutSession.Pass,LauncherWindow.PressOutKey",'Pass'
 1000:7e69,23,cmd_unknown,ported,"OutSession.UnknownKey,LauncherWindow.PressOutText",'Huh?' + sound 1
 1000:7e80,51,consume_food,ported,OutSurvival.ConsumeFood,vehicle cadence table DS:36f8

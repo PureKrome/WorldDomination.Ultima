@@ -61,7 +61,7 @@ turn counter, run actors, then consume food. The poll uses the zone **before** d
 post-command work uses the **destination** zone. Entering from outdoors performs the
 outdoor key poll but skips the outdoor spawn, actors and food; leaving takes those
 outdoor updates on the exit turn even though its key poll was indoors.
-An unknown printable DOS key dispatches `7e69` and takes a turn just like Space.
+An unknown printable DOS key dispatches `7e69` and takes a turn just like Space. Every key stub in the dispatch table at `CS:8f13` (`8f8b`–`9046`) is `call handler; jmp 9054`, so every command, including F and I and every refusal, takes a turn.
 The port counts polls in Domain; WinForms
 supplies nominal PC BIOS callbacks (PIT clock ÷ 65,536), not a separate seconds-per-turn rule.
 
