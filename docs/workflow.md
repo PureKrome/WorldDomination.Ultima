@@ -8,6 +8,7 @@ the repository, dormant, for a possible return to pull requests.
 ## Claiming work
 
 - The [M1 tracker](https://github.com/PureKrome/WorldDomination.Ultima/issues/1) and native GitHub issue dependencies control the queue. Read the issue, confirm its blockers and asset needs, and claim a `status:ready` issue before editing. Replace `status:ready` with `status:in-progress` and record the session, branch and expected files.
+- An issue waiting on the owner lists each open question under `## Questions needing a decision` (numbered Q1, Q2, ..., each with context, options and an `Answer` line) and carries the `question` label as well as `status:blocked`. Do not start work on it until every answer is recorded. Then remove `question` and record each answer on the issue or in [decisions.md](decisions.md).
 - Every code or docs change is made in a new Git worktree created from `main`, one per issue: `git worktree add .claude/worktrees/<name> -b <branch> main`. Never commit in the main checkout, never switch its branch, and never edit another agent's worktree.
 
 ## Review gates
