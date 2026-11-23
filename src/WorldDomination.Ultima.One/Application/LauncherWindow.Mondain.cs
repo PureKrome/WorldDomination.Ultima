@@ -571,12 +571,15 @@ internal sealed partial class LauncherWindow
             DrawText(graphics, new(1, 21 + row, text[..Math.Min(text.Length, 30)], 0), ink);
         }
 
-        DrawText(graphics, new(31, 21, "Hits", 0), ink);
+        // 45a3 prints the labels read from the EXE at column 31, then 390f the values at column 36, width 4.
+        DrawText(graphics, new(31, 21, encounter.HitsLabel, 0), ink);
         DrawText(graphics, new(36, 21, $"{encounter.Health,4}", 0), encounter.Health < 100 ? low : ink);
-        DrawText(graphics, new(31, 22, "Food", 0), ink);
+        DrawText(graphics, new(31, 22, encounter.FoodLabel, 0), ink);
         DrawText(graphics, new(36, 22, $"{encounter.Food,4}", 0), encounter.Food < 100 ? low : ink);
-        DrawText(graphics, new(31, 23, $"Exp. {encounter.Experience,4}", 0), ink);
-        DrawText(graphics, new(31, 24, $"Coin {encounter.Coins,4}", 0), ink);
+        DrawText(graphics, new(31, 23, encounter.ExperienceLabel, 0), ink);
+        DrawText(graphics, new(36, 23, $"{encounter.Experience,4}", 0), ink);
+        DrawText(graphics, new(31, 24, encounter.CoinLabel, 0), ink);
+        DrawText(graphics, new(36, 24, $"{encounter.Coins,4}", 0), ink);
         if (_mondainEquipment is { } kind)
         {
             DrawMondainEquipment(
@@ -595,13 +598,11 @@ internal sealed partial class LauncherWindow
     {
         using var fill = new SolidBrush(Color.Black);
         graphics.FillRectangle(fill, 8, 8, 304, 144);
-        int shown = 0;
-        for (int index = 0; index < 16; index++)
+        // 420b centres the owned rows around row 10 at column 15.
+        var lines = Enumerable.Range(0, 16).Select(index => encounter.ReadyLine(kind, index)).OfType<string>().ToList();
+        for (int shown = 0; shown < lines.Count; shown++)
         {
-            if (encounter.ReadyOption(kind, index) is { } name)
-            {
-                DrawText(graphics, new(2, 2 + shown++, $"{(char)('A' + index)} {name}", 0), ink);
-            }
+            DrawText(graphics, new(15, 10 - lines.Count / 2 + shown, lines[shown], 0), ink);
         }
     }
 }
