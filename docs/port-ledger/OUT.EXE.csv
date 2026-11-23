@@ -265,7 +265,7 @@ address,size,name,status,port,note
 1000:aa22,26,FUN_1000_aa22,unused,,Stack-arg plot entry sharing aa3c tail; no callers or references found
 1000:aa3c,250,FUN_1000_aa3c,ported,DungeonView,Pixel plot by adapter; DungeonView/host write palette indices
 1000:ab39,100,FUN_1000_ab39,partial,"OutDialogue.AcknowledgeKing,OutDialogue.StatsPage",Space/Enter wait ported; DOS text 'Press Space to continue: ' shown as 'Space or Enter to continue.'
-1000:ab9d,109,FUN_1000_ab9d,todo,,Death screen bitmap (DS:1a14; 64x95 at x128 y31) drawn by c47c; host shows text only
+1000:ab9d,109,FUN_1000_ab9d,ported,OutSession.DrawSkull,"95 rows x 4 words from DS:1a14, MSB first, in the [3a70] colour"
 1000:ac0a,33,FUN_1000_ac0a,partial,LauncherWindow.DrawFrame,"Message text shown on host command line; DOS 4-row scrolling message log (add3) and cursor reset to (1,24) not reproduced"
 1000:ac2b,25,FUN_1000_ac2b,ported,"OutSession.AdvanceDosTimerTick,OutSession.AdvanceDeath","Wait N INT 1Ch ticks; modelled for main poll (3 ticks) and death (80 + 1/step). Delays in other callers (81fc,a81d,0cf3,4bd6,7738) not verified"
 1000:ac44,59,FUN_1000_ac44,host,LauncherWindow.AdvanceOut,Hooks INT 1Ch via INT 21h and busy-waits ticks; host supplies nominal PIT/65536 ticks
@@ -329,7 +329,7 @@ address,size,name,status,port,note
 1000:c3ca,100,FUN_1000_c3ca,ported,"OutSession.ViewTile,OutSession.DrawView",Builds view cache with tile_at from object 0 then paints
 1000:c42e,39,FUN_1000_c42e,host,,Sets Tandy video mode via INT 10h
 1000:c455,39,FUN_1000_c455,host,,Sets EGA video mode via INT 10h
-1000:c47c,320,FUN_1000_c47c,partial,"OutSession.CheckDeath,OutSession.AdvanceDeath,OutRecord.RestoreEquipment","Stat/inventory/timing ported; missing: name in '<name>, thou art dead', view clear + death bitmap (ab9d), sounds 2x3 and 5"
+1000:c47c,320,FUN_1000_c47c,ported,"OutSession.CheckDeath, OutSession.AdvanceDeath, OutRecord.RestoreEquipment","Name line, view clear and skull, sounds 2x3 and 5, resurrection text and timing ported"
 1000:c5bc,153,FUN_1000_c5bc,host,LauncherWindow,BIOS key read with blinking cursor; maps arrows to 1-4 and F1-F10 to 0xc9+
 1000:c655,79,FUN_1000_c655,host,,Draws/blinks the 8x8 text cursor
 1000:c6a4,16,FUN_1000_c6a4,host,OutSession.CanDispatch,Flushes BIOS keyboard buffer after death; port ignores keys while dead

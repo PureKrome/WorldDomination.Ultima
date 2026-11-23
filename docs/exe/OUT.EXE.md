@@ -382,6 +382,14 @@ grass/woods tile on the same continent, testing objects from index 1. No Q is ac
 this non-interactive sequence. The port checks that a legal destination exists on synthetic
 or malformed maps instead of entering a nonterminating retry loop.
 
+Presentation (#57): `a074(8,8,0x137,0x97,0)` fills the whole view with colour 0. `ab9d` then draws a
+skull: 95 rows of four words from `DS:1a14`, most significant bit first (masks `DS:19ec`), from screen
+(128,31) in the line colour `[3a70]` (15 for EGA and Tandy, 3 for CGA). Three `play_sound(2)` calls follow,
+then the player name and ", thou art dead" (`DS:39fa`) on one line. After the 80-callback wait it prints
+"Attempting resurrection!" (`DS:3a0a`), and `play_sound(5)` comes before `8c20`. `c3ca` then redraws the
+view. The port draws the blank view and skull while `IsDead`, reports both lines as turn messages that stay
+until the next command, and queues the sounds.
+
 ### Verification and limits (#9)
 
 Continue requires the supported local `OUT.EXE` image and its overworld rule tables.

@@ -417,6 +417,51 @@ public sealed class OverworldSurvivalTests
         Read(bytes, 0xaa).ShouldBe(0);
     }
 
+    [Fact]
+    public void AdvanceDosTimerTick_Starvation_BlanksViewAndShowsDosDeathLinesAndSounds()
+    {
+        // Arrange. Same starvation vector as above, with sound on and an invented two-pixel skull bitmap:
+        // the first bit of row 0 and the last bit of row 94 (DS:1a14, four words per row).
+        byte[] record = Player(vehicle: 1);
+        Word(record, 0x28, 1);
+        Word(record, 0x38, 1);
+        byte[] tables = Tables();
+        Word(tables, Data + 0x1a14, 0x8000);
+        Word(tables, Data + 0x1a14 + 94 * 8 + 6, 0x0001);
+        var session = Start(record, tables: tables);
+        var view = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        session.Pass();
+        session.Pass();
+        session.TakeSounds();
+
+        // Act.
+        session.Pass();
+        view.AsSpan().Fill(0xff);
+        session.DrawView(view);
+        var deathSounds = session.TakeSounds();
+        string[] atDeath = [.. session.TurnMessages];
+        Advance(session, 79);
+        string[] beforePause = [.. session.TurnMessages];
+        session.AdvanceDosTimerTick();
+        string[] afterPause = [.. session.TurnMessages];
+        Advance(session, 198);
+        var recoverySounds = session.TakeSounds();
+
+        // Assert.
+        // c47c: a074(8,8,0x137,0x97,0) clears the whole view; ab9d draws from screen (128,31) in EGA colour 15.
+        int first = (31 - 8) * OutSession.ViewWidth + 128 - 8;
+        int last = (31 - 8 + 94) * OutSession.ViewWidth + 128 - 8 + 63;
+        (view[first], view[last]).ShouldBe(((byte)15, (byte)15));
+        view.Count(pixel => pixel != 0).ShouldBe(2);
+        deathSounds.ShouldBe([2, 2, 2]);
+        atDeath.ShouldBe(["QA Walker, thou art dead"]);
+        beforePause.ShouldBe(atDeath);
+        afterPause.ShouldBe(["QA Walker, thou art dead", "Attempting resurrection!"]);
+        session.IsDead.ShouldBeFalse();
+        recoverySounds.ShouldBe([5]);
+        session.TurnMessages.ShouldBe(afterPause); // Left on screen until the next command.
+    }
+
     private static void Advance(OutSession session, int ticks)
     {
         for (int i = 0; i < ticks; i++)
