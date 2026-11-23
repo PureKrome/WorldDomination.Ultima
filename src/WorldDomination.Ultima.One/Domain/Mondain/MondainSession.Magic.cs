@@ -36,12 +36,12 @@ public sealed partial class MondainSession
         };
     });
 
-    private bool SpellWorks() => Roll(1, 249) < Read(WisdomOffset) + 160 || Read(ClassOffset) == 1;
+    private bool SpellWorks() => Roll(1, 249) < Read(IntelligenceOffset) + 160 || Read(ClassOffset) == 1;
     private bool InSpellReach() => Player.DistanceTo(Boss) < SpellReach;
 
     private MondainAction Missile(OutDirection direction)
     {
-        int damage = Roll(2, Read(WisdomOffset));
+        int damage = Roll(2, Read(IntelligenceOffset));
         damage = Read(WeaponOffset) switch
         {
             8 => damage * 3 / 2,
