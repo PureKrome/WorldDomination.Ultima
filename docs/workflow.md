@@ -1,13 +1,14 @@
 # Issue workflow
 
-Work lands directly on `main`: no pull requests and no squash merges. The gates below run locally;
+Each issue is built in its own Git worktree and lands on `main` as one squashed commit, without a
+pull request. The gates below run locally;
 nothing else checks a commit before it reaches `main`. The [PR automation](pr-automation.md) stays in
 the repository, dormant, for a possible return to pull requests.
 
 ## Claiming work
 
 - The [M1 tracker](https://github.com/PureKrome/WorldDomination.Ultima/issues/1) and native GitHub issue dependencies control the queue. Read the issue, confirm its blockers and asset needs, and claim a `status:ready` issue before editing. Replace `status:ready` with `status:in-progress` and record the session, branch and expected files.
-- Use a separate branch and worktree per coding agent, created from `main`; never edit another agent's worktree or switch the branch of the main checkout.
+- Every code or docs change is made in a new Git worktree created from `main`, one per issue: `git worktree add .claude/worktrees/<name> -b <branch> main`. Never commit in the main checkout, never switch its branch, and never edit another agent's worktree.
 
 ## Review gates
 
@@ -17,9 +18,15 @@ the repository, dormant, for a possible return to pull requests.
 
 ## Landing on main
 
-1. Tidy the branch: one or a few commits that each follow the [commit-message rules](#commit-messages). Fold fixups and WIP commits into them; every commit becomes permanent history on `main`.
-2. Rebase onto the local `main`: `git rebase main`.
-3. Run the local gate on the rebased branch, from the worktree root:
+Run these steps from the issue's worktree once its acceptance checks are met. Commits inside the
+worktree can be as rough as needed; only the squashed commit reaches `main`.
+
+1. Rebase onto the local `main`: `git rebase main`. Do this first; squashing without it would undo
+   other work that landed on `main` meanwhile.
+2. Squash the branch into one commit on top of `main`:
+   `git reset --soft main`, then `git commit` with a message that follows the
+   [commit-message rules](#commit-messages).
+3. Run the local gate on the squashed commit, from the worktree root:
 
    ```powershell
    dotnet build
@@ -30,11 +37,12 @@ the repository, dormant, for a possible return to pull requests.
    `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>`. When the change
    touches packaging or the host project, also run
    `./scripts/publish_win_x64.ps1 -OutputDirectory <new temp directory>`.
-4. Fast-forward `main` to the branch. Never create a merge commit; if the fast-forward fails because `main` moved, go back to step 2.
+4. Move `main` to the squashed commit. Never create a merge commit; if this fails because `main` moved, go back to step 1.
    - If `main` is not checked out anywhere: `git fetch . <branch>:main` (it refuses anything but a fast-forward).
    - If it is checked out in a clean main checkout: `git merge --ff-only <branch>` there.
 5. Update the issue through [the App wrapper](github-app.md): summarize what landed, the checks run and any remaining uncertainty, and clear stale status labels. Re-evaluate dependents.
-6. Remove the worktree and delete the branch.
+6. Delete the worktree and its branch, from the main checkout:
+   `git worktree remove .claude/worktrees/<name>`, then `git branch -D <branch>`.
 
 Use `Closes #N` in the commit message for completed implementation, not partial work or tracker issues; GitHub closes the issue when `main` is pushed. Close only when acceptance is met.
 

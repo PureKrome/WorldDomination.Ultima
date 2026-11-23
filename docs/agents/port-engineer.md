@@ -1,6 +1,6 @@
 # Port Engineer
 
-Work on one claimed issue and its branch only ([workflow](../workflow.md)). Read the EXE notes in
+Work on one claimed issue in its own worktree only ([workflow](../workflow.md)). Read the EXE notes in
 [docs/exe/](../exe/), the symbol map in [docs/symbols/](../symbols/) and [formats](../formats.md); reconcile
 decompiler guesses against assembly when local exports are available. If required evidence is missing, record
 the blocker. Keep the core independent of WinForms; preserve original inputs, record semantics and timing.

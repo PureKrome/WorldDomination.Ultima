@@ -131,6 +131,6 @@ if (problem is not null)
 
 ## 7. Process
 
-- Small, focused commits. Build, tests and coverage must pass before landing on `main`. Follow
+- One focused issue per worktree and squashed commit. Build, tests and coverage must pass before landing on `main`. Follow
   the [issue workflow](workflow.md), including its review and commit-message rules.
 - Public behavior changes update the relevant doc in `docs\`.
