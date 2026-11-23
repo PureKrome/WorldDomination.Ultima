@@ -3,7 +3,7 @@ address,size,name,status,port,note
 1000:03ae,46,FUN_1000_03ae,runtime,,rt_parse_decimal: startup decimal parser
 1000:03dc,13,FUN_1000_03dc,runtime,,rt_fatal_error: prints startup error via INT 21h and exits
 1000:03e9,40,FUN_1000_03e9,ported,SpaceFlight.EnterFront,Integer ceil(sqrt(n)) by odd-number subtraction; entry speed from velocity magnitude
-1000:0411,20,FUN_1000_0411,todo,,Plays sound effect N via 5d26 when record sound flag (0x38) is on; no SPACE audio in the port
+1000:0411,20,FUN_1000_0411,ported,"SpaceSession.Play,SpaceSession.TakeSounds","Requests sound effect N (5d26) only when the record sound flag (0x38) is non-zero; the host plays the requested ids through the shared PC speaker table"
 1000:0425,165,FUN_1000_0425,ported,SpaceFlightScene.DrawScenery,Draws the first feature (star) 19x18 word pattern DS:022e with two colours
 1000:04ca,90,FUN_1000_04ca,ported,SpaceFlightScene.DrawScenery,Draws the station 20x20 word pattern DS:04da in white
 1000:0524,278,FUN_1000_0524,ported,SpaceFlightScene.DrawScenery,Draws Earth 21x18 word pattern DS:07fa with adapter colours
@@ -22,7 +22,7 @@ address,size,name,status,port,note
 1000:09af,985,FUN_1000_09af,ported,"SpaceSectorGrid.GenerateSector,SpaceSectorGrid.PopulateStation","Seeded sector generation: enemies, star, station (both deltas >39), up to two parked ships"
 1000:0d88,309,FUN_1000_0d88,ported,"SpaceSectorGrid..ctor,SpaceFlight.ArrivalX,SpaceFlightSession.SaveActiveShip","Seeds RNG (seed*3/2), builds 7x7 grid, overrides center sector, places shuttle at (260,90) with stored reserve"
 1000:0ebd,81,FUN_1000_0ebd,ported,"SpaceSession.Return,LauncherWindow.ResumeAfterSpace","Return to OUT: on death drains ship, writes inuse.u1, execs OUT with S; host uses typed OutTransfer instead"
-1000:0f0e,23,FUN_1000_0f0e,partial,SpaceFlightSession.Reject,"Unknown key, F1-F10 and Escape print ""Huh?"" in both views; the error beep (sound 1) is pending #76"
+1000:0f0e,23,FUN_1000_0f0e,ported,SpaceFlightSession.Reject,"Unknown key, F1-F10 and Escape print ""Huh?"" in both views and the error beep (sound 1)"
 1000:0f25,22,FUN_1000_0f25,ported,SpaceSession.Return,"Fatal path: zeroes HP and food, redisplays, then returns to OUT"
 1000:0f3b,39,FUN_1000_0f3b,ported,SpaceFlightSession.PollAceAcknowledgement,Waits for a key or 10001 empty probes
 1000:0f62,90,FUN_1000_0f62,ported,SpaceFlightScene.DrawScan,"Draws panel outline (34,26)-(284,124) and homes text cursor (5,4)"
@@ -38,36 +38,36 @@ address,size,name,status,port,note
 1000:13b3,120,FUN_1000_13b3,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (five dots) for an empty sector
 1000:142b,186,FUN_1000_142b,ported,SpaceFlightScene.DrawScanCell,Picks scan glyph: enemies > station > star > empty
 1000:14e5,343,FUN_1000_14e5,ported,"SpaceFlightSession.StartScan,SpaceFlightSession.PollScan,SpaceFlightScene.DrawScan",I: modal sector scan with 7-tick blink of current sector; text paraphrased; host prompt 'Press a key to return.' not in EXE
-1000:163c,32,FUN_1000_163c,partial,"SpaceFlightSession.DispatchFlightKey,SpaceFlightSession.FireFront","F: flight view prints ""Fire?"" and the error beep (sound 1, pending #76); front view runs 2252"
+1000:163c,32,FUN_1000_163c,ported,"SpaceFlightSession.DispatchFlightKey,SpaceFlightSession.FireFront","F: flight view prints ""Fire?"" and the error beep (sound 1); front view runs 2252"
 1000:165c,119,FUN_1000_165c,ported,SpaceSession.SetSpeed,"Front-view digit sets speed at 4 fuel per step; text paraphrased, 'Speed n' echo not shown"
-1000:16d3,574,FUN_1000_16d3,partial,"SpaceSession.SteerFlight,SpaceSession.DamageShields,SpaceFlightSession.Steer","Prints Counter-Clockwise/Clockwise/Thrust/Retro first; no fuel prints ""No fuel!!"" and ""Wilt thou drift forever?!?""; berth steering prints ""Crunch!"" and, at zero shields, ""Thy shield is drained!"". Crunch beep (sound 0) pending #76"
+1000:16d3,574,FUN_1000_16d3,ported,"SpaceSession.SteerFlight,SpaceSession.DamageShields,SpaceFlightSession.Steer","Prints Counter-Clockwise/Clockwise/Thrust/Retro first; no fuel prints ""No fuel!!"" and ""Wilt thou drift forever?!?""; berth steering prints ""Crunch!"" and, at zero shields, ""Thy shield is drained!"". Plays the crunch beep (sound 0) after the text"
 1000:1919,156,FUN_1000_1919,ported,"SpaceFlightSession.AimFront,SpaceFrontView.Aim","Arrow handler: flight steering or front-view aim drift for 2 fuel; text paraphrased, Left/Right/Climb/Dive echo absent"
-1000:19bd,22,FUN_1000_19bd,partial,SpaceFlightSession.Refuse,"Prints the refusal line and the error beep (sound 1, pending #76)"
-1000:19d3,14,FUN_1000_19d3,partial,SpaceFlightSession.RefusalText,"A: ""Attack?""; the beep (sound 1) is pending #76"
-1000:19e1,14,FUN_1000_19e1,partial,SpaceFlightSession.RefusalText,"B: ""Board?""; the beep (sound 1) is pending #76"
-1000:19ef,14,FUN_1000_19ef,partial,SpaceFlightSession.RefusalText,"C: ""Cast?""; the beep (sound 1) is pending #76"
-1000:19fd,14,FUN_1000_19fd,partial,SpaceFlightSession.RefusalText,"D: ""Drop?""; the beep (sound 1) is pending #76"
-1000:1a0b,14,FUN_1000_1a0b,partial,SpaceFlightSession.RefusalText,"E: ""Enter?""; the beep (sound 1) is pending #76"
-1000:1a19,14,FUN_1000_1a19,partial,SpaceFlightSession.RefusalText,"G: ""Get?""; the beep (sound 1) is pending #76"
-1000:1a27,14,FUN_1000_1a27,partial,SpaceFlightSession.RefusalText,"K: ""Klimb?""; the beep (sound 1) is pending #76"
-1000:1a35,14,FUN_1000_1a35,partial,SpaceFlightSession.RefusalText,"O: ""Open?""; the beep (sound 1) is pending #76"
-1000:1a43,14,FUN_1000_1a43,partial,SpaceFlightSession.RefusalText,"Q: ""Quit?"" (does not save); the beep (sound 1) is pending #76"
-1000:1a51,14,FUN_1000_1a51,partial,SpaceFlightSession.RefusalText,"R: ""Ready?""; the beep (sound 1) is pending #76"
-1000:1a5f,14,FUN_1000_1a5f,partial,SpaceFlightSession.RefusalText,"S: ""Steal?""; the beep (sound 1) is pending #76"
-1000:1a6d,14,FUN_1000_1a6d,partial,SpaceFlightSession.RefusalText,"T: ""Transact?""; the beep (sound 1) is pending #76"
-1000:1a7b,14,FUN_1000_1a7b,partial,SpaceFlightSession.RefusalText,"U: ""Unlock?""; the beep (sound 1) is pending #76"
-1000:1a89,14,FUN_1000_1a89,partial,SpaceFlightSession.RefusalText,"X: ""X-it?""; the beep (sound 1) is pending #76"
+1000:19bd,22,FUN_1000_19bd,ported,SpaceFlightSession.Refuse,"Prints the refusal line, then plays the error beep (sound 1)"
+1000:19d3,14,FUN_1000_19d3,ported,SpaceFlightSession.RefusalText,"A: ""Attack?""; plays the error beep (sound 1)"
+1000:19e1,14,FUN_1000_19e1,ported,SpaceFlightSession.RefusalText,"B: ""Board?""; plays the error beep (sound 1)"
+1000:19ef,14,FUN_1000_19ef,ported,SpaceFlightSession.RefusalText,"C: ""Cast?""; plays the error beep (sound 1)"
+1000:19fd,14,FUN_1000_19fd,ported,SpaceFlightSession.RefusalText,"D: ""Drop?""; plays the error beep (sound 1)"
+1000:1a0b,14,FUN_1000_1a0b,ported,SpaceFlightSession.RefusalText,"E: ""Enter?""; plays the error beep (sound 1)"
+1000:1a19,14,FUN_1000_1a19,ported,SpaceFlightSession.RefusalText,"G: ""Get?""; plays the error beep (sound 1)"
+1000:1a27,14,FUN_1000_1a27,ported,SpaceFlightSession.RefusalText,"K: ""Klimb?""; plays the error beep (sound 1)"
+1000:1a35,14,FUN_1000_1a35,ported,SpaceFlightSession.RefusalText,"O: ""Open?""; plays the error beep (sound 1)"
+1000:1a43,14,FUN_1000_1a43,ported,SpaceFlightSession.RefusalText,"Q: ""Quit?"" (does not save); plays the error beep (sound 1)"
+1000:1a51,14,FUN_1000_1a51,ported,SpaceFlightSession.RefusalText,"R: ""Ready?""; plays the error beep (sound 1)"
+1000:1a5f,14,FUN_1000_1a5f,ported,SpaceFlightSession.RefusalText,"S: ""Steal?""; plays the error beep (sound 1)"
+1000:1a6d,14,FUN_1000_1a6d,ported,SpaceFlightSession.RefusalText,"T: ""Transact?""; plays the error beep (sound 1)"
+1000:1a7b,14,FUN_1000_1a7b,ported,SpaceFlightSession.RefusalText,"U: ""Unlock?""; plays the error beep (sound 1)"
+1000:1a89,14,FUN_1000_1a89,ported,SpaceFlightSession.RefusalText,"X: ""X-it?""; plays the error beep (sound 1)"
 1000:1a97,94,FUN_1000_1a97,ported,"SpaceFrontView.Pass,SpaceFlightSession.PassFront","Space: 'Pass' in flight; front view recentres crosshair, stops drift, clears viewport ('Center' shown as 'Pass')"
 1000:1af5,44,FUN_1000_1af5,ported,SpaceFrontView.InViewport,Front viewport test 20<x<300 and 20<y<140
 1000:1b21,158,FUN_1000_1b21,ported,SpaceFrontView.NewStar,Spawns a star in a random quadrant relative to the crosshair
 1000:1bbf,42,FUN_1000_1bbf,ported,"SpaceFrontView.AdvanceFighter,SpaceFlight.JumpDirection",Sign function (-1/0/1)
 1000:1be9,65,FUN_1000_1be9,ported,SpaceFlightScene.DrawCrosshair,Draws or erases the 5x5 crosshair
-1000:1c2a,432,FUN_1000_1c2a,partial,SpaceFrontView.AdvanceStars,Advances 40 stars and aim drift (warp trail modes ported); sound 9 played twice per pass not ported
+1000:1c2a,432,FUN_1000_1c2a,ported,SpaceFrontView.AdvanceStars,Advances 40 stars and aim drift (warp trail modes ported); plays sound 9 at the start and again before returning
 1000:1dda,66,FUN_1000_1dda,ported,SpaceFrontView.InitializeStars,Initialises 40 stars with old positions at crosshair+3
 1000:1e1c,487,FUN_1000_1e1c,ported,SpaceFlightSession.TransferActiveShip,"Hyperjump sector step by velocity sign or heading, wraps, moves active ship to free slot at (260,90)"
 1000:2003,505,FUN_1000_2003,ported,"SpaceFlightSession.StartJump,SpaceFlightSession.FinishJumpPoll,SpaceFlightSession.CompleteJump,SpaceFrontView.DrawWarp","H: hyperjump ramp, warp passes, 100 fuel, reseed, sector transfer; text paraphrased"
 1000:21fc,86,FUN_1000_21fc,ported,"SpaceFlightSession.FireFront,SpaceFlightScene.DrawPanel,SpaceFlightSession.AcePanelText,LauncherWindow.DrawSpaceText","20th-kill Ace panel: the 0fbc/0f62 box over the cockpit with ""Thou hast achieved"", ""the rank of"", ""Space Ace!"" at text (11,6), (14,8), (15,10); then the five-tick wait and bounded acknowledgement"
-1000:2252,417,FUN_1000_2252,partial,"SpaceFrontView.Fire,SpaceSession.Fire,SpaceFlightSession.FireFront","Prints ""Fire!"", then ""Thou hast not enough fuel!"" below ten fuel; a hit prints ""Hit!!!"" and, above 20 kills, ""Thou art still a Space ace!"". Sounds 8 (beam) and 2 (hit) pending #76"
+1000:2252,417,FUN_1000_2252,ported,"SpaceFrontView.Fire,SpaceSession.Fire,SpaceFlightSession.FireFront","Prints ""Fire!"", then ""Thou hast not enough fuel!"" below ten fuel; a hit prints ""Hit!!!"" and, above 20 kills, ""Thou art still a Space ace!"". Plays sound 8 (beam) after the beams are drawn and sound 2 (hit) before "Hit!!!""
 1000:23f3,344,FUN_1000_23f3,ported,SpaceFlightScene.DrawFrame,Draws the viewport border with notch dots
 1000:254b,66,FUN_1000_254b,ported,"SpaceFrontView.SpawnFighter,SpaceFrontView.ResetFighter","Spawns fighter at random position frame 0, or clears it while jumping"
 1000:258d,17,FUN_1000_258d,ported,SpaceFrontView.Redraw,Front view redraw: reset stars and draw crosshair
@@ -80,11 +80,11 @@ address,size,name,status,port,note
 1000:2ec1,576,FUN_1000_2ec1,ported,SpaceFlightScene.ToggleExhaust,Type 1 ship exhaust pattern per heading
 1000:3109,150,FUN_1000_3109,ported,"SpaceFlightSession.EraseExhaust,SpaceFlightScene.ToggleExhaust,SpaceFlight.CountExhaust",Toggles exhaust draw state and counts down exhaust polls on erase
 1000:319f,56,FUN_1000_319f,unused,,Random -1/0/1 from 5fff; no callers or code references
-1000:31d7,345,FUN_1000_31d7,partial,"SpaceFrontView.BeginAttack,SpaceFrontView.FinishAttack,SpaceFlightSession.FinishFrontPoll,SpaceSession.TakeEnemyHit","Enemy fire: prints ""Alien fires!"", a bottom hit prints ""You've been hit!"" and deducts up to 321; zero shields print ""Thy shield is drained!"" and return fatally. Sounds 8 and 2 pending #76"
+1000:31d7,345,FUN_1000_31d7,ported,"SpaceFrontView.BeginAttack,SpaceFrontView.FinishAttack,SpaceFlightSession.FinishFrontPoll,SpaceSession.TakeEnemyHit","Enemy fire: prints ""Alien fires!"", a bottom hit prints ""You've been hit!"" and deducts up to 321; zero shields print ""Thy shield is drained!"" and return fatally. Plays sound 8 (beam) when the beam is drawn and sound 2 (hit) after "You've been hit!""
 1000:3330,376,FUN_1000_3330,ported,"SpaceFrontView.AdvanceStars,SpaceFrontView.AdvanceFighter,SpaceFlightSession.BeginFrontPoll,SpaceFlightSession.FinishFrontPoll","Front poll: stars, retrace wait, fighter move/frame/respawn, attack, crosshair restore"
 1000:34a8,49,FUN_1000_34a8,ported,SpaceFlight.Advance,"Adds X velocity, wraps local X across [20,275]"
 1000:34d9,49,FUN_1000_34d9,ported,SpaceFlight.Advance,"Adds Y velocity, wraps local Y across [10,130]"
-1000:350a,93,FUN_1000_350a,partial,"SpaceSession.ResolveCollision,SpaceSession.DamageShields","Collision: star, Earth, then ""Crunch!"", shield damage and bounce; zero shields print ""Thy shield is drained!"". Crunch beep (sound 0) pending #76"
+1000:350a,93,FUN_1000_350a,ported,"SpaceSession.ResolveCollision,SpaceSession.DamageShields","Collision: star, Earth, then ""Crunch!"", shield damage and bounce; zero shields print ""Thy shield is drained!"". Plays the crunch beep (sound 0) after the text"
 1000:3567,474,FUN_1000_3567,ported,"SpaceFlightSession.ArriveAtStation,SpaceFlightSession.HandleStationKey,SpaceSession.ServiceAtStation","Docking prints ""Docked!  Welcome to base!"", the vacuum-death lines (fatal) or the coin refusal; the refusal and the ship choice wait on 62af. The ship is chosen with an arrow key naming the side (""Thou art in the left ship.""); ""That port is not available."" and a timeout re-prompt ""Choose thy ship: """
 1000:3741,159,FUN_1000_3741,ported,SpaceFlightSession.AtBerth,"Returns berth index matching ship X, Y and heading, else -1"
 1000:37e0,139,FUN_1000_37e0,ported,SpaceFlightSession.HandleStationKey,Finds the parked ship slot at a chosen berth
@@ -168,7 +168,7 @@ address,size,name,status,port,note
 1000:5c4c,54,FUN_1000_5c4c,unused,,"Only reached when DS:0124 is 3; the word starts at 4 and nothing writes it, so Ztats never draws the top bar here"
 1000:5c82,117,FUN_1000_5c82,ported,"SpaceMessageLog.PrintLine,LauncherWindow.DrawSpaceLog","Scrolls the four log rows (text rows 21-24, 30 columns) up one line and clears the last row"
 1000:5cf7,47,FUN_1000_5cf7,host,"LauncherWindow.AdvanceSpaceFront,SpaceAssets.Retraces",Wait N vertical retraces (port 3DAh); host times retrace counts on a stopwatch
-1000:5d26,29,FUN_1000_5d26,todo,,Sound effect dispatcher: index <10 into DS:1152 table of PC-speaker routines (5d43-5e15); SPACE sounds not ported
+1000:5d26,29,FUN_1000_5d26,ported,"SpaceSounds,OutSounds.Pulses","Sound effect dispatcher: ids 0-9 index the DS:1152 table (5d43-5e15), ids above 9 do nothing. The ten routines decode to the same pulse lists as OUT's table"
 1000:5e35,86,FUN_1000_5e35,host,SpaceAssets.Load,Read file (fopen rb/fread/fclose) with 'Insert Ultima I diskette' retry; loads inuse.u1 and sprite banks
 1000:5e8b,86,FUN_1000_5e8b,host,SpaceSession.Return,Write file (wb) with disk retry; writes inuse.u1 on return; host returns an in-memory OutTransfer
 1000:5ee1,125,FUN_1000_5ee1,host,SpacePackedBlitter.Draw,Build per-adapter scanline offset table; port uses a linear surface without bank interleave

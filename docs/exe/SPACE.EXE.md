@@ -65,8 +65,8 @@ Comparing the SPACE entry and landing-return records, only the shuttle fuel word
 
 - The port needs the executable data through the Ztats name tables (`DS:1656`; the retrace table ends at `DS:0cb0`)
   and the two DOS sprite-bank prefixes described above, not the original file lengths.
-- Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (SPACE audio is not ported). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap. After successful service, choose the ship with the arrow key for its berth side (`3567` reads bytes 1–4 through `62af`) if prompted, then use Down to back out. If no other ship is parked there, use Down directly.
-- WinForms samples a queued key after the scene update and dispatches it after two BIOS timer callbacks. No input for 1,500 flight polls invokes Pass. The host uses its existing font and adds an arrow-key hint; sound is not reproduced (#76). DOS message texts are in [Messages and the text log](#messages-and-the-text-log-78).
+- Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (`3983`). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap. After successful service, choose the ship with the arrow key for its berth side (`3567` reads bytes 1–4 through `62af`) if prompted, then use Down to back out. If no other ship is parked there, use Down directly.
+- WinForms samples a queued key after the scene update and dispatches it after two BIOS timer callbacks. No input for 1,500 flight polls invokes Pass. The host uses its existing font and adds an arrow-key hint; sounds play on the host speaker path (see [Sound](#sound-5d26-and-the-effect-table)). DOS message texts are in [Messages and the text log](#messages-and-the-text-log-78).
 - OUT remains paused until a typed `OutTransfer` returns, including the asset-free zero-shield path. The same OUT session owns death and resurrection after a fatal return. Missing/unsupported assets show an error and leave the departure pending. No DOS process, numbered save access, or `inuse.u1` access is involved in the handoff.
 - Build and synthetic verification of `30f32b7`: Windows SDK 11.0.100 Debug and Release solution builds and 109 focused tests (SPACE, OUT trade/boarding, and MONDAIN) passed. Synthetic tests fly from boarding through overlap to OUT and drive berth contact and ship selection. A separate read-only geometry check using the local CGA/EGA/Tandy banks found a steered approach whose first overlap is Earth on all three.
 
@@ -103,7 +103,21 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 - Combat: `2252` prints `Fire!`, then `Thou hast not enough fuel!` below ten fuel, or `Hit!!!` on a hit and above 20 kills `Thou art still a Space ace!`. The 20th kill (`21fc`) draws the `0fbc`/`0f62` box (the scan panel) over the cockpit with `Thou hast achieved`, `the rank of`, `Space Ace!` at text (11,6), (14,8), (15,10). The enemy (`31d7`) prints `Alien fires!`, then `You've been hit!` for a bottom hit.
 - Docking (`3567`) prints `Docked!  Welcome to base!` first. Armor below 4 prints `The spacedoors open, exposing` / `thee to a complete vacuum!` and takes the fatal path. Below 500 coins it prints `Sorry, but thou canst not` / `refuel thy ship without` / `the 500p docking fee.`, waits in `62af`, and ends the line. `62af` polls up to 1,500 times (three BIOS ticks per empty poll, one after a key) and returns zero on timeout. Ship choice repeats `Choose thy ship: ` until an arrow key (bytes 1–4, the berth side) names a parked ship (`Thou art in the left|right|top|bottom ship.`); an empty side prints `That port is not available.`.
 - The fatal helper (`0f25`) prints HP in the Shld slot (`62d8`, text (36,21)) and food in the Fuel slot (`6343`, text (36,22)), clamped to 0–9999 and low-coloured below 100. `SpaceSession.FatalReadout` carries them; the host launches OUT at once and does not draw them.
-- Sounds in these paths (beeps 0, 1, 2 and 8) are pending #76 and marked in the code.
+- Sounds in these paths are covered under [Sound](#sound-5d26-and-the-effect-table).
+
+### Sound: `5d26` and the effect table (#76)
+
+`0411` calls `5d26` only if the record's sound flag (`0x38`, `DS:5b14`) is non-zero; `3983` toggles it. `5d26` ignores ids above 9 and calls word `DS:1152 + 2*id`. Ghidra did not split the ten routines at `5d43`–`5e15`; they decode from the EXE bytes to the same pulse lists as OUT's (see [OUT sound notes](OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd)): id 0 is 16 port-61h writes with 1000 loops each, id 1 is 48 writes with `0x163` loops, ids 2–4 are sweeps (`bl` 200, 255, 8; `dh` from `0x7e`), id 5 and id 7 are warbles (`bl`/`bh` `0xc0`/`0x3c` and `5`/`0x0f`), id 6 a rise from `0xa0`, id 8 a fall from `0xfb` and id 9 a sweep (`bl` 4, `dh` from 0). The port plays them through `OutSounds` and the host's `PcSpeakerPlayer`; `SpaceSounds` names the ids SPACE requests.
+
+| Id | Call sites |
+|---|---|
+| 0 | `1751` (berth steering) and `352e` (collision), after "Crunch!" |
+| 1 | `19cc` (every refusal, including `Fire?`) and `0f1e` ("Huh?") |
+| 2 | `2352` (player's hit, before "Hit!!!") and `32f1` (enemy hit, after "You've been hit!") |
+| 8 | `22ed` (player's beam, after both beams are drawn) and `32a2` (enemy beam) |
+| 9 | `1c34` and `1dd0`, the start and end of every `1c2a` star pass (two per front-view poll) |
+
+`5d26` is reached only through `0411`, and ids 3–7 are never requested. The host drops a sound-9 tick if another sound is queued and, when the two-sound backlog is full, drops the oldest sound instead of the new one (see [differences](../bugs_and_differences.md)).
 
 ### Z)tats (#77)
 
@@ -118,6 +132,5 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 
 ### Remaining acceptance
 
-1. Capture a DOS trace of a known seeded scan, jump (including the first destination fighter update), hit/miss and attack timing, off-center docking and the return record. Compare jump/scan presentation cadence and adapter palettes; Windows uses the host font and clocks and does not reproduce SPACE audio.
+1. Capture a DOS trace of a known seeded scan, jump (including the first destination fighter update), hit/miss and attack timing, off-center docking and the return record. Compare jump/scan presentation cadence and adapter palettes; Windows uses the host font and clocks, and the DOSBox-timed speaker routines are rendered as audio.
 2. Run Windows CGA/EGA/Tandy smoke on a disposable fixture: scan, jump, combat, docking/selection and fatal return. Compare the returned in-memory record, including position, turn, reserves and progression. Play through OUT's rescue and verify the time-machine reward and placement with the unchanged `4bd6` thresholds (20 kills and 7,000 XP before the rescue payout). No live save.
-3. The SPACE sound table (#76) remains unported.

@@ -20,6 +20,7 @@ public sealed class SpaceSession
     private const short MaximumExperience = 9999, MaximumCoins = 9999;
     private readonly OutTransfer _departure;
     private readonly byte[] _record;
+    private readonly List<int> _sounds = [];
 
     /// <summary>Starts aboard the shuttle and checks the initial shields as SPACE does before the key loop.</summary>
     public SpaceSession(OutSpaceDeparture departure)
@@ -63,6 +64,23 @@ public sealed class SpaceSession
     internal short Kills => ReadWord(KillsOffset);
     internal byte[] RecordSnapshot() => _record.ToArray();
 
+    // 0411: requests sound effect id (through 5d26) only while the record's sound flag (0x38) is non-zero.
+    internal void Play(int id)
+    {
+        if (ReadWord(SoundOffset) != 0)
+        {
+            _sounds.Add(id);
+        }
+    }
+
+    /// <summary>Returns and clears the sound ids requested since the last call, in DOS order.</summary>
+    public IReadOnlyList<int> TakeSounds()
+    {
+        int[] sounds = [.. _sounds];
+        _sounds.Clear();
+        return sounds;
+    }
+
     internal bool ToggleSound()
     {
         short enabled = (short)(ReadWord(SoundOffset) == 0 ? 1 : 0);
@@ -88,10 +106,11 @@ public sealed class SpaceSession
         }
     }
 
-    // SPACE 350a and 16d3: "Crunch!" (sound 0 in DOS, see #76), then floor(shields / 4) + 5 damage.
+    // SPACE 350a and 16d3: "Crunch!" and sound 0, then floor(shields / 4) + 5 damage.
     private bool DamageShields()
     {
         Log.PrintLine("Crunch!");
+        Play(SpaceSounds.Crunch);
         int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
         Shields = (short)Math.Max(0, Shields - damage);
         return DrainCheck();
@@ -188,10 +207,11 @@ public sealed class SpaceSession
     }
 
     // SPACE 31d7 -> 0f25: attack death preserves the stored shuttle reserve.
-    // "You've been hit!" has sound 2 in DOS (see #76).
+    // 32e4: the text, then sound 2.
     internal void TakeEnemyHit()
     {
         Log.PrintLine("You've been hit!");
+        Play(SpaceSounds.Hit);
         Shields = (short)Math.Max(0, Shields - EnemyDamage);
         DrainCheck();
     }
@@ -237,6 +257,7 @@ public sealed class SpaceSession
         short kills = unchecked((short)(Kills + 1));
         WriteWord(KillsOffset, kills);
         Enemies--;
+        Play(SpaceSounds.Hit); // 2352: the sound comes before the text.
         Log.PrintLine("Hit!!!");
         if (kills == AceKills)
         {

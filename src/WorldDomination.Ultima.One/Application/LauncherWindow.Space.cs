@@ -300,6 +300,11 @@ internal sealed partial class LauncherWindow
     private void ResumeAfterSpace(OutSession overworld, OutTransfer returned)
     {
         overworld.ResumeFromTransfer(returned);
+        if (_space is not null)
+        {
+            _speaker.Play(_space.TakeSounds());
+        }
+
         _space = null;
         _spaceLiftOff = null;
         _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
@@ -359,6 +364,7 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        _speaker.Play(_space.TakeSounds());
         _space.CopyPixels(_spacePixels);
         for (int i = 0; i < _spacePixels.Length; i++)
         {
