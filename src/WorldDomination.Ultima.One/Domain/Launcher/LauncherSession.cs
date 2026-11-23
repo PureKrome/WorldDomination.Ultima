@@ -70,9 +70,9 @@ public sealed class LauncherSession
         BeginFizzle();
     }
 
-    public void PressKey()
+    public void PressKey(DosKey key)
     {
-        if (Phase is not (LauncherPhase.Curtain or LauncherPhase.Credits or LauncherPhase.Complete))
+        if (key.IsAccepted && Phase is not (LauncherPhase.Curtain or LauncherPhase.Credits or LauncherPhase.Complete))
         {
             _keyPending = true;
         }

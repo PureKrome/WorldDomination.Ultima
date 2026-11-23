@@ -37,7 +37,7 @@ public class LauncherTests
         var fizzle = new[] { Pixel(session, 89, 51), Pixel(session, 218, 20), Pixel(session, 219, 20), Pixel(session, 218, 83) };
         NextPhase(session, LauncherPhase.Presents);
         NextPhase(session, LauncherPhase.FirstIntro);
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         session.Tick();
         var phaseAfterKey = session.Phase;
         session.Tick();
@@ -54,6 +54,52 @@ public class LauncherTests
         curtain[2].ShouldBe((byte)9); // Curtain paints both ends before the middle.
     }
 
+    [Theory]
+    [InlineData(0x0d, 0, true)]
+    [InlineData(0x20, 0, true)]
+    [InlineData(0, 0x4b, true)]
+    [InlineData(0, 0x4d, true)]
+    [InlineData(0, 0x48, true)]
+    [InlineData(0, 0x50, true)]
+    [InlineData(0, 0x3b, true)]
+    [InlineData(0, 0x44, true)]
+    [InlineData(0, 0x3a, false)]
+    [InlineData(0, 0x45, false)]
+    [InlineData(0, 0x47, false)]
+    [InlineData(0, 0x49, false)]
+    [InlineData(0, 0x52, false)]
+    [InlineData(0, 0x00, false)]
+    public void IsAccepted_FollowsPollKeyFilter(int ascii, int scan, bool expected)
+    {
+        // Arrange.
+        var key = new DosKey((byte)ascii, (byte)scan);
+
+        // Act.
+        bool accepted = key.IsAccepted;
+
+        // Assert.
+        accepted.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void PressKey_IgnoredExtendedKey_DoesNotSkipIntro()
+    {
+        // Arrange.
+        var session = Start();
+        NextPhase(session, LauncherPhase.FirstIntro);
+
+        // Act.
+        session.PressKey(new DosKey(0, 0x47));
+        session.Tick();
+        var afterIgnored = session.Phase;
+        session.PressKey(new DosKey(0, 0x3b));
+        session.Tick();
+
+        // Assert.
+        afterIgnored.ShouldBe(LauncherPhase.FirstIntro);
+        session.Phase.ShouldBe(LauncherPhase.Curtain);
+    }
+
     [Fact]
     public void PressKey_DuringCaptionWait_IsConsumedAtFirstTextPoll()
     {
@@ -62,7 +108,7 @@ public class LauncherTests
         NextPhase(session, LauncherPhase.LogoPause);
 
         // Act.
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         Advance(session, 4);
         int textDuringWait = session.Text.Count;
         session.Tick();
@@ -88,13 +134,13 @@ public class LauncherTests
     {
         // Arrange.
         var session = Start(originalArgument: "c-custom");
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         NextPhase(session, LauncherPhase.Curtain);
         NextPhase(session, LauncherPhase.Credits);
         var creditLines = session.Text.ToList();
 
         // Act.
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         Advance(session, 59);
         var handoffBeforeLastTick = session.Handoff;
         session.Tick();
@@ -121,7 +167,7 @@ public class LauncherTests
         NextPhase(session, LauncherPhase.Castle);
         byte[] firstRow = session.Pixels[..4].ToArray();
         byte[] interleavedRow = session.Pixels.Slice(320, 4).ToArray();
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         Advance(session, 2);
         var phaseDuringDelay = session.Phase;
         session.Tick();

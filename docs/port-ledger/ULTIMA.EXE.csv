@@ -120,7 +120,7 @@ address,size,name,status,port,note
 1000:3ccd,28,blit_castle_cga,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",CGA screen-dump blit replaced by decoded buffer copy
 1000:3ce9,129,convert_castle_to_ega,host,LauncherAssets.DecodeCastle,EGA planar conversion; port decodes packed 4bpp directly
 1000:3d6a,70,blit_castle_ega,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",EGA plane blit replaced by decoded buffer copy
-1000:3db0,153,poll_key,partial,"LauncherWindow.ProcessCmdKey,LauncherSession.PressKey","Any key skips; DOS ignores extended keys other than arrows/F1-F10 (Home, PgUp, Ins) and lone Shift/Alt; port accepts them"
+1000:3db0,153,poll_key,ported,"LauncherWindow.ProcessCmdKey,LauncherSession.PressKey,DosKey.IsAccepted","Only ASCII keys, arrows and F1-F10 skip; other extended keys (Home, PgUp, Ins) and lone modifiers ignored; host maps WinForms keys to DOS ASCII/scan"
 1000:3e49,79,toggle_cursor_block,host,,Cursor XOR block; never visible in ULTIMA since every poll_key call passes 0
 1000:3e98,16,flush_keyboard_wrapper,unused,,flush_keyboard_wrapper; no callers or references
 1000:3ea8,32,flush_keyboard,host,LauncherSession.PressKey,BIOS buffer flush; port keeps a single pending-key flag
