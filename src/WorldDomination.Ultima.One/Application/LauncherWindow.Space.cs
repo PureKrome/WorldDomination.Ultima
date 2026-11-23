@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.One.Application;
 
 internal sealed partial class LauncherWindow
 {
-    private const int SpaceKeyboardCapacity = 15;
+    private const int SpaceKeyboardCapacity = 15, SpaceMessageRowsAbovePrompt = 3;
     private const int SpaceRetracesPerSecond = 60;
     private readonly Queue<byte> _spaceKeys = new(SpaceKeyboardCapacity);
     private readonly byte[] _spacePixels = new byte[SpaceFlightSession.PixelCount];
@@ -68,6 +68,12 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (_space.ShowingStats)
+        {
+            AdvanceSpaceStats(overworld, _space);
+            return;
+        }
+
         if (_space.IsFrontView)
         {
             AdvanceSpaceFront(overworld, _space);
@@ -82,6 +88,12 @@ internal sealed partial class LauncherWindow
             if (_space.ShowingScan)
             {
                 _spaceScanClock = Stopwatch.GetTimestamp();
+                DrawFrame();
+                return;
+            }
+
+            if (_space.ShowingStats)
+            {
                 DrawFrame();
                 return;
             }
@@ -131,6 +143,34 @@ internal sealed partial class LauncherWindow
             _spaceKeys.Clear();
             _spaceScanClock = null;
             _spaceClock = now;
+            _spacePolls = 0;
+            if (!space.IsFrontView)
+            {
+                space.BeginPoll(ReadSpaceKey);
+                if (space.PendingReturn is { } returned)
+                {
+                    ResumeAfterSpace(overworld, returned);
+                    return;
+                }
+            }
+        }
+
+        DrawFrame();
+    }
+
+    // 662f: the Ztats screen waits for Space or Enter and nothing else runs meanwhile.
+    private void AdvanceSpaceStats(OutSession overworld, SpaceFlightSession space)
+    {
+        if (!space.PollStats(ReadSpaceAckKey))
+        {
+            return;
+        }
+
+        if (!space.ShowingStats)
+        {
+            _spaceKeys.Clear();
+            _spaceFrontStarted = false;
+            _spaceClock = Stopwatch.GetTimestamp();
             _spacePolls = 0;
             if (!space.IsFrontView)
             {
@@ -200,6 +240,12 @@ internal sealed partial class LauncherWindow
         if (space.ShowingScan)
         {
             _spaceScanClock = _spaceClock;
+        }
+
+        if (space.ShowingStats)
+        {
+            DrawFrame();
+            return;
         }
 
         if (!space.IsFrontView)
@@ -329,10 +375,24 @@ internal sealed partial class LauncherWindow
         }
     }
 
-    private void DrawSpaceText(Graphics graphics, int foreground)
+    private void DrawSpaceText(Graphics graphics, ReadOnlySpan<int> palette)
     {
+        int foreground = palette[^1];
         if (_space is { } space)
         {
+            if (space.ShowingStats)
+            {
+                foreach (var cell in space.StatsCells)
+                {
+                    DrawText(graphics, new(cell.Column, cell.Row, cell.Text, 0), palette[space.ColorIndex(cell.Color)]);
+                }
+
+                var (column, row, prompt) = SpaceFlightSession.StatsPrompt;
+                DrawText(graphics, new(column, row, prompt, 0), palette[space.ColorIndex(SpaceTextColor.Normal)]);
+                DrawSpaceLog(graphics, space.MessageLines.Take(SpaceMessageRowsAbovePrompt).ToList(), foreground);
+                return;
+            }
+
             if (space.ShowingAce)
             {
                 foreach (var (column, row, text) in SpaceFlightSession.AcePanelText)

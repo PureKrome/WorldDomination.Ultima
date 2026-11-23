@@ -73,7 +73,32 @@ internal static class SpaceFlightFixture
             Word(file, data + 0xb06 + 6, -10);
         }
 
+        NameTables(file, data);
         return file;
+    }
+
+    // Synthetic Ztats name tables at the DOS addresses (DS:13e8-1656); the strings are not DOS art.
+    private static void NameTables(byte[] file, int data)
+    {
+        int next = 0x1200;
+        Table(0x14a6, "Human", "Elf", "Dwarf", "Bobbit");
+        Table(0x14ca, "Fighter", "Cleric", "Wizard", "Thief");
+        Table(0x1514, "Hit Points", "Strength", "Agility", "Stamina", "Charisma", "Wisdom", "Intelligence");
+        Table(0x15d2, ["", .. Enumerable.Range(1, 5).Select(i => $"Armor {i}")]);
+        Table(0x13e8, ["", .. Enumerable.Range(1, 15).Select(i => $"Weapon {i}")]);
+        Table(0x157a, ["", .. Enumerable.Range(1, 10).Select(i => $"Spell {i}")]);
+        Table(0x1618, ["", .. Enumerable.Range(1, 7).Select(i => $"Vehicle {i}")]);
+        Table(0x164e, "Red Gem", "Green Gem", "Blue Gem", "White Gem");
+
+        void Table(int table, params string[] names)
+        {
+            for (int i = 0; i < names.Length; i++)
+            {
+                Word(file, data + table + 2 * i, (short)next);
+                System.Text.Encoding.ASCII.GetBytes(names[i], file.AsSpan(data + next));
+                next += names[i].Length + 1;
+            }
+        }
     }
 
     private static byte[] Bank(VideoAdapter adapter, int size)

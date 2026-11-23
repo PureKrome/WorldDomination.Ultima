@@ -63,7 +63,7 @@ Comparing the SPACE entry and landing-return records, only the shuttle fuel word
 
 ## Playable center-sector flight (#16)
 
-- The port needs the executable data through the retrace table (`DS:0caf`)
+- The port needs the executable data through the Ztats name tables (`DS:1656`; the retrace table ends at `DS:0cb0`)
   and the two DOS sprite-bank prefixes described above, not the original file lengths.
 - Board with `B` in OUT. Left/Right rotate the ship without turning its velocity; Up thrusts and Down applies reverse thrust. Space passes, and `N` toggles the record's sound setting (SPACE audio is not ported). Escape does not land or return. Thrust toward Earth to land the shuttle through actual sprite overlap; there is no destination shortcut. Docking waits for matching position and heading without overlap. After successful service, choose the ship with the arrow key for its berth side (`3567` reads bytes 1–4 through `62af`) if prompted, then use Down to back out. If no other ship is parked there, use Down directly.
 - WinForms samples a queued key after the scene update and dispatches it after two BIOS timer callbacks. No input for 1,500 flight polls invokes Pass. The host uses its existing font and adds an arrow-key hint; sound is not reproduced (#76). DOS message texts are in [Messages and the text log](#messages-and-the-text-log-78).
@@ -105,8 +105,19 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 - The fatal helper (`0f25`) prints HP in the Shld slot (`62d8`, text (36,21)) and food in the Fuel slot (`6343`, text (36,22)), clamped to 0–9999 and low-coloured below 100. `SpaceSession.FatalReadout` carries them; the host launches OUT at once and does not draw them.
 - Sounds in these paths (beeps 0, 1, 2 and 8) are pending #76 and marked in the code.
 
+### Z)tats (#77)
+
+`3d6d` runs `662f`, sets `DS:0134` so the loop redraws the view (`259e`), and puts the row-24 marker back (`5662`).
+
+- `662f` prints `Ztats` in the log (`DS:25d3`), clears pixels (8,8)–(311,151), and draws the header: `►` at text (13,0), ` Inventory `, `◄` at (25,0); `Player: ` plus the name (`5adc`) at (2,2); `A Level N`, ` Male ` or ` Female `, the race (`DS:14a6`), a space and the class (`DS:14ca`) at (2,3). Level is experience / 1000 + 1 (`6237`).
+- Entries follow, only the nonzero ones, in this order: Hit Points to Intelligence (record words `0x16`–`0x22`, names `DS:1514`), `Copper pence.`, `Silver pieces`, `Gold crowns..` (the decimal digits of coins, each shown when its digit is nonzero), `Enemy vessels` (`0xa6`), armor (`0x54`, names `DS:15d2`), weapons (`0x60`, `DS:13e8`), spells (`0x80`, `DS:157a`), vehicles (`0x96`, `DS:1618`) and gems (`0x4c`, `DS:164e`). Armor, weapons, spells and vehicles start at index 1 and the readied one (`0x2e`, `0x2a`, `0x2c`, `0x30`) is red; gems start at 0. This is OUT's inventory view (`OutInventory`), not its paraphrased page model.
+- `6530` places entry `i`: column 2 for `i` below 13, column 19 otherwise, row `i % 13 + 5`. `64bd` pads the name with dots to 13 columns and `656b` prints the unsigned word right-aligned in four columns with `.` leading fill (`5915`).
+- After 26 entries a further entry triggers the page break (`64e6`): `►  More ◄` at row 19, the prompt, then the entry rows from pixel y 39 are cleared and the entries restart at index 0.
+- `5ae8` prints `Press Space to continue: ` at (1,24) and waits for Space or Enter (`57cc` ignores other keys, no timeout), then clears the prompt row. The last wait is followed by the top bar redraw (`538f`, `583a`).
+- The decor bars (`5bfc` at rows 152–159, the top bar at rows 0–7; `5c4c` is unreachable because `DS:0124` is 4) are not drawn: the port's flight screen has none. The exhaust-phase toggle at `3d9f–3db3` after the redraw is also not modelled (`Redraw` restarts the exhaust state).
+
 ### Remaining acceptance
 
 1. Capture a DOS trace of a known seeded scan, jump (including the first destination fighter update), hit/miss and attack timing, off-center docking and the return record. Compare jump/scan presentation cadence and adapter palettes; Windows uses the host font and clocks and does not reproduce SPACE audio.
 2. Run Windows CGA/EGA/Tandy smoke on a disposable fixture: scan, jump, combat, docking/selection and fatal return. Compare the returned in-memory record, including position, turn, reserves and progression. Play through OUT's rescue and verify the time-machine reward and placement with the unchanged `4bd6` thresholds (20 kills and 7,000 XP before the rescue payout). No live save.
-3. `Z` stats (#77) and the SPACE sound table (#76) remain unported.
+3. The SPACE sound table (#76) remains unported.

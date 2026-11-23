@@ -664,7 +664,7 @@ internal sealed partial class LauncherWindow : Form
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
         if (_out?.PendingSpaceDeparture is not null)
         {
-            DrawSpaceText(graphics, palette[^1]);
+            DrawSpaceText(graphics, palette);
         }
         else if (_out?.PendingMondainDeparture is not null)
         {

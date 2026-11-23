@@ -59,7 +59,7 @@ public sealed partial class SpaceFlightSession
     /// <summary>Advances the stars and aim before waiting for the speed-dependent retraces.</summary>
     public void BeginFrontPoll()
     {
-        if (!IsFrontView || _frontPollOpen || ShowingAce || ShowingScan || PendingReturn is not null)
+        if (!IsFrontView || _frontPollOpen || ShowingAce || ShowingScan || ShowingStats || PendingReturn is not null)
         {
             return;
         }
@@ -204,7 +204,7 @@ public sealed partial class SpaceFlightSession
             SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
             SpaceCommand.Hyperjump => StartJump(),
             SpaceCommand.Scan => StartScan(),
-            SpaceCommand.Stats => "Not ported yet.",
+            SpaceCommand.Stats => StartStats(),
             _ => Reject(key, command)
         });
     }

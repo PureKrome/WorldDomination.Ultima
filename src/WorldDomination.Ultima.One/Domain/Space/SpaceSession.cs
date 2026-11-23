@@ -61,6 +61,8 @@ public sealed class SpaceSession
     internal short RecordSeed => ReadWord(0x32);
     internal short Experience => ReadWord(ExperienceOffset);
     internal short Kills => ReadWord(KillsOffset);
+    internal byte[] RecordSnapshot() => _record.ToArray();
+
     internal bool ToggleSound()
     {
         short enabled = (short)(ReadWord(SoundOffset) == 0 ? 1 : 0);
