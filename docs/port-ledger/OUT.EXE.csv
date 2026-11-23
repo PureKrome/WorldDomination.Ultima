@@ -8,7 +8,7 @@ address,size,name,status,port,note
 1000:048a,37,blocked_message,ported,"OutSession.Move, LauncherWindow.DescribeMove",Sound 0 played; DS:37ae message text paraphrased by host
 1000:04af,440,can_move_overworld,partial,OutSession.CheckMovement,Checks/order/sound 0 ported; monster-blocked message omits the monster name (DS:2ab8); tile 0x2f extra handling (add3) not reproduced
 1000:066f,203,cmd_move,ported,"OutSession.Move, InteriorVisit.Move, OutSession.NavigateDungeon",Zone dispatch; step sound 4 for vehicle<3; continent despawn; seam Y shift
-1000:0742,31,FUN_1000_0742,todo,,Outdoor monster name lookup (DS:2ab8); port never shows outdoor monster names in attack/blocked messages
+1000:0742,31,FUN_1000_0742,partial,OutExecutable.MonsterName,Used by the monster attack lines (81fc); the blocked message at 04af still omits the name (#72)
 1000:0761,397,award_coins,partial,OutRecord.Earn,Coin add and 9999 cap ported; copper/silver/gold breakdown message not shown (dungeon prints 'Found N coins'; overworld nothing)
 1000:08ee,57,quest_kill_check,ported,"DungeonRun.MonsterKilled, OutSession.OnDungeonMonsterKilled",Quest kill check for types 9/14/19/24 before rewards
 1000:0953,599,attack_dungeon_cell,partial,DungeonRun.Hit,Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) not played; text paraphrased
@@ -181,7 +181,7 @@ address,size,name,status,port,note
 1000:7f0f,403,spawn_overworld_monster,ported,"OutSurvival.CheckSpawn,OutSurvival.SpawnPoint","Chance table 16cc, type/terrain, hits, retry loop and count-even-if-full kept"
 1000:80a2,242,FUN_1000_80a2,ported,OutSurvival.TryStep,"Chase chance 36e8 by vehicle, water/woods/land terrain rules and 4..9 bypass reproduced"
 1000:8194,104,FUN_1000_8194,ported,OutSurvival.Reach,Range 3 for tiles 23/25/31/47 else 1; Chebyshev distance
-1000:81fc,637,FUN_1000_81fc,partial,OutSurvival.AttackPlayer,"Ray, hit roll and damage ported; ' attacks!', hit/'N damage', 'Missed!' text, tile-50 projectile animation and sounds 3/2 absent"
+1000:81fc,637,FUN_1000_81fc,partial,OutSurvival.AttackPlayer,"Ray, hit roll, damage, ' attacks!', 'Hit!'/'N damage', 'Missed!' line breaks and sounds 3/2 ported; tile-50 projectile animation not drawn"
 1000:8479,90,FUN_1000_8479,ported,OutRecord.MoveObject,Writes terrain under object and new coords (called from OutSurvival.TryStep)
 1000:84d3,99,FUN_1000_84d3,ported,OutSurvival.TryStep,Vertical step (no-op if aligned) via Chase
 1000:8536,98,FUN_1000_8536,ported,OutSurvival.TryStep,Horizontal step (no-op if aligned) via Chase
