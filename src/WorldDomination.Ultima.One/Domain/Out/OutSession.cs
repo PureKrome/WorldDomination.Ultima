@@ -280,6 +280,7 @@ public sealed partial class OutSession
             'S' => Steal(),
             'G' => Get(),
             'U' => Unlock(),
+            'D' => Drop(),
             'I' => Inform(),
             'K' => Refuse("K-Limb?"), // 581a: DS:0cdc, DS:0235 and sound 1 outside a dungeon.
             'O' => Refuse("Open?"), // 59d7: DS:0d13, DS:0235 and sound 1 outside a dungeon.

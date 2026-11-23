@@ -229,11 +229,56 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     private string? FoodQuantity(char key)
         => ReadQuantity(key, FoodPrompt, FinishFood);
 
-    internal string? OfferPence(Func<int, string> pay)
+    internal string? OfferPence(Func<int, string> pay, string label = "How much? ")
     {
         _quantity = "";
-        string PromptText() => $"How much? {_quantity}";
+        string PromptText() => $"{label}{_quantity}";
         return Ask(PromptText(), key => ReadQuantity(key, PromptText, pay));
+    }
+
+    // 204d: the key picks 1bc0 (pence), 1d71 (weapons) or 1edf (armour); anything else prints DS:0220.
+    internal string? Drop(Func<int, string> payPence) => Ask(
+        "Drop Pence,Weapon,Armour:",
+        key => Upper(key) switch
+        {
+            'P' => OfferPence(amount => amount == 0 ? "none" : payPence(amount), "pence: "),
+            'W' => DropItem(OutItemKind.Weapon),
+            'A' => DropItem(OutItemKind.Armour),
+            _ => "nothing"
+        });
+
+    // 1d71 and 1edf list owned items 1.. with the letter 'a' + index. 1d35 closes the window when the key is read.
+    private string? DropItem(OutItemKind kind)
+    {
+        var owned = Enumerable.Range(1, OutInventory.Count(kind) - 1)
+            .Where(index => record.Inventory.Owned(kind, index) != 0)
+            .ToArray();
+        string label = kind == OutItemKind.Weapon ? "weapon: " : "armour: ";
+        if (owned.Length == 0)
+        {
+            return "none";
+        }
+
+        return Ask(
+            label,
+            key =>
+            {
+                // a30c lowercases, then the index is the letter minus 'a'.
+                int index = char.ToLowerInvariant(key) - 'a';
+                if (!owned.Contains(index))
+                {
+                    return "none";
+                }
+
+                record.Inventory.ChangeOwned(kind, index, -1);
+                if (record.Inventory.Readied(kind) == index && record.Inventory.Owned(kind, index) == 0)
+                {
+                    record.Inventory.SetReadied(kind, 0);
+                }
+
+                return names.Get(kind, index);
+            },
+            owned.Select(index => $"{(char)('a' + index)}) {names.Get(kind, index)}"));
     }
 
     private string? ReadQuantity(
