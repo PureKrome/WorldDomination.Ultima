@@ -18,7 +18,7 @@ public sealed partial class MondainSession
     private readonly MondainArena _arena;
     private readonly Func<int, int, int> _roll;
     private readonly byte[] _record, _tiles;
-    private int _idlePolls;
+    private int _idlePolls, _glow;
 
     private MondainSession(
         OutTransfer departure,
@@ -91,8 +91,8 @@ public sealed partial class MondainSession
     public bool IsActive { get; private set; }
     public bool GemDestroyed { get; private set; }
 
-    /// <summary>Text the enemy turn printed after the last command, read from the executable (186f).</summary>
-    public string? EnemyMessage { get; private set; }
+    /// <summary>DS:0190, set by the first approach to the gem or by H)yperjump; zero lets proximity wake Mondain.</summary>
+    public bool GemLit => _glow != 0;
     public MondainOutcome? Outcome { get; private set; }
     public bool AttackNeedsDirection => ReadiedWeapon is >= 0 and < 16
         && _arena.WeaponRange(ReadiedWeapon) > 0;
@@ -117,7 +117,7 @@ public sealed partial class MondainSession
             return false;
         }
 
-        Dispatch(() => MondainAction.Passed, polled: true);
+        Dispatch(PassCommand, polled: true);
         return true;
     }
 
@@ -131,10 +131,17 @@ public sealed partial class MondainSession
     }
 
     /// <summary>Dispatches a no-action turn.</summary>
-    public MondainAction Pass() => Dispatch(() => MondainAction.Passed);
+    public MondainAction Pass() => Dispatch(PassCommand);
+
+    private MondainAction PassCommand()
+    {
+        Line(MondainText.Pass);
+        return MondainAction.Passed;
+    }
 
     /// <summary>Readies an owned weapon (4341); null dismisses the selection.</summary>
     public MondainAction ReadyWeapon(int? index) => Ready(
+        MondainEquipment.Weapon,
         index,
         WeaponOffset,
         0x60,
@@ -142,6 +149,7 @@ public sealed partial class MondainSession
 
     /// <summary>Readies an owned spell (439b); null dismisses the selection.</summary>
     public MondainAction ReadySpell(int? index) => Ready(
+        MondainEquipment.Spell,
         index,
         SpellOffset,
         SpellStockOffset,
@@ -149,6 +157,7 @@ public sealed partial class MondainSession
 
     /// <summary>Readies owned armour (436e); null dismisses the selection.</summary>
     public MondainAction ReadyArmour(int? index) => Ready(
+        MondainEquipment.Armour,
         index,
         ArmourOffset,
         0x54,
@@ -169,17 +178,22 @@ public sealed partial class MondainSession
     }
 
     private MondainAction Ready(
+        MondainEquipment equipment,
         int? index,
         int selection,
         int stock,
         int count) => Dispatch(() =>
     {
+        // 420b prints the class word, then the name of the chosen item, or of the current one if the key is unusable.
+        Print(ReadyPromptFor(equipment));
         if (index is not int value || value < 0 || value >= count || Read(stock + value * sizeof(short)) == 0)
         {
+            Line(_arena.ItemName(equipment, Read(selection)) ?? string.Empty);
             return MondainAction.Cancelled;
         }
 
         Write(selection, value);
+        Line(_arena.ItemName(equipment, value) ?? string.Empty);
         return MondainAction.Readied;
     });
 
@@ -190,27 +204,47 @@ public sealed partial class MondainSession
         int tile = !target.IsInside || target == Boss ? 2 : TileAt(target);
         var action = tile switch
         {
-            MondainArena.Floor => MovePlayer(target),
-            MondainArena.Wall => MondainAction.Blocked,
+            MondainArena.Floor => MovePlayer(target, direction),
+            MondainArena.Wall => Block(),
             _ => Burn()
         };
-        IsActive |= NearGem();
+        // 0696 wakes Mondain only the first time the gem is approached, and never after H)yperjump lit it.
+        if (NearGem() && _glow == 0)
+        {
+            _glow = 1;
+            IsActive = true;
+        }
+
         return action;
     });
+
+    private MondainAction Block()
+    {
+        Line(MondainText.Blocked);
+        return MondainAction.Blocked;
+    }
 
     /// <summary>Destroys the adjacent encounter gem, not one of the four entry gems (1057).</summary>
     public MondainAction Get() => Dispatch(() =>
     {
+        Print(MondainText.GetGem);
         if (!NearGem())
         {
+            Line(MondainText.NothingHere);
             return MondainAction.NoGem;
         }
 
         IsActive = true;
         GemDestroyed = true;
+        _glow = 0;
         _tiles[MondainArena.GemPosition.Index] = MondainArena.Floor;
         // IMUL's low word is sign-extended by CWD before IDIV.
-        DamagePlayer(unchecked((short)(Health * 3)) / 4);
+        int damage = unchecked((short)(Health * 3)) / 4;
+        Print(MondainText.Ellipsis);
+        PrintNumber(damage);
+        Line(MondainText.Damage);
+        Line(MondainText.GemDestroyed);
+        DamagePlayer(damage);
         return MondainAction.GemDestroyed;
     });
 
@@ -219,8 +253,13 @@ public sealed partial class MondainSession
         && Math.Abs(Player.Y - MondainArena.GemPosition.Y) <= 1
         && Player != MondainArena.GemPosition;
 
-    private MondainAction MovePlayer(MondainPosition target)
+    private MondainAction MovePlayer(MondainPosition target, OutDirection? direction = null)
     {
+        if (direction is { } heading)
+        {
+            Line(Direction(heading));
+        }
+
         _tiles[Player.Index] = MondainArena.Floor;
         Player = target;
         _tiles[target.Index] = MondainArena.PlayerTile;
@@ -230,7 +269,11 @@ public sealed partial class MondainSession
     private MondainAction Burn()
     {
         int damage = Health / 10;
-        DamagePlayer(damage == 0 ? 1 : damage);
+        damage = damage == 0 ? 1 : damage;
+        Print(MondainText.Burned);
+        PrintNumber(damage);
+        Line(MondainText.Damage);
+        DamagePlayer(damage);
         return MondainAction.Burned;
     }
 
@@ -242,7 +285,7 @@ public sealed partial class MondainSession
         }
 
         _idlePolls = 0;
-        EnemyMessage = null;
+        _messages.Clear();
         if (!polled)
         {
             AdvanceHazard();
@@ -252,12 +295,19 @@ public sealed partial class MondainSession
         bool wonByGet = action == MondainAction.GemDestroyed && Form == MondainForm.Collapsed;
         TrySpawnHazard();
         // 19c8 updates form before the victory check, then 186f precedes the loss check.
+        var previous = Form;
         Form = BossHealth switch
         {
             <= 0 => MondainForm.Collapsed,
             <= RecoverThreshold => MondainForm.Fleeing,
             _ => MondainForm.Standing
         };
+        if (Form == MondainForm.Collapsed && previous != MondainForm.Collapsed)
+        {
+            Print(MondainText.MondainDead);
+            Line(GemDestroyed ? MondainText.Empty : MondainText.OrIsHe);
+        }
+
         if (wonByGet || (GemDestroyed && Form == MondainForm.Collapsed))
         {
             Outcome = new MondainOutcome.Victory();
@@ -269,6 +319,8 @@ public sealed partial class MondainSession
         {
             Write(HealthOffset, 0);
             Write(FoodOffset, 0);
+            // 138d enters 12ec, which prints the first death line before drawing the box.
+            Line(MondainText.ThouArtDead);
             Outcome = new MondainOutcome.Defeat(_departure with { Record = new PlayerRecord(_record) });
         }
 
