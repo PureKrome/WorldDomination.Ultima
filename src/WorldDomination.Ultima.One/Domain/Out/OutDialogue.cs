@@ -73,13 +73,13 @@ internal sealed class OutDialogue(
     internal void Ready()
     {
         _ = Ask(
-            "Ready: Weapon, Armour, Spell?",
+            executable.TextAt(OutText.ReadyPrompt),
             key => Upper(key) switch
             {
                 'W' => ReadyItem(OutItemKind.Weapon),
                 'A' => ReadyItem(OutItemKind.Armour),
                 'S' => ReadyItem(OutItemKind.Spell),
-                _ => "Ready cancelled."
+                _ => ReadyLine(OutText.ReadyNothing)
             },
             timeout: 1500);
     }
@@ -89,7 +89,7 @@ internal sealed class OutDialogue(
         var options = Enumerable.Range(0, OutInventory.Count(kind))
             .Where(index => record.Inventory.Owned(kind, index) != 0);
         return Ask(
-            $"Ready {kind}:",
+            ReadyLine(ReadyLabel(kind)),
             key =>
             {
                 int index = Upper(key) - 'A';
@@ -98,7 +98,7 @@ internal sealed class OutDialogue(
                     record.Inventory.SetReadied(kind, index);
                 }
 
-                return names.Get(kind, record.Inventory.Readied(kind));
+                return ReadyLine(ReadyLabel(kind)) + names.Get(kind, record.Inventory.Readied(kind));
             },
             options.Select(index => Option(kind, index)));
     }
@@ -396,6 +396,18 @@ internal sealed class OutDialogue(
 
     private string Option(OutItemKind kind, int index) =>
         $"{(char)('A' + index - (kind == OutItemKind.Vehicle ? 1 : 0))}) {names.Get(kind, index)}";
+
+    // bc20 leaves the first six characters of DS:26a3 ("Ready ") on the line; bb99, bbc6 and bbf3 add their label at
+    // column 7 and ba63 ends the line with the name; an unknown key prints DS:26be.
+    private string ReadyLine(int label) =>
+        executable.TextAt(OutText.ReadyPrompt)[..Math.Min(6, executable.TextAt(OutText.ReadyPrompt).Length)] + executable.TextAt(label);
+
+    private static int ReadyLabel(OutItemKind kind) => kind switch
+    {
+        OutItemKind.Weapon => OutText.ReadyWeapon,
+        OutItemKind.Armour => OutText.ReadyArmour,
+        _ => OutText.ReadySpell
+    };
 
     private static char Upper(char key) => char.ToUpperInvariant(key);
 }

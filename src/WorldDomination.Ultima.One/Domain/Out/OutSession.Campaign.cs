@@ -48,7 +48,8 @@ public sealed partial class OutSession
             Play(gain is null ? NoEffectSound : QuestSound);
         }
 
-        var message = index == LandmarkNoGain ? name : $"{name}: {gain ?? "Hmmmm...no effect!"}";
+        // 50c6 prints only the gain text (DS:0b82/0b8d) or DS:0b9d below the inscription; the name is not repeated.
+        var message = index == LandmarkNoGain ? name : gain ?? _executable.TextAt(OutText.NoEffect);
         // 50c6 draws the 4ea2 inscription first (frame cleared, strings placed), then the gain text below it.
         _ = _dialogue.AcknowledgeCampaign(
             completed ? $"{CompletedQuest} {message}" : message,
@@ -70,7 +71,10 @@ public sealed partial class OutSession
                 if (_record.Inventory.Owned(OutItemKind.Weapon, weapon) == 0)
                 {
                     _record.Inventory.ChangeOwned(OutItemKind.Weapon, weapon, 1);
-                    return $"Found {_itemNames.Get(OutItemKind.Weapon, weapon)}.";
+                    // "You find a" (DS:0b82), "n" before a vowel (b900 on the DS:2804 name), a space, the DS:277e name, "!".
+                    string weaponName = _itemNames.Get(OutItemKind.Weapon, weapon);
+                    string article = OutText.IsVowel(_itemNames.ShortWeaponName(weapon)) ? "n" : "";
+                    return _executable.TextAt(OutText.YouFind) + article + " " + weaponName + _executable.TextAt(OutText.Exclaim);
                 }
             }
 
@@ -85,16 +89,9 @@ public sealed partial class OutSession
 
         int amount = Math.Min((stat + 8) / 10, MaximumAttribute - stat);
         _record.AddAttribute(selector, amount);
-        string attribute = selector switch
-        {
-            StrengthAttribute => "strength",
-            2 => "agility",
-            3 => "stamina",
-            4 => "charisma",
-            5 => "wisdom",
-            _ => "intelligence"
-        };
-        return FormattableString.Invariant($"Gained {amount} {attribute}.");
+        // 50c6: "Thou dost gain " (DS:0b8d), the amount, a space and the DS:28aa attribute name; no punctuation.
+        string attribute = _executable.TextAt(_executable.Word(OutText.AttributeNames, selector));
+        return _executable.TextAt(OutText.ThouDostGain) + amount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + attribute;
     }
 
     private bool CompleteQuest(int castle)

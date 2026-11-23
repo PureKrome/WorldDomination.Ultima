@@ -426,7 +426,8 @@ public sealed class DungeonCombatTests
         session.DungeonPosition.ShouldBe((1, 1));
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 4);
         session.Food.ShouldBe(PlayerRecordFixture.Food);
-        session.TurnMessages.Count.ShouldBe(1);
+        session.TurnMessages[^1].ShouldBe("Monster"); // 3ba5 names the visible monster after the monsters acted.
+        session.TurnMessages.Count.ShouldBe(3);// "Attacked by", "Missed!" and the visible monster label.
     }
 
     [Fact]

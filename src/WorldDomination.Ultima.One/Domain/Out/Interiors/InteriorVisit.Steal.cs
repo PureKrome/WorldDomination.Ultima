@@ -103,7 +103,7 @@ internal sealed partial class InteriorVisit
                 // characters (a531), otherwise on the next line.
                 int weapon = random.Next(1, 15);
                 string name = names.Get(OutItemKind.Weapon, weapon);
-                string find = "Thou dost find a" + (IsVowel(name) ? "n" : "");
+                string find = "Thou dost find a" + (OutText.IsVowel(name) ? "n" : "");
                 messages.AddRange(name.Length < 9 ? [$"{find} {name}"] : [find, name]);
                 AddItem(record, OutItemKind.Weapon, weapon);
                 break;
@@ -118,8 +118,6 @@ internal sealed partial class InteriorVisit
             }
         }
     }
-
-    private static bool IsVowel(string name) => name.Length > 0 && char.ToUpperInvariant(name[0]) is 'A' or 'E' or 'I' or 'O' or 'U';
 
     private static void AddItem(OutRecord record, OutItemKind kind, int item)
     {
