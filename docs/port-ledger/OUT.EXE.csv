@@ -272,8 +272,8 @@ address,size,name,status,port,note
 1000:ac91,117,FUN_1000_ac91,ported,DungeonView.Sprite,"Dungeon vector sprite strokes (chest, coffin, ladders, monsters) with depth origin/shift clamp"
 1000:ad06,30,FUN_1000_ad06,ported,DungeonView.Sprite,Signed arithmetic shift of a sprite coordinate byte (inlined in Sprite)
 1000:ad24,41,clock_seed,ported,"DungeonRandom.ContentsSeed,OutSurvival",INT 21h time mixed to 12 bits; used for main RNG seed and dungeon contents
-1000:ad4d,80,FUN_1000_ad4d,partial,LauncherWindow.DrawFrame,Clears bottom-centre frame strip (dungeon facing label) for Ztats/Ready/death; port keeps facing label visible over overlays
-1000:ad9d,54,FUN_1000_ad9d,partial,LauncherWindow.DrawFrame,Clears top-centre frame strip (dungeon Level label) for Ztats/Ready/death; port keeps Level label visible over overlays
+1000:ad4d,80,FUN_1000_ad4d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame",Bottom-centre dungeon facing label hidden during Ztats and Ready and death (#74); the frame ornament restore is host drawing
+1000:ad9d,54,FUN_1000_ad9d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame",Top-centre dungeon Level label hidden during Ztats and Ready and death (#74)
 1000:add3,117,FUN_1000_add3,todo,,Scrolls the 4 text rows of the message area up one row and clears the bottom (INT 10h on Tandy); host shows only latest line
 1000:ae48,29,play_sound_dispatch,ported,"OutSounds.Pulses,PcSpeakerPlayer.Play",Dispatch sound id 0-9 via DS:24ca; higher ids ignored
 1000:af57,317,FUN_1000_af57,ported,"OutSurvival.AnimateTile,OutSession.RecordMainPoll","Per-poll animation of water, tile 4/7/14/25 and monsters (random low bit)"
@@ -303,7 +303,7 @@ address,size,name,status,port,note
 1000:b956,41,continent_of,ported,OutMap.Continent,
 1000:b97f,58,FUN_1000_b97f,ported,OutSession.AdvanceDosTimerTick,"Key read then wait 3 ticks if empty, 1 after key (NoKeyWait); key read itself is host"
 1000:b9b9,41,FUN_1000_b9b9,ported,"OutDialogue.Ready,OutSession.PollWithoutKey",1500 empty polls timeout for Ready and attack direction
-1000:b9e2,69,FUN_1000_b9e2,partial,LauncherWindow.DrawOutInteraction,Clears view for Ready menu; ' Ready ' title box (a3ea/a48c) not drawn
+1000:b9e2,69,FUN_1000_b9e2,ported,"OutStatsPage.ReadyMenu,LauncherWindow.DrawFrame",Clears the view and draws the Ready title at column 16, row 0; the title ornaments are drawn as triangle glyphs
 1000:ba27,60,FUN_1000_ba27,host,LauncherWindow.DrawFrame,Clears top title strip and sets redraw flag [ad44]; host redraws every frame
 1000:ba63,310,FUN_1000_ba63,ported,OutDialogue.ReadyItem,"Lists owned items, invalid/unowned keeps current. Layout differs: DOS centred at col 15 with lowercase letters"
 1000:bb99,45,FUN_1000_bb99,ported,OutDialogue.ReadyItem,Ready weapon: name line (#72)
@@ -315,12 +315,12 @@ address,size,name,status,port,note
 1000:bd65,75,FUN_1000_bd65,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Exp clamp 9999 and display at col 36 row 23
 1000:bdb0,75,FUN_1000_bdb0,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Coin clamp 9999 and display at col 36 row 24
 1000:bdfb,121,FUN_1000_bdfb,ported,LauncherWindow.DrawFrame,Status labels at col 31 rows 21-24; host draws 'Hits'/'Food'/'Exp.'/'Coin' without ':' (DOS has 'Coin:')
-1000:be74,41,FUN_1000_be74,todo,,Ztats dot leaders padding names to 13 columns not reproduced; port prints 'Name: value'
-1000:be9d,74,FUN_1000_be9d,partial,OutDialogue.StatsPage,Page break after 26 entries waits Space/Enter (ported); page title DS:3962 and redraw not reproduced
-1000:bee7,59,FUN_1000_bee7,partial,LauncherWindow.DrawOutInteraction,"DOS 2 columns x 13 rows at cols 2/21 from row 5; host 14-row columns from row 4 with identity line, so column 2 starts a row higher"
-1000:bf22,27,FUN_1000_bf22,partial,OutDialogue.Stats,Value shown but DOS pads to 4 digits with '.' fill; port prints plain number
-1000:bf3d,169,FUN_1000_bf3d,partial,OutDialogue.Stats,"Lists nonzero entries; DOS marks readied entry by colour [3a74], port prefixes '*'"
-1000:bfe6,713,cmd_ztats,partial,OutDialogue.Stats,Content/order/paging ported; header 'Player: <name>'/'A Level N' and labels differ (port 'Vessels destroyed' vs 'Enemy vessels'); ' Inventory ' title absent
+1000:be74,41,FUN_1000_be74,ported,OutStatsPage.Line,Dot leaders pad names to 13 columns
+1000:be9d,74,FUN_1000_be9d,ported,"OutStatsPage.Page,OutDialogue.StatsPage",Page break after 26 entries with the More marker (DS:3962) at row 19; Space or Enter continues
+1000:bee7,59,FUN_1000_bee7,ported,OutStatsPage.Page,Two 13-row columns at columns 2 and 21 from row 5
+1000:bf22,27,FUN_1000_bf22,ported,OutStatsPage.Line,Value printed four wide padded with dots (unsigned word)
+1000:bf3d,169,FUN_1000_bf3d,ported,"OutStatsPage.Entries,LauncherWindow.DrawFrame",Nonzero entries in DOS order; the readied one uses colour slot DS:3a74
+1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats",Command line Ztats; Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; all texts read from the EXE (#74); title ornaments drawn as triangle glyphs
 1000:c2af,61,tile_at,ported,OutSurvival.TileAt,
 1000:c2ec,48,view_to_map_x,ported,"OutSession.ViewTile,OutMap.Wrap",(playerX-9+col) mod 168
 1000:c31c,48,view_to_map_y,ported,"OutSession.ViewTile,OutMap.Wrap",(playerY-4+row) mod 156

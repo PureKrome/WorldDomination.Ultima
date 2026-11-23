@@ -24,6 +24,9 @@ internal sealed class OutDialogue(
     internal IReadOnlyList<string> Lines { get; private set; } = [];
     internal string Message { get; private set; } = "";
 
+    /// <summary>Placed text for the Z)tats and Ready screens, which replace the whole view; empty for other prompts.</summary>
+    internal IReadOnlyList<OutTextCell> Cells { get; private set; } = [];
+
     internal void Start(char command, Func<string?> immediate)
     {
         switch (command)
@@ -50,6 +53,7 @@ internal sealed class OutDialogue(
         _reply = null;
         _banner = [];
         Lines = [];
+        Cells = [];
         Message = message;
         return true;
     }
@@ -60,9 +64,11 @@ internal sealed class OutDialogue(
         string prompt,
         Func<char, string?> reply,
         IEnumerable<string>? lines = null,
-        int timeout = 0)
+        int timeout = 0,
+        IEnumerable<OutTextCell>? cells = null)
     {
         Prompt = prompt;
+        Cells = Array.AsReadOnly((cells ?? []).ToArray());
         Lines = Array.AsReadOnly(_banner.Concat(lines ?? []).ToArray());
         _reply = reply;
         _timeout = timeout;
@@ -100,53 +106,25 @@ internal sealed class OutDialogue(
 
                 return ReadyLine(ReadyLabel(kind)) + names.Get(kind, record.Inventory.Readied(kind));
             },
-            options.Select(index => Option(kind, index)));
+            cells: OutStatsPage.ReadyMenu(
+                [.. options.Select(index => (index, names.Get(kind, index)))],
+                executable));
     }
 
+    // cmd_ztats: the command line reads Ztats, the page is drawn at once and Space or Enter turns the page (be9d)
+    // or ends the command.
     internal void Stats()
     {
-        var entries = new List<string>();
-        AddStat(entries, "Hits", record.HitPoints);
-        AddStat(entries, "Strength", record.Strength);
-        AddStat(entries, "Agility", record.Agility);
-        AddStat(entries, "Stamina", record.Stamina);
-        AddStat(entries, "Charisma", record.Charisma);
-        AddStat(entries, "Wisdom", record.Wisdom);
-        AddStat(entries, "Intelligence", record.Intelligence);
-        AddStat(entries, "Copper pence", record.Coins % 10);
-        AddStat(entries, "Silver pieces", record.Coins / 10 % 10);
-        AddStat(entries, "Gold crowns", record.Coins / 100);
-        AddStat(entries, "Vessels destroyed", record.VesselsDestroyed);
-        foreach (var kind in new[] { OutItemKind.Armour, OutItemKind.Weapon, OutItemKind.Spell, OutItemKind.Vehicle, OutItemKind.Gem })
-        {
-            int ready = kind == OutItemKind.Gem ? -1 : record.Inventory.Readied(kind);
-            for (int index = kind == OutItemKind.Gem ? 0 : 1; index < OutInventory.Count(kind); index++)
-            {
-                int owned = record.Inventory.Owned(kind, index);
-                if (owned != 0)
-                {
-                    string prefix = ready == index ? "*" : "";
-                    AddStat(entries, prefix + names.Get(kind, index), owned);
-                }
-            }
-        }
-
-        _ = StatsPage(entries, 0);
+        var header = OutStatsPage.Header(record, executable);
+        var entries = OutStatsPage.Entries(record, names, executable);
+        _ = StatsPage(header, entries, 0);
     }
 
-    private string? StatsPage(List<string> entries, int offset) => Ask(
-        FormattableString.Invariant($"{record.Name}, level {record.Experience / 1000 + 1}"),
-        key => key is not (' ' or '\r') ? null : offset + PageSize < entries.Count
-            ? StatsPage(entries, offset + PageSize) : "Ztats",
-        entries.Skip(offset).Take(PageSize).Prepend(names.Identity(record)));
-
-    private static void AddStat(List<string> entries, string name, int value)
-    {
-        if (value != 0)
-        {
-            entries.Add(FormattableString.Invariant($"{name}: {value}"));
-        }
-    }
+    private string? StatsPage(IReadOnlyList<OutTextCell> header, IReadOnlyList<OutStatsPage.Entry> entries, int page) => Ask(
+        OutStatsPage.Title(executable),
+        key => key is not (' ' or '\r') ? null : (page + 1) * PageSize < entries.Count
+            ? StatsPage(header, entries, page + 1) : OutStatsPage.Title(executable),
+        cells: OutStatsPage.Page(header, entries, page, executable));
 
     internal void Transact(
         InteriorVisit visit,
