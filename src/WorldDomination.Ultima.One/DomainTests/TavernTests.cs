@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using System.Globalization;
+using System.Collections.Frozen;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
@@ -8,20 +8,51 @@ using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
 
-/// <summary>OUT 622c (pub), 5ec9 (seduction, tips), 616f/619c (courtier test) and 32f8 (pub banner). Invented texts only.</summary>
+/// <summary>OUT 622c (pub), 5ec9 (seduction, tips), 616f/619c (courtier test) and 32f8 (pub banner), against the ported DOS texts.</summary>
 public sealed class TavernTests
 {
     private const int Data = 0xd680, CoinsOffset = 0x24, StaminaOffset = 0x1c, WisdomOffset = 0x20, SexOffset = 0x14;
     private const int Banner = 0x7ec, Seduced = 0xddf, Wench = 0xe7a, Lecher = 0xe81;
     private const int Story1 = 0xf85, Story2 = 0x1005;
 
-    // Every string 5ec9/622c/32f8 reads from the executable, replaced by a synthetic marker.
-    private static readonly int[] Texts =
-    [
-        Banner, 0xdcc, Seduced, 0xdf7, 0xe0b, 0xe1a, 0xe2e, 0xe43, 0xe5a, 0xe6c, Wench, Lecher, 0xe89, 0xea6, 0xec3, 0xee2,
-        0xef7, 0xf12, 0xf26, 0xf34, 0xf51, 0xf6f, Story1, 0xfa2, 0xfc0, 0xfde, 0xffb, Story2, 0x1023, 0x1041, 0x105a,
-        0x1077, 0x1095, 0x10b2
-    ];
+    // The DOS strings 5ec9, 622c and 32f8 print, by data segment offset.
+    private static readonly FrozenDictionary<int, string> Texts = new Dictionary<int, string>
+    {
+        [0x7ec] = "Pub de Varg",
+        [0xdcc] = "Thou had best know",
+        [0xddf] = "Thou hast been seduced!",
+        [0xdf7] = "After a long night,",
+        [0xe0b] = "thou art back.",
+        [0xe1a] = "about space travel!",
+        [0xe2e] = "Thou must destroy at",
+        [0xe43] = "least 20 enemy vessels",
+        [0xe5a] = "to become an ace!",
+        [0xe6c] = "to watch the ",
+        [0xe7a] = "wench.",
+        [0xe81] = "lecher.",
+        [0xe89] = " that the princess will give",
+        [0xea6] = " great reward to the one who",
+        [0xec3] = "rescues her, and an extra gift",
+        [0xee2] = "to an 8th level ace!",
+        [0xef7] = "thou must go back in time.",
+        [0xf12] = "thou should destroy",
+        [0xf26] = "the evil gem!",
+        [0xf34] = "   that many lakes and ponds",
+        [0xf51] = "  have strong magical powers!",
+        [0xf6f] = "this is a great game!",
+        [0xf85] = "   that over 1000 years ago,",
+        [0xfa2] = "Mondain the Wizard created an",
+        [0xfc0] = " evil gem.  With this gem, he",
+        [0xfde] = "   is immortal and cannot be",
+        [0xffb] = "defeated.",
+        [0x1005] = "The quest of --Ultima-- is to",
+        [0x1023] = " traverse the lands in search",
+        [0x1041] = "of a time machine.  Upon",
+        [0x105a] = " finding such a device, thou",
+        [0x1077] = "should go back in time to the",
+        [0x1095] = " days before Mondain created",
+        [0x10b2] = "the evil gem and destroy him!",
+    }.ToFrozenDictionary();
 
     [Fact]
     public void Transact_Sell_ShowsTheBannerAndPlentyOfBoozeWithoutChangingState()
@@ -39,11 +70,11 @@ public sealed class TavernTests
         screen.ShouldBe(
         [
             Text(Banner).PadLeft(0xe + Text(Banner).Length), "", "", "",
-            new string(' ', 8) + OutMessageFixture.Text(0x1143),
-            new string(' ', 0x11) + OutMessageFixture.Text(0x115b)
+            new string(' ', 8) + "We have plenty of booze",
+            new string(' ', 0x11) + "already!"
         ]);
-        prompt.ShouldEndWith(OutMessageFixture.Text(0x220));
-        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x220));
+        prompt.ShouldEndWith(OutText.NoneLower);
+        session.InteractionText.ShouldEndWith(OutText.NoneLower);
         Coins(session).ShouldBe(100);
         session.TakeSounds().ShouldBe([]);
     }
@@ -61,10 +92,10 @@ public sealed class TavernTests
         Keys(session, " ");
 
         // Assert.
-        screen.ShouldContain(new string(' ', 0xc) + OutMessageFixture.Text(0x10d0));
-        screen.ShouldContain(new string(' ', 8) + OutMessageFixture.Text(0x10e0));
-        screen.ShouldContain(new string(' ', 10) + OutMessageFixture.Text(0x10f9));
-        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x220));
+        screen.ShouldContain(new string(' ', 0xc) + "Thou art broke!");
+        screen.ShouldContain(new string(' ', 8) + "Come back when thou hast");
+        screen.ShouldContain(new string(' ', 10) + "some money to spend.");
+        session.InteractionText.ShouldEndWith(OutText.NoneLower);
         session.TakeSounds().ShouldBe([]);
     }
 
@@ -80,9 +111,9 @@ public sealed class TavernTests
         string prompt = session.InteractionText;
 
         // Assert.
-        screen.ShouldContain(new string(' ', 8) + OutMessageFixture.Text(0x110e));
-        screen.ShouldContain(new string(' ', 9) + OutMessageFixture.Text(0x1128));
-        prompt.ShouldEndWith(OutMessageFixture.Text(0x113f));
+        screen.ShouldContain(new string(' ', 8) + "The tavern keeper sayeth:");
+        screen.ShouldContain(new string(' ', 9) + "Here, have a cold one!");
+        prompt.ShouldEndWith("ale");
         Coins(session).ShouldBe(99);
     }
 
@@ -103,13 +134,13 @@ public sealed class TavernTests
             {
                 plain++;
                 session.IsInteracting.ShouldBeFalse();
-                session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x113f));
+                session.InteractionText.ShouldEndWith("ale");
                 continue;
             }
 
             tips++;
             session.IsInteracting.ShouldBeTrue();
-            session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x113f));
+            session.InteractionText.ShouldEndWith("ale");
             string screen = string.Join('\n', session.InteractionLines);
             screen.ShouldContain(Text(0xdcc));
             screen.ShouldContain(expected switch
@@ -149,7 +180,7 @@ public sealed class TavernTests
         second.ShouldContain(l => l.Contains(Text(Story2), StringComparison.Ordinal));
         second.ShouldNotContain(l => l.Contains(Text(0xdcc), StringComparison.Ordinal));
         session.IsInteracting.ShouldBeFalse();
-        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x113f));
+        session.InteractionText.ShouldEndWith("ale");
     }
 
     [Theory]
@@ -229,7 +260,7 @@ public sealed class TavernTests
 
     private static ushort Seeded(int tip) => (ushort)Enumerable.Range(0, 65536).First(seed => Mirror((ushort)seed) == tip);
 
-    private static string Text(int offset) => string.Create(CultureInfo.InvariantCulture, $"<{offset:x}>");
+    private static string Text(int offset) => Texts[offset];
 
     private static int Coins(OutSession session) => BinaryPrimitives.ReadInt16LittleEndian(session.CaptureTransfer().Record.Bytes[CoinsOffset..]);
 
@@ -263,10 +294,6 @@ public sealed class TavernTests
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(2 * 38 + 19) * 18 + 17] = OutTavern.Counter;
         byte[] executable = OutTradeTests.TownExecutable();
-        foreach (int offset in Texts)
-        {
-            System.Text.Encoding.ASCII.GetBytes(Text(offset) + "\0").CopyTo(executable, Data + offset);
-        }
 
         if (courtier)
         {

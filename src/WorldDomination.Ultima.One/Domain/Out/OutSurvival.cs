@@ -236,7 +236,7 @@ internal sealed class OutSurvival(
     {
         // 81fc prints "<name> attacks!" inline, then plays sound 3 on the first projectile step.
         string name = executable.MonsterName(tile) ?? ""; // HasSupportedTables rejects missing names.
-        string attack = name + executable.TextAt(OutText.Attacks);
+        string attack = name + OutText.Attacks;
         play(AttackSound);
         var delta = (X: record.Position.X - source.X, Y: record.Position.Y - source.Y);
         int range = Reach(tile, delta);
@@ -260,16 +260,16 @@ internal sealed class OutSurvival(
 
             // Short names end the line with " Hit!" (DS:16ea); longer names put "Hit! " (DS:1ac) on the
             // damage line. a966 prints the damage two characters wide before " damage" (DS:20c).
-            string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + executable.TextAt(OutText.DamageWord);
+            string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + OutText.DamageWord;
             messages.AddRange(name.Length < 11
-                ? [attack + executable.TextAt(OutText.HitBang), amount]
-                : [attack, executable.TextAt(OutText.HitPrefix) + amount]);
+                ? [attack + OutText.HitBang, amount]
+                : [attack, OutText.HitPrefix + amount]);
             record.SetVitals(record.HitPoints - damage, record.Food);
         }
         else
         {
             // A blocked ray and a failed roll both print "Missed!" (DS:1e1), after a space for short names.
-            string missed = executable.TextAt(OutText.Missed);
+            string missed = OutText.Missed;
             messages.AddRange(name.Length < 9 ? [$"{attack} {missed}"] : [attack, missed]);
         }
     }
@@ -320,7 +320,7 @@ internal sealed class OutSurvival(
         int index = FindTarget(direction, waterPhase, range);
         if (index < 0)
         {
-            messages.Add(executable.TextAt(OutText.Miss)); // 0cf3: DS:01f1 when the ray reaches no monster.
+            messages.Add(OutText.Miss); // 0cf3: DS:01f1 when the ray reaches no monster.
             return OutAttackResult.NoTarget;
         }
 
@@ -328,7 +328,7 @@ internal sealed class OutSurvival(
         string name = executable.MonsterName(monster.Tile) ?? "";
         if (_random.Next(1, 100) > chance)
         {
-            messages.Add(executable.TextAt(OutText.MissedThe) + name + executable.TextAt(OutText.Exclaim));
+            messages.Add(OutText.MissedThe + name + OutText.Exclaim);
             return OutAttackResult.Missed;
         }
 
@@ -337,11 +337,11 @@ internal sealed class OutSurvival(
         {
             // DS:0203 and the name, then DS:018f after a short name (under 7 characters) or DS:018d ending the line,
             // and the damage two characters wide before DS:020c.
-            string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + executable.TextAt(OutText.DamageWord);
-            string hit = executable.TextAt(OutText.HitThe) + name;
+            string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + OutText.DamageWord;
+            string hit = OutText.HitThe + name;
             messages.AddRange(name.Length < 7
-                ? [hit + executable.TextAt(OutText.ShortExclaim) + amount]
-                : [hit + executable.TextAt(OutText.Exclaim), amount]);
+                ? [hit + OutText.ShortExclaim + amount]
+                : [hit + OutText.Exclaim, amount]);
             return OutAttackResult.Hit;
         }
 
@@ -355,8 +355,7 @@ internal sealed class OutSurvival(
         record.Earn(coins, experience);
         // 0761 with the name length: DS:01f7 and the name, DS:018f or DS:018d, then the coin breakdown.
         messages.AddRange(OutText.CoinLines(
-            executable,
-            executable.TextAt(OutText.KilledThe) + name,
+            OutText.KilledThe + name,
             record.Coins - before,
             name.Length));
         return OutAttackResult.Killed;

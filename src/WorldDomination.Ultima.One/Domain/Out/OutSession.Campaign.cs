@@ -14,17 +14,36 @@ public sealed partial class OutSession
     private const byte TimeMachineTile = 18;
     private bool _questCompleted;
 
-    // 7738 places the gem reward texts by continent (21e7: column, row, data segment offset).
-    private static readonly (int Column, int Row, int Text)[][] GemScreens =
+    // 7738 places the gem reward texts by continent (21e7: column, row and text).
+    private static readonly (int Column, int Row, string Text)[][] GemScreens =
     [
-        [(5, 9, 0x13ab), (5, 10, 0x13ca), (5, 0xc, 0x13e6)],
-        [(5, 9, 0x1405), (5, 10, 0x1423), (5, 0xc, 0x143e), (5, 0xd, 0x1459)],
-        [(5, 9, 0x146f), (5, 10, 0x148b), (5, 0xc, 0x14a6), (5, 0xd, 0x14c0)],
-        [(5, 9, 0x14d4), (5, 10, 0x14f2), (5, 0xc, 0x1510), (5, 0xd, 0x152e)]
+        [
+            (5, 9, "that it requires all four gems"), // DS:13ab.
+            (5, 10, "  to launch a time machine!"), // DS:13ca.
+            (5, 0xc, "The king gives thee a red gem.") // DS:13e6.
+        ],
+        [
+            (5, 9, "that the time machine must be"), // DS:1405.
+            (5, 10, "     used in order to win."), // DS:1423.
+            (5, 0xc, "     The king gives thee a"), // DS:143e.
+            (5, 0xd, "           green gem!") // DS:1459.
+        ],
+        [
+            (5, 9, "   the princess will help a"), // DS:146f.
+            (5, 10, "   space ace through time!"), // DS:148b.
+            (5, 0xc, "    The king gives thee a"), // DS:14a6.
+            (5, 0xd, "          blue gem!") // DS:14c0.
+        ],
+        [
+            (5, 9, "   to take nine items from my"), // DS:14d4.
+            (5, 10, "  storerooms - but only nine!"), // DS:14f2.
+            (5, 0xc, "   The king also gives thee a"), // DS:1510.
+            (5, 0xd, "          white gem!") // DS:152e.
+        ]
     ];
 
     // 7526 names the monster of the even castles at DS:12f1, 1302, 1313 and 131d.
-    private static readonly int[] QuestMonsters = [0x12f1, 0x1302, 0x1313, 0x131d];
+    private static readonly string[] QuestMonsters = [OutText.KillCube, OutText.KillCreeper, OutText.KillLich, OutText.KillBalron];
 
     /// <summary>The transfer to MONDAIN, if the time machine was boarded with all four gems.</summary>
     public OutTransfer? PendingMondainDeparture { get; private set; }
@@ -65,8 +84,8 @@ public sealed partial class OutSession
 
         // 50c6 draws the 4ea2 inscription first (frame cleared, strings placed), then prints only the gain text
         // (DS:0b82/0b8d) or DS:0b9d at the message cursor; the sign post of index 6 prints nothing.
-        string message = index == LandmarkNoGain ? "" : gain ?? _executable.TextAt(OutText.NoEffect);
-        _ = _dialogue.Landmark(message, OutBanners.Inscription(_executable, index));
+        string message = index == LandmarkNoGain ? "" : gain ?? OutText.NoEffect;
+        _ = _dialogue.Landmark(message, OutBanners.Inscription(index));
         return new OutEnterResult.Landmark(name);
     }
 
@@ -87,7 +106,7 @@ public sealed partial class OutSession
                     // "You find a" (DS:0b82), "n" before a vowel (b900 on the DS:2804 name), a space, the DS:277e name, "!".
                     string weaponName = _itemNames.Get(OutItemKind.Weapon, weapon);
                     string article = OutText.IsVowel(_itemNames.ShortWeaponName(weapon)) ? "n" : "";
-                    return _executable.TextAt(OutText.YouFind) + article + " " + weaponName + _executable.TextAt(OutText.Exclaim);
+                    return OutText.YouFind + article + " " + weaponName + OutText.Exclaim;
                 }
             }
 
@@ -104,7 +123,7 @@ public sealed partial class OutSession
         _record.AddAttribute(selector, amount);
         // 50c6: "Thou dost gain " (DS:0b8d), the amount, a space and the DS:28aa attribute name; no punctuation.
         string attribute = _executable.TextAt(_executable.Word(OutText.AttributeNames, selector));
-        return _executable.TextAt(OutText.ThouDostGain) + amount.ToString(CultureInfo.InvariantCulture) + " " + attribute;
+        return OutText.ThouDostGain + amount.ToString(CultureInfo.InvariantCulture) + " " + attribute;
     }
 
     private bool CompleteQuest(int castle)
@@ -125,24 +144,24 @@ public sealed partial class OutSession
         int castle = type switch { 9 => 2, 14 => 4, 19 => 6, 24 => 8, _ => 0 };
         if (castle != 0 && CompleteQuest(castle))
         {
-            _turnMessages.Add(Text(OutText.CompletedQuest));
+            _turnMessages.Add(OutText.CompletedQuest);
         }
     }
 
     // 794e: the command line is DS:156a; every answer is a line under it.
     private string? TransactKing(InteriorVisit visit)
     {
-        string line = Text(OutText.TransactKing);
+        string line = OutText.TransactKing;
         CommandLine = line; // 794e ends it at once with ac0a; the answers are lines under it.
         if (visit.CounterTile != InteriorVisit.Throne)
         {
-            _turnMessages.Add(Text(OutText.NotHere));
+            _turnMessages.Add(OutText.NotHere);
             return line;
         }
 
         if (visit.Alerted)
         {
-            _turnMessages.Add(Text(OutText.Rejects));
+            _turnMessages.Add(OutText.Rejects);
             return line;
         }
 
@@ -153,21 +172,21 @@ public sealed partial class OutSession
             return _dialogue.KingScreen(RewardScreen(visit), line);
         }
 
-        _turnMessages.Add(Text(OutText.OfferFirst));
+        _turnMessages.Add(OutText.OfferFirst);
         return _dialogue.OfferKing(key =>
         {
             // The key is not echoed; DS:15c8, DS:15d0 or nothing follows DS:15bb on the line.
-            string offer = Text(OutText.OfferSecond);
+            string offer = OutText.OfferSecond;
             switch (key)
             {
                 case 'P':
-                    _turnMessages.Add(offer + Text(OutText.PenceWord));
-                    return _dialogue.OfferPence(Text(OutText.HowMuch), (pence, prompt) => PayKing(line, pence, prompt), ownLine: true);
+                    _turnMessages.Add(offer + OutText.PenceWord);
+                    return _dialogue.OfferPence(OutText.HowMuch, (pence, prompt) => PayKing(line, pence, prompt), ownLine: true);
                 case 'S':
                     _turnMessages.Add(offer);
                     return RequestQuest(castle, line);
                 default:
-                    _turnMessages.Add(offer + Text(OutText.Neither));
+                    _turnMessages.Add(offer + OutText.Neither);
                     return line;
             }
         });
@@ -177,7 +196,7 @@ public sealed partial class OutSession
     {
         if (_record.Quest(castle) == QuestPending)
         {
-            _turnMessages.AddRange([Text(OutText.OnQuest), Text(OutText.ForMeAlready)]);
+            _turnMessages.AddRange([OutText.OnQuest, OutText.ForMeAlready]);
             return line;
         }
 
@@ -190,18 +209,18 @@ public sealed partial class OutSession
             }
 
             _record.SetQuest(castle, QuestPending);
-            cells.Add(Placed(0xb, 6, Text(OutText.FindFirst)));
+            cells.Add(Placed(0xb, 6, OutText.FindFirst));
             cells.Add(Placed(castle switch { 1 => 8, 3 => 10, _ => 9 }, 8, target));
         }
         else
         {
             _record.SetQuest(castle, QuestPending);
-            cells.Add(Placed(0xc, 6, Text(OutText.KillFirst)));
-            cells.Add(Placed(0xc, 8, Text(QuestMonsters[castle / 2 - 1])));
+            cells.Add(Placed(0xc, 6, OutText.KillFirst));
+            cells.Add(Placed(0xc, 8, QuestMonsters[castle / 2 - 1]));
         }
 
-        cells.Add(Placed(0xb, 10, Text(OutText.QuestSecond)));
-        cells.Add(Placed(0xb, 0xb, Text(OutText.QuestThird)));
+        cells.Add(Placed(0xb, 10, OutText.QuestSecond));
+        cells.Add(Placed(0xb, 0xb, OutText.QuestThird));
         return _dialogue.KingScreen(cells, line);
     }
 
@@ -211,8 +230,8 @@ public sealed partial class OutSession
         string name = _record.Name;
         var cells = new List<OutTextCell>
         {
-            Placed(0xc - name.Length / 2, 5, Text(OutText.AhPrefix) + name + Text(OutText.QuestDone)),
-            Placed(10, 6, Text(OutText.QuestDoneSecond))
+            Placed(0xc - name.Length / 2, 5, OutText.AhPrefix + name + OutText.QuestDone),
+            Placed(10, 6, OutText.QuestDoneSecond)
         };
         if ((visit.CastleQuest & 1) != 0)
         {
@@ -223,13 +242,13 @@ public sealed partial class OutSession
             }
 
             _record.AddAttribute(StrengthAttribute, amount);
-            cells.Add(Placed(8, 8, Text(OutText.ForThisGive)));
+            cells.Add(Placed(8, 8, OutText.ForThisGive));
             // 769d prints the amount one column wide, DS:137b, an "s" (a026) unless it is one, and DS:1382.
             cells.Add(Placed(
                 10,
                 9,
-                amount.ToString(CultureInfo.InvariantCulture) + Text(OutText.PointWord)
-                + (amount != 1 ? "s" : "") + Text(OutText.OfStrength)));
+                amount.ToString(CultureInfo.InvariantCulture) + OutText.PointWord
+                + (amount != 1 ? "s" : "") + OutText.OfStrength));
             return cells;
         }
 
@@ -240,8 +259,8 @@ public sealed partial class OutSession
             visit.GrantStoreroomAllowance();
         }
 
-        cells.Add(Placed(7, 8, Text(OutText.ForThisTell)));
-        cells.AddRange(GemScreens[continent].Select(item => Placed(item.Column, item.Row, Text(item.Text))));
+        cells.Add(Placed(7, 8, OutText.ForThisTell));
+        cells.AddRange(GemScreens[continent].Select(item => Placed(item.Column, item.Row, item.Text)));
         return cells;
     }
 
@@ -251,7 +270,7 @@ public sealed partial class OutSession
     {
         if (pence == 0)
         {
-            _turnMessages.Add(prompt + Text(OutText.NoneWord));
+            _turnMessages.Add(prompt + OutText.NoneWord);
             return line;
         }
 
@@ -259,15 +278,15 @@ public sealed partial class OutSession
         if (pence > _record.Coins)
         {
             Play(CommandSound);
-            _turnMessages.Add(Text(OutText.NotThatMuch));
+            _turnMessages.Add(OutText.NotThatMuch);
             return line;
         }
 
         _record.TransactCoins(-pence);
         int hits = pence * 3 / 2;
         _record.AddHitPoints(hits);
-        _turnMessages.Add(Text(OutText.InReturn));
-        _turnMessages.Add(Text(OutText.ThereHit) + hits.ToString(CultureInfo.InvariantCulture) + Text(OutText.HitPoints));
+        _turnMessages.Add(OutText.InReturn);
+        _turnMessages.Add(OutText.ThereHit + hits.ToString(CultureInfo.InvariantCulture) + OutText.HitPoints);
         return line;
     }
 
@@ -283,9 +302,9 @@ public sealed partial class OutSession
                 CommandLine = line;
                 return _dialogue.Wait(
                     [
-                        Placed(6, 7, Text(OutText.TimeMachineFirst)),
-                        Placed(6, 8, Text(OutText.TimeMachineSecond)),
-                        Placed(6, 9, Text(OutText.TimeMachineThird))
+                        Placed(6, 7, OutText.TimeMachineFirst),
+                        Placed(6, 8, OutText.TimeMachineSecond),
+                        Placed(6, 9, OutText.TimeMachineThird)
                     ],
                     line);
             }
@@ -312,19 +331,19 @@ public sealed partial class OutSession
         int shift = eligible ? 0 : 2;
         var cells = new List<OutTextCell>
         {
-            Placed(5, shift + 5, Text(OutText.Saved1)),
-            Placed(5, shift + 6, _executable.TableText(PrincessNames, visit.CastleQuest - 1) + Text(OutText.Saved2)),
-            Placed(8, shift + 7, Text(OutText.Saved3)),
-            Placed(0xc, shift + 8, Text(OutText.Saved4))
+            Placed(5, shift + 5, OutText.Saved1),
+            Placed(5, shift + 6, _executable.TableText(PrincessNames, visit.CastleQuest - 1) + OutText.Saved2),
+            Placed(8, shift + 7, OutText.Saved3),
+            Placed(0xc, shift + 8, OutText.Saved4)
         };
         if (eligible)
         {
             cells.AddRange(
             [
-                Placed(5, 10, Text(OutText.Saved5)),
-                Placed(5, 0xb, Text(OutText.Saved6)),
-                Placed(5, 0xc, Text(OutText.Saved7)),
-                Placed(5, 0xd, Text(OutText.Saved8))
+                Placed(5, 10, OutText.Saved5),
+                Placed(5, 0xb, OutText.Saved6),
+                Placed(5, 0xc, OutText.Saved7),
+                Placed(5, 0xd, OutText.Saved8)
             ]);
         }
 

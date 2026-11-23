@@ -126,11 +126,11 @@ internal sealed partial class DungeonRun
 
         int type = Grid.MonsterAt(source);
         // 873d: "Attacked by <name>!" (DS:16f0, print_monster_name, DS:018d), then sound 3 before the hit roll.
-        messages.Add(_data.Text(OutText.AttackedBy) + _data.PrintedName(type) + _data.Text(OutText.Exclaim));
+        messages.Add(OutText.AttackedBy + _data.PrintedName(type) + OutText.Exclaim);
         Sound(AttackSound);
         if (_random.Next(1, 255) <= record.Stamina / 2 + record.Armour * 8 + 56)
         {
-            messages.Add(_data.Text(OutText.Missed));
+            messages.Add(OutText.Missed);
             return;
         }
 
@@ -148,17 +148,17 @@ internal sealed partial class DungeonRun
                 record.Armour,
                 -1);
             record.Inventory.SetReadied(OutItemKind.Armour, 0);
-            messages.Add(_data.Text(OutText.ArmorDestroyed));
+            messages.Add(OutText.ArmorDestroyed);
         }
         else if (type == Gremlin)
         {
             record.SetVitals(record.HitPoints, record.Food / 2);
-            messages.Add(_data.Text(OutText.GremlinStole));
+            messages.Add(OutText.GremlinStole);
         }
         else if (type == MindWhipper && special < 128)
         {
             record.SetIntelligence(record.Intelligence / 2 + 5);
-            messages.Add(_data.Text(OutText.MentalAttack));
+            messages.Add(OutText.MentalAttack);
         }
         else
         {
@@ -167,14 +167,14 @@ internal sealed partial class DungeonRun
                 // 873d: "Thief stole a" then "n " before a vowel (b900) or a space; names over 11 characters
                 // go on their own line.
                 string name = _data.WeaponName(stolen);
-                string prefix = _data.Text(OutText.ThiefStole) + (OutText.IsVowel(name) ? _data.Text(OutText.ArticleN) : " ");
+                string prefix = OutText.ThiefStole + (OutText.IsVowel(name) ? OutText.ArticleN : " ");
                 messages.AddRange(name.Length > 11 ? [prefix, name] : [prefix + name]);
             }
 
             Sound(HitSound); // 873d: sound 2 with the damage, unless a special attack replaced it.
             record.SetVitals(record.HitPoints - damage, record.Food);
-            messages.Add(_data.Text(OutText.HitPrefix) + damage.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + _data.Text(OutText.DamageSuffix));
+            messages.Add(OutText.HitPrefix + damage.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + OutText.DamageSuffix);
         }
     }
 
@@ -208,7 +208,7 @@ internal sealed partial class DungeonRun
         Sound(SwingSound); // 0c52 plays sound 7 before it looks for a target.
         if (FindTarget(range) is not { } target)
         {
-            messages.Add(_data.Text(OutText.Nothing)); // 0c52: DS:01e9 when the ray finds no cell to hit.
+            messages.Add(OutText.Nothing); // 0c52: DS:01e9 when the ray finds no cell to hit.
             return DungeonCommandResult.NoTarget;
         }
 
@@ -262,7 +262,7 @@ internal sealed partial class DungeonRun
         if (_random.Next(1, 100) > chance || DungeonLevel.BlocksMovement(Current)
             || (Current == DungeonCell.Door && !OpenOrLadder(Grid.TerrainAt(target))))
         {
-            messages.Add(_data.Text(OutText.Missed)); // 0953: DS:01e1 for a failed roll or a blocked cell.
+            messages.Add(OutText.Missed); // 0953: DS:01e1 for a failed roll or a blocked cell.
             return DungeonCommandResult.Missed;
         }
 
@@ -276,13 +276,13 @@ internal sealed partial class DungeonRun
         if (remaining > 0)
         {
             Grid.SetHits(target, remaining);
-            messages.Add((destroyed ? "" : _data.Text(OutText.HitPrefix)) + damage.ToString(System.Globalization.CultureInfo.InvariantCulture) + _data.Text(OutText.DamageSuffix));
+            messages.Add((destroyed ? "" : OutText.HitPrefix) + damage.ToString(System.Globalization.CultureInfo.InvariantCulture) + OutText.DamageSuffix);
             return DungeonCommandResult.Hit;
         }
 
         // 0aa7: campaign notification before coins, flag clearing, XP and replacement.
         MonsterKilled?.Invoke(type);
-        messages.Add(name + _data.Text(destroyed ? OutText.Destroyed : OutText.Killed));
+        messages.Add(name + (destroyed ? OutText.Destroyed : OutText.Killed));
         AwardCoins(record, _random.Next(2, Level * 3 + 10 + type), messages);
         _usedTypes[type % TypesPerFloor] = false;
         Grid.SetMonster(target, DungeonLevel.Empty);
@@ -302,15 +302,15 @@ internal sealed partial class DungeonRun
         if (gain != 0)
         {
             // 56f7: DS:0b8d, the bonus one column wide, DS:0cbf, a line break above 999, then DS:0cc5.
-            string amount = _data.Text(OutText.ThouDostGain) + gain.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + _data.Text(OutText.HitSpace);
+            string amount = OutText.ThouDostGain + gain.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + OutText.HitSpace;
             if (gain > 999)
             {
-                messages.AddRange([amount, _data.Text(OutText.Points)]);
+                messages.AddRange([amount, OutText.Points]);
             }
             else
             {
-                messages.Add(amount + _data.Text(OutText.Points));
+                messages.Add(amount + OutText.Points);
             }
         }
     }
@@ -323,6 +323,6 @@ internal sealed partial class DungeonRun
     {
         int before = record.Coins;
         record.Earn(coins, 0);
-        messages.AddRange(OutText.CoinLines(_data.Executable, _data.Text(OutText.ThouDostFind), record.Coins - before));
+        messages.AddRange(OutText.CoinLines(OutText.ThouDostFind, record.Coins - before));
     }
 }

@@ -10,7 +10,7 @@ public sealed partial class OutSession
     // 204d D)rop: towns and castles only, otherwise DS:0423 ("Drop?") and sound 1.
     private string? Drop() => _interior is { } visit
         ? _dialogue.Drop(pence => DropPence(visit, pence))
-        : Refuse(Text(OutText.DropQuery));
+        : Refuse(OutText.DropQuery);
 
     // 1bc0 after the amount is read (zero is handled by the dialogue).
     private string DropPence(InteriorVisit visit, int pence)
@@ -18,7 +18,7 @@ public sealed partial class OutSession
         if (pence > _record.Coins)
         {
             Play(CommandSound);
-            return Text(OutText.NotThatMuch); // DS:03e4.
+            return OutText.NotThatMuch; // DS:03e4.
         }
 
         _record.TransactCoins(-pence);
@@ -30,7 +30,7 @@ public sealed partial class OutSession
     {
         if (tile is not (CastleAttributeTile or CastleWeaponTile or CastleFoodTile))
         {
-            return Text(OutText.DropOk);
+            return OutText.DropOk;
         }
 
         Play(SpellSound);
@@ -62,7 +62,7 @@ public sealed partial class OutSession
             }
         }
 
-        return Text(OutText.DropShazam);
+        return OutText.DropShazam;
     }
 
     // 1bc0: only tile '3' pays out. Hit points first, then one 1..255 draw (below 17) for a random spell.
@@ -70,11 +70,11 @@ public sealed partial class OutSession
     {
         if (tile != CastleAttributeTile)
         {
-            return Text(OutText.DropOk);
+            return OutText.DropOk;
         }
 
         _record.AddHitPoints(pence * 3 / 2);
-        string message = Text(OutText.DropShazam);
+        string message = OutText.DropShazam;
         if (_survival.Random.Next(1, 255) < 17)
         {
             int spell = _survival.Random.Next(1, 7);
@@ -85,7 +85,7 @@ public sealed partial class OutSession
 
             // The word written is DS:3afa + 2 * spell, one entry past the 0x80 spell table's index.
             _record.Inventory.ChangeOwned(OutItemKind.Spell, spell + 1, 1);
-            message = Text(OutText.Alakazot);
+            message = OutText.Alakazot;
         }
 
         Play(SpellSound);

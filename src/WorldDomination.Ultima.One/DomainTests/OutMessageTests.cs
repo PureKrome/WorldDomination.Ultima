@@ -12,18 +12,17 @@ public sealed class OutMessageTests
     private const int Data = 0xd680, WeaponTable = 0x277e, SpareText = 0x3600;
 
     [Theory]
-    [InlineData(4, new[] { "#1c74#192" })]
-    [InlineData(34, new[] { "#1c74#192", " 3#19c" })]
-    [InlineData(1234, new[] { "#1c74#192", " 3#19c 1#1a5" })]
-    [InlineData(3000, new[] { "#1c7 3#1a5" })]
-    [InlineData(100, new[] { "#1c7" })]
+    [InlineData(4, new[] { OutText.ThouDostFind + "4" + OutText.Copper })]
+    [InlineData(34, new[] { OutText.ThouDostFind + "4" + OutText.Copper, " 3" + OutText.Silver })]
+    [InlineData(1234, new[] { OutText.ThouDostFind + "4" + OutText.Copper, " 3" + OutText.Silver + " 1" + OutText.Gold })]
+    [InlineData(3000, new[] { OutText.ThouDostFind + " 3" + OutText.Gold })]
+    [InlineData(100, new[] { OutText.ThouDostFind })]
     public void CoinLines_PairsCopperSilverAndGoldTwoToALine(int coins, string[] expected)
     {
         // Arrange. 0761 prints the units, the tens digit and the thousands; the hundreds are not shown.
-        var executable = OutExecutable.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
 
         // Act.
-        var lines = OutText.CoinLines(executable, OutMessageFixture.Text(0x1c7), coins);
+        var lines = OutText.CoinLines(OutText.ThouDostFind, coins);
 
         // Assert.
         lines.ShouldBe(expected);
@@ -31,7 +30,7 @@ public sealed class OutMessageTests
 
     [Theory]
     [InlineData(true, "Chest")]
-    [InlineData(false, "#85d")]
+    [InlineData(false, OutText.Mimic)]
     public void PrintedName_TypeEleven_UsesMimicOnlyWhereDosPrintsTheName(bool tableName, string expected)
     {
         // Arrange. 3c31 prints DS:085d for type 11; the 3ba5 sprite label uses the table name.
@@ -62,15 +61,15 @@ public sealed class OutMessageTests
         run.Act(record, messages);
 
         // Assert.
-        messages[0].ShouldBe("#16f0Monster#18d");
-        messages[^1].ShouldStartWith("#1ac");
-        messages[^1].ShouldEndWith("#1d8");
+        messages[0].ShouldBe(OutText.AttackedBy + "Monster" + OutText.Exclaim);
+        messages[^1].ShouldStartWith(OutText.HitPrefix);
+        messages[^1].ShouldEndWith(OutText.DamageSuffix);
     }
 
     [Theory]
-    [InlineData("Axe", new[] { "#1738#1746Axe" })]
-    [InlineData("Dagger", new[] { "#1738 Dagger" })]
-    [InlineData("Great Sword Plus", new[] { "#1738 ", "Great Sword Plus" })]
+    [InlineData("Axe", new[] { OutText.ThiefStole + OutText.ArticleN + "Axe" })]
+    [InlineData("Dagger", new[] { OutText.ThiefStole + " Dagger" })]
+    [InlineData("Great Sword Plus", new[] { OutText.ThiefStole + " ", "Great Sword Plus" })]
     public void Act_Thief_NamesTheStolenWeaponWithItsArticle(string weapon, string[] expected)
     {
         // Arrange. 873d: "Thief stole a", "n " before a vowel (b900) or a space, the DS:277e name; names over 11

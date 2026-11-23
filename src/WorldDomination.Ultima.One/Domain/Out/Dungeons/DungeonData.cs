@@ -55,10 +55,7 @@ internal sealed class DungeonData(OutExecutable executable)
     }
 
     /// <summary>OUT 1000:3c31 print_monster_name: type 11 prints "Mimic" (DS:085d) instead of the table name.</summary>
-    internal string PrintedName(int type) => type == Chest ? executable.TextAt(OutText.Mimic) : MonsterName(type);
-
-    /// <summary>The NUL-terminated string at a data segment offset.</summary>
-    internal string Text(int offset) => executable.TextAt(offset);
+    internal string PrintedName(int type) => type == Chest ? OutText.Mimic : MonsterName(type);
 
     internal OutExecutable Executable => executable;
 

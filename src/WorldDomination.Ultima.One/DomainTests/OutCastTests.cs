@@ -30,8 +30,8 @@ public sealed class OutCastTests
 
         // Assert. 1769: incantation DS:2b56[0], DS:0332, sound 5, no charge used.
         result.ShouldBe(OutCastResult.Blessed);
-        session.CastLine.ShouldBe(OutMessageFixture.Text(0x38e) + "Prayer");
-        session.TurnMessages.ShouldBe(["POTENTIS-LAUDIS!", OutMessageFixture.Text(0x332)]);
+        session.CastLine.ShouldBe(OutText.CastWord + "Prayer");
+        session.TurnMessages.ShouldBe(["POTENTIS-LAUDIS!", OutText.ShazamSpaced]);
         session.HitPoints.ShouldBe(15);
         session.TakeSounds().ShouldBe([5]);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
@@ -51,7 +51,7 @@ public sealed class OutCastTests
         // Assert. Food is checked only when hit points are at least 15. Ten turns pass before it can fall again.
         result.ShouldBe(OutCastResult.Blessed);
         session.Food.ShouldBeInRange(14, 15);
-        session.TurnMessages.ShouldBe(["POTENTIS-LAUDIS!", OutMessageFixture.Text(0x332)]);
+        session.TurnMessages.ShouldBe(["POTENTIS-LAUDIS!", OutText.ShazamSpaced]);
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public sealed class OutCastTests
         // Assert. 1769 draws random(1, 100) < 25, then 8194 range-checks the objects in order.
         result.ShouldBe(expected);
         session.TurnMessages[0].ShouldBe("POTENTIS-LAUDIS!");
-        session.TurnMessages[1].ShouldBe(OutMessageFixture.Text(expected == OutCastResult.Banished ? 0x33b : 0x34c));
+        session.TurnMessages[1].ShouldBe(expected == OutCastResult.Banished ? OutText.MonsterRemoved : OutText.PrayerIgnored);
         session.TakeSounds().Take(1).ShouldBe(sounds);
     }
 
@@ -95,8 +95,8 @@ public sealed class OutCastTests
 
         // Assert. 19ff: DS:0394 and sound 6.
         result.ShouldBe(OutCastResult.UsedUp);
-        session.CastLine.ShouldBe(OutMessageFixture.Text(0x38e) + "Magic Missile");
-        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x394)]);
+        session.CastLine.ShouldBe(OutText.CastWord + "Magic Missile");
+        session.TurnMessages.ShouldBe([OutText.UsedUp]);
         session.TakeSounds().ShouldBe([6]);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
     }
@@ -113,15 +113,15 @@ public sealed class OutCastTests
 
         // Assert. The charge goes before the outdoor check (19ff).
         result.ShouldBe(OutCastResult.DungeonSpellOnly);
-        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3af)]);
+        session.TurnMessages.ShouldBe([OutText.DungeonSpellOnly]);
         Owned(session, 5).ShouldBe(1);
         session.TakeSounds().ShouldBe([6]);
     }
 
     [Theory]
-    [InlineData(3, 0x360)]
-    [InlineData(10, 0x371)]
-    public void BeginCast_ClericWithADirection_AlwaysSucceedsAndKillsAdjacentMonster(int spell, int incantationOffset)
+    [InlineData(3, OutText.MissileIncantation)]
+    [InlineData(10, OutText.KillIncantation)]
+    public void BeginCast_ClericWithADirection_AlwaysSucceedsAndKillsAdjacentMonster(int spell, string incantation)
     {
         // Arrange. Class 1 skips the Wisdom roll (18fc tests [3a8a] == 1); the hit chance is 101.
         byte[] record = Player(spell, owned: 2);
@@ -137,8 +137,8 @@ public sealed class OutCastTests
 
         // Assert. Sound 5 first, then 0cf3's swing sound 7 and the kill's sound 2.
         result.ShouldBe(OutCastResult.Killed);
-        session.CastLine.ShouldEndWith(OutMessageFixture.Text(0x237) + "East");
-        session.TurnMessages[0].ShouldBe(OutMessageFixture.Text(incantationOffset));
+        session.CastLine.ShouldEndWith(OutText.ColonSpace + "East");
+        session.TurnMessages[0].ShouldBe(incantation);
         session.TakeSounds().Take(3).ShouldBe([5, 7, 2]);
         Owned(session, spell).ShouldBe(1);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
@@ -179,7 +179,7 @@ public sealed class OutCastTests
 
         // Assert. 18fc: random(1, 100) < Wisdom + 50, else DS:032a and sound 6; the charge is gone.
         result.ShouldBe(OutCastResult.Failed);
-        session.TurnMessages[0].ShouldBe(OutMessageFixture.Text(0x371) + OutMessageFixture.Text(0x32a));
+        session.TurnMessages[0].ShouldBe(OutText.KillIncantation + OutText.SpellFailed);
         session.TakeSounds().Take(1).ShouldBe([6]);
         Owned(session, 10).ShouldBe(0);
     }
@@ -198,10 +198,10 @@ public sealed class OutCastTests
 
         // Assert. 18fc: DS:01e9 "Nothing" and the count goes back up.
         prompt.ShouldBe(OutCastResult.AwaitingDirection);
-        promptLine.ShouldBe(OutMessageFixture.Text(0x38e) + "Magic Missile" + OutMessageFixture.Text(0x237));
+        promptLine.ShouldBe(OutText.CastWord + "Magic Missile" + OutText.ColonSpace);
         session.IsCasting.ShouldBeFalse();
         result.ShouldBe(OutCastResult.Nothing);
-        session.CastLine.ShouldBe(OutMessageFixture.Text(0x38e) + "Magic Missile" + OutMessageFixture.Text(0x237) + OutMessageFixture.Text(0x1e9));
+        session.CastLine.ShouldBe(OutText.CastWord + "Magic Missile" + OutText.ColonSpace + OutText.Nothing);
         Owned(session, 3).ShouldBe(2);
         before.ShouldBe(PlayerRecordFixture.Turns);
         session.Turns.ShouldBe(before + 1);

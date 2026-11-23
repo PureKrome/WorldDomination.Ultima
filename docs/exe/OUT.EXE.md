@@ -106,8 +106,9 @@ step plays sound 4. A guard's attack (`294e`) prints "Attacked by guard!" (`DS:4
 "Missed!" or "Hit!..." (`DS:4d8`), the damage and " damage!" with sound 2. Since #67, S)teal (`5db1`) is
 the other way to alert the guards; see [stealing](#towns-and-castles-stealing-cmd_steal-10005db1). The
 port shows the command word ("Steal", "Get") on the command line and the handler's later lines below it.
-Since #102 (decision U1-16) every OUT text is the string at its DS offset, read from the executable at the DOS
-call point: `OutSession.CommandLine` is what `a043` pieces and `ac0a` print for the command, the lines after it
+Since #102 every OUT text is the string at its DS offset, printed at the DOS call point; since #120 (decision U1-16)
+the fixed texts are ported verbatim into source (`OutText` and the placed-text tables, each with its DS offset):
+`OutSession.CommandLine` is what `a043` pieces and `ac0a` print for the command, the lines after it
 are `OutSession.TurnMessages`, placed screens (king, princess, time machine) are `OutTextCell`s at their `21e7`
 columns and rows, and the shop lists and tavern screens place their strings under the banner. The only host
 texts left are notices for cases the port does not run: SPACE placement, an unreadable save, a missing
@@ -126,7 +127,7 @@ already!", no coins shows "Thou art broke!"; the command line ends on "ale" or "
 Since #71 every shop transaction also shows its name (`2f3b`, `2ff6`, `30c0`, `31b1`, `3240`, `32f8`: the frame is
 redrawn at the B/S key and the name placed at row 4, the list starting at row 6 or 7), and a landmark shows its
 `4ea2` inscription above the result; the position tables are `OutBanners`.
-Banner (`32f8`), seduction, tip and story texts are read from OUT.EXE at runtime; every screen waits for a key
+Banner (`32f8`), seduction, tip and story texts are ported verbatim (#120); every screen waits for a key
 where DOS polls once (`2141`) or, for the story pages, loops on `c5bc`.
 
 ## Commands (`CS:8f13`)

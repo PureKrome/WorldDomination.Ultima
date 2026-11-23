@@ -51,7 +51,7 @@ internal sealed partial class DungeonRun
 
         if (record.Agility < roll && record.Class != ThiefClass)
         {
-            messages.Add(_data.Text(OutText.SetOffTrap));
+            messages.Add(OutText.SetOffTrap);
             Sound(TrapSound);
             record.SetVitals(record.HitPoints - Level, record.Food);
             return DungeonCommandResult.Trapped;
@@ -85,7 +85,7 @@ internal sealed partial class DungeonRun
         else if (record.Inventory.Owned(OutItemKind.Spell, spell) == 0)
         {
             Sound(SpellFailureSound); // 19ff: DS:0394 and sound 6.
-            messages.Add(_data.Text(OutText.UsedUp));
+            messages.Add(OutText.UsedUp);
             return DungeonCommandResult.NoSpell;
         }
         else
@@ -105,7 +105,7 @@ internal sealed partial class DungeonRun
         {
             case DungeonCommandResult.SpellFailed:
                 Sound(SpellFailureSound);
-                messages.Add(_data.Text(OutText.SpellFailed)); // 13a8: DS:032a.
+                messages.Add(OutText.SpellFailed); // 13a8: DS:032a.
                 break;
             case DungeonCommandResult.Missed or DungeonCommandResult.Hit or DungeonCommandResult.Killed
                 or DungeonCommandResult.StalledRoll:
@@ -129,7 +129,7 @@ internal sealed partial class DungeonRun
             case OpenSpell when Grid.ItemAt(Position) == DungeonLevel.Coffin:
             case UnlockSpell when Grid.ItemAt(Position) == DungeonLevel.Chest:
                 // 13a8 names the container, then 1351 prints DS:02d8 and the loot.
-                messages.Add(_data.Text(spell == OpenSpell ? OutText.Coffin : OutText.Chest) + _data.Text(OutText.Opened));
+                messages.Add((spell == OpenSpell ? OutText.Coffin : OutText.Chest) + OutText.Opened);
                 return Loot(record, messages);
             case Missile:
                 return MagicMissile(record, messages);
@@ -141,11 +141,11 @@ internal sealed partial class DungeonRun
             case Create when Grid.TerrainAt(ahead) == DungeonCell.Open
                 && Grid.MonsterAt(ahead) == DungeonLevel.Empty && Grid.ItemAt(ahead) == 0:
                 Grid[ahead.X, ahead.Y] = DungeonCell.Field;
-                messages.Add(_data.Text(OutText.FieldCreated));
+                messages.Add(OutText.FieldCreated);
                 return DungeonCommandResult.FieldCreated;
             case Destroy when Grid.TerrainAt(ahead) == DungeonCell.Field:
                 Grid[ahead.X, ahead.Y] = DungeonCell.Open;
-                messages.Add(_data.Text(OutText.FieldDestroyed));
+                messages.Add(OutText.FieldDestroyed);
                 return DungeonCommandResult.FieldDestroyed;
             case Kill when Grid.MonsterAt(ahead) != DungeonLevel.Empty:
                 return Hit(
@@ -206,7 +206,7 @@ internal sealed partial class DungeonRun
         }
 
         Grid[x, y] = up ? DungeonCell.LadderUp : DungeonCell.LadderDown;
-        messages.Add(_data.Text(OutText.LadderCreated));
+        messages.Add(OutText.LadderCreated);
         return DungeonCommandResult.LadderCreated;
     }
 
@@ -219,7 +219,7 @@ internal sealed partial class DungeonRun
         } while (target == Position || !Grid.IsFree(target));
 
         Position = target;
-        messages.Add(_data.Text(OutText.Teleported));
+        messages.Add(OutText.Teleported);
         return DungeonCommandResult.Teleported;
     }
 }

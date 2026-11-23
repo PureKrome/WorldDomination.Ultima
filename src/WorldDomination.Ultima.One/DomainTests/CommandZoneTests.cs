@@ -18,30 +18,30 @@ public sealed class CommandZoneTests
     private const int Overworld = 0, Town = 1, Dungeon = 3;
 
     [Theory]
-    [InlineData(Overworld, 'G', new[] { 0xc25, 0x235 })]
-    [InlineData(Town, 'G', new[] { 0xc25, 0xc29, 0x235 })]
-    [InlineData(Dungeon, 'G', new[] { 0xc25, 0x235 })]
-    [InlineData(Overworld, 'H', new[] { 0xc2f })]
-    [InlineData(Town, 'H', new[] { 0xc2f })]
-    [InlineData(Dungeon, 'H', new[] { 0xc2f })]
-    [InlineData(Overworld, 'V', new[] { 0x1637 })]
-    [InlineData(Town, 'V', new[] { 0x1637 })]
-    [InlineData(Dungeon, 'V', new[] { 0x1637 })]
-    [InlineData(Overworld, 'K', new[] { 0xcdc, 0x235 })]
-    [InlineData(Town, 'K', new[] { 0xcdc, 0x235 })]
-    [InlineData(Overworld, 'O', new[] { 0xd13, 0x235 })]
-    [InlineData(Town, 'O', new[] { 0xd13, 0x235 })]
-    [InlineData(Overworld, 'U', new[] { 0x16a4, 0x235 })]
-    [InlineData(Town, 'U', new[] { 0x16a4, 0xce3 })]
-    [InlineData(Overworld, 'X', new[] { 0x16b1 })]
-    [InlineData(Town, 'X', new[] { 0x16ab })]
-    [InlineData(Dungeon, 'X', new[] { 0x16ab })]
-    [InlineData(Overworld, 'B', new[] { 0x257 })]
-    [InlineData(Town, 'B', new[] { 0x23a })]
-    [InlineData(Dungeon, 'B', new[] { 0x23a })]
-    [InlineData(Overworld, 'T', new[] { 0x162d })]
-    [InlineData(Dungeon, 'T', new[] { 0x162d })]
-    public void Interact_RefusedCommand_PrintsTheDosLinePlaysSoundOneAndTakesATurn(int zone, char key, int[] expected)
+    [InlineData(Overworld, 'G', new[] { OutText.GetWord, OutText.Query })]
+    [InlineData(Town, 'G', new[] { OutText.GetWord, OutText.GetWhat, OutText.Query })]
+    [InlineData(Dungeon, 'G', new[] { OutText.GetWord, OutText.Query })]
+    [InlineData(Overworld, 'H', new[] { OutText.HyperJump })]
+    [InlineData(Town, 'H', new[] { OutText.HyperJump })]
+    [InlineData(Dungeon, 'H', new[] { OutText.HyperJump })]
+    [InlineData(Overworld, 'V', new[] { OutText.ViewQuery })]
+    [InlineData(Town, 'V', new[] { OutText.ViewQuery })]
+    [InlineData(Dungeon, 'V', new[] { OutText.ViewQuery })]
+    [InlineData(Overworld, 'K', new[] { OutText.KLimb, OutText.Query })]
+    [InlineData(Town, 'K', new[] { OutText.KLimb, OutText.Query })]
+    [InlineData(Overworld, 'O', new[] { OutText.OpenWord, OutText.Query })]
+    [InlineData(Town, 'O', new[] { OutText.OpenWord, OutText.Query })]
+    [InlineData(Overworld, 'U', new[] { OutText.UnlockWord, OutText.Query })]
+    [InlineData(Town, 'U', new[] { OutText.UnlockWord, OutText.UnlockWhat })]
+    [InlineData(Overworld, 'X', new[] { OutText.XitWhat })]
+    [InlineData(Town, 'X', new[] { OutText.XitQuery })]
+    [InlineData(Dungeon, 'X', new[] { OutText.XitQuery })]
+    [InlineData(Overworld, 'B', new[] { OutText.NothingToBoard })]
+    [InlineData(Town, 'B', new[] { OutText.BoardQuery })]
+    [InlineData(Dungeon, 'B', new[] { OutText.BoardQuery })]
+    [InlineData(Overworld, 'T', new[] { OutText.TransactQuery })]
+    [InlineData(Dungeon, 'T', new[] { OutText.TransactQuery })]
+    public void Interact_RefusedCommand_PrintsTheDosLinePlaysSoundOneAndTakesATurn(int zone, char key, string[] expected)
     {
         // Arrange.
         var session = Start(zone);
@@ -53,7 +53,7 @@ public sealed class CommandZoneTests
 
         // Assert.
         dispatched.ShouldBeTrue();
-        session.InteractionText.ShouldBe(string.Concat(expected.Select(OutMessageFixture.Text)));
+        session.InteractionText.ShouldBe(string.Concat(expected));
         session.TakeSounds().ShouldContain(1);
         session.Turns.ShouldBe(turns + 1);
     }
@@ -69,8 +69,8 @@ public sealed class CommandZoneTests
         session.Interact('T');
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x1269));
-        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x128a)]);
+        session.InteractionText.ShouldBe(OutText.TransactWord);
+        session.TurnMessages.ShouldBe([OutText.NotByCounter]);
         session.TakeSounds().ShouldBe([1]);
     }
 
@@ -109,9 +109,9 @@ public sealed class CommandZoneTests
     }
 
     [Theory]
-    [InlineData(Grass, new[] { "#c9c", "QA Realm" })]
-    [InlineData(Water, new[] { "#c78" })]
-    [InlineData(Woods, new[] { "#c87" })]
+    [InlineData(Grass, new[] { OutText.InLands, "QA Realm" })]
+    [InlineData(Water, new[] { OutText.AtSea })]
+    [InlineData(Woods, new[] { OutText.InWoods })]
     public void Interact_InformOnTheOverworld_NamesTheTerrainAndContinent(byte fill, string[] expected)
     {
         // Arrange.
@@ -123,7 +123,7 @@ public sealed class CommandZoneTests
         session.Interact('I');
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0xc59));
+        session.InteractionText.ShouldBe(OutText.Inform);
         session.TurnMessages.ShouldBe(expected);
         session.TakeSounds().ShouldBeEmpty();
         session.Turns.ShouldBe(turns + 1);
@@ -139,7 +139,7 @@ public sealed class CommandZoneTests
         session.Interact('I');
 
         // Assert.
-        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0xc6b) + "QA Interior"]);
+        session.TurnMessages.ShouldBe([OutText.CityOfLower + "QA Interior"]);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class CommandZoneTests
 
         // Assert.
         result.ShouldBe(new OutEnterResult.Entered(OutZone.Town, "QA Interior"));
-        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0xbbd) + "QA Interior"]);
+        session.TurnMessages.ShouldBe([OutText.TheCityOf + "QA Interior"]);
     }
 
     [Theory]
@@ -201,7 +201,7 @@ public sealed class CommandZoneTests
         session.Interact('X');
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x16bc));
+        session.InteractionText.ShouldBe(OutText.XitWord);
         BinaryPrimitives.ReadUInt16LittleEndian(session.CaptureTransfer().Record.Bytes[0x30..]).ShouldBe((ushort)0);
     }
 

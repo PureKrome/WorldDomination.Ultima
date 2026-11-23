@@ -60,10 +60,10 @@ public sealed class CampaignTests
         Keys(session, "T ");
 
         // Assert.
-        wrongTile.ShouldBe([OutMessageFixture.Text(0x157d)]);
+        wrongTile.ShouldBe([OutText.NotHere]);
         offerStillOpen.ShouldBeTrue();
         pending.ShouldBe(-1);
-        already.ShouldContain(OutMessageFixture.Text(0x161d));
+        already.ShouldContain(OutText.ForMeAlready);
         landmark.ShouldBeOfType<OutEnterResult.Landmark>();
         done.ShouldBe(1);
         Read(session, quest).ShouldBe(0);
@@ -89,8 +89,8 @@ public sealed class CampaignTests
         Keys(session, "T");
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x156a));
-        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x158d)]);
+        session.InteractionText.ShouldBe(OutText.TransactKing);
+        session.TurnMessages.ShouldBe([OutText.Rejects]);
         session.IsInteracting.ShouldBeFalse();
         Read(session, Quest1).ShouldBe(1);
         Read(session, 0x18).ShouldBe(10);
@@ -118,13 +118,13 @@ public sealed class CampaignTests
         // Assert. 794e: DS:15a5, DS:15bb and "pence" (DS:15d0), the amount after DS:15d6, DS:15e1 and "thee <n> hit points".
         paid.ShouldBe(
         [
-            OutMessageFixture.Text(0x15a5),
-            OutMessageFixture.Text(0x15bb) + OutMessageFixture.Text(0x15d0),
-            OutMessageFixture.Text(0x15d6) + "3",
-            OutMessageFixture.Text(0x15e1),
-            OutMessageFixture.Text(0x15f7) + "4" + OutMessageFixture.Text(0x15fd)
+            OutText.OfferFirst,
+            OutText.OfferSecond + OutText.PenceWord,
+            OutText.HowMuch + "3",
+            OutText.InReturn,
+            OutText.ThereHit + "4" + OutText.HitPoints
         ]);
-        refused.ShouldContain(OutMessageFixture.Text(0x3e4));
+        refused.ShouldContain(OutText.NotThatMuch);
         refusedSounds.ShouldBe([1]); // 794e: sound 1 with DS:03e4.
         session.Coins.ShouldBe(7);
         session.HitPoints.ShouldBe(154);
@@ -158,21 +158,21 @@ public sealed class CampaignTests
         var reward = rewarded.InteractionCells.ToArray();
 
         // Assert.
-        lines.ShouldBe([OutMessageFixture.Text(0x15a5), OutMessageFixture.Text(0x15bb)]);
+        lines.ShouldBe([OutText.OfferFirst, OutText.OfferSecond]);
         pending.ShouldBe(-1);
         request.Length.ShouldBe(4);
-        request[0].ShouldBe(new OutTextCell(0xb, 6, OutMessageFixture.Text(0x1328), OutTextColor.Normal));
-        request[2].ShouldBe(new OutTextCell(0xb, 10, OutMessageFixture.Text(0x133a), OutTextColor.Normal));
-        request[3].ShouldBe(new OutTextCell(0xb, 0xb, OutMessageFixture.Text(0x134e), OutTextColor.Normal));
+        request[0].ShouldBe(new OutTextCell(0xb, 6, OutText.FindFirst, OutTextColor.Normal));
+        request[2].ShouldBe(new OutTextCell(0xb, 10, OutText.QuestSecond, OutTextColor.Normal));
+        request[3].ShouldBe(new OutTextCell(0xb, 0xb, OutText.QuestThird, OutTextColor.Normal));
         reward.Length.ShouldBe(4);
-        reward[0].Text.ShouldStartWith(OutMessageFixture.Text(0x1543));
-        reward[0].Text.ShouldEndWith(OutMessageFixture.Text(0x1548));
-        reward[1].ShouldBe(new OutTextCell(10, 6, OutMessageFixture.Text(0x1555), OutTextColor.Normal));
-        reward[2].ShouldBe(new OutTextCell(8, 8, OutMessageFixture.Text(0x1361), OutTextColor.Normal));
+        reward[0].Text.ShouldStartWith(OutText.AhPrefix);
+        reward[0].Text.ShouldEndWith(OutText.QuestDone);
+        reward[1].ShouldBe(new OutTextCell(10, 6, OutText.QuestDoneSecond, OutTextColor.Normal));
+        reward[2].ShouldBe(new OutTextCell(8, 8, OutText.ForThisGive, OutTextColor.Normal));
         reward[3].Column.ShouldBe(10);
         reward[3].Row.ShouldBe(9);
-        reward[3].Text.ShouldContain(OutMessageFixture.Text(0x137b));
-        reward[3].Text.ShouldEndWith(OutMessageFixture.Text(0x1382));
+        reward[3].Text.ShouldContain(OutText.PointWord);
+        reward[3].Text.ShouldEndWith(OutText.OfStrength);
     }
 
     [Fact]
@@ -189,23 +189,18 @@ public sealed class CampaignTests
         Keys(session, "U");
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x16a4) + OutMessageFixture.Text(0xce3));
+        session.InteractionText.ShouldBe(OutText.UnlockWord + OutText.UnlockWhat);
         session.TakeSounds().ShouldBe([1]);
     }
 
     [Theory]
-    [InlineData(41, 0, new[] { "        <99e>", "            <9b6>" })]
-    [InlineData(47, 6, new[] { "            <ac8>", "", "         <b2e>" })]
+    [InlineData(41, 0, new[] { "        You feel a strong magic", "            surrounding you!" })]
+    [InlineData(47, 6, new[] { "            The sign reads:", "", "         \"GO EAST TO GO EAST!\"" })]
     public void Enter_Landmark_ShowsTheInscriptionRowsBeforeTheResult(int location, int index, string[] inscription)
     {
         // Arrange. 4ea2 places each string at its column and row; 50c6 then prints the result under it.
         byte[] exe = Castle(location, 39, 39);
         Word(exe, Data + 0x3708 + 2 * index, 1);
-        foreach (int offset in new[] { 0x99e, 0x9b6, 0xac8, 0xb2e })
-        {
-            System.Text.Encoding.ASCII.GetBytes($"<{offset:x}>\0").CopyTo(exe, Data + offset);
-        }
-
         var session = Start(Player(39, 39), exe);
 
         // Act.
@@ -248,9 +243,9 @@ public sealed class CampaignTests
 
         // Assert.
         gain.ShouldBe([5]);
-        gainScreen.ShouldContain(OutMessageFixture.Text(0xb82) + " Weapon 2" + OutMessageFixture.Text(0x18d)); // 50c6 weapon gain: DS:0b82, article, name, DS:018d.
+        gainScreen.ShouldContain(OutText.YouFind + " Weapon 2" + OutText.Exclaim); // 50c6 weapon gain: DS:0b82, article, name, DS:018d.
         noEffect.ShouldBe([6]);
-        repeat.ShouldContain(OutMessageFixture.Text(0xb9d));
+        repeat.ShouldContain(OutText.NoEffect);
         silent.ShouldBeEmpty();
     }
 
@@ -366,7 +361,7 @@ public sealed class CampaignTests
         beforeTarget.ShouldBe(-1);
         kill.ShouldBe(DungeonCommandResult.Killed);
         notified.ShouldBe((rawType, coins, experience));
-        killMessages.ShouldContain(OutMessageFixture.Text(0xb66));
+        killMessages.ShouldContain(OutText.CompletedQuest);
         killSounds.Take(3).ShouldBe([7, 2, 5]); // Swing (0c52), weapon hit (0953), then quest done (5085).
         afterReport.ShouldBe(0);
         Read(session, FirstGem + 2 * gem).ShouldBe(2);
@@ -381,8 +376,8 @@ public sealed class CampaignTests
             session.Food.ShouldBe(beforeGet);
         }
 
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0xc25));
-        session.TurnMessages.Take(2).ShouldBe([OutMessageFixture.Text(0xbef), OutMessageFixture.Text(0xc08)]); // 5469.
+        session.InteractionText.ShouldBe(OutText.GetWord);
+        session.TurnMessages.Take(2).ShouldBe([OutText.NoPermission, OutText.PermissionSuffix]); // 5469.
         session.Food.ShouldBe(afterNine);
     }
 
@@ -445,7 +440,7 @@ public sealed class CampaignTests
         {
             transfer.ShouldBeNull();
             awaitingKey.ShouldBeTrue();
-            prompt.ShouldBe([OutMessageFixture.Text(0x28d), OutMessageFixture.Text(0x2aa), OutMessageFixture.Text(0x2c7)]);
+            prompt.ShouldBe([OutText.TimeMachineFirst, OutText.TimeMachineSecond, OutText.TimeMachineThird]);
             acknowledged.ShouldBeTrue();
             afterKey.ShouldBe(1u);
             dispatched.ShouldBeTrue();
@@ -507,18 +502,18 @@ public sealed class CampaignTests
 
         // Assert.
         killed.ShouldBe(OutAttackResult.Killed);
-        key.ShouldContain(OutMessageFixture.Text(0x533));
-        wrong.ShouldBe([OutMessageFixture.Text(0x1673), OutMessageFixture.Text(0x1681)]);
+        key.ShouldContain(OutText.FoundKey);
+        wrong.ShouldBe([OutText.NotCorrect, OutText.CorrectKey]);
         locked.ShouldBe(OutMoveResult.InteriorBlocked);
-        opened.ShouldBe(OutMessageFixture.Text(0x16a4));
-        openedLines.ShouldBe([OutMessageFixture.Text(0x1692)]);
+        opened.ShouldBe(OutText.UnlockWord);
+        openedLines.ShouldBe([OutText.DoorOpen]);
         exit.ShouldBe(OutMoveResult.ExitedInterior);
         waits.ShouldBeTrue();
         // 4bd6 moves the first screen two rows down unless the player is ready for time travel; DS:31cc names her.
         int shift = vessels >= 20 && experience >= 7000 ? 0 : 2;
-        princessScreen.ShouldContain(new OutTextCell(5, shift + 5, OutMessageFixture.Text(0x8c8), OutTextColor.Normal));
-        princessScreen.ShouldContain(new OutTextCell(5, shift + 6, OutMessageFixture.PrincessName(0) + OutMessageFixture.Text(0x8e6), OutTextColor.Normal));
-        princessScreen.ShouldContain(new OutTextCell(0xc, shift + 8, OutMessageFixture.Text(0x913), OutTextColor.Normal));
+        princessScreen.ShouldContain(new OutTextCell(5, shift + 5, OutText.Saved1, OutTextColor.Normal));
+        princessScreen.ShouldContain(new OutTextCell(5, shift + 6, OutMessageFixture.PrincessName(0) + OutText.Saved2, OutTextColor.Normal));
+        princessScreen.ShouldContain(new OutTextCell(0xc, shift + 8, OutText.Saved4, OutTextColor.Normal));
         princessScreen.Length.ShouldBe(shift == 0 ? 8 : 4);
         atPrompt.ShouldBe(beforeExit);
         session.Turns.ShouldBe(beforeExit + 1);
@@ -595,10 +590,10 @@ public sealed class CampaignTests
 
         // Assert.
         enteredEmptyCell.ShouldBe(OutMoveResult.Moved);
-        wrong.ShouldBe([OutMessageFixture.Text(0x1673), OutMessageFixture.Text(0x1681)]);
+        wrong.ShouldBe([OutText.NotCorrect, OutText.CorrectKey]);
         rescued.ShouldBeFalse();
         session.Coins.ShouldBe(0);
-        noKey.ShouldBe([OutMessageFixture.Text(0x165e)]);
+        noKey.ShouldBe([OutText.NoKey]);
         door.ShouldBe(OutMoveResult.InteriorBlocked);
     }
 

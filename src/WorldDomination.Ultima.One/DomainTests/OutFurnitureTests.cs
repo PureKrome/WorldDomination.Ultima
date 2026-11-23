@@ -63,9 +63,9 @@ public sealed class OutFurnitureTests
 
         // Assert. 16c1 ends each line; the four rows keep the newest three above an empty prompt row.
         first.ShouldBe(["", "", "", ""]);
-        one.ShouldBe(["", "", T(0x16c1), ""]);
-        two.ShouldBe(["", T(0x16c1), T(0x16c1), ""]);
-        four.ShouldBe([T(0x16c1), T(0x16c1), T(0x16c1), ""]);
+        one.ShouldBe(["", "", OutText.PassWord, ""]);
+        two.ShouldBe(["", OutText.PassWord, OutText.PassWord, ""]);
+        four.ShouldBe([OutText.PassWord, OutText.PassWord, OutText.PassWord, ""]);
     }
 
     [Fact]
@@ -76,8 +76,8 @@ public sealed class OutFurnitureTests
         session.Interact('Z').ShouldBeTrue();
 
         // Act and assert. cmd_ztats leaves "Ztats" on the line being typed, with the cursor after it.
-        session.MessageRows[3].ShouldBe(T(0x3969));
-        session.CursorCell.ShouldBe((1 + T(0x3969).Length, 24));
+        session.MessageRows[3].ShouldBe("Ztats");
+        session.CursorCell.ShouldBe((1 + "Ztats".Length, 24));
         session.Interact(' ').ShouldBeTrue();
         session.CursorCell.ShouldBe((1, 24));
     }

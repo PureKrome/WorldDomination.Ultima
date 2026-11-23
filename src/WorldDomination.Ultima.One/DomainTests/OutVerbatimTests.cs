@@ -7,9 +7,8 @@ using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 namespace WorldDomination.Ultima.One.DomainTests;
 
 /// <summary>
-/// Decision U1-16: the command lines and message lines OUT prints are the strings at their DS offsets, read from the
-/// executable. The fixture gives every string its own offset as text, so these tests prove each call site reads the
-/// right one. Synthetic data only.
+/// Decision U1-16: the command lines and message lines OUT prints are the DOS strings at their DS offsets, ported
+/// into source. These tests prove each call site prints the right one. Synthetic data only.
 /// </summary>
 public sealed class OutVerbatimTests
 {
@@ -17,24 +16,19 @@ public sealed class OutVerbatimTests
     private const int FirstObject = 0xc4, ObjectCount = 0xaa, ReadiedSpell = 0x2c, SpellsOwned = 0x80;
     private const int Cleric = 1, ShortMonster = 19, LongMonster = 25;
 
-    private static string T(int offset) => OutMessageFixture.Text(offset);
-
     [Fact]
     public void CoinLines_ShortAndLongNames_FollowTheBangsOf0761()
     {
-        // Arrange. DS:018d ("!") and DS:018f ("! ") are two bytes apart, so this test writes both itself.
-        byte[] exe = DungeonDataFixture.Create();
-        OutMessageFixture.Put(exe, 0x18d, "!");
-        OutMessageFixture.Put(exe, 0x18f, "! ");
-        var executable = OutExecutable.Read(exe).ShouldNotBeNull();
+        // Arrange. DS:018d ("!") and DS:018f ("! ") are two bytes apart.
+        const string prefix = "K";
 
         // Act.
-        var shortName = OutText.CoinLines(executable, "K", 34, 3);
-        var longName = OutText.CoinLines(executable, "K", 34, 9);
+        var shortName = OutText.CoinLines(prefix, 34, 3);
+        var longName = OutText.CoinLines(prefix, 34, 9);
 
         // Assert. A name under seven characters continues the line; a longer one ends it first and pairs the amounts.
-        shortName.ShouldBe(["K! 4" + T(0x192), " 3" + T(0x19c)]);
-        longName.ShouldBe(["K!", "4" + T(0x192) + " 3" + T(0x19c)]);
+        shortName.ShouldBe(["K! 4" + OutText.Copper, " 3" + OutText.Silver]);
+        longName.ShouldBe(["K!", "4" + OutText.Copper + " 3" + OutText.Silver]);
     }
 
     [Theory]
@@ -51,7 +45,7 @@ public sealed class OutVerbatimTests
         // Assert. 0cf3: DS:01f7 and the name, then DS:018f after a short name or DS:018d on its own line.
         result.ShouldBe(OutCastResult.Killed);
         string[] messages = [.. session.TurnMessages];
-        messages[1].ShouldStartWith(T(0x1f7) + name + (name.Length < 7 ? "! " : "!"));
+        messages[1].ShouldStartWith(OutText.KilledThe + name + (name.Length < 7 ? "! " : "!"));
     }
 
     [Theory]
@@ -70,13 +64,13 @@ public sealed class OutVerbatimTests
         string[] messages = [.. session.TurnMessages];
         if (name.Length < 7)
         {
-            messages[1].ShouldStartWith(T(0x203) + name + "! ");
-            messages[1].ShouldEndWith(T(0x20c));
+            messages[1].ShouldStartWith(OutText.HitThe + name + "! ");
+            messages[1].ShouldEndWith(OutText.DamageWord);
         }
         else
         {
-            messages[1].ShouldBe(T(0x203) + name + "!");
-            messages[2].ShouldEndWith(T(0x20c));
+            messages[1].ShouldBe(OutText.HitThe + name + "!");
+            messages[2].ShouldEndWith(OutText.DamageWord);
         }
     }
 
@@ -91,7 +85,7 @@ public sealed class OutVerbatimTests
 
         // Assert. 0cf3: DS:01f1 when the ray reaches no monster.
         result.ShouldBe(OutCastResult.NoTarget);
-        session.TurnMessages.Last().ShouldBe(T(0x1f1));
+        session.TurnMessages.Last().ShouldBe(OutText.Miss);
     }
 
     [Fact]
@@ -105,17 +99,17 @@ public sealed class OutVerbatimTests
 
         // Assert. 10c2: DS:0228, the DS:2804 name and DS:0237, then 1072 prints the direction and 0cf3 DS:01f1.
         result.ShouldBe(OutAttackResult.NoTarget);
-        session.CommandLine.ShouldStartWith(T(0x228));
-        session.CommandLine.ShouldEndWith(T(0x237));
-        session.TurnMessages.ShouldBe([T(0x1f1)]);
+        session.CommandLine.ShouldStartWith(OutText.AttackWith);
+        session.CommandLine.ShouldEndWith(OutText.ColonSpace);
+        session.TurnMessages.ShouldBe([OutText.Miss]);
     }
 
     [Theory]
-    [InlineData(11, 0x269)]
-    [InlineData(12, 0x269)]
-    [InlineData(13, 0x270)]
-    [InlineData(14, 0x270)]
-    public void Interact_Board_PrintsMountForAHorseOrCartAndBoardForTheRest(int tile, int word)
+    [InlineData(11, OutText.Mount)]
+    [InlineData(12, OutText.Mount)]
+    [InlineData(13, OutText.BoardWord)]
+    [InlineData(14, OutText.BoardWord)]
+    public void Interact_Board_PrintsMountForAHorseOrCartAndBoardForTheRest(int tile, string word)
     {
         // Arrange. 118d prints DS:0269 for tiles 11 and 12, otherwise DS:0270, then the vehicle name.
         byte[] record = Player(0, owned: 0, tile, hits: 1);
@@ -125,7 +119,7 @@ public sealed class OutVerbatimTests
         session.Interact('B').ShouldBeTrue();
 
         // Assert.
-        session.InteractionText.ShouldStartWith(T(word));
+        session.InteractionText.ShouldStartWith(word);
     }
 
     [Fact]
@@ -136,14 +130,14 @@ public sealed class OutVerbatimTests
 
         // Act and assert. 58bd: DS:0d05 and DS:0d0c or DS:0d0f; 16c1 and 16c6 for Space and an unknown key.
         session.ToggleSound().ShouldBe(false);
-        session.CommandLine.ShouldBe(T(0xd05) + T(0xd0f));
+        session.CommandLine.ShouldBe(OutText.Noise + OutText.NoiseOff);
         session.ToggleSound().ShouldBe(true);
-        session.CommandLine.ShouldBe(T(0xd05) + T(0xd0c));
+        session.CommandLine.ShouldBe(OutText.Noise + OutText.NoiseOn);
         session.Pass().ShouldBeTrue();
-        session.CommandLine.ShouldBe(T(0x16c1));
+        session.CommandLine.ShouldBe(OutText.PassWord);
         session.UnknownKey('?').ShouldBeTrue();
-        session.CommandLine.ShouldBe(T(0x16c6));
-        session.StatusLabels.ShouldBe(["S1", "S2", "S3", "S4"]);
+        session.CommandLine.ShouldBe(OutText.Huh);
+        session.StatusLabels.ShouldBe(["Hits:", "Food:", "Exp.:", "Coin:"]);
     }
 
     [Fact]
@@ -156,7 +150,7 @@ public sealed class OutVerbatimTests
         session.Enter();
 
         // Assert. 52ab: DS:0bb0, then DS:0235 and sound 1.
-        session.CommandLine.ShouldBe(T(0xbb0) + T(0x235));
+        session.CommandLine.ShouldBe(OutText.EnterWord + OutText.Query);
     }
 
     [Fact]
@@ -167,18 +161,18 @@ public sealed class OutVerbatimTests
 
         // Act and assert. 564b prints DS:0c59; dungeon_search (5198) then DS:0c3a with DS:0c4a or DS:0220.
         var search = session.NavigateDungeon(DungeonCommand.Search);
-        session.CommandLine.ShouldBe(T(0xc59));
-        session.TurnMessages.First().ShouldBe(T(0xc3a) + T(search == DungeonCommandResult.FoundDoor ? 0xc4a : 0x220));
+        session.CommandLine.ShouldBe(OutText.Inform);
+        session.TurnMessages.First().ShouldBe(OutText.ThouDostFindSpace + (search == DungeonCommandResult.FoundDoor ? OutText.SecretDoor : OutText.NoneLower));
         session.NavigateDungeon(DungeonCommand.TurnLeft);
-        session.CommandLine.ShouldBe(T(0x89a));
+        session.CommandLine.ShouldBe(OutText.TurnLeft);
         session.NavigateDungeon(DungeonCommand.TurnRight);
-        session.CommandLine.ShouldBe(T(0x8a4));
+        session.CommandLine.ShouldBe(OutText.TurnRight);
         session.NavigateDungeon(DungeonCommand.TurnAround);
-        session.CommandLine.ShouldBe(T(0x88e));
+        session.CommandLine.ShouldBe(OutText.TurnAround);
         session.NavigateDungeon(DungeonCommand.Pass);
-        session.CommandLine.ShouldBe(T(0x16c1));
+        session.CommandLine.ShouldBe(OutText.PassWord);
         var forward = session.NavigateDungeon(DungeonCommand.Forward);
-        session.CommandLine.ShouldBe(T(0x8af) + (forward == DungeonCommandResult.Blocked ? T(0x8b7) : ""));
+        session.CommandLine.ShouldBe(OutText.Forward + (forward == DungeonCommandResult.Blocked ? OutText.PathBlocked : ""));
     }
 
     [Fact]
@@ -192,8 +186,8 @@ public sealed class OutVerbatimTests
 
         // Assert. 0c52 ends "Attack with <weapon>" and prints DS:01e9 when no cell is in reach.
         result.ShouldBe(DungeonCommandResult.NoTarget);
-        session.CommandLine.ShouldStartWith(T(0x228));
-        session.TurnMessages.First().ShouldBe(T(0x1e9));
+        session.CommandLine.ShouldStartWith(OutText.AttackWith);
+        session.TurnMessages.First().ShouldBe(OutText.Nothing);
     }
 
     [Fact]
@@ -211,8 +205,8 @@ public sealed class OutVerbatimTests
 
         // Assert. 19ff: DS:038e and the spell name, 13a8 the incantation; DS:02fe follows on its own line.
         result.ShouldBe(DungeonCommandResult.Teleported);
-        session.CommandLine.ShouldStartWith(T(0x38e));
-        session.TurnMessages.First().ShouldBe(T(0x2fe));
+        session.CommandLine.ShouldStartWith(OutText.CastWord);
+        session.TurnMessages.First().ShouldBe(OutText.Teleported);
     }
 
     [Fact]
@@ -226,7 +220,7 @@ public sealed class OutVerbatimTests
 
         // Assert. 19ff: DS:0394 on its own line, with sound 6.
         result.ShouldBe(DungeonCommandResult.NoSpell);
-        session.TurnMessages.First().ShouldBe(T(0x394));
+        session.TurnMessages.First().ShouldBe(OutText.UsedUp);
     }
 
     [Fact]
@@ -236,14 +230,14 @@ public sealed class OutVerbatimTests
         var session = StartDungeon();
 
         // Act and assert. 456d prints DS:0883 and the level two wide at column 23; 3ce8 prints DS:0863..087b.
-        session.DungeonLevelLabel.ShouldBe(T(0x883).PadRight(9)[..7] + " 1");
-        session.DungeonFacingLabel.ShouldBe(T(session.DungeonFacing switch
+        session.DungeonLevelLabel.ShouldBe(" Level  1 ");
+        session.DungeonFacingLabel.ShouldBe(session.DungeonFacing switch
         {
-            OutDirection.West => 0x87b,
-            OutDirection.East => 0x873,
-            OutDirection.North => 0x863,
-            _ => 0x86b
-        }));
+            OutDirection.West => " West  ",
+            OutDirection.East => " East  ",
+            OutDirection.North => " North ",
+            _ => " South "
+        });
     }
 
     private static OutSession Start(byte[] record) =>
@@ -264,13 +258,6 @@ public sealed class OutVerbatimTests
         Word(data, Data + 0x26de, 1);
         Word(data, Data + 0x36e8, 100);
         Word(data, Data + 0x368c, 10);
-        OutMessageFixture.Put(data, 0x18d, "!");
-        OutMessageFixture.Put(data, 0x18f, "! ");
-        // The synthetic sprites reach DS:26c6, so the status labels are written after them.
-        OutMessageFixture.Put(data, 0x26c6, "S1");
-        OutMessageFixture.Put(data, 0x26cc, "S2");
-        OutMessageFixture.Put(data, 0x26d2, "S3");
-        OutMessageFixture.Put(data, 0x26d8, "S4");
         return data;
     }
 

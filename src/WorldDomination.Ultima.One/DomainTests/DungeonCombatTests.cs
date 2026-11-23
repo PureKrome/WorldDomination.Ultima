@@ -625,7 +625,7 @@ public sealed class DungeonCombatTests
         noneSounds.ShouldBe([1]);
         trapped.ShouldBe(DungeonCommandResult.Trapped);
         sounds.ShouldBe([2]);
-        messages.ShouldBe([OutMessageFixture.Text(0x1644)]);
+        messages.ShouldBe([OutText.SetOffTrap]);
     }
 
     [Theory]

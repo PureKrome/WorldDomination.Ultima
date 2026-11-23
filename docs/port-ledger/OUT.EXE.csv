@@ -11,10 +11,10 @@ address,size,name,status,port,note
 1000:0742,31,FUN_1000_0742,ported,"OutExecutable.MonsterName,OutSession.BlockedText",Used by the monster attack lines (81fc) and the blocked message (04af)
 1000:0761,397,award_coins,partial,"OutRecord.Earn,OutText.CoinLines","Dungeon breakdown after Thou dost find: ported (#72); the overworld kill call (nonzero column) is not printed because the Killed the lines belong to #56"
 1000:08ee,57,quest_kill_check,ported,"DungeonRun.MonsterKilled, OutSession.OnDungeonMonsterKilled",Quest kill check for types 9/14/19/24 before rewards
-1000:0953,599,attack_dungeon_cell,ported,DungeonRun.Hit,"Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; Missed! (DS:01e1), Hit! and damage, killed/destroyed (DS:01be/01b2) and the 0761 coin lines read from the EXE"
+1000:0953,599,attack_dungeon_cell,ported,DungeonRun.Hit,"Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; Missed! (DS:01e1), Hit! and damage, killed/destroyed (DS:01be/01b2) and the 0761 coin lines ported verbatim (#120)"
 1000:0baa,168,find_dungeon_target,ported,DungeonRun.FindTarget,Range scan stops at wall/secret/field/door; monster on door counts
 1000:0c52,161,dungeon_attack,ported,DungeonRun.Attack,Target then damage random(2 Str+8*weapon) and Agility+50 chance ported; sound 7 played before the target search
-1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget","Ray/hit/kill/coins/XP ported; sound 7 (8 for F)ire) on the first step and 2 on a wound or kill played; projectile animation absent; Miss! (DS:01f1), Missed the/Hit the/Killed the <name>, the damage and the 0761 coin lines (with the name length) read from the EXE"
+1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget","Ray/hit/kill/coins/XP ported; sound 7 (8 for F)ire) on the first step and 2 on a wound or kill played; projectile animation absent; Miss! (DS:01f1), Missed the/Hit the/Killed the <name>, the damage and the 0761 coin lines (with the name length) ported verbatim (#120)"
 1000:0fef,131,FUN_1000_0fef,ported,"OutSurvival.RollWeaponDamage, OutSurvival.RollVehicleDamage",Weapon branch (param 7) and cmd_fire branch (range 3 chance 80 damage 30+random(1 vehicle*10) drawn after the direction) ported
 1000:1072,80,FUN_1000_1072,ported,"OutSession.BeginAttack, OutSession.BeginFire, OutSession.FinishAttack, OutSession.PollWithoutKey","Direction prompt and 1500-poll timeout ported for Attack (sound 7) and Fire (sound 8); the line is DS:0228/DS:0bd0 text, the DS:37d4 direction name or DS:0220 (OutSession.CommandLine)"
 1000:10c2,115,cmd_attack,ported,"OutSession.BeginAttack, OutSession.AttackRefusal, DungeonRun.Attack","Zero-range refusal (Attack with <weapon>? from DS:2804, sound 1), the Attack with <weapon>: <direction> line and town/castle attacks via 0cf3->2b6d ported; the dungeon line ends at the weapon (0c52)"
@@ -55,12 +55,12 @@ address,size,name,status,port,note
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
 1000:2b6d,529,town_attack,ported,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, Missed! (DS:01e1) for a miss or an empty cell, alert, king immunity, kill XP and castle-only jester key ported; actors outside the six-entry table at CS:2cae are ignored although DOS damages them"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
-1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) read from the EXE and shown above the list from the B/S key, list row 7 or 6"
-1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) read from the EXE and shown above the list
-1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop",Weapon shop name (DS:0660-06cc) read from the EXE and shown above the list
-1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop",Magic shop name (DS:06dc-0733) read from the EXE and shown above the list
-1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop",Food shop name (DS:0747-07d3) read from the EXE and shown above the prompt
-1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6), read from the EXE at runtime, heads every tavern screen"
+1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) ported verbatim (#120) and shown above the list from the B/S key, list row 7 or 6"
+1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) ported verbatim (#120) and shown above the list
+1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop",Weapon shop name (DS:0660-06cc) ported verbatim (#120) and shown above the list
+1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop",Magic shop name (DS:06dc-0733) ported verbatim (#120) and shown above the list
+1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop",Food shop name (DS:0747-07d3) ported verbatim (#120) and shown above the prompt
+1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6) ported verbatim (#120), heads every tavern screen"
 1000:33b0,128,FUN_1000_33b0,ported,DungeonView.DrawSide,Left sloped wall edges from DS:3808/3814
 1000:3430,128,FUN_1000_3430,ported,DungeonView.DrawSide,Right sloped wall edges
 1000:34b0,170,draw_front_wall,ported,DungeonView.FrontWall,Depth 0 inset by 8
@@ -107,7 +107,7 @@ address,size,name,status,port,note
 1000:4bd6,481,princess_reward,ported,"OutSession.RescuePrincess, OutSession.PlaceTimeMachine",Rewards and time machine placement ported; the DS:08c8..097f texts are placed at their columns and rows (two rows lower when not ready for time travel) and the princess is named by the DS:31cc table
 1000:4dbf,164,enter_castle,ported,"InteriorVisit.Create,InteriorVisit.RollKeyFit,OutSession.TryEnterInterior",per-visit state (key/alert/storeroom) reset by new visit
 1000:4e63,63,enter_town,ported,"InteriorVisit.Create,OutSession.TryEnterInterior","start (19,17); ad48 tavern counter clear: every visit starts with InteriorVisit.Drinks = 0"
-1000:4ea2,467,FUN_1000_4ea2,ported,"OutBanners.Inscription,OutSession.VisitLandmark","Inscription texts (DS:099e-0b59) read from the EXE and shown above the result at their DOS rows; frame flash is a host matter"
+1000:4ea2,467,FUN_1000_4ea2,ported,"OutBanners.Inscription,OutSession.VisitLandmark","Inscription texts (DS:099e-0b59) ported verbatim (#120) and shown above the result at their DOS rows; frame flash is a host matter"
 1000:5085,65,quest_done,ported,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",A quest has been completed! shown and sound 5 played
 1000:50c6,485,enter_landmark,ported,"OutSession.VisitLandmark,OutSession.LandmarkGain","Rules, sounds 5/6, inscription (4ea2) and gain text (DS:0b82/0b8d/0b9d) ported (#72)"
 1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
@@ -121,7 +121,7 @@ address,size,name,status,port,note
 1000:559a,23,cmd_hyperjump,ported,OutSession.Interact,"HyperJump? + sound 1; takes a turn"
 1000:55b1,154,dungeon_search,ported,"DungeonRun.Search,LauncherWindow.DescribeDungeonCommand",
 1000:564b,172,cmd_inform,ported,"OutSession.Inform,OutSession.NavigateDungeon,DungeonRun.Search","Outside a dungeon: the city of <town>, castle/landmark/dungeon name, You are at sea / in the woods / in the lands + continent; takes a turn"
-1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon","exit HP bonus capped 9999; the K-Limb up to level line and the bonus text (DS:0b8d, 0cbf, 0cc5, line break above 999) read from the EXE"
+1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon","exit HP bonus capped 9999; the K-Limb up to level line and the bonus text (DS:0b8d, 0cbf, 0cc5, line break above 999) ported verbatim (#120)"
 1000:57df,59,climb_down,ported,"DungeonRun.Climb,LauncherWindow.DescribeDungeonCommand",
 1000:581a,163,cmd_klimb,ported,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1: K-Limb what?, or K-Limb then Thou must face the ladder! on its own row"
 1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,LauncherWindow.PressOutText",'Noise on/off'
@@ -138,7 +138,7 @@ address,size,name,status,port,note
 1000:5e6c,28,FUN_1000_5e6c,partial,OutDialogue.Acknowledge,purchase box message DS:0da6 not reproduced; port acknowledges with item name
 1000:5e88,28,FUN_1000_5e88,partial,OutDialogue.Acknowledge,sale box message DS:0dac not reproduced; port acknowledges with item name
 1000:5ea4,37,FUN_1000_5ea4,partial,OutDialogue.NoMoney,"Thou canst not afford it! (DS:0db2) placed at column 8, row 9 with sound 1"
-1000:5ec9,660,FUN_1000_5ec9,ported,"OutTavern.AfterDrink,OutTavern.Tip","Seduced screen and tips 1-8 (tip 2 adds wench./lecher. from DS:3a8c, tip 8 is the two-page Mondain story) read from the EXE at runtime; each screen waits for a key"
+1000:5ec9,660,FUN_1000_5ec9,ported,"OutTavern.AfterDrink,OutTavern.Tip","Seduced screen and tips 1-8 (tip 2 adds wench./lecher. from DS:3a8c, tip 8 is the two-page Mondain story) ported verbatim (#120); each screen waits for a key"
 1000:616f,45,FUN_1000_616f,ported,InteriorVisit.IsCourtier,2355 at the offset is a courtier (0x32)
 1000:619c,144,FUN_1000_619c,ported,InteriorVisit.CourtierAdjacent,Any of the eight neighbours holds a courtier
 1000:622c,391,FUN_1000_622c,ported,"OutTavern.Transact,OutTavern.AfterDrink","1 coin per drink; Stamina/4 < drinks (DS:ad48) with a courtier adjacent halves coins and costs 1 Wisdom (DS:3a98, not Charisma; 4 is bumped back to 5); then random_range(1,255) < 75 draws random_range(11,89)/10 as the tip; Sell and broke screens; no sounds"
@@ -166,7 +166,7 @@ address,size,name,status,port,note
 1000:769d,155,quest_reward_strength,ported,OutSession.RewardScreen,"(99-Str)/8 min 1; DS:1361, the amount, DS:137b, an s and DS:1382 placed at (8,8) and (10,9)"
 1000:7738,367,quest_reward_gem,ported,"OutSession.RewardScreen, InteriorVisit.GrantStoreroomAllowance",gem by continent; storeroom 9; DS:1390 and the per-continent texts (DS:13ab..152e) placed at their columns and rows
 1000:78af,159,king_check_quest,ported,OutSession.TransactKing,
-1000:794e,457,king_transact,partial,"OutSession.TransactKing, OutSession.PayKing","rules ported; sound 1 on not that much played; every text (DS:156a..161d, 03df, 03e4) read from the EXE as the command line and the lines under it"
+1000:794e,457,king_transact,partial,"OutSession.TransactKing, OutSession.PayKing","rules ported; sound 1 on not that much played; every text (DS:156a..161d, 03df, 03e4) ported verbatim (#120) as the command line and the lines under it"
 1000:7b17,53,cmd_transact,ported,OutSession.Transact,Transact? with sound 1 outside a town or castle
 1000:7b4c,23,cmd_view,ported,OutSession.Interact,"View? + sound 1; takes a turn"
 1000:7b63,206,unlock_dungeon_chest,ported,"DungeonRun.Unlock,DungeonRun.Loot","Unlock chest, trap text on its own row with sound 2, and chest - none here! with sound 1"
@@ -309,7 +309,7 @@ address,size,name,status,port,note
 1000:bb99,45,FUN_1000_bb99,ported,OutDialogue.ReadyItem,Ready weapon: name line (#72)
 1000:bbc6,45,FUN_1000_bbc6,ported,OutDialogue.ReadyItem,Ready armour: name line (#72)
 1000:bbf3,45,FUN_1000_bbf3,ported,OutDialogue.ReadyItem,Ready spell: name line (#72)
-1000:bc20,111,cmd_ready,ported,OutDialogue.Ready,Prompt DS:26a3 and nothing (DS:26be) lines from the EXE (#72)
+1000:bc20,111,cmd_ready,ported,OutDialogue.Ready,Prompt DS:26a3 and nothing (DS:26be) lines ported verbatim (#72, #120)
 1000:bc8f,107,FUN_1000_bc8f,ported,"OutRecord.SetVitals, LauncherWindow.DrawFrame","HP clamp 0..9999 and position (column 36, row 21); values below 100 drawn in the warning colour DS:3a74"
 1000:bcfa,107,FUN_1000_bcfa,ported,"OutRecord.SetVitals, LauncherWindow.DrawFrame","Food clamp 0..9999 and position (column 36, row 22); values below 100 drawn in the warning colour DS:3a74"
 1000:bd65,75,FUN_1000_bd65,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Exp clamp 9999 and display at col 36 row 23
@@ -320,7 +320,7 @@ address,size,name,status,port,note
 1000:bee7,59,FUN_1000_bee7,ported,OutStatsPage.Page,Two 13-row columns at columns 2 and 21 from row 5
 1000:bf22,27,FUN_1000_bf22,ported,OutStatsPage.Line,Value printed four wide padded with dots (unsigned word)
 1000:bf3d,169,FUN_1000_bf3d,ported,"OutStatsPage.Entries,LauncherWindow.DrawFrame",Nonzero entries in DOS order; the readied one uses colour slot DS:3a74
-1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats",Command line Ztats; Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; all texts read from the EXE (#74); title ornaments drawn as triangle glyphs
+1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats",Command line Ztats; Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; fixed texts ported verbatim (#120), race, class and attribute names read from the EXE (#74); title ornaments drawn as triangle glyphs
 1000:c2af,61,tile_at,ported,OutSurvival.TileAt,
 1000:c2ec,48,view_to_map_x,ported,"OutSession.ViewTile,OutMap.Wrap",(playerX-9+col) mod 168
 1000:c31c,48,view_to_map_y,ported,"OutSession.ViewTile,OutMap.Wrap",(playerY-4+row) mod 156

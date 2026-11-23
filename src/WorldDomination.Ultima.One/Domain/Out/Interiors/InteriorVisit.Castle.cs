@@ -24,31 +24,29 @@ internal sealed partial class InteriorVisit
         if (Position.Y == 0 || CounterTile is not (WestLock or EastLock))
         {
             play(RefusalSound);
-            return Text(OutText.UnlockWord) + Text(OutText.UnlockWhat);
+            return OutText.UnlockWord + OutText.UnlockWhat;
         }
 
         if (!_hasKey)
         {
-            messages.Add(Text(OutText.NoKey));
-            return Text(OutText.UnlockWord);
+            messages.Add(OutText.NoKey);
+            return OutText.UnlockWord;
         }
 
         if (CounterTile != _keyFit)
         {
-            messages.AddRange([Text(OutText.NotCorrect), Text(OutText.CorrectKey)]);
-            return Text(OutText.UnlockWord);
+            messages.AddRange([OutText.NotCorrect, OutText.CorrectKey]);
+            return OutText.UnlockWord;
         }
 
         int door = Offset(Position.X, Position.Y - 1);
         _layout[door] = Floor;
         _background[door] = Floor;
-        messages.Add(Text(OutText.DoorOpen));
-        return Text(OutText.UnlockWord);
+        messages.Add(OutText.DoorOpen);
+        return OutText.UnlockWord;
     }
 
     internal void GrantStoreroomAllowance() => _storeroom = 9;
-
-    private string Text(int offset) => _executable.TextAt(offset);
 
     // 249d deliberately tests west twice and never tests northeast.
     internal bool PrincessAdjacent() =>
@@ -79,7 +77,7 @@ internal sealed partial class InteriorVisit
                 int slot = Array.FindIndex(_actors, actor => actor.X == x && actor.Y == y);
                 if (slot < 0 || _actors[slot].Tile == EmptyActor)
                 {
-                    messages.Add(Text(OutText.Missed)); // 2b6d prints DS:01e1 when no one stands there.
+                    messages.Add(OutText.Missed); // 2b6d prints DS:01e1 when no one stands there.
                     return OutAttackResult.NoTarget;
                 }
 
@@ -107,7 +105,7 @@ internal sealed partial class InteriorVisit
         var actor = _actors[slot];
         if (random.Next(1, 100) > unchecked((short)(record.Agility + 50)))
         {
-            messages.Add(Text(OutText.Missed)); // 2b6d: DS:01e1.
+            messages.Add(OutText.Missed); // 2b6d: DS:01e1.
             return OutAttackResult.Missed;
         }
 
@@ -119,11 +117,11 @@ internal sealed partial class InteriorVisit
 
         Alerted = true;
         play(HitSound); // 2b6d: sound 2 after the actor name, before the damage or "Killed!".
-        string hit = Text(OutText.HitCastle) + ActorName(actor.Tile, record);
+        string hit = OutText.HitCastle + ActorName(actor.Tile, record);
         if (damage < actor.Hits)
         {
             // a966 prints the damage two characters wide before DS:01d8.
-            messages.Add(hit + damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + Text(OutText.DamageSuffix));
+            messages.Add(hit + damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + OutText.DamageSuffix);
             if (actor.Tile != King || CastleQuest != 1)
             {
                 _actors[slot].Hits -= damage;
@@ -133,14 +131,14 @@ internal sealed partial class InteriorVisit
         }
 
         _background[Offset(actor.X, actor.Y)] = Floor;
-        messages.Add(hit + Text(OutText.KilledBang));
+        messages.Add(hit + OutText.KilledBang);
         _actors[slot] = (EmptyActor, 127, actor.Y, actor.Hits);
         record.Earn(0, actor.Tile switch { Guard => 15, Princess => 0, _ => 1 });
         if (actor.Tile == Jester && Zone == OutZone.Castle)
         {
             // 2b6d: only a castle jester (zone 2) carries the key; a town bard does not.
             _hasKey = true;
-            messages.Add(Text(OutText.FoundKey));
+            messages.Add(OutText.FoundKey);
         }
 
         return OutAttackResult.Killed;
@@ -148,7 +146,7 @@ internal sealed partial class InteriorVisit
 
     // DS:04e5..0522 name the actor the 2b6d handler table at CS:2cae selects; a bard is a town jester, a wench or lecher
     // is chosen by the player's sex.
-    private string ActorName(int tile, OutRecord record) => Text(tile switch
+    private string ActorName(int tile, OutRecord record) => tile switch
     {
         King => OutText.KingName,
         Guard => OutText.GuardName,
@@ -156,7 +154,7 @@ internal sealed partial class InteriorVisit
         Princess => OutText.PrincessName,
         Jester => Zone == OutZone.Town ? OutText.BardName : OutText.JesterName,
         _ => record.IsFemale ? OutText.LecherName : OutText.WenchName
-    });
+    };
 
     // 2a73 runs for towns (zone 1) and castles (zone 2) alike. Every NPC step plays sound 4.
     internal void Act(
@@ -233,17 +231,17 @@ internal sealed partial class InteriorVisit
         {
             // 294e: DS:4c5 and sound 7, then "Missed!" (DS:1e1) or "Hit!..." (DS:4d8), the damage
             // one character wide (a966) and " damage!" (DS:1d8) with sound 2.
-            messages.Add(Text(OutText.AttackedByGuard));
+            messages.Add(OutText.AttackedByGuard);
             play(GuardSound);
             if (random.Next(1, 255) < record.Stamina / 2 + record.Armour * 8 + 56)
             {
-                messages.Add(Text(OutText.Missed));
+                messages.Add(OutText.Missed);
             }
             else
             {
                 int damage = random.Next(2, record.HitPoints / 128 + 15);
-                messages.Add(Text(OutText.HitDots) + damage.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + Text(OutText.DamageSuffix));
+                messages.Add(OutText.HitDots + damage.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + OutText.DamageSuffix);
                 play(HitSound);
                 record.AddHitPoints(-damage);
             }
@@ -277,7 +275,7 @@ internal sealed partial class InteriorVisit
                 if (noticed)
                 {
                     // 252c: DS:443 in a town, DS:459 (with its leading space) in a castle.
-                    messages.Add(Text(town ? OutText.IoloStole : OutText.JesterStole));
+                    messages.Add(town ? OutText.IoloStole : OutText.JesterStole);
                 }
 
                 return;
@@ -288,8 +286,8 @@ internal sealed partial class InteriorVisit
         {
             // 252c: DS:476/48b in a town, DS:49b/4b3 in a castle.
             messages.AddRange(town
-                ? [Text(OutText.IoloSings), Text(OutText.IoloSong)]
-                : [Text(OutText.GwinoSings), Text(OutText.GwinoSong)]);
+                ? [OutText.IoloSings, OutText.IoloSong]
+                : [OutText.GwinoSings, OutText.GwinoSong]);
         }
     }
 
