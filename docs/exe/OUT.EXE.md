@@ -107,7 +107,8 @@ step plays sound 4. A guard's attack (`294e`) prints "Attacked by guard!" (`DS:4
 the other way to alert the guards; see [stealing](#towns-and-castles-stealing-cmd_steal-10005db1). The
 port shows the command word ("Steal", "Get") on the command line and the handler's later lines below it.
 Since #102 every OUT text is the string at its DS offset, printed at the DOS call point; since #120 (decision U1-16)
-the fixed texts are ported verbatim into source (`OutText` and the placed-text tables, each with its DS offset):
+the fixed texts are ported verbatim into source (`OutText` and the placed-text tables, each with its DS offset), and the
+name, rule, coordinate, actor, cursor and skull tables are in `OutData`, so OUT.EXE is never read at runtime:
 `OutSession.CommandLine` is what `a043` pieces and `ac0a` print for the command, the lines after it
 are `OutSession.TurnMessages`, placed screens (king, princess, time machine) are `OutTextCell`s at their `21e7`
 columns and rows, and the shop lists and tavern screens place their strings under the banner. The only host

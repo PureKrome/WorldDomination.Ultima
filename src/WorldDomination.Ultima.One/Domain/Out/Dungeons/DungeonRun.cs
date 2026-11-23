@@ -2,7 +2,6 @@ namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
 internal sealed partial class DungeonRun
 {
-    private readonly DungeonData _data;
     private readonly (int X, int Y) _entrance;
     private readonly ushort _characterSeed;
     private readonly TimeProvider _clock;
@@ -18,13 +17,11 @@ internal sealed partial class DungeonRun
     internal Action<int> Sound { get; set; } = static _ => { };
 
     internal DungeonRun(
-        DungeonData data,
         (int X, int Y) entrance,
         ushort characterSeed,
         TimeProvider clock,
         DungeonRandom? random = null)
     {
-        _data = data;
         _entrance = entrance;
         _characterSeed = characterSeed;
         _clock = clock;
@@ -35,7 +32,6 @@ internal sealed partial class DungeonRun
     private DungeonLevel Generate()
     {
         var grid = new DungeonLevel(
-            _data,
             _entrance,
             _characterSeed,
             Level,

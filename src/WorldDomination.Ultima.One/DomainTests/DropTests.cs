@@ -10,8 +10,8 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>OUT 204d D)rop with the 1bc0 pence, 1ae4 castle, 1d71 weapon and 1edf armour branches. Synthetic data only.</summary>
 public sealed class DropTests
 {
-    private const int TownLocation = 9, TownLayout = 2, CastleLocation = 33, CastleLayout = 0, Data = 0xd680;
-    private const byte TownX = 71, TownY = 80, CastleX = 125, CastleY = 122;
+    private const int TownLocation = 9, TownLayout = 2, CastleLocation = 33, CastleLayout = 0;
+    private static readonly (byte X, byte Y) TownPoint = InteriorDataFixture.At(TownLocation), CastlePoint = InteriorDataFixture.At(CastleLocation);
     private const int Hits = 0x16, Strength = 0x18, Coins = 0x24, Food = 0x28, ReadiedWeapon = 0x2a, ReadiedArmour = 0x2e;
     private const int Armours = 0x54, Weapons = 0x60, Spells = 0x80;
     private const ushort SeedBase = 0x1234;
@@ -27,9 +27,9 @@ public sealed class DropTests
     public void Drop_Outdoors_PrintsDropQuestionWithSound1AndTakesATurn()
     {
         // Arrange.
-        byte[] record = InteriorDataFixture.Player(TownX, TownY);
+        byte[] record = InteriorDataFixture.Player(TownPoint.X, TownPoint.Y);
         Word(record, 0x38, 1);
-        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, InteriorDataFixture.Layouts(), TownLocation, TownX, TownY, TownLayout));
+        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, InteriorDataFixture.Layouts()), DungeonDataFixture.Clock);
         session.TakeSounds();
         uint turns = session.Turns;
 
@@ -433,10 +433,7 @@ public sealed class DropTests
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(TownLayout * 38 + 19) * 18 + 17] = tile;
         return Begin(
-            TownLocation,
-            TownX,
-            TownY,
-            TownLayout,
+            TownPoint,
             layouts,
             coins,
             clock,
@@ -453,10 +450,7 @@ public sealed class DropTests
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(CastleLayout * 38 + 0) * 18 + 9] = tile;
         return Begin(
-            CastleLocation,
-            CastleX,
-            CastleY,
-            CastleLayout,
+            CastlePoint,
             layouts,
             coins,
             clock,
@@ -472,16 +466,13 @@ public sealed class DropTests
     }
 
     private static OutSession Begin(
-        int location,
-        byte x,
-        byte y,
-        int layout,
+        (byte X, byte Y) point,
         byte[] layouts,
         int coins,
         TimeProvider? clock,
         Action<byte[]>? patch)
     {
-        byte[] record = InteriorDataFixture.Player(x, y);
+        byte[] record = InteriorDataFixture.Player(point.X, point.Y);
         Word(record, 0x38, 1); // Sound on.
         if (clock is FixedClock fixedClock)
         {
@@ -493,19 +484,18 @@ public sealed class DropTests
         patch?.Invoke(record);
         var session = OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
-            Files(record, layouts, location, x, y, layout),
+            Files(record, layouts),
             clock);
         session.Enter();
+        InteriorDataFixture.ResetActors(session);
         return session;
     }
 
-    private static Func<string, int, byte[]> Files(byte[] record, byte[] layouts, int location, byte x, byte y, int layout)
+    private static Func<string, int, byte[]> Files(byte[] record, byte[] layouts)
     {
-        byte[] exe = InteriorDataFixture.Executable(location, x, y, layout);
         return (file, _) => file switch
         {
             "PLAYER2.U1" => record,
-            "OUT.EXE" => exe,
             "MAP.BIN" => OverworldDataFixture.CreateMap(),
             "TCD.BIN" => layouts,
             "CGATILES.BIN" or "EGATILES.BIN" or "T1KTILES.BIN" => OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega),

@@ -5,10 +5,10 @@ address,size,name,status,port,note
 1000:03e9,88,load_player,ported,"OutSession.Start, OutSession.ResumeFromTransfer",Loads selected playerN.u1 (820 bytes); inuse.u1 resume replaced by in-process transfer
 1000:0441,53,load_tiles,ported,"OutTileSet.FileName, OutSession.StartOverworld",Adapter-specific tile file load
 1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerPlayer.Play",Gated on sound flag; sounds 0 to 7 are requested at their DOS points (see each caller); only F)ire and D)rop (todo) and the tavern are missing
-1000:048a,37,blocked_message,ported,"OutSession.Move, OutSession.BlockedText",Sound 0 played; DS:37ae message and the 04af monster text read from the EXE; the line reaches the host as OutSession.CommandLine
+1000:048a,37,blocked_message,ported,"OutSession.Move, OutSession.BlockedText",Sound 0 played; DS:37ae message (OutData.BlockedMessages) and the 04af monster text ported verbatim (#120); the line reaches the host as OutSession.CommandLine
 1000:04af,440,can_move_overworld,ported,"OutSession.CheckMovement,OutSession.BlockedText",Checks/order/sound 0 ported; blocked messages (DS:37ae) and Blocked by a(n) name ported (#72); tile 0x2f ends the line after the space (add3 + 9fd6) so the name and ! are a second line (#130)
 1000:066f,203,cmd_move,ported,"OutSession.Move, InteriorVisit.Move, OutSession.NavigateDungeon",Zone dispatch; step sound 4 for vehicle<3; continent despawn; seam Y shift
-1000:0742,31,FUN_1000_0742,ported,"OutExecutable.MonsterName,OutSession.BlockedText",Used by the monster attack lines (81fc) and the blocked message (04af)
+1000:0742,31,FUN_1000_0742,ported,"OutData.MonsterName,OutSession.BlockedText","DS:2ab8 names ported into OutData.OverworldMonsterNames (#120); used by the monster attack lines (81fc) and the blocked message (04af)"
 1000:0761,397,award_coins,ported,"OutLineWriter.Coins,OutRecord.Earn,OutSurvival.Shoot,DungeonRun.AwardCoins","Gain capped to 9999 - coins; the terminator (DS:018f short name, DS:018d long name) and the copper/silver/gold lines two to a line are printed by OutLineWriter.Coins only when the gain is not 0, as DOS does (the whole body is inside if (param_1 != 0)); the caller prefix (Killed the <name> in 0cf3, Thou dost find: in 0953 and 1351) is printed by the caller and stays open when the gain is 0 (#136). bdb0 redraws the coins in the frame model"
 1000:08ee,57,quest_kill_check,ported,"DungeonRun.MonsterKilled, OutSession.OnDungeonMonsterKilled",Quest kill check for types 9/14/19/24 before rewards
 1000:0953,599,attack_dungeon_cell,ported,DungeonRun.Hit,"Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; Missed! (DS:01e1), Hit! and damage, killed/destroyed (DS:01be/01b2) and the 0761 coin lines ported verbatim (#120); a coin gain capped to 0 leaves Thou dost find: open on row 24; bd65 follows 0761 so the next text overwrites it from column 1 (#136)"
@@ -248,7 +248,7 @@ address,size,name,status,port,note
 1000:a344,31,FUN_1000_a344,host,,CGA/Tandy video mode set (port 3d8)
 1000:a363,26,map_tile_at,ported,OutMap.TileAt,MAP.BIN nibble lookup wrapper
 1000:a37d,61,map_tile_at_impl,ported,"OutMap.TileAt,OutMap.ProjectileTerrain",Nibble decode; unwrapped projectile aliasing documented
-1000:a3ba,48,location_at,ported,OutExecutable.LocationAt,First match in DS:18c8/191c tables; returns 1..84 or 0
+1000:a3ba,48,location_at,ported,OutData.LocationAt,First match in the DS:18c8/191c tables (ported into OutData.LocationX/LocationY #120); returns 1..84 or 0
 1000:a3ea,162,FUN_1000_a3ea,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Right-arrow cap: character 0x10 in DS:3a72, two lines and the edge; drawn at (0,24) as the prompt marker (add3 scrolls it up with its command line: OutSession.Caps), at the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
 1000:a48c,165,FUN_1000_a48c,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Left-arrow cap: character 0x11 in DS:3a72, two lines and the edge; closes the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
 1000:a531,35,FUN_1000_a531,runtime,,strlen used by callers to choose message line breaks
@@ -320,7 +320,7 @@ address,size,name,status,port,note
 1000:bee7,59,FUN_1000_bee7,ported,OutStatsPage.Page,Two 13-row columns at columns 2 and 21 from row 5
 1000:bf22,27,FUN_1000_bf22,ported,OutStatsPage.Line,Value printed four wide padded with dots (unsigned word)
 1000:bf3d,169,FUN_1000_bf3d,ported,"OutStatsPage.Entries,LauncherWindow.DrawFrame",Nonzero entries in DOS order; the readied one uses colour slot DS:3a74
-1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats","Command line Ztats; ends the line (ac0a) and ends with ab39 (prompt DS:19d2, Space or Enter); Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; fixed texts ported verbatim (#120), race, class and attribute names read from the EXE (#74); title ornaments drawn as triangle glyphs; the final strip refill (100,0)-(0xdc,6) plus the line at y 7 repaints the 3ad7 border's own pixels and is not reproduced"
+1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats","Command line Ztats; ends the line (ac0a) and ends with ab39 (prompt DS:19d2, Space or Enter); Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; texts and the race, class and attribute names ported verbatim (#74, #120); title ornaments drawn as triangle glyphs; the final strip refill (100,0)-(0xdc,6) plus the line at y 7 repaints the 3ad7 border's own pixels and is not reproduced"
 1000:c2af,61,tile_at,ported,OutSurvival.TileAt,
 1000:c2ec,48,view_to_map_x,ported,"OutSession.ViewTile,OutMap.Wrap",(playerX-9+col) mod 168
 1000:c31c,48,view_to_map_y,ported,"OutSession.ViewTile,OutMap.Wrap",(playerY-4+row) mod 156

@@ -40,7 +40,7 @@ public sealed partial class OutSession
         : null;
 
     // 10c2: DS:0228 and the short weapon name (DS:2804) of the readied weapon.
-    private string AttackWords() => OutText.AttackWith + _itemNames.ShortWeaponName(_record.Weapon);
+    private string AttackWords() => OutText.AttackWith + OutItemNames.ShortWeaponName(_record.Weapon);
 
     // dungeon_search (5198): DS:0c3a and DS:0c4a, or DS:0220, on a line of their own.
     private DungeonCommandResult SearchDungeon(DungeonRun dungeon)
@@ -86,7 +86,7 @@ public sealed partial class OutSession
     // 19ff: DS:038e and the spell name; 13a8 then ends the line with the incantation of every spell that was cast.
     private string CastDungeonLine(DungeonCommandResult result, int spell)
     {
-        string line = OutText.CastWord + _itemNames.Get(OutItemKind.Spell, spell);
-        return spell == 0 || result == DungeonCommandResult.NoSpell ? line : line + _itemNames.Incantation(spell);
+        string line = OutText.CastWord + OutItemNames.Get(OutItemKind.Spell, spell);
+        return spell == 0 || result == DungeonCommandResult.NoSpell ? line : line + OutItemNames.Incantation(spell);
     }
 }

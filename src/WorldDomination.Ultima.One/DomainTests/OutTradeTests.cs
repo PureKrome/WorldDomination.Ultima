@@ -11,6 +11,9 @@ public sealed class OutTradeTests
 {
     private const int ObjectZero = 0xb4, ObjectOne = 0xc4;
 
+    // Town 9 (layout 2) stands at (126,36) in the DS:18c8/191c table.
+    internal const int Town = 9, TownX = 126, TownY = 36;
+
     [Theory]
     [InlineData(11, 1)]
     [InlineData(12, 2)]
@@ -62,13 +65,13 @@ public sealed class OutTradeTests
     public void Interact_ShopTransaction_ShowsTheShopNameBannerAboveTheList(int counter, string[] banner)
     {
         // Arrange. 2ff6, 30c0, 31b1, 3240 and 2f3b draw the name at row 4 (and 5) and return the row where the list starts.
-        var player = InteriorDataFixture.Player(39, 39);
+        var player = InteriorDataFixture.Player(Town);
         Word(player, 0x24, 500);
         var session = Start(
             player,
             GrassMap(),
             (byte)counter);
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
 
         // Act.
         Keys(session, "TB");
@@ -86,10 +89,10 @@ public sealed class OutTradeTests
     public void Interact_FoodShopBuy_PlacesTheOfferTextsAndPrintsTheLotsAtTheCursor()
     {
         // Arrange. 6de3 places DS:11da, DS:11f9 and DS:1213 under the banner and reads the lots at column 15.
-        var player = InteriorDataFixture.Player(39, 39);
+        var player = InteriorDataFixture.Player(Town);
         Word(player, 0x24, 500);
         var session = Start(player, GrassMap(), 0x38);
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         int food = session.Food;
 
         // Act.
@@ -118,9 +121,9 @@ public sealed class OutTradeTests
     public void Interact_FoodShopSell_PrintsTheUsedFoodRefusalThenNothing()
     {
         // Arrange. 6de3 places DS:11c3 at column 9 and prints DS:0220 at the cursor.
-        var player = InteriorDataFixture.Player(39, 39);
+        var player = InteriorDataFixture.Player(Town);
         var session = Start(player, GrassMap(), 0x38);
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
 
         // Act.
         Keys(session, "TS");
@@ -157,8 +160,8 @@ public sealed class OutTradeTests
         // Assert.
         pending.ShouldBe(PlayerRecordFixture.Turns);
         idle.ShouldBeFalse();
-        available.TakeLast(2).ShouldBe(["a" + ") " + "QA Hands", "b" + ") " + "QA Dagger"]);
-        stats.ShouldBe(["QA Dagger.......1"]); // DS:3a74 marks the readied entry; the name is padded to 13 and the value to 4 with dots.
+        available.TakeLast(2).ShouldBe(["a" + ") " + "Hands", "b" + ") " + "Dagger"]);
+        stats.ShouldBe(["Dagger..........1"]); // DS:3a74 marks the readied entry; the name is padded to 13 and the value to 4 with dots.
         Read(dagger, 0x2a).ShouldBe(1);
         Read(unowned, 0x2a).ShouldBe(1);
         Read(hands, 0x2a).ShouldBe(0);
@@ -171,16 +174,16 @@ public sealed class OutTradeTests
     public void Interact_TransportPurchase_ConsumesVisitTerrainAndParksAtFirstMatch()
     {
         // Arrange.
-        var player = InteriorDataFixture.Player(39, 39);
+        var player = InteriorDataFixture.Player(Town);
         Word(player, 0x22, 25);
         Word(player, 0x24, 500);
         Word(player, 0xaa, 0);
         var map = GrassMap();
-        map[38 * 84 + 19] = 0x21;
+        map[(TownY - 1) * 84 + (TownX - 1) / 2] = 0x12; // Woods north-west of the town; odd X is the low nibble.
         var session = Start(player, map, 0x3e);
 
         // Act.
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         Keys(session, "TBA TBB ");
         var bought = session.CaptureTransfer().Record.Bytes.ToArray();
 
@@ -192,19 +195,19 @@ public sealed class OutTradeTests
         Read(bought, 0xaa).ShouldBe(2);
         Read(bought, ObjectOne).ShouldBe(11);
         Read(bought, ObjectOne + 2).ShouldBe(2);
-        Read(bought, ObjectOne + 4).ShouldBe(38);
-        Read(bought, ObjectOne + 6).ShouldBe(38);
+        Read(bought, ObjectOne + 4).ShouldBe(TownX - 1);
+        Read(bought, ObjectOne + 6).ShouldBe(TownY - 1);
         Read(bought, ObjectOne + 16).ShouldBe(12);
         Read(bought, ObjectOne + 18).ShouldBe(1);
-        Read(bought, ObjectOne + 20).ShouldBe(39);
-        Read(bought, ObjectOne + 22).ShouldBe(38);
+        Read(bought, ObjectOne + 20).ShouldBe(TownX);
+        Read(bought, ObjectOne + 22).ShouldBe(TownY - 1);
     }
 
     [Fact]
     public void Interact_WeaponPurchaseThenSale_UsesSharedInventoryAndUnreadiesSoldItem()
     {
         // Arrange.
-        var player = InteriorDataFixture.Player(39, 39);
+        var player = InteriorDataFixture.Player(Town);
         Word(player, 0x1e, 24);
         Word(player, 0x22, 25);
         Word(player, 0x24, 500);
@@ -212,7 +215,7 @@ public sealed class OutTradeTests
         var session = Start(player, GrassMap(), 0x3a);
 
         // Act.
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         Keys(session, "TBC RWC");
         var bought = session.CaptureTransfer().Record.Bytes.ToArray();
         Keys(session, "TSC ");
@@ -266,7 +269,7 @@ public sealed class OutTradeTests
             northCounter: 0x3e);
 
         // Act.
-        var entered = session.Enter();
+        var entered = InteriorDataFixture.EnterEmpty(session);
         Keys(session, "TBE RAE");
         var north = session.Move(OutDirection.North);
         Keys(session, "TB");
@@ -298,7 +301,7 @@ public sealed class OutTradeTests
         offers.Count(line => line.Contains("- ", StringComparison.Ordinal)).ShouldBe(parkedCount == 14 ? 1 : 4);
         // 7052: the letter at column 12, DS:0417 and the name, then DS:1183 and the price four wide at column 23.
         offers.ShouldContain(
-            (new string(' ', 12) + "f" + OutText.ListParen + "QA Shuttle").PadRight(0x17)
+            (new string(' ', 12) + "f" + OutText.ListParen + "Shuttle").PadRight(0x17)
             + "- " + "1260");
         stillWaiting.ShouldBeTrue();
         Read(beforeAcknowledgement, 0x24).ShouldBe(668);
@@ -310,15 +313,15 @@ public sealed class OutTradeTests
         int parked = ObjectOne + parkedCount * 16;
         Read(purchased, parked).ShouldBe(17);
         Read(purchased, parked + 2).ShouldBe(1);
-        Read(purchased, parked + 4).ShouldBe(38);
-        Read(purchased, parked + 6).ShouldBe(38);
+        Read(purchased, parked + 4).ShouldBe(TownX - 1);
+        Read(purchased, parked + 6).ShouldBe(TownY - 1);
         exited.ShouldBe(OutMoveResult.ExitedInterior);
         AssertDeparture(departure, boardingTurn, parkedCount);
         moveWhilePending.ShouldBe(OutMoveResult.Unavailable);
         tickWhilePending.ShouldBeFalse();
         saveWhilePending.ShouldBe("OUT is suspended at the SPACE handoff.");
         session.Turns.ShouldBe(boardingTurn);
-        session.InteractionText.ShouldBe(OutText.BoardWord + "QA Shuttle");
+        session.InteractionText.ShouldBe(OutText.BoardWord + "Shuttle");
     }
 
     private static void AssertDeparture(
@@ -337,8 +340,8 @@ public sealed class OutTradeTests
         Read(record, 0xb0).ShouldBe(1000);
         Read(record, 0xb2).ShouldBe(1000);
         Read(record, ObjectZero).ShouldBe(17);
-        Read(record, ObjectZero + 4).ShouldBe(38);
-        Read(record, ObjectZero + 6).ShouldBe(38);
+        Read(record, ObjectZero + 4).ShouldBe(TownX - 1);
+        Read(record, ObjectZero + 6).ShouldBe(TownY - 1);
     }
 
     [Fact]
@@ -350,7 +353,7 @@ public sealed class OutTradeTests
         byte[] map = GrassMap();
         Array.Fill(map, (byte)0x11);
         var session = Start(player, map, 0x3e);
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         session.TakeSounds();
 
         // Act.
@@ -382,7 +385,7 @@ public sealed class OutTradeTests
         byte[] map = GrassMap();
         Array.Fill(map, packedTerrain);
         var session = Start(player, map, 0x3e);
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         byte[] expected = session.CaptureTransfer().Record.Bytes.ToArray();
         BinaryPrimitives.WriteUInt32LittleEndian(expected.AsSpan(0xac), turns + 2);
 
@@ -413,7 +416,7 @@ public sealed class OutTradeTests
         var session = Start(player, GrassMap(), 0x3e);
 
         // Act.
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         Keys(session, "TB");
         var offers = session.InteractionLines;
         Keys(session, "F");
@@ -423,7 +426,7 @@ public sealed class OutTradeTests
         }
 
         // Assert.
-        offers.ShouldNotContain("F) QA Shuttle 1260");
+        offers.ShouldNotContain("F) Shuttle 1260");
         var snapshot = session.CaptureTransfer().Record.Bytes;
         Read(snapshot, 0xa2).ShouldBe(resultingOwned);
         Read(snapshot, 0x24).ShouldBe(resultingOwned == 2 ? 840 : 2100);
@@ -436,8 +439,8 @@ public sealed class OutTradeTests
         // Arrange.
         byte[] player = ShuttleBuyer(3001, 2100, 2);
         Word(player, ObjectOne, 17);
-        Word(player, ObjectOne + 4, 39);
-        Word(player, ObjectOne + 6, 39);
+        Word(player, ObjectOne + 4, TownX);
+        Word(player, ObjectOne + 6, TownY);
         int tail = ObjectOne + 16;
         player.AsSpan(tail + 10, 6).Fill(0x6d);
         var session = Start(player, GrassMap());
@@ -463,8 +466,8 @@ public sealed class OutTradeTests
         // Arrange.
         byte[] player = ShuttleBuyer(3001, 2100, 1);
         Word(player, ObjectOne, 17);
-        Word(player, ObjectOne + 4, 39);
-        Word(player, ObjectOne + 6, 39);
+        Word(player, ObjectOne + 4, TownX);
+        Word(player, ObjectOne + 6, TownY);
         Word(player, 0xa2, 1);
         Word(player, 0xb2, fatal ? 0 : 654);
         var session = Start(player, GrassMap());
@@ -504,7 +507,7 @@ public sealed class OutTradeTests
         wasDead.ShouldBe(fatal);
         session.IsDead.ShouldBeFalse();
         afterReturn.Handoff.ShouldBe(departure.Transfer.Handoff);
-        position.ShouldBe((39, 39));
+        position.ShouldBe((TownX, TownY));
         session.Turns.ShouldBe(3001u);
         Read(afterReturn.Record.Bytes, 0xb0).ShouldBe(fatal ? 0 : 118);
         Read(afterReturn.Record.Bytes, 0xb2).ShouldBe(fatal ? 0 : 654);
@@ -515,7 +518,7 @@ public sealed class OutTradeTests
         int coins,
         int parkedCount)
     {
-        byte[] player = InteriorDataFixture.Player(39, 39);
+        byte[] player = InteriorDataFixture.Player(Town);
         Word(player, 0x22, 25);
         Word(player, 0x24, coins);
         Word(player, 0xaa, parkedCount);
@@ -553,11 +556,8 @@ public sealed class OutTradeTests
         byte[] player,
         byte[] map,
         byte counter = 0,
-        byte northCounter = 0x3f,
-        Action<byte[]>? patch = null)
+        byte northCounter = 0x3f)
     {
-        byte[] executable = TownExecutable();
-        patch?.Invoke(executable);
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(2 * 38 + 19) * 18 + 17] = counter;
         layouts[(2 * 38 + 19) * 18 + 16] = northCounter;
@@ -566,31 +566,12 @@ public sealed class OutTradeTests
             (file, _) => file switch
             {
                 "PLAYER2.U1" => player,
-                "OUT.EXE" => executable,
                 "MAP.BIN" => map,
                 "TCD.BIN" => layouts,
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
-    }
-
-    internal static byte[] TownExecutable()
-    {
-        const int data = 0xd680;
-        var executable = InteriorDataFixture.Executable(
-            9,
-            39,
-            39,
-            2);
-        OutMessageFixture.Write(executable);
-        executable.AsSpan(data + 0x31dc + 2 * 15 * 8, 15 * 8).Fill(0xff);
-        "QA Hands\0QA Dagger\0"u8.CopyTo(executable.AsSpan(data + 0x3740));
-        Word(executable, data + 0x277e, 0x3740);
-        Word(executable, data + 0x2780, 0x3749);
-        "QA Shuttle\0"u8.CopyTo(executable.AsSpan(data + 0x3760));
-        Word(executable, data + 0x29ae + 6 * 2, 0x3760);
-        return executable;
     }
 
     private static int Read(ReadOnlySpan<byte> bytes, int offset) =>

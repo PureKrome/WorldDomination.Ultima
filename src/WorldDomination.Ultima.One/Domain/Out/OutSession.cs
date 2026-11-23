@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
@@ -26,11 +25,8 @@ public sealed partial class OutSession
     private readonly PlayerSlotStorage? _storage;
     private readonly Func<string, int, byte[]> _readAsset;
     private readonly TimeProvider _clock;
-    private readonly OutExecutable _executable;
-    private readonly OutItemNames _itemNames;
     private OutShops _shops;
     private OutDialogue _dialogue;
-    private DungeonData? _dungeonData;
     private DungeonRun? _dungeon;
     private InteriorVisit? _interior;
     private byte[]? _interiorLayouts;
@@ -55,6 +51,7 @@ public sealed partial class OutSession
 
     internal event Action<int>? DungeonMonsterKilled;
     internal DungeonRun? ActiveDungeon => _dungeon;
+    internal InteriorVisit? ActiveInterior => _interior;
 
     /// <summary>The active OUT zone.</summary>
     public OutZone Zone => _interior?.Zone ?? (_dungeon is null ? OutZone.Overworld : OutZone.Dungeon);
@@ -118,7 +115,6 @@ public sealed partial class OutSession
         OutRecord record,
         OutMap map,
         OutTileSet tiles,
-        OutExecutable executable,
         Func<string, int, byte[]> readAsset,
         TimeProvider? clock,
         PlayerSlotStorage? storage,
@@ -129,15 +125,13 @@ public sealed partial class OutSession
         _record = record;
         _map = map;
         _tiles = tiles;
-        _executable = executable;
-        _itemNames = new(executable);
         _shops = new(record);
-        _dialogue = new(record, _itemNames, _shops, executable, _turnMessages, Play);
+        _dialogue = new(record, _shops, _turnMessages, Play);
         _readAsset = readAsset;
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
         _occupant = occupant;
-        _survival = new(record, map, tiles, executable, _clock.GetLocalNow(), ShownTiles);
+        _survival = new(record, map, tiles, _clock.GetLocalNow(), ShownTiles);
         Turns = record.Turns;
         PrepareRecord();
     }
@@ -201,24 +195,11 @@ public sealed partial class OutSession
         string tileFile = OutTileSet.FileName(handoff.Adapter);
         var tiles = new OutTileSet(handoff.Adapter, readAsset(tileFile, OutTileSet.FileSize(handoff.Adapter)));
         var map = new OutMap(readAsset(OutMap.FileName, OutMap.FileSize));
-        byte[] bytes = readAsset(OutExecutable.FileName, OutExecutable.ReadLimit);
-        if (bytes.Length < OutExecutable.MinimumLength)
-        {
-            throw new InvalidDataException("OUT.EXE: truncated tables.");
-        }
-
-        var executable = OutExecutable.Read(bytes);
-        if (executable is null || !OutSurvival.HasSupportedTables(executable))
-        {
-            throw new InvalidDataException("OUT.EXE: unsupported overworld tables.");
-        }
-
         return new(
             handoff,
             record,
             map,
             tiles,
-            executable,
             readAsset,
             clock,
             storage,
@@ -240,12 +221,11 @@ public sealed partial class OutSession
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
         _shops = new(_record);
-        _dialogue = new(_record, _itemNames, _shops, _executable, _turnMessages, Play);
+        _dialogue = new(_record, _shops, _turnMessages, Play);
         _survival = new(
             _record,
             _map,
             _tiles,
-            _executable,
             _clock.GetLocalNow(),
             ShownTiles);
         _animation = null;
@@ -360,7 +340,7 @@ public sealed partial class OutSession
         _record.Board(tile, vehicle);
         // 118d: DS:0269 for tiles 11 and 12 (horse and cart), otherwise DS:0270, then the DS:29ae name.
         string line = (tile is 11 or 12 ? OutText.Mount : OutText.BoardWord)
-            + _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
+            + OutItemNames.Get(OutItemKind.Vehicle, (int)vehicle);
         if (vehicle == OutVehicle.Shuttle)
         {
             // 126a enters 1135 before returning to the OUT loop at 9054.
@@ -409,7 +389,6 @@ public sealed partial class OutSession
         return _interior.Steal(
             _record,
             _survival.Random,
-            _itemNames,
             _turnMessages,
             Play);
     }
@@ -569,7 +548,7 @@ public sealed partial class OutSession
             var step = interior.Move(dx, dy);
             CommandLine = step switch
             {
-                OutMoveResult.Moved => _itemNames.DirectionName((int)direction),
+                OutMoveResult.Moved => OutItemNames.DirectionName((int)direction),
                 OutMoveResult.InteriorBlocked => OutText.InteriorBlocked,
                 _ => ""
             };
@@ -598,7 +577,7 @@ public sealed partial class OutSession
         var target = OutMap.Wrap(x, Position.Y + dy);
         byte targetTile = _survival.TileAt(target, firstObject: 1);
         var result = CheckMovement(targetTile, _record.Vehicle);
-        MoveText = BlockedText(result, targetTile, out string? nameLine) ?? _itemNames.DirectionName((int)direction);
+        MoveText = BlockedText(result, targetTile, out string? nameLine) ?? OutItemNames.DirectionName((int)direction);
         if (nameLine is not null)
         {
             _turnMessages.Add(nameLine); // 04af tile 0x2f: add3 and 9fd6(1,0x18) start a new line before the name.
@@ -714,22 +693,15 @@ public sealed partial class OutSession
 
     private OutEnterResult TryEnterLocation(bool dungeonsOnly)
     {
-        var executable = _executable;
-        if (dungeonsOnly && (_dungeonData ??= DungeonData.Read(executable)) is null)
-        {
-            return new OutEnterResult.Unavailable(
-                dungeonsOnly ? "Unsupported OUT.EXE dungeon tables." : "Unsupported OUT.EXE location tables.");
-        }
-
-        int location = executable.LocationAt(Position);
+        int location = OutData.LocationAt(Position);
         if (location == 0)
         {
             return new OutEnterResult.NothingToEnter();
         }
 
-        if (location >= OutExecutable.FirstDungeon)
+        if (location >= OutData.FirstDungeon)
         {
-            return TryEnterDungeon(executable, location);
+            return TryEnterDungeon(location);
         }
 
         if (dungeonsOnly)
@@ -737,21 +709,15 @@ public sealed partial class OutSession
             return new OutEnterResult.OtherLocation();
         }
 
-        return location >= OutExecutable.FirstLandmark
+        return location >= OutData.FirstLandmark
             ? VisitLandmark(location)
-            : TryEnterInterior(executable, location);
+            : TryEnterInterior(location);
     }
 
-    private OutEnterResult TryEnterDungeon(OutExecutable executable, int location)
+    private OutEnterResult TryEnterDungeon(int location)
     {
-        _dungeonData ??= DungeonData.Read(executable);
-        if (_dungeonData is null || executable.LocationName(location) is not { } name)
-        {
-            return new OutEnterResult.Unavailable("Unsupported OUT.EXE dungeon tables.");
-        }
-
+        string name = OutData.LocationNames[location];
         _dungeon = new(
-            _dungeonData,
             Position,
             _record.Seed,
             _clock,
@@ -761,13 +727,9 @@ public sealed partial class OutSession
         return new OutEnterResult.Entered(OutZone.Dungeon, name);
     }
 
-    private OutEnterResult TryEnterInterior(OutExecutable executable, int location)
+    private OutEnterResult TryEnterInterior(int location)
     {
-        if (executable.LocationName(location) is not { } name)
-        {
-            return new OutEnterResult.Unavailable("Invalid OUT.EXE location name.");
-        }
-
+        string name = OutData.LocationNames[location];
         var layouts = _interiorLayouts ?? _readAsset(InteriorVisit.LayoutFileName, InteriorVisit.LayoutFileSize);
         if (layouts.Length < InteriorVisit.LayoutFileSize)
         {
@@ -788,14 +750,10 @@ public sealed partial class OutSession
             _townTiles = new TownTileSet(adapter, bytes.AsSpan(0, size).ToArray());
         }
 
-        if (InteriorVisit.Create(
-                executable,
-                layouts,
-                location,
-                name) is not { } visit)
-        {
-            return new OutEnterResult.Unavailable("Invalid OUT.EXE interior actor table.");
-        }
+        var visit = InteriorVisit.Create(
+            layouts,
+            location,
+            name);
 
         _interiorLayouts ??= layouts.AsSpan(0, InteriorVisit.LayoutFileSize).ToArray();
         _interior = visit;
@@ -916,12 +874,12 @@ public sealed partial class OutSession
             var dangling = _dungeon?.TakeOpenRow() ?? default;
             int firstNew = _turnMessages.Count;
             _dungeon?.Act(_record, _turnMessages);
-            if (_dungeon is { } active && _dungeonData is { } data)
+            if (_dungeon is { } active)
             {
                 // 9054: draw_dungeon_view runs after the monsters; 3ba5, 3bf5 and 3c13 print the visible
                 // monster, coffin and chest names to the message area as they draw.
                 var labels = new List<string>();
-                new DungeonView(data, new byte[ViewWidth * ViewHeight], _handoff.Adapter, labels).Draw(active);
+                new DungeonView(new byte[ViewWidth * ViewHeight], _handoff.Adapter, labels).Draw(active);
                 _turnMessages.AddRange(labels);
             }
 
@@ -1142,7 +1100,7 @@ public sealed partial class OutSession
         _firing = false;
         // 1072 prints the direction name, DS:0220 for any other key, and nothing at the timeout (direction 0).
         CommandLine = (firing ? FirePrompt : AttackWords() + OutText.ColonSpace)
-            + (direction is { } named ? _itemNames.DirectionName((int)named) : _aimTimedOut ? "" : OutText.NoneLower);
+            + (direction is { } named ? OutItemNames.DirectionName((int)named) : _aimTimedOut ? "" : OutText.NoneLower);
         _aimTimedOut = false;
         var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
             ? firing ? _survival.FireVehicle(aim, _waterPhase, Writer, Play) : AttackInZone(aim)
@@ -1361,13 +1319,13 @@ public sealed partial class OutSession
             return null;
         }
 
-        string text = _executable.TextAt(_executable.Word(OutText.BlockedTable, message));
+        string text = OutData.BlockedMessages[message];
         if (result != OutMoveResult.Monster)
         {
             return text;
         }
 
-        string name = _executable.MonsterName(tile) ?? "";
+        string name = OutData.MonsterName(tile) ?? "";
         string first = text + (OutText.IsVowel(name) ? "n" : "") + " ";
         if (tile == OutSurvival.LastMonster)
         {
@@ -1414,12 +1372,9 @@ public sealed partial class OutSession
             return;
         }
 
-        if (_dungeon is { } dungeon && _dungeonData is { } data)
+        if (_dungeon is { } dungeon)
         {
-            new DungeonView(
-                data,
-                pixels,
-                _handoff.Adapter).Draw(dungeon);
+            new DungeonView(pixels, _handoff.Adapter).Draw(dungeon);
             return;
         }
 
@@ -1454,12 +1409,12 @@ public sealed partial class OutSession
     {
         const int Left = 128 - 8, Top = 31 - 8;
         byte ink = _handoff.Adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
-        var bitmap = _executable.Skull;
-        for (int row = 0; row < OutExecutable.SkullRows; row++)
+        var bitmap = OutData.Skull;
+        for (int row = 0; row < OutData.SkullRows; row++)
         {
-            for (int word = 0; word < OutExecutable.SkullWords; word++)
+            for (int word = 0; word < OutData.SkullWords; word++)
             {
-                int bits = BinaryPrimitives.ReadUInt16LittleEndian(bitmap[(2 * (row * OutExecutable.SkullWords + word))..]);
+                int bits = bitmap[row * OutData.SkullWords + word];
                 for (int bit = 0; bit < 16; bit++)
                 {
                     if ((bits & (0x8000 >> bit)) != 0)

@@ -10,9 +10,9 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class TownNpcTests
 {
     // Location 9 uses town layout 2; the player enters at (19,17). The fixture's guard sits in slot 14 at (20,17).
-    private const int Location = 9, Layout = 2, Data = 0xd680, ActorTable = 0x31dc;
-    private const byte WorldX = 71, WorldY = 80;
+    private const int Location = 9, Layout = 2;
     private const int Bard = 0x13, Guard = 0x11, King = 0x14, Unnamed = 0x30;
+    private const int ReadiedWeapon = 0x2a, Weapons = 0x60, BowAndArrows = 7;
     private static readonly string[] TownTexts =
         [OutText.IoloStole, OutText.IoloSings, OutText.IoloSong];
 
@@ -20,10 +20,10 @@ public sealed class TownNpcTests
     public void Pass_TownBard_SkipsEntryTurnThenWandersWithStepSound()
     {
         // Arrange. Floor at (18,16) and (18,17), so the bard has somewhere to go.
-        var session = Start(exe => Actor(exe, 0, Bard, 18, 16, 10));
+        var session = Start();
 
         // Act.
-        session.Enter();
+        Enter(session, () => Actor(session, 0, Bard, 18, 16, 10));
         byte afterEntry = Pixel(session, 18, 16);
         session.TakeSounds();
         int passes = 0;
@@ -45,12 +45,12 @@ public sealed class TownNpcTests
     public void Pass_TownBardNextToPlayer_StealsAndSingsWithTownTexts()
     {
         // Arrange. The bard at (18,17) is walled in, so it can only bump the player at (19,17).
-        byte[] player = InteriorDataFixture.Player(WorldX, WorldY);
+        byte[] player = InteriorDataFixture.Player(Location);
         Word(player, 0x62, 40); // Forty daggers (weapon 1); the readied weapon stays at hands.
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[Layout * 38 * 18 + 18 * 18 + 16] = 0; // (18,16): wall.
-        var session = Start(exe => Actor(exe, 0, Bard, 18, 17, 10), player, layouts);
-        session.Enter();
+        var session = Start(player, layouts);
+        Enter(session, () => Actor(session, 0, Bard, 18, 17, 10));
         var messages = new List<string>();
 
         // Act.
@@ -74,8 +74,8 @@ public sealed class TownNpcTests
     public void BeginAttack_TownGuard_AlertsTownAndReportsTheGuardAttack()
     {
         // Arrange. The fixture guard at (20,17) is adjacent, so once alerted it attacks instead of moving.
-        var session = Start(_ => { });
-        session.Enter();
+        var session = Start();
+        Enter(session);
 
         // Act.
         var results = new List<OutAttackResult>();
@@ -105,8 +105,8 @@ public sealed class TownNpcTests
     public void BeginCast_InATown_HasNoEffectWithSoundSixAndSpendsTheTurn()
     {
         // Arrange.
-        var session = Start(_ => { });
-        session.Enter();
+        var session = Start();
+        Enter(session);
         session.TakeSounds();
         uint before = session.Turns;
 
@@ -124,8 +124,8 @@ public sealed class TownNpcTests
     public void BeginAttack_KillTownBard_GivesNoKey()
     {
         // Arrange. Replace the fixture guard with a one-hit bard, walled in next to the player.
-        var session = Start(exe => Actor(exe, 14, Bard, 20, 17, 1));
-        session.Enter();
+        var session = Start();
+        Enter(session, () => Actor(session, 14, Bard, 20, 17, 1));
 
         // Act.
         var result = OutAttackResult.Missed;
@@ -145,8 +145,8 @@ public sealed class TownNpcTests
     public void BeginAttack_UnnamedActor_TakesTheDamagePathWithoutAName()
     {
         // Arrange. Tile 0x30 is not in the CS:2cae table; the actor has far more hits than any damage roll.
-        var session = Start(exe => Actor(exe, 14, Unnamed, 20, 17, 30000));
-        session.Enter();
+        var session = Start();
+        Enter(session, () => Actor(session, 14, Unnamed, 20, 17, 30000));
 
         // Act.
         var result = OutAttackResult.Missed;
@@ -169,8 +169,8 @@ public sealed class TownNpcTests
     public void BeginAttack_KillUnnamedActor_GivesOneExperienceAndNoKey()
     {
         // Arrange.
-        var session = Start(exe => Actor(exe, 14, Unnamed, 20, 17, 1));
-        session.Enter();
+        var session = Start();
+        Enter(session, () => Actor(session, 14, Unnamed, 20, 17, 1));
         int before = Read(session.CaptureTransfer().Record.Bytes, 0x26);
 
         // Act.
@@ -191,14 +191,16 @@ public sealed class TownNpcTests
     [Fact]
     public void BeginAttack_ScanOfRangeThree_StopsAtTheFirstActorEvenWhenUnnamed()
     {
-        // Arrange. Weapon 0 gets range 3 (DS:26de); an unnamed actor stands in front of a king.
-        var session = Start(exe =>
+        // Arrange. Bow and arrows (weapon 7) has range 3 at DS:26de; an unnamed actor stands in front of a king.
+        byte[] player = InteriorDataFixture.Player(Location);
+        Word(player, Weapons + 2 * BowAndArrows, 1);
+        Word(player, ReadiedWeapon, BowAndArrows);
+        var session = Start(player);
+        Enter(session, () =>
         {
-            Word(exe, Data + 0x26de, 3);
-            Actor(exe, 13, King, 21, 17, 30000);
-            Actor(exe, 14, Unnamed, 20, 17, 1);
+            Actor(session, 13, King, 21, 17, 30000);
+            Actor(session, 14, Unnamed, 20, 17, 1);
         });
-        session.Enter();
 
         // Act.
         var result = OutAttackResult.Missed;
@@ -212,11 +214,16 @@ public sealed class TownNpcTests
         session.TurnMessages[0].ShouldBe(OutText.HitCastle + OutText.KilledBang);
     }
 
-    private static OutSession Start(Action<byte[]> patch, byte[]? player = null, byte[]? layouts = null)
+    // Enters the town with the fixture guard in slot 14, then lets the test change the actor table.
+    private static void Enter(OutSession session, Action? actors = null)
     {
-        byte[] exe = InteriorDataFixture.Executable(Location, WorldX, WorldY, Layout);
-        patch(exe);
-        byte[] record = player ?? InteriorDataFixture.Player(WorldX, WorldY);
+        _ = InteriorDataFixture.Enter(session);
+        actors?.Invoke();
+    }
+
+    private static OutSession Start(byte[]? player = null, byte[]? layouts = null)
+    {
+        byte[] record = player ?? InteriorDataFixture.Player(Location);
         Word(record, 0x38, 1); // Sound on.
         Word(record, 0x18, 20); // Strength, so 0fef's damage draw random(2, strength) can run.
         return OutSession.Start(
@@ -224,7 +231,6 @@ public sealed class TownNpcTests
             (file, _) => file switch
             {
                 "PLAYER2.U1" => record,
-                "OUT.EXE" => exe,
                 "MAP.BIN" => OverworldDataFixture.CreateMap(),
                 "TCD.BIN" => layouts ?? InteriorDataFixture.Layouts(),
                 "CGATILES.BIN" or "EGATILES.BIN" or "T1KTILES.BIN" => OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega),
@@ -232,14 +238,8 @@ public sealed class TownNpcTests
             });
     }
 
-    private static void Actor(byte[] exe, int slot, int tile, int x, int y, int hits)
-    {
-        int offset = Data + ActorTable + (Layout * 15 + slot) * 8;
-        Word(exe, offset, tile);
-        Word(exe, offset + 2, x);
-        Word(exe, offset + 4, y);
-        Word(exe, offset + 6, hits);
-    }
+    private static void Actor(OutSession session, int slot, int tile, int x, int y, int hits) =>
+        InteriorDataFixture.Actor(session, slot, tile, x, y, hits);
 
     private static byte Pixel(OutSession session, int x, int y)
     {

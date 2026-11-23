@@ -18,23 +18,18 @@ public sealed class OutSaveTests : IDisposable
         // Arrange.
         const int slot = 2, redGem = 0x4c, gemBytes = 8;
         var storage = CreateStorage();
-        byte[] player = InteriorDataFixture.Player(39, 39);
+        var (x, y) = InteriorDataFixture.At(34);
+        byte[] player = InteriorDataFixture.Player(x, y);
         WriteWord(player, 0xaa, 0);
         WriteWord(player, 0x3e, 1); // Quest 2 completed, not yet reported.
         WriteWord(player, redGem + 2, 1);
         WriteWord(player, redGem + 4, 2);
         WriteWord(player, redGem + 6, 3);
         string selected = Seed(storage, slot, player);
-        byte[] exe = InteriorDataFixture.Executable(
-            34,
-            39,
-            39,
-            layout: 1);
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[38 * 18 + 9] = 0x3e; // Place the fixture throne marker at the entry.
         byte[] ReadAsset(string file, int _) => file switch
         {
-            "OUT.EXE" => exe,
             "TCD.BIN" => layouts,
             "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
             _ => DungeonDataFixture.ReadAsset(file)
@@ -45,7 +40,7 @@ public sealed class OutSaveTests : IDisposable
         WriteWord(expected, 0, 1);
 
         // Act.
-        _ = session.Enter();
+        _ = InteriorDataFixture.Enter(session);
         _ = session.Interact('T');
         while (session.IsAnimating)
         {
@@ -80,13 +75,11 @@ public sealed class OutSaveTests : IDisposable
         WriteWord(player, 0x1c, 10);
         WriteTurns(player, 0);
         string selected = Seed(storage, 2, player);
-        byte[] exe = DungeonDataFixture.Create(48, 98, 88);
-        WriteWord(exe, 0xd680 + 0x307c + 2 * 48, 0x3200);
-        WriteWord(exe, 0xd680 + 0x3708 + 2 * 7, 3);
+        // Landmark 48 is at (98,88) in the DS:18c8/191c table; its DS:3708 attribute is 3.
         var session = OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
             storage,
-            (file, _) => file == "OUT.EXE" ? exe : DungeonDataFixture.ReadAsset(file),
+            (file, _) => DungeonDataFixture.ReadAsset(file),
             DungeonDataFixture.Clock);
 
         // Act.
@@ -122,7 +115,7 @@ public sealed class OutSaveTests : IDisposable
     {
         // Arrange.
         var storage = CreateStorage();
-        byte[] original = InteriorDataFixture.Player(39, 39);
+        byte[] original = InteriorDataFixture.Player(OutTradeTests.Town);
         WriteWord(original, 0x22, 25);
         WriteWord(original, 0x24, 500);
         WriteWord(original, 0xaa, 0);
@@ -136,7 +129,6 @@ public sealed class OutSaveTests : IDisposable
             storage,
             (file, _) => file switch
             {
-                "OUT.EXE" => OutTradeTests.TownExecutable(),
                 "TCD.BIN" => layouts,
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
                 _ => DungeonDataFixture.ReadAsset(file)
@@ -148,7 +140,7 @@ public sealed class OutSaveTests : IDisposable
         WriteTurns(expected, 23);
 
         // Act.
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
         _ = session.Move(OutDirection.East);
         MoveTimes(session, OutDirection.North, 6);
         MoveTimes(session, OutDirection.East, 3);
@@ -184,37 +176,33 @@ public sealed class OutSaveTests : IDisposable
     }
 
     [Theory]
-    [InlineData(9, 2, OutZone.Town, OutDirection.South)]
-    [InlineData(33, 0, OutZone.Castle, OutDirection.West)]
+    [InlineData(9, "Arnold", OutZone.Town, OutDirection.South)]
+    [InlineData(33, "The Castle of Lord British", OutZone.Castle, OutDirection.West)]
     public void Save_TownOrCastleRefusalThenExit_WritesOnlyOutdoors(
         int location,
-        int layout,
+        string name,
         OutZone zone,
         OutDirection exitDirection)
     {
         // Arrange.
         var storage = CreateStorage();
-        byte[] original = InteriorDataFixture.Player(88, 80);
+        byte[] original = InteriorDataFixture.Player(location);
+        WriteWord(original, 0x32, 0); // This record seed rolls no overworld spawn after the exit.
         string selected = Seed(storage, 2, original);
         var session = OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
             storage,
             (file, _) => file switch
             {
-                "OUT.EXE" => InteriorDataFixture.Executable(
-                    location,
-                    88,
-                    80,
-                    layout),
                 "TCD.BIN" => InteriorDataFixture.Layouts(),
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
                 _ => DungeonDataFixture.ReadAsset(file)
-            });
+            }, DungeonDataFixture.Clock);
         byte[] expected = (byte[])original.Clone();
         WriteTurns(expected, PlayerRecordFixture.Turns + 3);
 
         // Act.
-        var entry = session.Enter();
+        var entry = InteriorDataFixture.Enter(session);
         var refusal = session.Save();
         byte[] whileInside = File.ReadAllBytes(selected);
         bool backupWhileInside = File.Exists(selected + ".bak");
@@ -222,7 +210,7 @@ public sealed class OutSaveTests : IDisposable
         var save = session.Save();
 
         // Assert.
-        entry.ShouldBe(new OutEnterResult.Entered(zone, "QA Interior"));
+        entry.ShouldBe(new OutEnterResult.Entered(zone, name));
         refusal.ShouldBe(OutText.QuitWord + OutText.OutdoorsOnly);
         whileInside.ShouldBe(original);
         backupWhileInside.ShouldBeFalse();
@@ -259,7 +247,6 @@ public sealed class OutSaveTests : IDisposable
             storage,
             (file, _) => file switch
             {
-                "OUT.EXE" => DungeonDataFixture.Create(49, 48, 11),
                 "EGATILES.BIN" => tiles,
                 _ => DungeonDataFixture.ReadAsset(file)
             },
@@ -303,7 +290,7 @@ public sealed class OutSaveTests : IDisposable
     {
         // Arrange.
         var storage = CreateStorage();
-        byte[] original = PlayerRecordFixture.Create();
+        byte[] original = DungeonDataFixture.Player();
         WriteWord(original, 0x18, 30);
         WriteWord(original, 0x1a, 50);
         string selected = Seed(storage, 2, original);
@@ -324,6 +311,7 @@ public sealed class OutSaveTests : IDisposable
         session.EnterDungeon();
         session.Pass();
         session.Pass();
+        _ = DungeonDataFixture.MonsterAhead(session, 4, 1); // A one-hit bat ahead of the entry, after both passes.
         var kill = session.NavigateDungeon(DungeonCommand.Attack);
         var indoorSave = session.Save();
         byte[] whileInside = File.ReadAllBytes(selected);
@@ -657,16 +645,11 @@ public sealed class OutSaveTests : IDisposable
                 return OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega);
             }
 
-            if (file == "OUT.EXE")
-            {
-                return DungeonDataFixture.Create();
-            }
-
             file.ShouldBe("MAP.BIN");
             byte[] map = OverworldDataFixture.CreateMap();
             prepareMap?.Invoke(map);
             return map;
-        });
+        }, DungeonDataFixture.Clock); // A fixed clock keeps the overworld spawn rolls (DS:16cc) repeatable.
     }
 
     private static void ClearEast(byte[] map)

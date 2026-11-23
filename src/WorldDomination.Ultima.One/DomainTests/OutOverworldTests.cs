@@ -9,13 +9,13 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class OutOverworldTests
 {
     [Theory]
-    [InlineData(0, 0, 0x3718)]
-    [InlineData(0, 3, 0x3731)]
-    [InlineData(5, 2, 0x374b)]
-    [InlineData(4, 1, 0x3765)]
-    [InlineData(3, 1, 0x377a)]
-    [InlineData(6, 1, 0x3799)]
-    public void Move_Blocked_TextComesFromTheDos048aMessageTable(int vehicle, int terrain, int offset)
+    [InlineData(0, 0, "You can't walk on water!")]
+    [InlineData(0, 3, "Mountains are impassable!")]
+    [InlineData(5, 2, "Aircars can't pass woods!")]
+    [InlineData(4, 1, "Frigates like water!")]
+    [InlineData(3, 1, "Rafts like water!")]
+    [InlineData(6, 1, "Can't move on land!")]
+    public void Move_Blocked_TextComesFromTheDos048aMessageTable(int vehicle, int terrain, string expected)
     {
         // Arrange. The rows follow the DS:37ae table order.
         var map = Grass();
@@ -26,24 +26,21 @@ public sealed class OutOverworldTests
         _ = session.Move(OutDirection.East);
 
         // Assert.
-        session.MoveText.ShouldBe(OutMessageFixture.Text(offset));
+        session.MoveText.ShouldBe(expected);
     }
 
     [Theory]
-    [InlineData("QA imp", "#378c QA imp!")]
-    [InlineData("Imp", "#378cn Imp!")]
-    public void Move_IntoMonster_NamesItAfterTheArticle(string name, string expected)
+    [InlineData(27, "Blocked by a Hood!")]
+    [InlineData(39, "Blocked by an Orc!")]
+    public void Move_IntoMonster_NamesItAfterTheArticle(int tile, string expected)
     {
         // Arrange. 04af: DS:378c, "n" before a vowel (b900), a space, the 0742 name and DS:018d.
-        byte[] exe = DungeonDataFixture.Create();
-        System.Text.Encoding.ASCII.GetBytes(name + "\0").CopyTo(exe.AsSpan(0xd680 + 0x2b00));
         var player = Player();
-        Object(player, 1, 21, 21, 30);
+        Object(player, 1, tile, 21, 30);
         var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
         {
             "PLAYER2.U1" => player,
             "MAP.BIN" => Grass(),
-            "OUT.EXE" => exe,
             _ => EgaTiles()
         });
 
@@ -71,7 +68,7 @@ public sealed class OutOverworldTests
         result.ShouldBe(OutMoveResult.Monster);
         session.CommandLine.ShouldBe(session.MoveText);
         session.MoveText.ShouldEndWith(" ");
-        session.TurnMessages[0].ShouldBe("QA imp" + OutText.Exclaim); // The monster then attacks.
+        session.TurnMessages[0].ShouldBe("Wandering warlock" + OutText.Exclaim); // The monster then attacks.
     }
 
     [Fact]
@@ -130,7 +127,6 @@ public sealed class OutOverworldTests
             {
                 "PLAYER3.U1" => player,
                 "MAP.BIN" => Grass(),
-                "OUT.EXE" => DungeonDataFixture.Create(),
                 _ => new byte[length]
             };
         });
@@ -141,7 +137,7 @@ public sealed class OutOverworldTests
         ushort savedX = BinaryPrimitives.ReadUInt16LittleEndian(player.AsSpan(0x34));
 
         // Assert.
-        reads.ShouldBe(new[] { ("PLAYER3.U1", 820), (tiles, size), ("MAP.BIN", 13104), ("OUT.EXE", 69858) });
+        reads.ShouldBe(new[] { ("PLAYER3.U1", 820), (tiles, size), ("MAP.BIN", 13104) });
         startState.ShouldBe((OutZone.Overworld, (20, 30), 0x1234ffffU, 500, 80, 37, 254));
         turnsAfterMove.ShouldBe(0x12350000U);
         savedX.ShouldBe((ushort)20);
@@ -365,7 +361,6 @@ public sealed class OutOverworldTests
         // Arrange.
         var map = Grass();
         var tiles = EgaTiles();
-        var executable = DungeonDataFixture.Create();
         var handoff = new OutHandoff(VideoAdapter.Ega, 2);
 
         // Act.
@@ -374,28 +369,11 @@ public sealed class OutOverworldTests
             "PLAYER2.U1" => Player(),
             "MAP.BIN" => [.. map, 255],
             "EGATILES.BIN" => [.. tiles, 255],
-            "OUT.EXE" => [.. executable, 255],
             _ => throw new InvalidOperationException(file)
         });
 
         // Assert.
         Render(padded).ShouldBe(Render(Start()));
-    }
-
-    [Fact]
-    public void Read_OutExecutableThroughLastFixedTable_DoesNotRequireUnusedTail()
-    {
-        // Arrange.
-        var executable = DungeonDataFixture.Create();
-        int end = 0xd680 + 0x3930 + 25 * sizeof(short);
-
-        // Act.
-        var minimum = OutExecutable.Read(executable.AsSpan(0, end));
-        var truncated = OutExecutable.Read(executable.AsSpan(0, end - 1));
-
-        // Assert.
-        minimum.ShouldNotBeNull().LocationName(49).ShouldBe("QA Cellar");
-        truncated.ShouldBeNull();
     }
 
     [Fact]
@@ -476,9 +454,8 @@ public sealed class OutOverworldTests
     {
         "PLAYER2.U1" => player ?? Player(),
         "MAP.BIN" => map ?? Grass(),
-        "OUT.EXE" => DungeonDataFixture.Create(),
         _ => tiles ?? EgaTiles()
-    });
+    }, DungeonDataFixture.Clock); // A fixed clock keeps the overworld spawn rolls repeatable.
 
     private static byte[] Player(int x = 20, int y = 30, int vehicle = 0)
     {

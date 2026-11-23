@@ -9,26 +9,20 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class InteriorTests
 {
     [Theory]
-    [InlineData(32, 9, 83, 77)]
-    [InlineData(9, 2, 71, 80)]
+    [InlineData(32, 9)]
+    [InlineData(9, 2)]
     public void Move_TownLayout_UsesLocalCollisionAndLeavesWorldCoordinateUntouched(
         int location,
-        int layout,
-        byte x,
-        byte y)
+        int layout)
     {
         // Arrange.
-        var session = Start(
-            location,
-            layout,
-            x,
-            y);
+        var session = Start(location);
 
         // Act.
-        var entered = session.Enter();
+        var entered = InteriorDataFixture.Enter(session);
         var spawn = session.InteriorPosition;
         byte[] initial = View(session);
-        var nested = session.Enter();
+        var nested = InteriorDataFixture.Enter(session);
         var npc = session.Move(OutDirection.East);
         var hidden = session.Move(OutDirection.North);
         byte[] moved = View(session);
@@ -40,7 +34,7 @@ public sealed class InteriorTests
         var spawnWall = session.Move(OutDirection.South);
 
         // Assert.
-        entered.ShouldBe(new OutEnterResult.Entered(OutZone.Town, "QA Interior"));
+        entered.ShouldBe(new OutEnterResult.Entered(OutZone.Town, Name(location)));
         spawn.ShouldBe((19, 17));
         Pixel(initial, 37, 17).ShouldBe((byte)((20 + layout) & 15));
         Pixel(initial, 19, 17).ShouldBe((byte)2);
@@ -57,35 +51,29 @@ public sealed class InteriorTests
         south.ShouldBe(OutMoveResult.Moved);
         spawnWall.ShouldBe(OutMoveResult.InteriorBlocked);
         northWall.ShouldBe(OutMoveResult.InteriorBlocked);
-        session.Position.ShouldBe(((int)x, (int)y));
+        session.Position.ShouldBe(Point(location));
         session.Zone.ShouldBe(OutZone.Town);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 9);
     }
 
     [Theory]
-    [InlineData(32, 9, 83, 77, OutZone.Town)]
-    [InlineData(33, 0, 125, 122, OutZone.Castle)]
-    [InlineData(40, 1, 164, 143, OutZone.Castle)]
+    [InlineData(32, 9, OutZone.Town)]
+    [InlineData(33, 0, OutZone.Castle)]
+    [InlineData(40, 1, OutZone.Castle)]
     public void Enter_ExitAndReentry_RecreatesLocalVisitAndPreservesOverworldRecord(
         int location,
         int layout,
-        byte x,
-        byte y,
         OutZone zone)
     {
         // Arrange.
-        var session = Start(
-            location,
-            layout,
-            x,
-            y);
+        var session = Start(location);
         var before = session.CaptureTransfer().Record.Bytes.ToArray();
         byte[] expected = (byte[])before.Clone();
         bool castle = zone == OutZone.Castle;
         BinaryPrimitives.WriteUInt32LittleEndian(expected.AsSpan(0xac), PlayerRecordFixture.Turns + (castle ? 4u : 5u));
 
         // Act.
-        var entered = session.Enter();
+        var entered = InteriorDataFixture.Enter(session);
         var spawn = session.InteriorPosition;
         byte[] first = View(session);
         var north = session.Move(OutDirection.North);
@@ -96,16 +84,16 @@ public sealed class InteriorTests
         var localAfterExit = session.InteriorPosition;
         var zoneAfterExit = session.Zone;
         var after = session.CaptureTransfer().Record.Bytes.ToArray();
-        var reentered = session.Enter();
+        var reentered = InteriorDataFixture.Enter(session);
         byte[] second = View(session);
 
         // Assert.
-        entered.ShouldBe(new OutEnterResult.Entered(zone, "QA Interior"));
+        entered.ShouldBe(new OutEnterResult.Entered(zone, Name(location)));
         north.ShouldBe(OutMoveResult.Moved);
         step.ShouldBe(OutMoveResult.Moved);
         approach.ShouldBe(OutMoveResult.Moved);
         exit.ShouldBe(OutMoveResult.ExitedInterior);
-        restored.ShouldBe(((int)x, (int)y));
+        restored.ShouldBe(Point(location));
         localAfterExit.ShouldBeNull();
         zoneAfterExit.ShouldBe(OutZone.Overworld);
         after.ShouldBe(expected);
@@ -138,9 +126,6 @@ public sealed class InteriorTests
         var requested = new List<(string Name, int Size)>();
         var session = Start(
             32,
-            9,
-            83,
-            77,
             adapter,
             (name, count) =>
             {
@@ -154,7 +139,7 @@ public sealed class InteriorTests
             });
 
         // Act.
-        var entered = session.Enter();
+        var entered = InteriorDataFixture.Enter(session);
         byte[] view = View(session);
 
         // Assert.
@@ -179,20 +164,17 @@ public sealed class InteriorTests
         // Arrange.
         var session = Start(
             33,
-            0,
-            125,
-            122,
             overrideAsset: (file, size) => file != badFile ? null
                 : missing ? throw new FileNotFoundException(message) : new byte[size - 1]);
 
         // Act.
-        var result = session.Enter();
+        var result = InteriorDataFixture.Enter(session);
 
         // Assert.
         result.ShouldBe(new OutEnterResult.Unavailable(message));
         session.Zone.ShouldBe(OutZone.Overworld);
         session.InteriorPosition.ShouldBeNull();
-        session.Position.ShouldBe((125, 122));
+        session.Position.ShouldBe(Point(33));
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
     }
 
@@ -200,16 +182,16 @@ public sealed class InteriorTests
     public void Enter_PaddedInteriorAssets_UsesLayoutAndTilePrefixes()
     {
         // Arrange.
-        var session = Start(32, 9, 83, 77, overrideAsset: (file, _) => file == "TCD.BIN"
+        var session = Start(32, overrideAsset: (file, _) => file == "TCD.BIN"
             ? [.. InteriorDataFixture.Layouts(), 255]
             : [.. InteriorDataFixture.Tiles(VideoAdapter.Ega), 255]);
 
         // Act.
-        var entered = session.Enter();
+        var entered = InteriorDataFixture.Enter(session);
         var initial = View(session);
 
         // Assert.
-        entered.ShouldBe(new OutEnterResult.Entered(OutZone.Town, "QA Interior"));
+        entered.ShouldBe(new OutEnterResult.Entered(OutZone.Town, Name(32)));
         Pixel(initial, 37, 17).ShouldBe((byte)13);
     }
 
@@ -227,68 +209,58 @@ public sealed class InteriorTests
                 requested.Add(file);
                 return file switch
                 {
-                    "PLAYER2.U1" => PlayerRecordFixture.Create(),
-                    "OUT.EXE" => LocationExecutable(location),
+                    "PLAYER2.U1" => InteriorDataFixture.Player(InteriorDataFixture.At(location).X, InteriorDataFixture.At(location).Y),
                     _ => DungeonDataFixture.ReadAsset(file)
                 };
             },
             DungeonDataFixture.Clock);
 
         // Act.
-        var result = session.Enter();
+        var result = InteriorDataFixture.Enter(session);
 
         // Assert.
         session.Zone.ShouldBe(expected);
         if (expected == OutZone.Dungeon)
         {
-            result.ShouldBe(new OutEnterResult.Entered(OutZone.Dungeon, "QA Cellar"));
+            result.ShouldBe(new OutEnterResult.Entered(OutZone.Dungeon, "The Unholy Hole"));
             session.DungeonFloor.ShouldBe(1);
         }
         else
         {
-            result.ShouldBe(new OutEnterResult.Landmark("QA Cellar"));
+            result.ShouldBe(new OutEnterResult.Landmark("The Pillars of Protection"));
             session.IsInteracting.ShouldBeTrue();
             session.Interact(' ').ShouldBeTrue();
         }
 
-        requested.ShouldBe(new[] { "PLAYER2.U1", "EGATILES.BIN", "MAP.BIN", "OUT.EXE" });
+        requested.ShouldBe(new[] { "PLAYER2.U1", "EGATILES.BIN", "MAP.BIN" });
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
     }
 
-    private static byte[] LocationExecutable(int location)
-    {
-        byte[] bytes = DungeonDataFixture.Create(location);
-        // Synthetic landmark 0 uses the fixture name and a strength bonus.
-        if (location == 41)
-        {
-            bytes.AsSpan(0xd680 + 0x307c + 2 * 49, 2).CopyTo(bytes.AsSpan(0xd680 + 0x307c + 2 * location));
-            bytes[0xd680 + 0x3708] = 1;
-        }
-
-        return bytes;
-    }
-
+    // The player stands on the location; its town layout is 2 + (location - 1) % 8, a castle (location - 1) % 2.
     private static OutSession Start(
         int location,
-        int layout,
-        byte x,
-        byte y,
         VideoAdapter adapter = VideoAdapter.Ega,
         Func<string, int, byte[]?>? overrideAsset = null) => OutSession.Start(
         new OutHandoff(adapter, 2),
         (file, size) => file switch
         {
-            "PLAYER2.U1" => InteriorDataFixture.Player(x, y),
-            "OUT.EXE" => InteriorDataFixture.Executable(
-                location,
-                x,
-                y,
-                layout),
+            "PLAYER2.U1" => InteriorDataFixture.Player(InteriorDataFixture.At(location).X, InteriorDataFixture.At(location).Y),
             "MAP.BIN" => OverworldDataFixture.CreateMap(),
             "TCD.BIN" => overrideAsset?.Invoke(file, size) ?? InteriorDataFixture.Layouts(),
             "CGATILES.BIN" or "EGATILES.BIN" or "T1KTILES.BIN" => OverworldDataFixture.CreateMapTiles(adapter),
             _ => overrideAsset?.Invoke(file, size) ?? InteriorDataFixture.Tiles(adapter)
-        });
+        }, DungeonDataFixture.Clock); // A fixed clock keeps the overworld spawn rolls repeatable.
+
+    private static (int X, int Y) Point(int location) => InteriorDataFixture.At(location);
+
+    private static string Name(int location) => location switch
+    {
+        9 => "Arnold",
+        32 => "Lost Friends",
+        33 => "The Castle of Lord British",
+        40 => "The Castle of Shamino",
+        _ => throw new ArgumentOutOfRangeException(nameof(location))
+    };
 
     private static byte[] View(OutSession session)
     {

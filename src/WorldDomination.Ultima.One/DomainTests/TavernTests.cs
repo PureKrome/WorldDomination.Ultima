@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>OUT 622c (pub), 5ec9 (seduction, tips), 616f/619c (courtier test) and 32f8 (pub banner), against the ported DOS texts.</summary>
 public sealed class TavernTests
 {
-    private const int Data = 0xd680, CoinsOffset = 0x24, StaminaOffset = 0x1c, WisdomOffset = 0x20, SexOffset = 0x14;
+    private const int CoinsOffset = 0x24, StaminaOffset = 0x1c, WisdomOffset = 0x20, SexOffset = 0x14;
     private const int Banner = 0x7ec, Seduced = 0xddf, Wench = 0xe7a, Lecher = 0xe81;
     private const int Story1 = 0xf85, Story2 = 0x1005;
 
@@ -282,7 +282,7 @@ public sealed class TavernTests
         int sex = 0,
         ushort seed = 0x1234)
     {
-        var player = InteriorDataFixture.Player(39, 39);
+        var player = InteriorDataFixture.Player(OutTradeTests.Town);
         Word(player, CoinsOffset, coins);
         Word(player, StaminaOffset, stamina);
         Word(player, WisdomOffset, wisdom);
@@ -293,31 +293,24 @@ public sealed class TavernTests
         Array.Fill(map, (byte)0x11);
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(2 * 38 + 19) * 18 + 17] = OutTavern.Counter;
-        byte[] executable = OutTradeTests.TownExecutable();
-
-        if (courtier)
-        {
-            // Slot 0 of layout 2 (the fixture clears them all): a courtier east of the entry square.
-            int actor = Data + 0x31dc + 2 * 15 * 8;
-            Word(executable, actor, 0x32);
-            Word(executable, actor + 2, 20);
-            Word(executable, actor + 4, 17);
-            Word(executable, actor + 6, 500);
-        }
-
         var session = OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
             (file, _) => file switch
             {
                 "PLAYER2.U1" => player,
-                "OUT.EXE" => executable,
                 "MAP.BIN" => map,
                 "TCD.BIN" => layouts,
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
-        _ = session.Enter();
+        _ = InteriorDataFixture.EnterEmpty(session);
+        if (courtier)
+        {
+            // A courtier east of the entry square.
+            InteriorDataFixture.Actor(session, 0, 0x32, 20, 17, 500);
+        }
+
         return session;
     }
 

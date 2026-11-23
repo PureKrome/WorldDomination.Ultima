@@ -7,10 +7,10 @@ public sealed partial class OutSession
 {
     private const int LastCastleQuest = 8, QuestPending = -1, QuestComplete = 1;
     private const int QuestSound = 5, NoEffectSound = 6;
-    private const int LandmarkWeapon = 2, LandmarkNoGain = 6, LandmarkAttributes = 0x3708;
+    private const int LandmarkWeapon = 2, LandmarkNoGain = 6;
     private const int MaximumAttribute = 99, StrengthAttribute = 1;
     private const int RescueReward = 500, SpaceAceVessels = 20, TimeTravelExperience = 7000;
-    private const int TimeMachineCap = 9, PlacementAttempts = 500, PrincessNames = 0x31cc;
+    private const int TimeMachineCap = 9, PlacementAttempts = 500;
     private const byte TimeMachineTile = 18;
     private const int GemWaitTicks = 10, PrincessWaitTicks = 5;
     private bool _questCompleted;
@@ -55,18 +55,9 @@ public sealed partial class OutSession
 
     private OutEnterResult VisitLandmark(int location)
     {
-        if (_executable.LocationName(location) is not { } name)
-        {
-            return new OutEnterResult.Unavailable("Invalid OUT.EXE landmark name.");
-        }
-
-        int index = location - OutExecutable.FirstLandmark;
-        int selector = _executable.Word(LandmarkAttributes, index);
-        if (index != LandmarkNoGain && !(index == LandmarkWeapon && selector == 0) &&
-            (selector is < 1 or > 6))
-        {
-            return new OutEnterResult.Unavailable("Invalid OUT.EXE landmark attribute.");
-        }
+        string name = OutData.LocationNames[location];
+        int index = location - OutData.FirstLandmark;
+        int selector = OutData.LandmarkAttributes[index];
 
         // 50dd–50ff: the quest check precedes the repeat-visit guard.
         _questCompleted = (index & 1) != 0 && CompleteQuest(LastCastleQuest - index);
@@ -105,8 +96,8 @@ public sealed partial class OutSession
                 {
                     _record.Inventory.ChangeOwned(OutItemKind.Weapon, weapon, 1);
                     // "You find a" (DS:0b82), "n" before a vowel (b900 on the DS:2804 name), a space, the DS:277e name, "!".
-                    string weaponName = _itemNames.Get(OutItemKind.Weapon, weapon);
-                    string article = OutText.IsVowel(_itemNames.ShortWeaponName(weapon)) ? "n" : "";
+                    string weaponName = OutItemNames.Get(OutItemKind.Weapon, weapon);
+                    string article = OutText.IsVowel(OutItemNames.ShortWeaponName(weapon)) ? "n" : "";
                     return OutText.YouFind + article + " " + weaponName + OutText.Exclaim;
                 }
             }
@@ -123,7 +114,7 @@ public sealed partial class OutSession
         int amount = Math.Min((stat + 8) / 10, MaximumAttribute - stat);
         _record.AddAttribute(selector, amount);
         // 50c6: "Thou dost gain " (DS:0b8d), the amount, a space and the DS:28aa attribute name; no punctuation.
-        string attribute = _executable.TextAt(_executable.Word(OutText.AttributeNames, selector));
+        string attribute = OutData.AttributeNames[selector];
         return OutText.ThouDostGain + amount.ToString(CultureInfo.InvariantCulture) + " " + attribute;
     }
 
@@ -204,11 +195,7 @@ public sealed partial class OutSession
         var cells = new List<OutTextCell>();
         if ((castle & 1) != 0)
         {
-            if (_executable.LocationName(OutExecutable.FirstLandmark + LastCastleQuest - castle) is not { } target)
-            {
-                return _dialogue.Acknowledge("Invalid OUT.EXE quest target.");
-            }
-
+            string target = OutData.LocationNames[OutData.FirstLandmark + LastCastleQuest - castle];
             _record.SetQuest(castle, QuestPending);
             cells.Add(Placed(0xb, 6, OutText.FindFirst));
             cells.Add(Placed(castle switch { 1 => 8, 3 => 10, _ => 9 }, 8, target));
@@ -334,7 +321,7 @@ public sealed partial class OutSession
         var cells = new List<OutTextCell>
         {
             Placed(5, shift + 5, OutText.Saved1),
-            Placed(5, shift + 6, _executable.TableText(PrincessNames, visit.CastleQuest - 1) + OutText.Saved2),
+            Placed(5, shift + 6, OutData.PrincessNames[visit.CastleQuest - 1] + OutText.Saved2),
             Placed(8, shift + 7, OutText.Saved3),
             Placed(0xc, shift + 8, OutText.Saved4)
         };

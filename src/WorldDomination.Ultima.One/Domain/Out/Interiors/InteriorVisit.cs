@@ -7,11 +7,10 @@ internal sealed partial class InteriorVisit
     private const int CastleLayouts = 2, TownLayouts = 8;
     internal const int LayoutFileSize = (CastleLayouts + TownLayouts) * LayoutSize;
     private const byte Floor = 1, LockedDoor = 0x0b, Player = 0x12, HiddenTile = 0x3f;
-    private const int ActorTable = 0x31dc, ActorCount = 15, ActorSize = 8, EmptyActor = -1;
+    private const int ActorCount = 15, ActorFields = 4, EmptyActor = -1;
     private readonly (int Tile, int X, int Y, int Hits)[] _actors;
     private readonly byte[] _layout;
     private readonly byte[] _background;
-    private readonly OutExecutable _executable;
 
     internal OutZone Zone { get; }
     internal (int X, int Y) Position { get; private set; }
@@ -21,8 +20,10 @@ internal sealed partial class InteriorVisit
     internal byte CounterTile => _layout[Offset(Position.X, Position.Y)];
     internal byte[] TransportTerrain { get; } = new byte[3];
 
+    /// <summary>The live actor table (tile, x, y, hits; tile -1 is empty), copied from DS:31dc at entry.</summary>
+    internal (int Tile, int X, int Y, int Hits)[] Actors => _actors;
+
     private InteriorVisit(
-        OutExecutable executable,
         OutZone zone,
         int index,
         byte[] layout,
@@ -30,10 +31,9 @@ internal sealed partial class InteriorVisit
         int location,
         string name)
     {
-        _executable = executable;
         Zone = zone;
         LayoutIndex = index;
-        CastleQuest = location - (OutExecutable.FirstCastle - 1);
+        CastleQuest = location - (OutData.FirstCastle - 1);
         Name = name;
         _layout = layout;
         _actors = actors;
@@ -41,13 +41,12 @@ internal sealed partial class InteriorVisit
         _background = Array.ConvertAll(layout, tile => tile < TownTileSet.Count ? tile : Floor);
     }
 
-    internal static InteriorVisit? Create(
-        OutExecutable executable,
+    internal static InteriorVisit Create(
         ReadOnlySpan<byte> layouts,
         int location,
         string name)
     {
-        bool castle = location >= OutExecutable.FirstCastle;
+        bool castle = location >= OutData.FirstCastle;
         int index = castle ? (location - 1) % CastleLayouts : CastleLayouts + (location - 1) % TownLayouts;
         var layout = layouts.Slice(index * LayoutSize, LayoutSize).ToArray();
         if (castle)
@@ -58,23 +57,16 @@ internal sealed partial class InteriorVisit
             layout[Offset(35, y)] = LockedDoor;
         }
 
+        // load_town_people (20fc) copies the 15 actors of the layout from DS:31dc (tile, x, y, hits).
         var actors = new (int Tile, int X, int Y, int Hits)[ActorCount];
+        var table = OutData.InteriorActors.Slice(index * ActorCount * ActorFields, ActorCount * ActorFields);
         for (int i = 0; i < actors.Length; i++)
         {
-            int offset = ActorTable + (index * ActorCount + i) * ActorSize;
-            int tile = executable.SignedWord(offset);
-            int x = executable.SignedWord(offset + 2);
-            int y = executable.SignedWord(offset + 4);
-            if (tile != EmptyActor && (tile is < 0 or >= TownTileSet.Count || !Contains(x, y)))
-            {
-                return null;
-            }
-
-            actors[i] = (tile, x, y, executable.SignedWord(offset + 6));
+            var actor = table.Slice(i * ActorFields, ActorFields);
+            actors[i] = (actor[0], actor[1], actor[2], actor[3]);
         }
 
         return new(
-            executable,
             castle ? OutZone.Castle : OutZone.Town,
             index,
             layout,

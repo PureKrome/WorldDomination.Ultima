@@ -31,12 +31,13 @@ Search `analysis/ghidra-out/OUT.EXE/decompiled.c` for `==== <name> @` to read an
   integer line stepping in `a8ac`. `3df5` passes cell depth + 1 via `3bf5`/`3c13` without a depth
   guard: at five cells ahead, `ac91` clamps chest/coffin depth 6 to the farthest origin (index 4)
   and shift 5 (`aca2`–`acc4`). The ladder helpers instead skip depth 6 before calling `ac91`.
-- **Data is read at runtime.** Continue reads the user's MZ `OUT.EXE`. The 69,858-byte
-  reference build has a `0x200`-byte header and DS data at file offset `0xd680` (entry `0000`, listing
-  CS `1000` and DS `1d48`). The loader uses the coordinate and name tables (`18c8`/`191c`, `307c`),
-  block and perspective word tables (`3820`/`3840`, `3808`/`3814`) and sprite pointers/origins
-  (`2480`/`24bc`). Missing or malformed executable/overworld data prevents Continue; invalid
-  dungeon-specific tables are an E failure. No DOS code runs and no asset bytes are bundled. The port's direct palette-index raster
+- **Tables are ported into source (#120, decision U1-16).** OUT.EXE is not read at runtime. The values
+  come from the 69,858-byte reference build (`0x200`-byte header, DS data at file offset `0xd680`;
+  entry `0000`, listing CS `1000` and DS `1d48`) and live in `OutData` with their DS offsets: the
+  coordinate and name tables (`18c8`/`191c`, `307c`, monster names `3930`), block and perspective word
+  tables (`3820`/`3840`, `3808`/`3814`), sprite origins (`24bc`) and the sprite strokes `1d10`–`247f`
+  that the `2480` pointers address (sprite 20 at `22e4` is only the end marker). Missing or malformed
+  overworld data (`MAP.BIN`, tiles) still prevents Continue. No DOS code runs. The port's direct palette-index raster
   has no DOS hardware framebuffer, sound or BIOS text, and message layout is not pixel-exact.
   The port draws visible chest and coffin sprites but omits their DOS item-name announcements.
 - **Independent DOS observation.** At location 49, overworld (48,11), record seed 0 and turn 100:

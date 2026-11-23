@@ -5,7 +5,7 @@ internal sealed partial class DungeonRun
     private const int Prayer = 0, OpenSpell = 1, UnlockSpell = 2, Missile = 3, Steal = 4;
     private const int LadderDown = 5, LadderUp = 6, Blink = 7, Create = 8, Destroy = 9, Kill = 10;
     private const int ThiefClass = 3, CoffinAmbush = 104, TrapRoll = 75, MissileRange = 5;
-    private const int Incantations = 0x2b56, RefusalSound = 1, TrapSound = 2, SpellSuccessSound = 5, SpellFailureSound = 6;
+    private const int RefusalSound = 1, TrapSound = 2, SpellSuccessSound = 5, SpellFailureSound = 6;
 
     private static bool OpenOrLadder(DungeonCell cell) =>
         cell is DungeonCell.Open or DungeonCell.LadderUp or DungeonCell.LadderDown;
@@ -78,7 +78,7 @@ internal sealed partial class DungeonRun
         if (spell == Prayer)
         {
             // 1769: the command line ends, DS:2b56[0] is printed on its own line, then a random spell takes effect.
-            messages.Add(_data.Executable.TableText(Incantations, Prayer));
+            messages.Add(OutData.Incantations[Prayer]);
             spell = _random.Next(1, Kill);
             spell = spell == Steal ? LadderDown : spell;
         }

@@ -192,7 +192,6 @@ public sealed class OutSoundTests
         var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
         {
             "PLAYER2.U1" => record,
-            "OUT.EXE" => DungeonDataFixture.Create(49, 48, 11),
             _ => DungeonDataFixture.ReadAsset(file)
         }, DungeonDataFixture.Clock);
         session.EnterDungeon();
@@ -210,15 +209,9 @@ public sealed class OutSoundTests
     [Fact]
     public void NavigateDungeon_AttackWithRangelessWeapon_RefusesWithTheDosLineAndSoundOne()
     {
-        // Arrange. 10c2: "Attack with " + the DS:2804 name + "?" and sound 1 when the weapon has no range.
-        var session = StartDungeon(
-            record => Word(record, 0x2a, 1),
-            exe =>
-            {
-                const int Data = 0xd680, Name = 0x3790;
-                Word(exe, Data + 0x2804 + 2, Name);
-                "dagger"u8.CopyTo(exe.AsSpan(Data + Name));
-            });
+        // Arrange. 10c2: "Attack with " + the DS:2804 name + "?" and sound 1 when the weapon has no range; rope and
+        // spikes (weapon 4) has a zero DS:26de range.
+        var session = StartDungeon(record => Word(record, 0x2a, 4));
         session.TakeSounds();
 
         // Act.
@@ -226,7 +219,7 @@ public sealed class OutSoundTests
 
         // Assert.
         result.ShouldBe(DungeonCommandResult.CannotAttack);
-        session.AttackRefusal.ShouldBe(OutText.AttackWith + "dagger" + OutText.Query);
+        session.AttackRefusal.ShouldBe(OutText.AttackWith + "rope" + OutText.Query);
         session.TakeSounds().ShouldBe([1]);
     }
 
@@ -249,10 +242,8 @@ public sealed class OutSoundTests
         session.TakeSounds().ShouldBe([1]);
     }
 
-    private static OutSession StartDungeon(Action<byte[]> patch, Action<byte[]>? patchExe = null)
+    private static OutSession StartDungeon(Action<byte[]> patch)
     {
-        byte[] exe = DungeonDataFixture.Create(49, 48, 11);
-        patchExe?.Invoke(exe);
         byte[] record = PlayerRecordFixture.Create();
         Word(record, 0x32, 0);
         Word(record, 0x34, 48);
@@ -264,7 +255,6 @@ public sealed class OutSoundTests
         var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
         {
             "PLAYER2.U1" => record,
-            "OUT.EXE" => exe,
             _ => DungeonDataFixture.ReadAsset(file)
         }, DungeonDataFixture.Clock);
         session.EnterDungeon();
@@ -292,9 +282,8 @@ public sealed class OutSoundTests
         {
             "PLAYER2.U1" => Player(soundOn, vehicle, food),
             "MAP.BIN" => map ?? Grass(),
-            "OUT.EXE" => DungeonDataFixture.Create(),
             _ => new byte[6656]
-        });
+        }, DungeonDataFixture.Clock); // A fixed clock keeps the overworld spawn rolls repeatable.
 
     private static byte[] Player(bool soundOn, int vehicle, int food = 80)
     {

@@ -253,18 +253,8 @@ internal static class OutText
     internal const string Resurrection = "Attempting resurrection!"; // DS:3a0a.
     internal const string CannotLeave = "Thy canst not leave it here!"; // DS:0154.
 
-    /// <summary>The direction pointer table at DS:37d4 (1 West, 2 East, 3 North, 4 South; 0 is empty).</summary>
-    internal const int DirectionTable = 0x37d4;
-
-    /// <summary>The blocked_message pointer table at DS:37ae; index 5 is "Blocked by a".</summary>
+    /// <summary>The index of "Blocked by a" in the DS:37ae blocked_message table (<see cref="OutData.BlockedMessages"/>).</summary>
     internal const int BlockedByMonster = 5;
-    internal const int BlockedTable = 0x37ae;
-
-    /// <summary>The attribute name pointer table at DS:28aa, indexed by the DS:3708 selector.</summary>
-    internal const int AttributeNames = 0x28aa;
-
-    /// <summary>The weapon name pointer table at DS:277e used by the Ready menu and the thief.</summary>
-    internal const int WeaponNames = 0x277e;
 
     /// <summary>OUT 1000:b900: whether the first character is A, E, I, O or U.</summary>
     internal static bool IsVowel(string name) =>

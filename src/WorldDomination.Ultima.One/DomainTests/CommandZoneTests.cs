@@ -13,7 +13,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// </summary>
 public sealed class CommandZoneTests
 {
-    private const int Location = 9, Layout = 2, Data = 0xd680, Text = 0x3740, ContinentTable = 0x3174;
+    private const int Location = 9;
     private const byte Grass = 0x11, Water = 0x00, Woods = 0x22;
     private const int Overworld = 0, Town = 1, Dungeon = 3;
 
@@ -109,7 +109,7 @@ public sealed class CommandZoneTests
     }
 
     [Theory]
-    [InlineData(Grass, new[] { OutText.InLands, "QA Realm" })]
+    [InlineData(Grass, new[] { OutText.InLands, "of Lord British" })]
     [InlineData(Water, new[] { OutText.AtSea })]
     [InlineData(Woods, new[] { OutText.InWoods })]
     public void Interact_InformOnTheOverworld_NamesTheTerrainAndContinent(byte fill, string[] expected)
@@ -139,7 +139,7 @@ public sealed class CommandZoneTests
         session.Interact('I');
 
         // Assert.
-        session.TurnMessages.ShouldBe([OutText.CityOfLower + "QA Interior"]);
+        session.TurnMessages.ShouldBe([OutText.CityOfLower + "Arnold"]);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class CommandZoneTests
         session.Interact('I');
 
         // Assert.
-        session.TurnMessages.ShouldBe(["QA Cellar"]);
+        session.TurnMessages.ShouldBe(["The Unholy Hole"]);
     }
 
     [Fact]
@@ -165,8 +165,8 @@ public sealed class CommandZoneTests
         var result = session.Enter();
 
         // Assert.
-        result.ShouldBe(new OutEnterResult.Entered(OutZone.Town, "QA Interior"));
-        session.TurnMessages.ShouldBe([OutText.TheCityOf + "QA Interior"]);
+        result.ShouldBe(new OutEnterResult.Entered(OutZone.Town, "Arnold"));
+        session.TurnMessages.ShouldBe([OutText.TheCityOf + "Arnold"]);
     }
 
     [Theory]
@@ -212,23 +212,13 @@ public sealed class CommandZoneTests
         bool enter = true,
         byte[]? player = null)
     {
-        const byte X = 49, Y = 40;
+        // Town 9 and dungeon 49 at their DS:18c8/191c coordinates; (49,40) on the first continent is no location.
         bool dungeon = zone == Dungeon;
         bool town = zone == Town || onTown;
-        byte[] record = player ?? InteriorDataFixture.Player(dungeon ? (byte)48 : X, dungeon ? (byte)11 : Y);
+        var (x, y) = dungeon ? InteriorDataFixture.At(49) : town ? InteriorDataFixture.At(Location) : ((byte)49, (byte)40);
+        byte[] record = player ?? InteriorDataFixture.Player(x, y);
         Word(record, 0x38, 1);
         Word(record, 0x16, 9999);
-        byte[] exe = dungeon
-            ? DungeonDataFixture.Create(49, 48, 11)
-            : InteriorDataFixture.Executable(Location, town ? X : (byte)1, town ? Y : (byte)1, Layout);
-        System.Text.Encoding.ASCII.GetBytes("QA Realm\0").CopyTo(exe, Data + Text);
-        Word(exe, Data + ContinentTable, Text);
-        if (!town && !dungeon)
-        {
-            // Location 49 shares coordinate (1,1) in the interior fixture; keep the player off every location.
-            exe.AsSpan(Data + 0x18c8, 84).Fill(0xff);
-        }
-
         byte[] map = new byte[168 * 156 / 2];
         Array.Fill(map, fill);
         var session = OutSession.Start(
@@ -236,7 +226,6 @@ public sealed class CommandZoneTests
             (file, _) => file switch
             {
                 "PLAYER2.U1" => record,
-                "OUT.EXE" => exe,
                 "MAP.BIN" => map,
                 "TCD.BIN" => InteriorDataFixture.Layouts(),
                 "CGATILES.BIN" or "EGATILES.BIN" or "T1KTILES.BIN" => OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega),
@@ -246,6 +235,10 @@ public sealed class CommandZoneTests
         if (enter && zone != Overworld)
         {
             session.Enter().ShouldBeOfType<OutEnterResult.Entered>();
+            if (town)
+            {
+                InteriorDataFixture.ClearActors(session);
+            }
         }
 
         return session;

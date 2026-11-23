@@ -15,7 +15,6 @@ public sealed partial class OutSession
         ? castle.Get(
             _record,
             _survival.Random,
-            _itemNames,
             _turnMessages,
             Play)
         : Refuse(OutText.GetWord + (Zone == OutZone.Town ? OutText.GetWhat : "") + OutText.Query);
@@ -34,12 +33,12 @@ public sealed partial class OutSession
     // 564b I)nform outside a dungeon. The command line is DS:0c59; the answer follows on its own lines.
     private string Inform()
     {
-        int location = _executable.LocationAt(Position);
+        int location = OutData.LocationAt(Position);
         if (location != 0)
         {
             // Towns (below 33) are prefixed by DS:0c6b; castles and landmarks print only the name.
-            string name = _executable.LocationName(location) ?? "";
-            _turnMessages.Add(location < OutExecutable.FirstCastle ? OutText.CityOfLower + name : name);
+            string name = OutData.LocationNames[location];
+            _turnMessages.Add(location < OutData.FirstCastle ? OutText.CityOfLower + name : name);
         }
         else
         {
@@ -55,7 +54,7 @@ public sealed partial class OutSession
             else
             {
                 _turnMessages.Add(OutText.InLands);
-                _turnMessages.Add(_executable.ContinentName(OutMap.Continent(Position)) ?? "");
+                _turnMessages.Add(OutData.ContinentName(OutMap.Continent(Position)) ?? "");
             }
         }
 

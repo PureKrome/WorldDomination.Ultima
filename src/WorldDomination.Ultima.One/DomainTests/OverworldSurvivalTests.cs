@@ -8,7 +8,8 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class OverworldSurvivalTests
 {
-    private const int Data = 0xd680;
+    // The DS:1a14 skull bitmap has 3938 set bits.
+    private const int SkullPixels = 3938;
     private const int FirstObject = 0xc4, ObjectStride = 16;
     private const int SeedAtFixtureMidnight = unchecked((ushort)-(0x1eb % 999));
     private const uint StartingTurns = PlayerRecordFixture.Turns;
@@ -112,14 +113,14 @@ public sealed class OverworldSurvivalTests
     public void Pass_SpawnAndAttackVectors_RunsSpawnBeforeActorsAndAttacksInReverse()
     {
         // Arrange.
-        byte[] data = Tables();
-        Word(data, Data + 0x16cc, 79);
-        Word(data, Data + 0x3698 + 2 * 7, 6);
+        // Experience 3000 is rank 3: spawn chance 95 (DS:16cc) and type 7 has strength 6 (DS:3698).
+        byte[] spawner = Player();
+        Word(spawner, 0x26, 3000);
         byte[] map = Grass();
         map[28 * 84 + 23] = 0x22;
-        var spawning = Start(Player(), map, data);
+        var spawning = Start(spawner, map);
         byte[] record = Player();
-        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 1, 37, 58, 22, 10);
         AddObject(record, 2, 25, 57, 23, 10);
         var fighting = Start(record);
 
@@ -136,17 +137,17 @@ public sealed class OverworldSurvivalTests
         Read(bytes, FirstObject + 2).ShouldBe(2);
         Read(bytes, FirstObject + 4).ShouldBe(47);
         Read(bytes, FirstObject + 6).ShouldBe(28);
-        Read(bytes, FirstObject + 8).ShouldBe(62);
-        fighting.HitPoints.ShouldBe(148); // After the poll and spawn rolls, tile 25 misses and tile 19 deals 2.
+        Read(bytes, FirstObject + 8).ShouldBe(65); // 10 * 6 + rank 3 + 2.
+        fighting.HitPoints.ShouldBe(148); // After the poll and spawn rolls, tile 25 misses and tile 37 deals 2.
     }
 
     [Fact]
     public void Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout()
     {
-        // Arrange. Same vector as above: tile 25 (long name) misses, then tile 19 (short name) deals 2.
+        // Arrange. Same vector as above: tile 25 (Pirate ship, a long name) misses, then tile 37 (Thief, short) deals 2.
         byte[] record = Player();
         Word(record, 0x38, 1);
-        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 1, 37, 58, 22, 10);
         AddObject(record, 2, 25, 57, 23, 10);
         var session = Start(record);
 
@@ -157,9 +158,9 @@ public sealed class OverworldSurvivalTests
         session.HitPoints.ShouldBe(148);
         session.TurnMessages.ShouldBe(
         [
-            "QA long archer" + OutText.Attacks,
+            "Pirate ship" + OutText.Attacks,
             OutText.Missed,
-            "QA imp" + OutText.Attacks + OutText.HitBang,
+            "Thief" + OutText.Attacks + OutText.HitBang,
             " 2" + OutText.DamageWord
         ]);
         session.TakeSounds().ShouldBe([3, 3, 2]); // 81fc: sound 3 per attack, sound 2 on the hit.
@@ -180,7 +181,7 @@ public sealed class OverworldSurvivalTests
         // Assert.
         session.HitPoints.ShouldBe(144);
         session.TurnMessages.ShouldBe(
-            ["QA long archer" + OutText.Attacks, OutText.HitPrefix + " 6" + OutText.DamageWord]); // a966 pads to two digits.
+            ["Pirate ship" + OutText.Attacks, OutText.HitPrefix + " 6" + OutText.DamageWord]); // a966 pads to two digits.
     }
 
     [Fact]
@@ -198,7 +199,7 @@ public sealed class OverworldSurvivalTests
 
         // Assert.
         session.HitPoints.ShouldBe(150);
-        session.TurnMessages.ShouldBe(["QA imp" + OutText.Attacks + " " + OutText.Missed]);
+        session.TurnMessages.ShouldBe(["Wandering warlock" + OutText.Attacks, OutText.Missed]); // Names of nine or more characters miss on a new line.
     }
 
     [Fact]
@@ -334,10 +335,11 @@ public sealed class OverworldSurvivalTests
         // Arrange.
         var woods = Grass();
         woods.AsSpan().Fill(0x22);
-        var data = Tables();
-        Word(data, Data + 0x16cc, 100); // Seed 0: spawn draw 78 before or 147 after the damage roll.
-        var timeout = Start(Player(), woods, data);
-        var wrongDirection = Start(Player(), woods, data);
+        // Seed 0: spawn draw 78 before or 147 after the damage roll; rank 3 (experience 3000) spawns below 95.
+        byte[] player = Player();
+        Word(player, 0x26, 3000);
+        var timeout = Start(player, woods);
+        var wrongDirection = Start(player, woods);
 
         // Act.
         timeout.BeginAttack();
@@ -466,47 +468,6 @@ public sealed class OverworldSurvivalTests
     }
 
     [Fact]
-    public void Start_MalformedExecutableOrRuleTable_RejectsBeforePlay()
-    {
-        // Arrange.
-        byte[] missingTables = Tables();
-        Word(missingTables, Data + 0x368c, 0);
-        byte[] missingName = Tables();
-        Word(missingName, Data + 0x2ab8 + 2 * 14, 0xffff);
-
-        // Act.
-        var badHeader = Record.Exception(() => Start(Player(), tables: "MZ"u8.ToArray()));
-        var badTable = Record.Exception(() => Start(Player(), tables: missingTables));
-        var badName = Record.Exception(() => Start(Player(), tables: missingName));
-
-        // Assert.
-        badHeader.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith("OUT.EXE:");
-        badTable.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
-        badName.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
-    }
-
-    [Fact]
-    public void Start_MissingExecutable_RejectsWithoutRuleDefaults()
-    {
-        // Arrange.
-        byte[] record = Player();
-
-        // Act.
-        var failure = Record.Exception(() => OutSession.Start(
-            new(VideoAdapter.Ega, 2),
-            (file, _) => file switch
-            {
-                "PLAYER2.U1" => record,
-                "OUT.EXE" => throw new FileNotFoundException("OUT.EXE: file not found.", file),
-                _ => DungeonDataFixture.ReadAsset(file)
-            },
-            DungeonDataFixture.Clock));
-
-        // Assert.
-        failure.ShouldBeOfType<FileNotFoundException>().FileName.ShouldBe("OUT.EXE");
-    }
-
-    [Fact]
     public void AdvanceDosTimerTick_Starvation_BlocksSaveThenRestoresVerifiedVitalsAndLocation()
     {
         // Arrange.
@@ -548,15 +509,12 @@ public sealed class OverworldSurvivalTests
     [Fact]
     public void AdvanceDosTimerTick_Starvation_BlanksViewAndShowsDosDeathLinesAndSounds()
     {
-        // Arrange. Same starvation vector as above, with sound on and an invented two-pixel skull bitmap:
-        // the first bit of row 0 and the last bit of row 94 (DS:1a14, four words per row).
+        // Arrange. Same starvation vector as above, with sound on. The DS:1a14 skull starts on row 0 with word 1
+        // 0x003f, so screen x 154 to 159 are its first pixels.
         byte[] record = Player(vehicle: 1);
         Word(record, 0x28, 1);
         Word(record, 0x38, 1);
-        byte[] tables = Tables();
-        Word(tables, Data + 0x1a14, 0x8000);
-        Word(tables, Data + 0x1a14 + 94 * 8 + 6, 0x0001);
-        var session = Start(record, tables: tables);
+        var session = Start(record);
         var view = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
         session.Pass();
         session.Pass();
@@ -577,10 +535,11 @@ public sealed class OverworldSurvivalTests
 
         // Assert.
         // c47c: a074(8,8,0x137,0x97,0) clears the whole view; ab9d draws from screen (128,31) in EGA colour 15.
-        int first = (31 - 8) * OutSession.ViewWidth + 128 - 8;
-        int last = (31 - 8 + 94) * OutSession.ViewWidth + 128 - 8 + 63;
-        (view[first], view[last]).ShouldBe(((byte)15, (byte)15));
-        view.Count(pixel => pixel != 0).ShouldBe(2);
+        int row = (31 - 8) * OutSession.ViewWidth + 128 - 8;
+        view.AsSpan(row, 26).ToArray().ShouldAllBe(pixel => pixel == 0);
+        view.AsSpan(row + 26, 6).ToArray().ShouldAllBe(pixel => pixel == 15);
+        view[row + 32].ShouldBe((byte)15); // Word 2 is 0xfc00.
+        view.Count(pixel => pixel != 0).ShouldBe(SkullPixels);
         deathSounds.ShouldBe([2, 2, 2]);
         atDeath.ShouldBe(["QA Walker" + OutText.ThouArtDead]);
         beforePause.ShouldBe(atDeath);
@@ -642,7 +601,7 @@ public sealed class OverworldSurvivalTests
     public void Pass_AdjacentAttackersWithSoundOn_DrawTheProjectileAndHoldItOnTheHit()
     {
         // Arrange. The attack vector of Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout: the long archer
-        // misses (sound 3 on its step), then the imp steps on sound 3 and lands on the player while sound 2 plays.
+        // misses (sound 3 on its step), then tile 19 steps on sound 3 and lands on the player while sound 2 plays.
         byte[] record = Player();
         Word(record, 0x38, 1);
         AddObject(record, 1, 19, 58, 22, 10);
@@ -665,7 +624,7 @@ public sealed class OverworldSurvivalTests
     {
         // Arrange. 0cf3 prints "Killed the <name>" inline, then 0761 continues the line for a short name.
         byte[] record = Player();
-        AddObject(record, 1, 19, 58, 22, 1);
+        AddObject(record, 1, 37, 58, 22, 1);
         var session = Start(record);
 
         // Act.
@@ -675,7 +634,7 @@ public sealed class OverworldSurvivalTests
         result.ShouldBe(OutAttackResult.Killed);
         session.Coins.ShouldBe(16);
         session.TurnMessages.ShouldBe(
-            [OutText.KilledThe + "QA imp" + OutText.ShortExclaim + "6" + OutText.Copper, " 1" + OutText.Silver]);
+            [OutText.KilledThe + "Thief" + OutText.ShortExclaim + "6" + OutText.Copper, " 1" + OutText.Silver]);
     }
 
     [Fact]
@@ -685,7 +644,7 @@ public sealed class OverworldSurvivalTests
         // only then lets 0761 end the line and redraw the coins (bdb0) and experience (bd65).
         byte[] record = Player();
         Word(record, 0x38, 1);
-        AddObject(record, 1, 19, 58, 22, 1);
+        AddObject(record, 1, 37, 58, 22, 1);
         var session = Start(record);
         int[] before = [.. session.StatusValues];
 
@@ -699,7 +658,7 @@ public sealed class OverworldSurvivalTests
 
         // Assert.
         flight[3].ShouldBeEmpty();
-        killing[3].ShouldBe(OutText.KilledThe + "QA imp");
+        killing[3].ShouldBe(OutText.KilledThe + "Thief");
         statusWhileKilling.ShouldBe(before);
         session.StatusValues.ShouldBe([session.HitPoints, session.Food, session.Experience, 16]);
         session.MessageRows[2].ShouldBe(" 1" + OutText.Silver);
@@ -711,7 +670,7 @@ public sealed class OverworldSurvivalTests
         // Arrange. 0cf3 prints "Hit the <name>! nn damage" before play_sound(2) holds the projectile on the target.
         byte[] record = Player();
         Word(record, 0x38, 1);
-        AddObject(record, 1, 19, 58, 22, 100);
+        AddObject(record, 1, 37, 58, 22, 100);
         var session = Start(record);
 
         // Act.
@@ -723,17 +682,17 @@ public sealed class OverworldSurvivalTests
         // Assert.
         flight[2].ShouldStartWith("Attack with "); // The command line, already ended by 1072.
         flight[3].ShouldBeEmpty();
-        wounding[2].ShouldStartWith(OutText.HitThe + "QA imp" + OutText.ShortExclaim);
+        wounding[2].ShouldStartWith(OutText.HitThe + "Thief" + OutText.ShortExclaim);
         wounding[2].ShouldEndWith(OutText.DamageWord);
     }
 
     [Fact]
     public void Pass_AttackerWithSoundOn_KeepsTheAttackLineOpenAndRedrawsTheHitPointsAfterTheHit()
     {
-        // Arrange. The vector of Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout: the archer misses, then the imp hits.
+        // Arrange. The vector of Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout: the pirate ship misses, then the thief hits.
         byte[] record = Player();
         Word(record, 0x38, 1);
-        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 1, 37, 58, 22, 10);
         AddObject(record, 2, 25, 57, 23, 10);
         var session = Start(record);
 
@@ -741,7 +700,7 @@ public sealed class OverworldSurvivalTests
         session.Pass();
         string[] archer = [.. session.MessageRows];
         Advance(session, SoundTicks(3));
-        string[] imp = [.. session.MessageRows];
+        string[] thief = [.. session.MessageRows];
         Advance(session, SoundTicks(3));
         string[] landing = [.. session.MessageRows];
         int shownWhileLanding = session.StatusValues[0];
@@ -749,13 +708,13 @@ public sealed class OverworldSurvivalTests
         RunAnimation(session);
 
         // Assert. a043 prints "<name> attacks!" before the first step; " Hit!" and the damage follow sound 2; bc8f comes last.
-        archer[3].ShouldBe("QA long archer" + OutText.Attacks);
-        imp.Skip(1).ToArray().ShouldBe([archer[3], OutText.Missed, "QA imp" + OutText.Attacks]);
-        landing[3].ShouldBe("QA imp" + OutText.Attacks);
+        archer[3].ShouldBe("Pirate ship" + OutText.Attacks);
+        thief.Skip(1).ToArray().ShouldBe([archer[3], OutText.Missed, "Thief" + OutText.Attacks]);
+        landing[3].ShouldBe("Thief" + OutText.Attacks);
         shownWhileLanding.ShouldBe(150);
         actualWhileLanding.ShouldBe(148);
         session.StatusValues[0].ShouldBe(148);
-        session.MessageRows.Skip(1).ToArray().ShouldBe(["QA imp" + OutText.Attacks + OutText.HitBang, " 2" + OutText.DamageWord, ""]);
+        session.MessageRows.Skip(1).ToArray().ShouldBe(["Thief" + OutText.Attacks + OutText.HitBang, " 2" + OutText.DamageWord, ""]);
     }
 
     [Fact]
@@ -765,7 +724,7 @@ public sealed class OverworldSurvivalTests
         // the cursor back at column 1 of row 24, so the next print overwrites the start of the open line.
         byte[] record = Player();
         Word(record, 0x24, 9999);
-        AddObject(record, 1, 19, 58, 22, 1);
+        AddObject(record, 1, 37, 58, 22, 1);
         var session = Start(record);
 
         // Act.
@@ -776,20 +735,20 @@ public sealed class OverworldSurvivalTests
         // Assert.
         result.ShouldBe(OutAttackResult.Killed);
         session.Coins.ShouldBe(9999);
-        killed[3].ShouldBe(OutText.KilledThe + "QA imp");
+        killed[3].ShouldBe(OutText.KilledThe + "Thief");
         session.TurnMessages.ShouldBeEmpty();
-        session.MessageRows[2].ShouldBe("Passed the QA imp");
+        session.MessageRows[2].ShouldBe("Passed the Thief");
     }
 
     [Fact]
     public void Pass_KillWithCoinsAtTheCapThenAttacker_PrintsTheNameOverTheOpenLine()
     {
-        // Arrange. The open "Killed the QA imp" stays on row 24; the next attacker's a043 starts at column 1.
+        // Arrange. The open "Killed the Thief" stays on row 24; the next attacker's a043 starts at column 1.
         byte[] record = Player();
         Word(record, 0x24, 9999);
         Word(record, 0x38, 1);
-        AddObject(record, 1, 19, 58, 22, 1);
-        AddObject(record, 2, 19, 56, 22, 100);
+        AddObject(record, 1, 37, 58, 22, 1);
+        AddObject(record, 2, 37, 56, 22, 100);
         var session = Start(record);
 
         // Act.
@@ -797,8 +756,8 @@ public sealed class OverworldSurvivalTests
         Advance(session, SoundTicks(7) + SoundTicks(2));
         string[] rows = [.. session.MessageRows];
 
-        // Assert. The 15 characters of the attackers name and attack text cover the first 15 of the 17 left on the row.
-        rows[3].ShouldBe("QA imp" + OutText.Attacks + "mp");
+        // Assert. The 14 characters of the attacker's name and attack text cover the first 14 of the 16 left on the row.
+        rows[3].ShouldBe("Thief" + OutText.Attacks + "ef");
     }
 
     private static byte[] ObjectView(int tile, int x, int vehicle = 0)
@@ -846,14 +805,13 @@ public sealed class OverworldSurvivalTests
         }
     }
 
-    private static OutSession Start(byte[] record, byte[]? map = null, byte[]? tables = null) =>
+    private static OutSession Start(byte[] record, byte[]? map = null) =>
         OutSession.Start(
             new(VideoAdapter.Ega, 2),
             (file, _) => file switch
             {
                 "PLAYER2.U1" => record,
                 "MAP.BIN" => map ?? Grass(),
-                "OUT.EXE" => tables ?? Tables(),
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
@@ -872,16 +830,6 @@ public sealed class OverworldSurvivalTests
         Word(record, 0xb8, 57);
         Word(record, 0xba, 22);
         return record;
-    }
-
-    private static byte[] Tables()
-    {
-        byte[] data = DungeonDataFixture.Create();
-        Word(data, Data + 0x26de, 1);
-        Word(data, Data + 0x36e8, 100);
-        Word(data, Data + 0x368c, 10);
-        Word(data, Data + 0x368c + 2 * 3, 3);
-        return data;
     }
 
     private static void AddObject(

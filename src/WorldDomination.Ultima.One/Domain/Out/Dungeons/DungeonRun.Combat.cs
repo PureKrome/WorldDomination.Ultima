@@ -126,7 +126,7 @@ internal sealed partial class DungeonRun
 
         int type = Grid.MonsterAt(source);
         // 873d: "Attacked by <name>!" (DS:16f0, print_monster_name, DS:018d), then sound 3 before the hit roll.
-        messages.Add(OutText.AttackedBy + _data.PrintedName(type) + OutText.Exclaim);
+        messages.Add(OutText.AttackedBy + DungeonData.PrintedName(type) + OutText.Exclaim);
         Sound(AttackSound);
         if (_random.Next(1, 255) <= record.Stamina / 2 + record.Armour * 8 + 56)
         {
@@ -166,7 +166,7 @@ internal sealed partial class DungeonRun
             {
                 // 873d: "Thief stole a" then "n " before a vowel (b900) or a space; names over 11 characters
                 // go on their own line.
-                string name = _data.WeaponName(stolen);
+                string name = DungeonData.WeaponName(stolen);
                 string prefix = OutText.ThiefStole + (OutText.IsVowel(name) ? OutText.ArticleN : " ");
                 messages.AddRange(name.Length > 11 ? [prefix, name] : [prefix + name]);
             }
@@ -270,7 +270,7 @@ internal sealed partial class DungeonRun
 
         int remaining = Grid.HitsAt(target) - damage;
         int type = Grid.MonsterAt(target);
-        string name = _data.PrintedName(type);
+        string name = DungeonData.PrintedName(type);
         const int Annihilate = 10000; // 0953: the Kill spell prints " destroyed!" (DS:01b2) and no "Hit! ".
         bool destroyed = damage == Annihilate;
         if (remaining > 0)

@@ -39,7 +39,6 @@ internal sealed class DungeonLevel
     }
 
     internal DungeonLevel(
-        DungeonData data,
         (int X, int Y) entrance,
         ushort characterSeed,
         int level,
@@ -62,19 +61,19 @@ internal sealed class DungeonLevel
             }
         }
 
-        PlaceBlocks(data, level, rng);
+        PlaceBlocks(level, rng);
         rng.Reseed(contentsSeed);
         PlaceItems(level, rng);
         PlaceLadders(level);
     }
 
-    private void PlaceBlocks(DungeonData data, int level, DungeonRandom rng)
+    private void PlaceBlocks(int level, DungeonRandom rng)
     {
         for (int i = 0; i <= level * 2; i++)
         {
             var cell = rng.Next(1, 255) < 161 ? DungeonCell.Wall : DungeonCell.Field;
             int index = rng.Next(1, DungeonData.BlockCount) - 1;
-            var (x, y) = data.Block(index);
+            var (x, y) = DungeonData.Block(index);
             if ((level & 1) == 0)
             {
                 (x, y) = (y, x);

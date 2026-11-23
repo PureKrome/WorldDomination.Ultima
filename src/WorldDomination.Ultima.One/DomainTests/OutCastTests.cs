@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Out.Sound;
@@ -10,7 +9,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>OUT cmd_cast (19ff) outside dungeons: prayer (1769) and the outdoor Magic Missile and Kill (18fc).</summary>
 public sealed class OutCastTests
 {
-    private const int Data = 0xd680, Text = 0x3740;
     private const int Wisdom = 0x20, Intelligence = 0x22, Class = 0x12, HitPoints = 0x16, Food = 0x28;
     private const int ReadiedSpell = 0x2c, SpellsOwned = 0x80, Seed = 0x32, Sound = 0x38;
     private const int FirstObject = 0xc4, ObjectCount = 0xaa;
@@ -32,7 +30,7 @@ public sealed class OutCastTests
         // Assert. 1769: incantation DS:2b56[0], DS:0332, sound 5, no charge used.
         result.ShouldBe(OutCastResult.Blessed);
         session.CastLine.ShouldBe(OutText.CastWord + "Prayer");
-        session.TurnMessages.ShouldBe(["POTENTIS-LAUDIS!", OutText.ShazamSpaced]);
+        session.TurnMessages.ShouldBe(["\"POTENTIS-LAUDIS!\"", OutText.ShazamSpaced]);
         session.HitPoints.ShouldBe(15);
         session.TakeSounds().ShouldBe([5]);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
@@ -52,7 +50,7 @@ public sealed class OutCastTests
         // Assert. Food is checked only when hit points are at least 15. Ten turns pass before it can fall again.
         result.ShouldBe(OutCastResult.Blessed);
         session.Food.ShouldBeInRange(14, 15);
-        session.TurnMessages.ShouldBe(["POTENTIS-LAUDIS!", OutText.ShazamSpaced]);
+        session.TurnMessages.ShouldBe(["\"POTENTIS-LAUDIS!\"", OutText.ShazamSpaced]);
     }
 
     [Theory]
@@ -79,7 +77,7 @@ public sealed class OutCastTests
 
         // Assert. 1769 draws random(1, 100) < 25, then 8194 range-checks the objects in order.
         result.ShouldBe(expected);
-        session.TurnMessages[0].ShouldBe("POTENTIS-LAUDIS!");
+        session.TurnMessages[0].ShouldBe("\"POTENTIS-LAUDIS!\"");
         session.TurnMessages[1].ShouldBe(expected == OutCastResult.Banished ? OutText.MonsterRemoved : OutText.PrayerIgnored);
         session.TakeSounds().Take(1).ShouldBe(sounds);
     }
@@ -257,7 +255,7 @@ public sealed class OutCastTests
         result.ShouldBe(OutCastResult.Banished);
         animating.ShouldBeTrue();
         flash.ShouldBe(Cell(Start(Flash()), 10, 4));
-        rows.Skip(1).Take(2).ToArray().ShouldBe(["POTENTIS-LAUDIS!", OutText.MonsterRemoved]);
+        rows.Skip(1).Take(2).ToArray().ShouldBe(["\"POTENTIS-LAUDIS!\"", OutText.MonsterRemoved]);
         ticks.ShouldBe(SoundTicks(5));
         Cell(session, 10, 4).ShouldBe(Cell(Start(Player(0, owned: 0)), 10, 4));
         Read(session.CaptureTransfer().Record.Bytes, ObjectCount).ShouldBe(0);
@@ -320,7 +318,6 @@ public sealed class OutCastTests
             {
                 "PLAYER2.U1" => record,
                 "MAP.BIN" => Grass(),
-                "OUT.EXE" => Tables(),
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
@@ -341,42 +338,6 @@ public sealed class OutCastTests
         Word(record, ReadiedSpell, spell);
         Word(record, SpellsOwned + 2 * spell, owned);
         return record;
-    }
-
-    private static byte[] Tables()
-    {
-        byte[] data = DungeonDataFixture.Create();
-        Word(data, Data + 0x26de, 1);
-        Word(data, Data + 0x36e8, 100);
-        Word(data, Data + 0x368c, 10);
-        int next = Text;
-        string[] spells = ["Prayer", "Open", "Unlock", "Magic Missile", "Steal", "Ladder Down", "Ladder Up", "Blink", "Create", "Destroy", "Kill"];
-        for (int i = 0; i < spells.Length; i++)
-        {
-            next = Put(data, 0x2910 + 2 * i, next, spells[i]);
-        }
-
-        string[] incantations = ["POTENTIS-LAUDIS!", "APERTUS!", "PECUNIA!", "VASTO!", "NUDO!", "INFERUS!", "ASCENDO!", "DUCIS-EDUCO!", "STRUXI!", "DELIO!", "INTERFICIO!"];
-        for (int i = 0; i < incantations.Length; i++)
-        {
-            next = Put(data, 0x2b56 + 2 * i, next, incantations[i]);
-        }
-
-        string[] directions = ["", "West", "East", "North", "South"];
-        for (int i = 0; i < directions.Length; i++)
-        {
-            next = Put(data, 0x37d4 + 2 * i, next, directions[i]);
-        }
-
-        return data;
-    }
-
-    private static int Put(byte[] data, int table, int offset, string text)
-    {
-        Word(data, Data + table, offset);
-        byte[] bytes = Encoding.ASCII.GetBytes(text + "\0");
-        bytes.CopyTo(data, Data + offset);
-        return offset + bytes.Length;
     }
 
     private static void AddObject(byte[] record, int index, int tile, int x, int y, int hits)

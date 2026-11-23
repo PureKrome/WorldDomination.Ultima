@@ -40,7 +40,7 @@ public sealed partial class OutSession
         }
 
         int spell = _record.Inventory.Readied(OutItemKind.Spell);
-        CastLine = OutText.CastWord + _itemNames.Get(OutItemKind.Spell, spell);
+        CastLine = OutText.CastWord + OutItemNames.Get(OutItemKind.Spell, spell);
         if (spell == PrayerSpell)
         {
             var prayer = Pray();
@@ -101,7 +101,7 @@ public sealed partial class OutSession
             return OutCastResult.Nothing;
         }
 
-        CastLine += _itemNames.DirectionName(aim is { } named ? (int)named : 0);
+        CastLine += OutItemNames.DirectionName(aim is { } named ? (int)named : 0);
         string incantation = (spell == MissileSpell ? OutText.MissileIncantation : OutText.KillIncantation); // DS:0360, DS:0371.
         int damage = KillDamage;
         if (spell == MissileSpell)
@@ -141,7 +141,7 @@ public sealed partial class OutSession
     // 1769 outdoors: raise hit points, then food, to 15, otherwise a 25% chance to remove a nearby monster.
     private OutCastResult Pray()
     {
-        _turnMessages.Add(_itemNames.Incantation(PrayerSpell));
+        _turnMessages.Add(OutItemNames.Incantation(PrayerSpell));
         if (_record.HitPoints < PrayerFloor)
         {
             _record.SetVitals(PrayerFloor, _record.Food);

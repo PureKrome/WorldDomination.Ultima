@@ -30,14 +30,8 @@ public sealed class DungeonNavigationTests
     public void Generate_ObservedDosEntrySeed_MatchesAdjacentTerrain()
     {
         // Arrange. Only the observed inputs and terrain results come from the DOS run.
-        var data = DungeonData.Read(DungeonDataFixture.Create(
-            location: 49,
-            x: 48,
-            y: 11)).ShouldNotBeNull();
-
-        // Act.
+        // Act. Dungeon 49 is at (48,11) in the DS:18c8/191c table.
         var layout = new DungeonLevel(
-            data,
             (48, 11),
             0,
             1,
@@ -125,19 +119,17 @@ public sealed class DungeonNavigationTests
     }
 
     [Theory]
-    [InlineData(1, "11111111111 17000000001 12332311221 10000006001 13318322331 10000000001 13213213121 10000000001 13323331321 10000000001 11111111111")]
-    [InlineData(2, "11111111111 10000000001 11321213131 10000007001 12321311221 10000000001 11121212121 10060000001 11331223831 10000000001 11111111111")]
-    [InlineData(10, "11111111111 10000000001 13221183131 10000007001 13121113231 10000000001 13213211121 10000000001 11121113831 10000000001 11111111111")]
-    public void Generate_SyntheticRecordAndTables_MatchesColumnMajorTerrain(int floor, string columns)
+    [InlineData(1, "11111111111 17008000001 12332321221 10000006001 13312322331 10000000001 13213113121 10000000001 13323331321 10000000001 11111111111")]
+    [InlineData(2, "11111111111 10000000001 11321213131 10000007001 11323111221 10000000001 11121212121 10060000001 11332223211 10000080001 11111111111")]
+    [InlineData(10, "11111111111 10000000101 13223833231 10100007101 11221123231 10000000001 13213221121 10000000001 11312113111 10100080001 11111111111")]
+    public void Generate_RecordSeedAndDosBlockTables_MatchesColumnMajorTerrain(int floor, string columns)
     {
         // Arrange.
-        var data = DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
         byte[] expected = columns.Replace(" ", string.Empty, StringComparison.Ordinal)
             .Select(code => (byte)(code - '0')).ToArray();
 
         // Act.
         var layout = new DungeonLevel(
-            data,
             (0, 1),
             PlayerRecordFixture.Seed,
             floor,
@@ -163,14 +155,14 @@ public sealed class DungeonNavigationTests
     [Fact]
     public void NavigateDungeon_SearchAndRoundTrip_RegeneratesFloorAndChargesEachCommand()
     {
-        // Arrange. This contents clock leaves the existing navigation route clear of actors.
+        // Arrange. The monsters of the first floor are removed so that they cannot stand on the route.
         var session = Start(
-            DungeonDataFixture.Create(),
             record: null,
             DungeonDataFixture.ClockAt(130));
 
         // Act.
         var entered = session.EnterDungeon();
+        _ = DungeonDataFixture.ClearMonsters(session);
         var initial = (session.DungeonFloor, session.DungeonPosition, session.DungeonFacing);
         var noSearch = session.NavigateDungeon(DungeonCommand.Search);
         var left = session.NavigateDungeon(DungeonCommand.TurnLeft);
@@ -190,6 +182,7 @@ public sealed class DungeonNavigationTests
         var next = (session.DungeonFloor, session.DungeonPosition, session.DungeonFacing);
         var up = session.NavigateDungeon(DungeonCommand.Climb);
         var returned = (session.DungeonFloor, session.DungeonPosition, session.DungeonFacing);
+        _ = DungeonDataFixture.ClearMonsters(session); // The regenerated floor brings new monsters.
         var about = session.NavigateDungeon(DungeonCommand.TurnAround);
         for (int i = 0; i < 6; i++)
         {
@@ -201,7 +194,7 @@ public sealed class DungeonNavigationTests
         var pass = session.NavigateDungeon(DungeonCommand.Pass);
 
         // Assert.
-        entered.ShouldBe(new DungeonEnterResult.Entered("QA Cellar"));
+        entered.ShouldBe(new DungeonEnterResult.Entered("The Unholy Hole"));
         initial.ShouldBe((1, (1, 1), OutDirection.South));
         noSearch.ShouldBe(DungeonCommandResult.FoundNothing);
         left.ShouldBe(DungeonCommandResult.Turned);
@@ -227,95 +220,64 @@ public sealed class DungeonNavigationTests
     public void DrawView_SecretDoorAndLadder_UsesPerspectiveAndFacingSpecificStrokes()
     {
         // Arrange.
-        var session = Start(DungeonDataFixture.Create());
+        var session = Start();
         session.EnterDungeon();
+        _ = DungeonDataFixture.ClearMonsters(session);
         byte[] pixels = new byte[304 * 144];
 
-        // Act.
+        // Act. The entry ladder is drawn at depth 1 (origin 139): sprite 28 has rungs at y 39, 64, 94 and 124 from x
+        // 140 to 180; sprite 29 is the edge-on line at x 160. The secret door east of the entry is a wall at inset 1
+        // (y 44); once found, the door frame uses inset 2 (lintel y 62, jamb x 124).
         session.DrawView(pixels);
-        byte alignedRung = Pixel(pixels, 160, 86);
+        byte alignedRung = Pixel(pixels, 170, 94);
+        byte alignedEdge = Pixel(pixels, 160, 85);
         session.NavigateDungeon(DungeonCommand.TurnLeft);
         session.DrawView(pixels);
-        byte secretLintel = Pixel(pixels, 160, 52);
-        byte secretWall = Pixel(pixels, 160, 32);
-        byte sidewaysRung = Pixel(pixels, 160, 94);
-        byte oldRung = Pixel(pixels, 160, 86);
+        byte secretLintel = Pixel(pixels, 170, 62);
+        byte secretWall = Pixel(pixels, 170, 44);
+        byte sidewaysEdge = Pixel(pixels, 160, 85);
+        byte oldRung = Pixel(pixels, 170, 94);
         session.NavigateDungeon(DungeonCommand.Search);
         session.DrawView(pixels);
-        byte doorLintel = Pixel(pixels, 160, 52);
-        byte doorJamb = Pixel(pixels, 108, 70);
+        byte doorLintel = Pixel(pixels, 170, 62);
+        byte doorJamb = Pixel(pixels, 124, 80);
 
         // Assert.
         alignedRung.ShouldBe((byte)15);
+        alignedEdge.ShouldBe((byte)0);
         secretLintel.ShouldBe((byte)0);
         secretWall.ShouldBe((byte)15);
-        sidewaysRung.ShouldBe((byte)15);
+        sidewaysEdge.ShouldBe((byte)15);
         oldRung.ShouldBe((byte)0);
         doorLintel.ShouldBe((byte)15);
         doorJamb.ShouldBe((byte)15);
     }
 
     [Fact]
-    public void EnterDungeon_DuplicateCoordinate_UsesFirstLocation()
-    {
-        // Arrange.
-        byte[] duplicate = DungeonDataFixture.Create();
-        duplicate[0xd680 + 0x18c8] = 0;
-        duplicate[0xd680 + 0x191c] = 1;
-        var town = Start(duplicate);
-
-        // Act.
-        var first = town.EnterDungeon();
-
-        // Assert.
-        first.ShouldBeOfType<DungeonEnterResult.OtherLocation>();
-        town.Zone.ShouldBe(OutZone.Overworld);
-        town.Turns.ShouldBe(PlayerRecordFixture.Turns + 1);
-    }
-
-    [Fact]
-    public void Start_AmbiguousExecutableRead_RejectsBeforePlay()
-    {
-        // Arrange.
-        const string problem = "OUT.EXE: ambiguous file name.";
-        // Act.
-        var result = Record.Exception(() => OutSession.Start(
-            new OutHandoff(VideoAdapter.Ega, 2),
-            (file, _) => file switch
-            {
-                "PLAYER2.U1" => PlayerRecordFixture.Create(),
-                "OUT.EXE" => throw new InvalidDataException(problem),
-                _ => DungeonDataFixture.ReadAsset(file)
-            },
-            DungeonDataFixture.Clock));
-
-        // Assert.
-        result.ShouldBeOfType<InvalidDataException>().Message.ShouldBe(problem);
-    }
-
-    [Fact]
     public void DrawView_CoffinFiveCellsAhead_ClampsOriginAndShift()
     {
-        // Arrange. At 48 hundredths the second placement roll puts a coffin at (1,6).
-        var data = DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
+        // Arrange. A clear corridor south of the entry with only a coffin at (1,6), five cells ahead.
         var run = new DungeonRun(
-            data,
             (0, 1),
             PlayerRecordFixture.Seed,
-            DungeonDataFixture.ClockAt(480));
+            DungeonDataFixture.Clock);
+        for (int y = 2; y <= 6; y++)
+        {
+            run.Grid[1, y] = DungeonCell.Open;
+            run.Grid.SetMonster((1, y), DungeonLevel.Empty);
+            run.Grid.SetItem((1, y), y == 6 ? DungeonLevel.Coffin : 0);
+        }
+
         byte[] pixels = new byte[304 * 144];
-        var view = new DungeonView(
-            data,
-            pixels,
-            VideoAdapter.Ega);
+        var view = new DungeonView(pixels, VideoAdapter.Ega);
 
         // Act.
         view.Draw(run);
 
-        // Assert. The synthetic coffin point (+1,+32) uses origin 98 and shift five.
-        run.Grid.ItemAt(1, 6).ShouldBe(5);
-        Pixel(pixels, 160, 99).ShouldBe((byte)15);
-        Pixel(pixels, 160, 100).ShouldBe((byte)0);
+        // Assert. ac91 caps the origin index at four (DS:24bc origin 84) with shift five, so the coffin's first
+        // stroke from (-50,5) to (50,5) lands on y 84 from x 158 to 161.
+        Pixel(pixels, 160, 84).ShouldBe((byte)15);
+        Pixel(pixels, 160, 85).ShouldBe((byte)0);
     }
 
     [Theory]
@@ -325,9 +287,7 @@ public sealed class DungeonNavigationTests
     {
         // Arrange.
         const int ranger = 0;
-        var data = DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull();
         var run = new DungeonRun(
-            data,
             (0, 1),
             PlayerRecordFixture.Seed,
             DungeonDataFixture.Clock);
@@ -335,16 +295,13 @@ public sealed class DungeonNavigationTests
         run.Grid[2, 2] = DungeonCell.Open;
         run.Grid.SetMonster((1, 2), ranger);
         byte[] pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
-        var view = new DungeonView(
-            data,
-            pixels,
-            VideoAdapter.Ega);
+        var view = new DungeonView(pixels, VideoAdapter.Ega);
 
         // Act.
         view.Draw(run);
 
-        // Assert. The depth-two open left side spans viewport x=68..100 at y=44.
-        pixels[44 * OutSession.ViewWidth + 82].ShouldBe((byte)expectedInk);
+        // Assert. The depth-two open left side runs from inset 1 to inset 2 (screen x 88 to 124) at y 62, viewport y 54.
+        pixels[54 * OutSession.ViewWidth + 98].ShouldBe((byte)expectedInk);
     }
 
     private static byte Pixel(byte[] pixels, int x, int y) => pixels[(y - 8) * 304 + x - 8];
@@ -358,18 +315,17 @@ public sealed class DungeonNavigationTests
         BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(0xb8), 48);
         BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(0xba), 11);
         BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(0xac), 100);
-        return Start(DungeonDataFixture.Create(49, 48, 11), record);
+        return Start(record);
     }
 
+    // The player stands on dungeon 49 at (48,11) unless the record says otherwise.
     private static OutSession Start(
-        byte[] tables,
         byte[]? record = null,
         TimeProvider? clock = null) => OutSession.Start(
         new OutHandoff(VideoAdapter.Ega, 2),
         (file, _) => file switch
         {
-            "PLAYER2.U1" => record ?? PlayerRecordFixture.Create(),
-            "OUT.EXE" => tables,
+            "PLAYER2.U1" => record ?? InteriorDataFixture.Player(48, 11),
             _ => DungeonDataFixture.ReadAsset(file)
         },
         clock ?? DungeonDataFixture.Clock);

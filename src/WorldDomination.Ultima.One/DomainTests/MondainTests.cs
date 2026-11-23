@@ -35,7 +35,6 @@ public sealed class MondainTests
             (file, _) => file switch
             {
                 "PLAYER2.U1" => player,
-                "OUT.EXE" => DungeonDataFixture.Create(),
                 "MAP.BIN" => map,
                 _ => DungeonDataFixture.ReadAsset(file)
             },

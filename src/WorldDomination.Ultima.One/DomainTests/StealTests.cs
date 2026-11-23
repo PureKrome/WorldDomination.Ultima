@@ -6,15 +6,15 @@ using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
 
-/// <summary>OUT 5db1 S)teal, 5b8a caught check and the 7377 refusal. Synthetic layouts, names and actors only.</summary>
+/// <summary>OUT 5db1 S)teal, 5b8a caught check and the 7377 refusal. Synthetic layouts and actors with the DOS names.</summary>
 public sealed class StealTests
 {
     // Location 9 uses town layout 2; the player enters at (19,17). The fixture's guard stands next to it at (20,17).
-    private const int Location = 9, Layout = 2, Data = 0xd680;
-    private const byte WorldX = 71, WorldY = 80;
+    private const int Location = 9, Layout = 2;
     private const byte ArmourCounter = 0x37, FoodCounter = 0x39, WeaponCounter = 0x3b;
     private const int Fighter = 0, Thief = 3, Weapons = 0x60, Armours = 0x54;
     private static readonly string Caught = OutText.Caught;
+    private static readonly string[] ArmourNames = ["Skin", "Leather armor", "Chain mail", "Plate mail", "Vacuum suit", "Reflect suit"];
 
     [Fact]
     public void Steal_ThiefAtFoodCounter_FindsBagsOfFoodOrIsCaught()
@@ -44,16 +44,16 @@ public sealed class StealTests
     }
 
     [Theory]
-    [InlineData("Ice pick", new[] { OutText.FindA + "n Ice pick" })]
-    [InlineData("QA sword", new[] { OutText.FindA + " QA sword" })]
-    [InlineData("QA long blade", new[] { OutText.FindA, "QA long blade" })]
-    public void Steal_WeaponCounter_UsesTheArticleAndLineBreakOf5bfa(string name, string[] expected)
+    [InlineData(3, new[] { OutText.FindA + "n Axe" })]
+    [InlineData(2, new[] { OutText.FindA + " Mace" })]
+    [InlineData(4, new[] { OutText.FindA, "Rope & Spikes" })]
+    public void Steal_WeaponCounter_UsesTheArticleAndLineBreakOf5bfa(int weapon, string[] expected)
     {
-        // Arrange.
-        OutSession Begin(TimeProvider clock) => Start(WeaponCounter, Thief, exe => Names(exe, 0x277e, 16, name), clock);
+        // Arrange. Retry until the thief escapes with the wanted DS:277e weapon.
+        static OutSession Begin(TimeProvider clock) => Start(WeaponCounter, Thief, clock);
 
         // Act.
-        var (session, messages) = Escape(Begin);
+        var (session, messages) = Escape(Begin, found => Read(found, Weapons + 2 * weapon) == 1);
         int stolen = Enumerable.Range(1, 15).Sum(weapon => Read(session, Weapons + 2 * weapon));
 
         // Assert.
@@ -65,14 +65,14 @@ public sealed class StealTests
     public void Steal_ArmourCounter_PrefixesAOnlyForArmourFive()
     {
         // Arrange.
-        static OutSession Begin(TimeProvider clock) => Start(ArmourCounter, Thief, exe => Names(exe, 0x2968, 6, "QA mail"), clock);
+        static OutSession Begin(TimeProvider clock) => Start(ArmourCounter, Thief, clock);
 
         // Act.
         var (session, messages) = Escape(Begin);
         int armour = Enumerable.Range(1, 5).Single(index => Read(session, Armours + 2 * index) == 1);
 
         // Assert.
-        messages.ShouldBe([OutText.ThouDostFindSpace + (armour == 5 ? OutText.ArticleA : "") + "QA mail"]);
+        messages.ShouldBe([OutText.ThouDostFindSpace + (armour == 5 ? OutText.ArticleA : "") + ArmourNames[armour]]);
     }
 
     [Fact]
@@ -123,9 +123,9 @@ public sealed class StealTests
     public void Steal_Outdoors_PrintsQuestionMarkWithSound1()
     {
         // Arrange.
-        byte[] record = InteriorDataFixture.Player(WorldX, WorldY);
+        byte[] record = InteriorDataFixture.Player(Location);
         Word(record, 0x38, 1);
-        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, InteriorDataFixture.Layouts(), _ => { }));
+        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, InteriorDataFixture.Layouts()), DungeonDataFixture.Clock);
         session.TakeSounds();
 
         // Act.
@@ -139,13 +139,13 @@ public sealed class StealTests
 
     // A caught attempt alerts the guards for the rest of the visit (5b8a), so retry with a fresh session. The RNG
     // seed comes from the clock (to the hundredth), so each retry gets its own fixed time.
-    private static (OutSession Session, string[] Messages) Escape(Func<TimeProvider, OutSession> start)
+    private static (OutSession Session, string[] Messages) Escape(Func<TimeProvider, OutSession> start, Func<OutSession, bool>? wanted = null)
     {
-        for (int i = 0; i < 200; i++)
+        for (int i = 0; i < 2000; i++)
         {
             var session = start(new FixedClock(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero).AddMilliseconds(10 * i)));
             Keys(session, "S");
-            if (session.TurnMessages[0] != Caught)
+            if (session.TurnMessages[0] != Caught && (wanted?.Invoke(session) ?? true))
             {
                 return (session, [.. session.TurnMessages]);
             }
@@ -169,42 +169,29 @@ public sealed class StealTests
         throw new InvalidOperationException("The wanted outcome never happened.");
     }
 
-    private static OutSession Start(byte counter, int role, Action<byte[]>? patch = null, TimeProvider? clock = null)
+    private static OutSession Start(byte counter, int role, TimeProvider? clock = null)
     {
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(Layout * 38 + 19) * 18 + 17] = counter; // The entry cell (19,17).
-        byte[] record = InteriorDataFixture.Player(WorldX, WorldY);
+        byte[] record = InteriorDataFixture.Player(Location);
         Word(record, 0x38, 1); // Sound on.
         Word(record, 0x12, role);
         Word(record, 0x16, 9999); // Hit points, so the guard cannot end the run.
-        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, layouts, patch ?? (_ => { })), clock);
-        session.Enter();
+        var session = OutSession.Start(new OutHandoff(VideoAdapter.Ega, 2), Files(record, layouts), clock);
+        _ = InteriorDataFixture.Enter(session);
         return session;
     }
 
-    private static Func<string, int, byte[]> Files(byte[] record, byte[] layouts, Action<byte[]> patch)
+    private static Func<string, int, byte[]> Files(byte[] record, byte[] layouts)
     {
-        byte[] exe = InteriorDataFixture.Executable(Location, WorldX, WorldY, Layout);
-        patch(exe);
         return (file, _) => file switch
         {
             "PLAYER2.U1" => record,
-            "OUT.EXE" => exe,
             "MAP.BIN" => OverworldDataFixture.CreateMap(),
             "TCD.BIN" => layouts,
             "CGATILES.BIN" or "EGATILES.BIN" or "T1KTILES.BIN" => OverworldDataFixture.CreateMapTiles(VideoAdapter.Ega),
             _ => InteriorDataFixture.Tiles(VideoAdapter.Ega)
         };
-    }
-
-    private static void Names(byte[] exe, int table, int count, string name)
-    {
-        const int Text = 0x3740;
-        System.Text.Encoding.ASCII.GetBytes(name + "\0").CopyTo(exe, Data + Text);
-        for (int i = 0; i < count; i++)
-        {
-            Word(exe, Data + table + 2 * i, Text);
-        }
     }
 
     private static void Keys(OutSession session, string keys)

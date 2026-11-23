@@ -3,7 +3,7 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
 // Coordinates here are DOS screen coordinates. Plot removes the host's eight-pixel border.
-internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapter adapter, List<string>? labels = null)
+internal ref struct DungeonView(Span<byte> pixels, VideoAdapter adapter, List<string>? labels = null)
 {
     internal const int MaxDepth = 5;
     private const int Cube = 9, Mimic = 11, InvisibleSeeker = 20;
@@ -185,14 +185,14 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
         }
 
         // 3ba5: the table name (not print_monster_name) goes to the message area before the sprite.
-        labels?.Add(data.MonsterName(monster));
+        labels?.Add(DungeonData.MonsterName(monster));
         if (monster == Cube)
         {
             FrontWall(depth);
             Edge(depth, true);
             Edge(depth, false);
         }
-        else if (data.ValidSprite(monster))
+        else if (DungeonData.ValidSprite(monster))
         {
             Sprite(monster, Math.Max(1, depth));
         }
@@ -211,15 +211,15 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
 
     private void Edge(int depth, bool left)
     {
-        var (x, y) = data.Inset(depth);
+        var (x, y) = DungeonData.Inset(depth);
         int side = SideX(x, left);
         Line((side, Top + y), (side, Bottom - y), _ink);
     }
 
     private void DrawSide(DungeonCell cell, int depth, bool left)
     {
-        var (nearX, nearY) = data.Inset(depth - 1);
-        var (farX, farY) = data.Inset(depth);
+        var (nearX, nearY) = DungeonData.Inset(depth - 1);
+        var (farX, farY) = DungeonData.Inset(depth);
         bool solid = DungeonLevel.StopsSight(cell);
         int startX = SideX(nearX, left), endX = SideX(farX, left);
         int startY = solid ? nearY : farY;
@@ -244,7 +244,7 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
 
     private void FrontWall(int depth)
     {
-        var (x, y) = data.Inset(depth);
+        var (x, y) = DungeonData.Inset(depth);
         int near = depth == 0 ? 8 : 0;
         Line((Left + x + near, Top + y + near), (Right - x - near, Top + y + near), _ink);
         Line((Left + x + near, Bottom - y - near), (Right - x - near, Bottom - y - near), _ink);
@@ -258,8 +258,8 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
         }
 
         FrontWall(depth);
-        int bottom = Bottom - data.Inset(depth).Y - (depth == 0 ? 8 : 0);
-        var (x, y) = data.Inset(depth + 1);
+        int bottom = Bottom - DungeonData.Inset(depth).Y - (depth == 0 ? 8 : 0);
+        var (x, y) = DungeonData.Inset(depth + 1);
         Line((Right - x, bottom), (Left + x, bottom), depth == 0 ? (byte)0 : _ink);
         Line((Left + x, bottom), (Left + x, Top + y), _ink);
         Line((Left + x, Top + y), (Right - x, Top + y), _ink);
@@ -268,7 +268,7 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
 
     private void ForceField(int depth)
     {
-        var (x, y) = data.Inset(depth);
+        var (x, y) = DungeonData.Inset(depth);
         int spacing = Math.Abs(Top + y - (Bottom - y)) / 4;
         for (int n = 1; n <= 3; n++)
         {
@@ -281,9 +281,9 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
     {
         // OUT ac91 caps the origin index at four, then uses shift five at that index.
         int index = Math.Min(depth, MaxDepth) - 1;
-        int origin = data.SpriteOrigin(index);
+        int origin = DungeonData.SpriteOrigin(index);
         int shift = index == MaxDepth - 1 ? MaxDepth : index;
-        var bytes = data.Sprite(id);
+        var bytes = DungeonData.Sprite(id);
         (int X, int Y) previous = default;
         int i = 0;
         while (bytes[i] != DungeonData.SpriteEnd)

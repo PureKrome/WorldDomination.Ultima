@@ -10,6 +10,8 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class DungeonCombatTests
 {
+    private const int Ranger = 0;
+
     [Fact]
     public void Generate_EpochContents_ContinuesItemStreamIntoThreeSpawns()
     {
@@ -364,6 +366,7 @@ public sealed class DungeonCombatTests
         var record = RecordWithStats();
         ReadySpell(record, 3);
         record.Inventory.SetReadied(OutItemKind.Weapon, 8);
+        OpenColumn(run); // The DOS block table leaves a force field at (1,4) on this floor.
         run.Grid.SetMonster((1, 5), DungeonLevel.Empty);
         run.Grid.SetMonster((1, 6), 4);
         run.Grid.SetHits((1, 6), 40);
@@ -452,11 +455,12 @@ public sealed class DungeonCombatTests
         // Arrange.
         var session = OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
-            (file, _) => file == "PLAYER2.U1" ? PlayerRecordFixture.Create() : DungeonDataFixture.ReadAsset(file),
+            (file, _) => file == "PLAYER2.U1" ? DungeonDataFixture.Player() : DungeonDataFixture.ReadAsset(file),
             DungeonDataFixture.Clock);
 
         // Act.
         session.EnterDungeon();
+        _ = DungeonDataFixture.MonsterAhead(session, Ranger, 10);
         session.Pass();
         for (int i = 0; i < 1499; i++)
         {
@@ -474,7 +478,7 @@ public sealed class DungeonCombatTests
         session.DungeonPosition.ShouldBe((1, 1));
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 4);
         session.Food.ShouldBe(PlayerRecordFixture.Food);
-        session.TurnMessages[^1].ShouldBe("Monster"); // 3ba5 names the visible monster after the monsters acted.
+        session.TurnMessages[^1].ShouldBe("Ranger"); // 3ba5 names the visible monster after the monsters acted.
         session.TurnMessages.Count.ShouldBe(3);// "Attacked by", "Missed!" and the visible monster label.
     }
 
@@ -482,15 +486,17 @@ public sealed class DungeonCombatTests
     public void NavigateDungeon_EqualBoundDamage_DoesNotAdvanceActorsOrCompleteTurn()
     {
         // Arrange.
-        byte[] record = PlayerRecordFixture.Create();
+        byte[] record = DungeonDataFixture.Player();
         Word(record, 0x18, 2);
         var session = OutSession.Start(
             new OutHandoff(VideoAdapter.Ega, 2),
             (file, _) => file == "PLAYER2.U1" ? record : DungeonDataFixture.ReadAsset(file),
             DungeonDataFixture.Clock);
         session.EnterDungeon();
+        _ = DungeonDataFixture.MonsterAhead(session, Ranger, 10);
         session.Pass();
         session.Pass();
+        int hitPoints = session.HitPoints;
 
         // Act.
         var result = session.NavigateDungeon(DungeonCommand.Attack);
@@ -498,7 +504,7 @@ public sealed class DungeonCombatTests
         // Assert.
         result.ShouldBe(DungeonCommandResult.StalledRoll);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 3);
-        session.HitPoints.ShouldBe(PlayerRecordFixture.HitPoints);
+        session.HitPoints.ShouldBe(hitPoints); // The ranger did not get a turn.
         session.TurnMessages.ShouldBeEmpty();
     }
 
@@ -557,6 +563,7 @@ public sealed class DungeonCombatTests
         run.Sound = sounds.Add;
         var record = RecordWithStats();
         ReadySpell(record, 3);
+        OpenColumn(run); // The DOS block table leaves a force field at (1,4) on this floor.
         run.Grid.SetMonster((5, 9), DungeonLevel.Empty);
         run.Grid.SetMonster((1, 6), 4);
         run.Grid.SetHits((1, 6), 400);
@@ -697,8 +704,15 @@ public sealed class DungeonCombatTests
         sounds.ShouldBe(expected);
     }
 
+    private static void OpenColumn(DungeonRun run)
+    {
+        for (int y = 2; y <= 6; y++)
+        {
+            run.Grid[1, y] = DungeonCell.Open;
+        }
+    }
+
     private static DungeonRun CreateRun(DungeonRandom random) => new(
-        DungeonData.Read(DungeonDataFixture.Create()).ShouldNotBeNull(),
         (0, 1),
         PlayerRecordFixture.Seed,
         DungeonDataFixture.Clock,

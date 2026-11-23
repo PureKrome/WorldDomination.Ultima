@@ -640,7 +640,7 @@ internal sealed partial class LauncherWindow
             DrawText(graphics, new(1, 21 + row, text[..Math.Min(text.Length, 30)], 0), ink);
         }
 
-        // 45a3 prints the labels read from the EXE at column 31, then 390f the values at column 36, width 4.
+        // 45a3 prints the ported labels (MondainText) at column 31, then 390f the values at column 36, width 4.
         DrawText(graphics, new(31, 21, encounter.HitsLabel, 0), ink);
         DrawText(graphics, new(36, 21, $"{encounter.Health,4}", 0), encounter.Health < 100 ? low : ink);
         DrawText(graphics, new(31, 22, encounter.FoodLabel, 0), ink);

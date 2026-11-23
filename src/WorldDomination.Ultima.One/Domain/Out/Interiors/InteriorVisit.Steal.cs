@@ -14,7 +14,6 @@ internal sealed partial class InteriorVisit
     internal string Get(
         OutRecord record,
         DungeonRandom random,
-        OutItemNames names,
         List<string> messages,
         Action<int> play)
     {
@@ -35,7 +34,6 @@ internal sealed partial class InteriorVisit
         Find(
             record,
             random,
-            names,
             messages);
         return OutText.GetWord;
     }
@@ -44,7 +42,6 @@ internal sealed partial class InteriorVisit
     internal string Steal(
         OutRecord record,
         DungeonRandom random,
-        OutItemNames names,
         List<string> messages,
         Action<int> play)
     {
@@ -59,7 +56,6 @@ internal sealed partial class InteriorVisit
             Find(
                 record,
                 random,
-                names,
                 messages);
         }
 
@@ -84,7 +80,6 @@ internal sealed partial class InteriorVisit
     private void Find(
         OutRecord record,
         DungeonRandom random,
-        OutItemNames names,
         List<string> messages)
     {
         switch (CounterTile)
@@ -106,7 +101,7 @@ internal sealed partial class InteriorVisit
                 // 5bfa: DS:0d7d, 'n' before a vowel (b900), then the name after a space if shorter than nine
                 // characters (a531), otherwise on the next line.
                 int weapon = random.Next(1, 15);
-                string name = names.Get(OutItemKind.Weapon, weapon);
+                string name = OutItemNames.Get(OutItemKind.Weapon, weapon);
                 string find = OutText.FindA + (OutText.IsVowel(name) ? "n" : "");
                 messages.AddRange(name.Length < 9 ? [$"{find} {name}"] : [find, name]);
                 AddItem(record, OutItemKind.Weapon, weapon);
@@ -116,7 +111,7 @@ internal sealed partial class InteriorVisit
             {
                 // 5d34: DS:0c3a, "a " (DS:0d9d) only for armour 5, then the name.
                 int armour = random.Next(1, 5);
-                messages.Add(OutText.ThouDostFindSpace + (armour > 4 ? OutText.ArticleA : "") + names.Get(OutItemKind.Armour, armour));
+                messages.Add(OutText.ThouDostFindSpace + (armour > 4 ? OutText.ArticleA : "") + OutItemNames.Get(OutItemKind.Armour, armour));
                 AddItem(record, OutItemKind.Armour, armour);
                 break;
             }

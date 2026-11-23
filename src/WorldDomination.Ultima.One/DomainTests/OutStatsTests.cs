@@ -35,7 +35,7 @@ public sealed class OutStatsTests
         cells.ShouldContain(new OutTextCell(
             2,
             3,
-            "A Level " + "3" + " Female " + "race2 role3",
+            "A Level " + "3" + " Female " + "Dwarf Thief",
             OutTextColor.Plain));
     }
 
@@ -57,7 +57,7 @@ public sealed class OutStatsTests
         entries[0].ShouldBe(new OutTextCell(
             2,
             5,
-            OutMessageFixture.AttributeName(0) + new string('.', 13 - OutMessageFixture.AttributeName(0).Length) + ".150",
+            Dotted("Hit Points", 150),
             OutTextColor.Normal));
         entries.Select(cell => cell.Text).ShouldContain(Dotted("Copper pence.", 4)); // coins % 10
         entries.Select(cell => cell.Text).ShouldContain(Dotted("Silver pieces", 3)); // tens digit
@@ -128,7 +128,7 @@ public sealed class OutStatsTests
 
         // Assert.
         cells.ShouldContain(new OutTextCell(17, 0, " Ready ", OutTextColor.Plain));
-        cells.ShouldContain(new OutTextCell(15, 10, "a" + ") " + "Weapon 0", OutTextColor.Normal));
+        cells.ShouldContain(new OutTextCell(15, 10, "a" + ") " + "Hands", OutTextColor.Normal));
     }
 
     [Fact]

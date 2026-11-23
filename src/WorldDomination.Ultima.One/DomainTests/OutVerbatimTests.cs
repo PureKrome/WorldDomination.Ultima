@@ -12,9 +12,9 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// </summary>
 public sealed class OutVerbatimTests
 {
-    private const int Data = 0xd680, Class = 0x12, Wisdom = 0x20, Intelligence = 0x22, Seed = 0x32, Sound = 0x38;
+    private const int Class = 0x12, Wisdom = 0x20, Intelligence = 0x22, Seed = 0x32, Sound = 0x38;
     private const int FirstObject = 0xc4, ObjectCount = 0xaa, ReadiedSpell = 0x2c, SpellsOwned = 0x80;
-    private const int Cleric = 1, ShortMonster = 19, LongMonster = 25;
+    private const int Cleric = 1, ShortMonster = 27, LongMonster = 25;
 
     private static List<string> Printed(string prefix, int gain, int nameLength)
     {
@@ -41,8 +41,8 @@ public sealed class OutVerbatimTests
     }
 
     [Theory]
-    [InlineData(ShortMonster, "QA imp")]
-    [InlineData(LongMonster, "QA long archer")]
+    [InlineData(ShortMonster, "Hood")]
+    [InlineData(LongMonster, "Pirate ship")]
     public void BeginCast_KillSpell_PrintsKilledTheNameAndTheCoinBreakdown(int tile, string name)
     {
         // Arrange.
@@ -58,8 +58,8 @@ public sealed class OutVerbatimTests
     }
 
     [Theory]
-    [InlineData(ShortMonster, "QA imp")]
-    [InlineData(LongMonster, "QA long archer")]
+    [InlineData(ShortMonster, "Hood")]
+    [InlineData(LongMonster, "Pirate ship")]
     public void BeginCast_MagicMissileThatWounds_PrintsHitTheNameAndTheDamage(int tile, string name)
     {
         // Arrange. The monster has far more hit points than any missile does.
@@ -108,8 +108,7 @@ public sealed class OutVerbatimTests
 
         // Assert. 10c2: DS:0228, the DS:2804 name and DS:0237, then 1072 prints the direction and 0cf3 DS:01f1.
         result.ShouldBe(OutAttackResult.NoTarget);
-        session.CommandLine.ShouldStartWith(OutText.AttackWith);
-        session.CommandLine.ShouldEndWith(OutText.ColonSpace);
+        session.CommandLine.ShouldBe(OutText.AttackWith + "hands" + OutText.ColonSpace + "East");
         session.TurnMessages.ShouldBe([OutText.Miss]);
     }
 
@@ -256,19 +255,9 @@ public sealed class OutVerbatimTests
             {
                 "PLAYER2.U1" => record,
                 "MAP.BIN" => Grass(),
-                "OUT.EXE" => Tables(),
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
-
-    private static byte[] Tables()
-    {
-        byte[] data = DungeonDataFixture.Create();
-        Word(data, Data + 0x26de, 1);
-        Word(data, Data + 0x36e8, 100);
-        Word(data, Data + 0x368c, 10);
-        return data;
-    }
 
     // A cleric at (57,22) with a monster of the given tile on the square to the east (and one tile under the player
     // when a vehicle tile is asked for).
@@ -306,7 +295,6 @@ public sealed class OutVerbatimTests
 
     private static OutSession StartDungeon(Action<byte[]>? patch = null)
     {
-        byte[] exe = DungeonDataFixture.Create(49, 48, 11);
         byte[] record = PlayerRecordFixture.Create();
         Word(record, Seed, 0);
         Word(record, 0x34, 48);
@@ -318,7 +306,6 @@ public sealed class OutVerbatimTests
         var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
         {
             "PLAYER2.U1" => record,
-            "OUT.EXE" => exe,
             _ => DungeonDataFixture.ReadAsset(file)
         }, DungeonDataFixture.Clock);
         session.EnterDungeon();

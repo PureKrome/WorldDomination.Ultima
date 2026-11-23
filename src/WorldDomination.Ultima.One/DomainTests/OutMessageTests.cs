@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
@@ -9,8 +8,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>OUT names, articles and coin lines (0761, b900, 3c31, 873d). Synthetic data only.</summary>
 public sealed class OutMessageTests
 {
-    private const int Data = 0xd680, WeaponTable = 0x277e, SpareText = 0x3600;
-
     [Theory]
     [InlineData(4, new[] { OutText.ThouDostFind + "4" + OutText.Copper })]
     [InlineData(34, new[] { OutText.ThouDostFind + "4" + OutText.Copper, " 3" + OutText.Silver })]
@@ -71,14 +68,11 @@ public sealed class OutMessageTests
     [InlineData(false, OutText.Mimic)]
     public void PrintedName_TypeEleven_UsesMimicOnlyWhereDosPrintsTheName(bool tableName, string expected)
     {
-        // Arrange. 3c31 prints DS:085d for type 11; the 3ba5 sprite label uses the table name.
-        byte[] exe = DungeonDataFixture.Create();
-        Encoding.ASCII.GetBytes("Chest\0").CopyTo(exe.AsSpan(Data + SpareText));
-        BinaryPrimitives.WriteUInt16LittleEndian(exe.AsSpan(Data + 0x3930 + 2 * 11), SpareText);
-        var data = DungeonData.Read(exe).ShouldNotBeNull();
+        // Arrange. 3c31 prints DS:085d for type 11; the 3ba5 sprite label uses the DS:3930 table name.
+        const int type = 11;
 
         // Act.
-        string name = tableName ? data.MonsterName(11) : data.PrintedName(11);
+        string name = tableName ? DungeonData.MonsterName(type) : DungeonData.PrintedName(type);
 
         // Assert.
         name.ShouldBe(expected);
@@ -89,7 +83,7 @@ public sealed class OutMessageTests
     {
         // Arrange. 873d: "Attacked by ", the name and DS:018d, then "Hit! " (DS:01ac), the damage and DS:01d8.
         var random = new DungeonRandom(0);
-        var run = CreateRun(DungeonDataFixture.Create(), random);
+        var run = CreateRun(random);
         var record = RecordWithStats();
         run.Grid.SetMonster((1, 2), 2);
         random.Reseed(0);
@@ -99,26 +93,23 @@ public sealed class OutMessageTests
         run.Act(record, messages);
 
         // Assert.
-        messages[0].ShouldBe(OutText.AttackedBy + "Monster" + OutText.Exclaim);
+        messages[0].ShouldBe(OutText.AttackedBy + "Thief" + OutText.Exclaim);
         messages[^1].ShouldStartWith(OutText.HitPrefix);
         messages[^1].ShouldEndWith(OutText.DamageSuffix);
     }
 
     [Theory]
-    [InlineData("Axe", new[] { OutText.ThiefStole + OutText.ArticleN + "Axe" })]
-    [InlineData("Dagger", new[] { OutText.ThiefStole + " Dagger" })]
-    [InlineData("Great Sword Plus", new[] { OutText.ThiefStole + " ", "Great Sword Plus" })]
-    public void Act_Thief_NamesTheStolenWeaponWithItsArticle(string weapon, string[] expected)
+    [InlineData(3, new[] { OutText.ThiefStole + OutText.ArticleN + "Axe" })]
+    [InlineData(1, new[] { OutText.ThiefStole + " Dagger" })]
+    [InlineData(4, new[] { OutText.ThiefStole + " ", "Rope & Spikes" })]
+    public void Act_Thief_NamesTheStolenWeaponWithItsArticle(int weapon, string[] expected)
     {
         // Arrange. 873d: "Thief stole a", "n " before a vowel (b900) or a space, the DS:277e name; names over 11
         // characters go on their own line.
-        byte[] exe = DungeonDataFixture.Create();
-        Encoding.ASCII.GetBytes(weapon + "\0").CopyTo(exe.AsSpan(Data + SpareText));
-        BinaryPrimitives.WriteUInt16LittleEndian(exe.AsSpan(Data + WeaponTable + 2 * 3), SpareText);
         var random = new DungeonRandom(0);
-        var run = CreateRun(exe, random);
+        var run = CreateRun(random);
         var record = RecordWithStats();
-        record.Inventory.ChangeOwned(OutItemKind.Weapon, 3, 1);
+        record.Inventory.ChangeOwned(OutItemKind.Weapon, weapon, 1);
         run.Grid.SetMonster((1, 2), 2);
         random.Reseed(0);
         var messages = new List<string>();
@@ -128,11 +119,10 @@ public sealed class OutMessageTests
 
         // Assert.
         messages.Skip(1).Take(expected.Length).ShouldBe(expected);
-        record.Inventory.Owned(OutItemKind.Weapon, 3).ShouldBe(0);
+        record.Inventory.Owned(OutItemKind.Weapon, weapon).ShouldBe(0);
     }
 
-    private static DungeonRun CreateRun(byte[] exe, DungeonRandom random) => new(
-        DungeonData.Read(exe).ShouldNotBeNull(),
+    private static DungeonRun CreateRun(DungeonRandom random) => new(
         (0, 1),
         PlayerRecordFixture.Seed,
         DungeonDataFixture.Clock,

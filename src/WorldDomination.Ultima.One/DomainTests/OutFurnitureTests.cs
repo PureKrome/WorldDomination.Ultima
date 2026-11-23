@@ -11,10 +11,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// </summary>
 public sealed class OutFurnitureTests
 {
-    private const int Data = 0xd680, CursorTable = 0x3a24;
-
-    private static string T(int offset) => OutMessageFixture.Text(offset);
-
     [Fact]
     public void Snapshot_PendingAndOpenLines_ScrollTheNewestThreeAboveThePrompt()
     {
@@ -222,27 +218,19 @@ public sealed class OutFurnitureTests
     }
 
     [Fact]
-    public void CursorRows_Phase_ReadsEightBytesFromTheExecutable()
+    public void CursorRows_Phase_ReturnsTheEightDosRowsOfThatPhase()
     {
         // Arrange. DS:3a24 holds four shapes of eight rows each.
-        var session = Start(exe =>
-        {
-            for (int i = 0; i < 32; i++)
-            {
-                exe[Data + CursorTable + i] = (byte)(i + 1);
-            }
-        });
+        var session = Start();
 
         // Act and assert.
-        session.CursorRows(0).ShouldBe([1, 2, 3, 4, 5, 6, 7, 8]);
-        session.CursorRows(3).ShouldBe([25, 26, 27, 28, 29, 30, 31, 32]);
-        session.CursorRows(4).ShouldBe([1, 2, 3, 4, 5, 6, 7, 8]);
+        session.CursorRows(0).ShouldBe([0x66, 0x3c, 0x18, 0x66, 0x66, 0x18, 0x3c, 0x66]);
+        session.CursorRows(3).ShouldBe([0x66, 0x24, 0x18, 0x18, 0x18, 0x18, 0x3c, 0x66]);
+        session.CursorRows(4).ShouldBe(session.CursorRows(0));
     }
 
-    private static OutSession Start(Action<byte[]>? patch = null)
+    private static OutSession Start()
     {
-        byte[] exe = DungeonDataFixture.Create();
-        patch?.Invoke(exe);
         byte[] record = PlayerRecordFixture.Create();
         Word(record, 0xaa, 0);
         Word(record, 0x38, 1);
@@ -254,7 +242,6 @@ public sealed class OutFurnitureTests
             {
                 "PLAYER2.U1" => record,
                 "MAP.BIN" => map,
-                "OUT.EXE" => exe,
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
@@ -262,7 +249,6 @@ public sealed class OutFurnitureTests
 
     private static OutSession StartDungeon()
     {
-        byte[] exe = DungeonDataFixture.Create(49, 48, 11);
         byte[] record = PlayerRecordFixture.Create();
         Word(record, 0x32, 0);
         Word(record, 0x34, 48);
@@ -272,7 +258,6 @@ public sealed class OutFurnitureTests
         var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
         {
             "PLAYER2.U1" => record,
-            "OUT.EXE" => exe,
             _ => DungeonDataFixture.ReadAsset(file)
         }, DungeonDataFixture.Clock);
         session.EnterDungeon();

@@ -10,7 +10,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class CampaignTests
 {
-    private const int Data = 0xd680, ActorTable = 0x31dc;
     private const int Quest1 = 0x3c, FirstGem = 0x4c, Vehicles = 0x96;
     private static OutHandoff Handoff => new(VideoAdapter.Ega, 2);
 
@@ -25,21 +24,13 @@ public sealed class CampaignTests
         int quest = 0x3a + 2 * castle;
         int landmarkIndex = 8 - castle;
         int location = 32 + castle;
-        byte[] player = Player(98, 88);
+        byte[] player = Player(InteriorDataFixture.At(location));
         Word(player, 0x1c, 10);
         Word(player, 0xa8, landmarkIndex);
-        byte[] exe = Castle(location, 98, 88);
-        Location(
-            exe,
-            41 + landmarkIndex,
-            99,
-            88);
-        Word(exe, Data + 0x3708 + 2 * landmarkIndex, 3);
-        byte[] layout = Layout(location);
-        var session = Start(player, exe, layout);
+        var session = Start(player, Layout(location));
 
         // Act.
-        _ = session.Enter();
+        _ = EnterCastle(session);
         _ = session.Interact('T'); // Not at the throne.
         string[] wrongTile = [.. session.TurnMessages];
         _ = session.Move(OutDirection.East);
@@ -50,12 +41,12 @@ public sealed class CampaignTests
         string[] already = [.. session.TurnMessages];
         _ = session.Move(OutDirection.West);
         _ = session.Move(OutDirection.West);
-        _ = session.Move(OutDirection.East);
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(41 + landmarkIndex));
         var landmark = session.Enter();
         Keys(session, " ");
         int done = Read(session, quest);
-        _ = session.Move(OutDirection.West);
-        _ = session.Enter();
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(location));
+        _ = EnterCastle(session);
         _ = session.Move(OutDirection.East);
         Keys(session, "T ");
 
@@ -76,14 +67,13 @@ public sealed class CampaignTests
     public void Transact_AlertedAfterKillingJester_DoesNotReportCompletedQuest()
     {
         // Arrange.
-        byte[] player = Player(39, 39);
+        byte[] player = Player(InteriorDataFixture.At(33));
         Word(player, Quest1, 1);
-        byte[] exe = Castle(33, 39, 39);
-        Actor(exe, 0, 0x13, 0, 8);
-        var session = Start(player, exe, Layout(33));
+        var session = Start(player, Layout(33));
+        _ = EnterCastle(session);
+        InteriorDataFixture.Actor(session, 0, 0x13, 0, 8);
 
         // Act.
-        _ = session.Enter();
         _ = session.BeginAttack(OutDirection.North);
         _ = session.Move(OutDirection.East);
         Keys(session, "T");
@@ -100,13 +90,13 @@ public sealed class CampaignTests
     public void Transact_KingPence_UsesCopperAndIntegerHitPointReward()
     {
         // Arrange.
-        byte[] player = Player(39, 39);
+        byte[] player = Player(InteriorDataFixture.At(33));
         Word(player, 0x24, 10);
         Word(player, 0x38, 1);
-        var session = Start(player, Castle(33, 39, 39), Layout(33));
+        var session = Start(player, Layout(33));
 
         // Act.
-        _ = session.Enter();
+        _ = EnterCastle(session);
         _ = session.Move(OutDirection.East);
         session.TakeSounds();
         Keys(session, "TP11\r");
@@ -136,12 +126,10 @@ public sealed class CampaignTests
     public void Transact_KingQuestRequestAndReward_PlaceTheDosTextsAtTheirCells()
     {
         // Arrange. Castle 1 sends the player to a landmark and pays in strength (7526, 78af, 769d).
-        byte[] player = Player(39, 39);
+        byte[] player = Player(InteriorDataFixture.At(33));
         Word(player, 0x38, 1);
-        byte[] exe = Castle(33, 39, 39);
-        Location(exe, 48, 99, 88);
-        var session = Start(player, exe, Layout(33));
-        _ = session.Enter();
+        var session = Start(player, Layout(33));
+        _ = EnterCastle(session);
         _ = session.Move(OutDirection.East);
 
         // Act.
@@ -153,8 +141,8 @@ public sealed class CampaignTests
         Keys(session, " ");
         int pending = Read(session, Quest1);
         Word(player, Quest1, 1);
-        var rewarded = Start(player, exe, Layout(33));
-        _ = rewarded.Enter();
+        var rewarded = Start(player, Layout(33));
+        _ = EnterCastle(rewarded);
         _ = rewarded.Move(OutDirection.East);
         Keys(rewarded, "T");
         var reward = rewarded.InteractionCells.ToArray();
@@ -183,10 +171,10 @@ public sealed class CampaignTests
     public void Unlock_InACastleAwayFromALock_PrintsUnlockWhatAndRequestsSoundOne()
     {
         // Arrange. 7c31: DS:0ce3 with sound 1 unless the cell below the player is a west or east lock.
-        byte[] player = Player(39, 39);
+        byte[] player = Player(InteriorDataFixture.At(33));
         Word(player, 0x38, 1);
-        var session = Start(player, Castle(33, 39, 39), Layout(33));
-        _ = session.Enter();
+        var session = Start(player, Layout(33));
+        _ = EnterCastle(session);
         session.TakeSounds();
 
         // Act.
@@ -198,14 +186,12 @@ public sealed class CampaignTests
     }
 
     [Theory]
-    [InlineData(41, 0, new[] { "        You feel a strong magic", "            surrounding you!" })]
-    [InlineData(47, 6, new[] { "            The sign reads:", "", "         \"GO EAST TO GO EAST!\"" })]
-    public void Enter_Landmark_ShowsTheInscriptionRowsBeforeTheResult(int location, int index, string[] inscription)
+    [InlineData(41, new[] { "        You feel a strong magic", "            surrounding you!" })]
+    [InlineData(47, new[] { "            The sign reads:", "", "         \"GO EAST TO GO EAST!\"" })]
+    public void Enter_Landmark_ShowsTheInscriptionRowsBeforeTheResult(int location, string[] inscription)
     {
         // Arrange. 4ea2 places each string at its column and row; 50c6 then prints the result under it.
-        byte[] exe = Castle(location, 39, 39);
-        Word(exe, Data + 0x3708 + 2 * index, 1);
-        var session = Start(Player(39, 39), exe);
+        var session = Start(Player(InteriorDataFixture.At(location)));
 
         // Act.
         _ = session.Enter();
@@ -218,16 +204,10 @@ public sealed class CampaignTests
     public void Enter_Landmarks_RequestSoundFiveForAGainAndSixForNoEffect()
     {
         // Arrange. 50c6: sound 5 after a gain, DS:0b9d with sound 6 when nothing changes; the no-gain landmark is silent.
-        byte[] player = Player(39, 39);
+        byte[] player = Player(InteriorDataFixture.At(43));
         Word(player, 0x38, 1);
         Word(player, 0x62, 1);
-        byte[] exe = Castle(43, 39, 39);
-        Location(
-            exe,
-            47,
-            40,
-            39);
-        var session = Start(player, exe);
+        var session = Start(player);
         session.TakeSounds();
 
         // Act.
@@ -239,7 +219,7 @@ public sealed class CampaignTests
         string repeat = session.InteractionText;
         Keys(session, " ");
         int[] noEffect = [.. session.TakeSounds()];
-        _ = session.Move(OutDirection.East);
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(47));
         session.TakeSounds();
         _ = session.Enter();
         Keys(session, " ");
@@ -247,7 +227,7 @@ public sealed class CampaignTests
 
         // Assert.
         gain.ShouldBe([5]);
-        gainScreen.ShouldContain(OutText.YouFind + " Weapon 2" + OutText.Exclaim); // 50c6 weapon gain: DS:0b82, article, name, DS:018d.
+        gainScreen.ShouldContain(OutText.YouFind + " Mace" + OutText.Exclaim); // 50c6 weapon gain: DS:0b82, article, name, DS:018d.
         noEffect.ShouldBe([6]);
         repeat.ShouldContain(OutText.NoEffect);
         silent.ShouldBeEmpty();
@@ -257,15 +237,9 @@ public sealed class CampaignTests
     public void Enter_WeaponAndNoGainLandmarks_OnlyConsecutiveRevisitSuppressesWeapon()
     {
         // Arrange.
-        byte[] player = Player(39, 39);
+        byte[] player = Player(InteriorDataFixture.At(43));
         Word(player, 0x62, 1);
-        byte[] exe = Castle(43, 39, 39);
-        Location(
-            exe,
-            47,
-            40,
-            39);
-        var session = Start(player, exe);
+        var session = Start(player);
 
         // Act.
         _ = session.Enter();
@@ -273,11 +247,11 @@ public sealed class CampaignTests
         _ = session.Enter();
         Keys(session, " ");
         int consecutive = Read(session, 0x66);
-        _ = session.Move(OutDirection.East);
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(47));
         _ = session.Enter();
         Keys(session, " ");
         int last = Read(session, 0xa8);
-        _ = session.Move(OutDirection.West);
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(43));
         _ = session.Enter();
         Keys(session, " ");
 
@@ -292,40 +266,32 @@ public sealed class CampaignTests
     }
 
     [Theory]
-    [InlineData(2, 9, 3, 39, 39, 0)]
-    [InlineData(4, 14, 5, 99, 39, 1)]
-    [InlineData(6, 19, 7, 39, 88, 2)]
-    [InlineData(8, 24, 9, 99, 88, 3)]
+    [InlineData(2, 9, 3, 0)]
+    [InlineData(4, 14, 5, 1)]
+    [InlineData(6, 19, 7, 2)]
+    [InlineData(8, 24, 9, 3)]
     public void Transact_EvenCastleRawKillAndReturn_AwardsOneGemAndClearsQuest(
         int castle,
         int rawType,
         int floor,
-        byte x,
-        byte y,
         int gem)
     {
         // Arrange.
-        byte[] player = Player(x, y);
+        int location = 32 + castle;
+        byte[] player = Player(InteriorDataFixture.At(location));
         Word(player, FirstGem + 2 * gem, 1);
         Word(player, 0x38, 1);
-        int location = 32 + castle;
-        byte[] exe = Castle(location, x, y);
-        Location(
-            exe,
-            49,
-            (byte)(x + 1),
-            y);
-        var session = Start(player, exe, Layout(location));
+        var session = Start(player, Layout(location));
         (int Type, int Coins, int Experience)? notified = null;
         session.DungeonMonsterKilled += type => notified = (type, session.Coins, session.Experience);
 
         // Act.
-        _ = session.Enter();
+        _ = EnterCastle(session);
         _ = session.Move(OutDirection.East);
         Keys(session, "TS ");
         _ = session.Move(OutDirection.West);
         _ = session.Move(OutDirection.West);
-        _ = session.Move(OutDirection.East);
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(49));
         _ = session.Enter();
         DungeonRun run = session.ActiveDungeon.ShouldNotBeNull();
         for (int level = 1; level < floor; level++)
@@ -349,8 +315,8 @@ public sealed class CampaignTests
             _ = session.NavigateDungeon(DungeonCommand.Climb);
         }
 
-        _ = session.Move(OutDirection.West);
-        _ = session.Enter();
+        InteriorDataFixture.MoveTo(session, InteriorDataFixture.At(location));
+        _ = EnterCastle(session);
         _ = session.Move(OutDirection.East);
         Keys(session, "T");
         bool waiting = session.IsAnimating;
@@ -424,7 +390,7 @@ public sealed class CampaignTests
         Word(player, 0xc6, 2);
         Word(player, 0xc8, 39);
         Word(player, 0xca, 39);
-        var session = Start(player, DungeonDataFixture.Create());
+        var session = Start(player);
 
         // Act.
         Keys(session, "B");
@@ -488,21 +454,18 @@ public sealed class CampaignTests
     {
         // Arrange.
         const int castle = 33;
-        byte[] player = Player(98, 88);
+        var (x, y) = InteriorDataFixture.At(castle);
+        byte[] player = Player(x, y);
         Word(player, 0x26, experience - 1); // Killing the jester adds one.
         Word(player, Vehicles + 14, owned);
-        byte[] exe = Castle(castle, 98, 88);
-        byte[] layout = Jail();
-        Actor(exe, 0, 0x13, 0, 8);
-        Actor(exe, 1, 0x16, 35, 13);
-        var session = Start(player, exe, layout, woods);
+        var session = Start(player, Jail(), woods);
         // Synthetic SPACE return through the existing transfer; no flight gameplay.
         byte[] returned = session.CaptureTransfer().Record.Bytes.ToArray();
         Word(returned, 0xa6, vessels);
         session.ResumeFromTransfer(new(Handoff, new PlayerRecord(returned)));
 
         // Act.
-        _ = session.Enter();
+        EnterJail(session);
         var killed = session.BeginAttack(OutDirection.North);
         string[] key = [.. session.TurnMessages];
         Walk(session, OutDirection.South, 6);
@@ -544,7 +507,7 @@ public sealed class CampaignTests
         // 4bd6 moves the first screen two rows down unless the player is ready for time travel; DS:31cc names her.
         int shift = vessels >= 20 && experience >= 7000 ? 0 : 2;
         princessScreen.ShouldContain(new OutTextCell(5, shift + 5, OutText.Saved1, OutTextColor.Normal));
-        princessScreen.ShouldContain(new OutTextCell(5, shift + 6, OutMessageFixture.PrincessName(0) + OutText.Saved2, OutTextColor.Normal));
+        princessScreen.ShouldContain(new OutTextCell(5, shift + 6, "    Julia" + OutText.Saved2, OutTextColor.Normal));
         princessScreen.ShouldContain(new OutTextCell(0xc, shift + 8, OutText.Saved4, OutTextColor.Normal));
         princessScreen.Length.ShouldBe(shift == 0 ? 8 : 4);
         atPrompt.ShouldBe(beforeExit);
@@ -558,12 +521,15 @@ public sealed class CampaignTests
         session.Experience.ShouldBe(experience + 500);
         Read(saved, 0xa6).ShouldBe(vessels);
         Read(saved, Vehicles + 14).ShouldBe(vessels >= 20 && experience >= 7000 && owned < 9 ? owned + 1 : owned);
-        Read(saved, 0xaa).ShouldBe(places ? 1 : 0);
+        // The overworld turn after the rescue may also spawn a monster (DS:16cc), so only the time machine is counted.
+        int[] machines = [.. Enumerable.Range(0, Read(saved, 0xaa)).Select(index => 0xc4 + 16 * index).Where(entry => Read(saved, entry) == 18)];
+        machines.Length.ShouldBe(places ? 1 : 0);
         if (places)
         {
-            Read(saved, 0xc4).ShouldBe(18);
-            Read(saved, 0xc8).ShouldBeInRange(95, 104);
-            Read(saved, 0xca).ShouldBeInRange(88, 92);
+            // 4cf9 places it at random(12,21), random(11,15) from the corner of the castle's continent.
+            int left = x >= 84 ? 83 : 0, top = y >= 78 ? 77 : 0;
+            Read(saved, machines[0] + 4).ShouldBeInRange(left + 12, left + 21);
+            Read(saved, machines[0] + 6).ShouldBeInRange(top + 11, top + 15);
         }
     }
 
@@ -573,12 +539,11 @@ public sealed class CampaignTests
     public void Move_PrincessOnEastDiagonal_PreservesMissingNorthEastCheck(int y, bool rewarded)
     {
         // Arrange.
-        byte[] exe = Castle(33, 39, 39);
-        Actor(exe, 0, 0x16, 1, y);
-        var session = Start(Player(39, 39), exe, Layout(33));
+        var session = Start(Player(InteriorDataFixture.At(33)), Layout(33));
+        _ = EnterCastle(session);
+        InteriorDataFixture.Actor(session, 0, 0x16, 1, y);
 
         // Act.
-        _ = session.Enter();
         var exit = session.Move(OutDirection.West);
         bool waits = session.IsInteracting;
         if (waits)
@@ -596,15 +561,12 @@ public sealed class CampaignTests
     public void Unlock_KeyFitsEmptyWestCell_DoesNotRescueAndKeyIsLostOnReentry()
     {
         // Arrange.
-        byte[] player = Player(98, 88);
+        byte[] player = Player(InteriorDataFixture.At(33));
         Word(player, 0x32, PlayerRecordFixture.Seed + 8);
-        byte[] exe = Castle(33, 98, 88);
-        Actor(exe, 0, 0x13, 0, 8);
-        Actor(exe, 1, 0x16, 35, 13);
-        var session = Start(player, exe, Jail());
+        var session = Start(player, Jail());
 
         // Act.
-        _ = session.Enter();
+        EnterJail(session);
         _ = session.BeginAttack(OutDirection.North);
         Walk(session, OutDirection.South, 6);
         Walk(session, OutDirection.East, 31);
@@ -616,7 +578,7 @@ public sealed class CampaignTests
         string[] wrong = [.. session.TurnMessages];
         Walk(session, OutDirection.West, 36);
         bool rescued = session.IsInteracting;
-        _ = session.Enter();
+        EnterJail(session);
         Walk(session, OutDirection.South, 6);
         Walk(session, OutDirection.East, 31);
         Keys(session, "U");
@@ -665,13 +627,12 @@ public sealed class CampaignTests
         }
     }
 
-    private static OutSession Start(byte[] player, byte[] exe, byte[]? layout = null, bool woods = false) =>
+    private static OutSession Start(byte[] player, byte[]? layout = null, bool woods = false) =>
         OutSession.Start(
             Handoff,
             (file, _) => file switch
             {
                 "PLAYER2.U1" => player,
-                "OUT.EXE" => exe,
                 "TCD.BIN" => layout ?? throw new FileNotFoundException(file),
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
                 "MAP.BIN" => Map(woods),
@@ -686,6 +647,8 @@ public sealed class CampaignTests
         return map;
     }
 
+    private static byte[] Player((byte X, byte Y) point) => Player(point.X, point.Y);
+
     private static byte[] Player(byte x, byte y)
     {
         byte[] player = InteriorDataFixture.Player(x, y);
@@ -696,29 +659,20 @@ public sealed class CampaignTests
         return player;
     }
 
-    private static byte[] Castle(int location, byte x, byte y)
+    // The castle tests run with an empty actor table unless they place their own actors.
+    private static OutEnterResult EnterCastle(OutSession session)
     {
-        byte[] exe = DungeonDataFixture.Create(location, x, y);
-        exe.AsSpan(Data + ActorTable, 10 * 15 * 8).Fill(0xff);
-        "QA Location\0"u8.CopyTo(exe.AsSpan(Data + 0x3740));
-        for (int dungeon = 49; dungeon <= 84; dungeon++)
-        {
-            Word(exe, Data + 0x307c + 2 * dungeon, 0x3740);
-        }
-
-        Location(
-            exe,
-            location,
-            x,
-            y);
-        return exe;
+        var result = session.Enter();
+        InteriorDataFixture.ClearActors(session);
+        return result;
     }
 
-    private static void Location(byte[] exe, int location, byte x, byte y)
+    // The jester with the key in front of the entry, and the princess in the west cell of the jail.
+    private static void EnterJail(OutSession session)
     {
-        exe[Data + 0x18c8 + location - 1] = x;
-        exe[Data + 0x191c + location - 1] = y;
-        Word(exe, Data + 0x307c + 2 * location, 0x3740);
+        _ = EnterCastle(session);
+        InteriorDataFixture.Actor(session, 0, 0x13, 0, 8);
+        InteriorDataFixture.Actor(session, 1, 0x16, 35, 13);
     }
 
     private static byte[] Layout(int location)
@@ -748,15 +702,6 @@ public sealed class CampaignTests
         layout[35 * 18 + 15] = 0x3d;
         layout[35 * 18 + 13] = 1;
         return layout;
-    }
-
-    private static void Actor(byte[] exe, int slot, int tile, int x, int y)
-    {
-        int offset = Data + ActorTable + 8 * slot;
-        Word(exe, offset, tile);
-        Word(exe, offset + 2, x);
-        Word(exe, offset + 4, y);
-        Word(exe, offset + 6, 1);
     }
 
     private static void Word(byte[] bytes, int offset, int value) =>

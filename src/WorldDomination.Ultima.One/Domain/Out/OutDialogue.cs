@@ -9,9 +9,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 /// </summary>
 internal sealed class OutDialogue(
     OutRecord record,
-    OutItemNames names,
     OutShops shops,
-    OutExecutable executable,
     List<string> messages,
     Action<int> play)
 {
@@ -124,18 +122,18 @@ internal sealed class OutDialogue(
                     record.Inventory.SetReadied(kind, index);
                 }
 
-                return ReadyLine(ReadyLabel(kind)) + names.Get(kind, record.Inventory.Readied(kind));
+                return ReadyLine(ReadyLabel(kind)) + OutItemNames.Get(kind, record.Inventory.Readied(kind));
             },
             cells: OutStatsPage.ReadyMenu(
-                [.. options.Select(index => (index, names.Get(kind, index)))]));
+                [.. options.Select(index => (index, OutItemNames.Get(kind, index)))]));
     }
 
     // cmd_ztats: the command line reads Ztats, the page is drawn at once and Space or Enter turns the page (be9d)
     // or ends the command.
     internal void Stats()
     {
-        var header = OutStatsPage.Header(record, executable);
-        var entries = OutStatsPage.Entries(record, names, executable);
+        var header = OutStatsPage.Header(record);
+        var entries = OutStatsPage.Entries(record);
         _ = StatsPage(header, entries, 0);
     }
 
@@ -244,7 +242,7 @@ internal sealed class OutDialogue(
                     OutPurchase.NoMoney => NoMoney(),
                     OutPurchase.Bought => Pause(
                         Screen((0x12, 9, OutText.SoldBang)),
-                        At(_line, _column, names.Get(OutItemKind.Vehicle, index)),
+                        At(_line, _column, OutItemNames.Get(OutItemKind.Vehicle, index)),
                         sale.Complete),
                     _ => Acknowledge(sale.Problem ?? "")
                 };
@@ -252,7 +250,7 @@ internal sealed class OutDialogue(
             stock.Select(index => ListLine(
                 0xc,
                 (char)('a' + index - 1),
-                names.Get(OutItemKind.Vehicle, index),
+                OutItemNames.Get(OutItemKind.Vehicle, index),
                 0x17,
                 shops.TransportPrice(index),
                 4)));
@@ -299,11 +297,11 @@ internal sealed class OutDialogue(
 
                 return Pause(
                     Screen((0x12, 9, selling ? OutText.DoneBang : OutText.SoldBang)),
-                    At(_line, _column, names.Get(kind, index)));
+                    At(_line, _column, OutItemNames.Get(kind, index)));
             },
             // 6c53 omits Steal from display but applies the same parity check to its letter.
             stock.Where(index => kind != OutItemKind.Spell || index != 4)
-                .Select(index => ListLine(9, (char)('a' + index), names.Get(kind, index), 0x1a, price(index), 3)));
+                .Select(index => ListLine(9, (char)('a' + index), OutItemNames.Get(kind, index), 0x1a, price(index), 3)));
     }
 
     // 5ea4: "nothing" at the cursor, then the window with DS:0db2 and sound 1.
@@ -423,9 +421,9 @@ internal sealed class OutDialogue(
                     record.Inventory.SetReadied(kind, 0);
                 }
 
-                return label + names.Get(kind, index);
+                return label + OutItemNames.Get(kind, index);
             },
-            owned.Select(index => $"{(char)('a' + index)}{OutText.ListParen}{names.Get(kind, index)}"));
+            owned.Select(index => $"{(char)('a' + index)}{OutText.ListParen}{OutItemNames.Get(kind, index)}"));
     }
 
     /// <summary>b0b5: reads up to four digits after <paramref name="label"/>; <paramref name="finish"/> gets the amount and the line.</summary>

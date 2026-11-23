@@ -8,7 +8,6 @@ internal sealed class OutSurvival(
     OutRecord record,
     OutMap map,
     OutTileSet tiles,
-    OutExecutable executable,
     DateTimeOffset time,
     Func<byte[]?>? shownTiles = null)
 {
@@ -24,36 +23,15 @@ internal sealed class OutSurvival(
 
     internal const int FirstMonster = 19, LastMonster = 47;
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
-    private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
-    private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
     private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7, FireSound = 8,
         FireBaseDamage = 30, FireRange = 3, FireChance = 80, SpellChance = 101, SpellSound = 5;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
     internal DungeonRandom Random => _random;
-    private int _axisState = executable.Word(0x17a4, 0);
+    private int _axisState = OutData.AxisSeed;
     private int _monsterCount = record.Objects.Count(item => item.Tile >= FirstMonster);
     private int _foodCounter = 1;
-
-    internal static bool HasSupportedTables(OutExecutable executable)
-    {
-        // 0cf3 targets tile IDs >= 19, including the unscheduled frame 48.
-        for (int tile = FirstMonster; tile < OutTileSet.Count; tile++)
-        {
-            if (executable.Word(DamageTable, (tile - FirstMonster) / 2) == 0)
-            {
-                return false; // A zero-width random_range would never return in DOS.
-            }
-
-            if (tile <= LastMonster && executable.MonsterName(tile) is null)
-            {
-                return false; // 81fc prints the attacker's name from DS:2ab8; only tiles 19–47 act.
-            }
-        }
-
-        return true;
-    }
 
     internal byte TileAt((int X, int Y) point, int firstObject)
     {
@@ -80,7 +58,7 @@ internal sealed class OutSurvival(
 
         int roll = _random.Next(1, 255);
         int rank = record.Experience / ExperiencePerLevel;
-        if (roll >= executable.SignedWord(SpawnChance + rank * 2))
+        if (roll >= OutData.SpawnChance[rank])
         {
             return;
         }
@@ -88,7 +66,7 @@ internal sealed class OutSurvival(
         _ = _random.Next(1, 8); // 7f4b: the capped value has no subsequent reader.
         int type = _random.Next(0, 149) / 10;
         byte terrain = type < 4 ? OutMap.Water : type < 9 ? OutMap.Woods : OutMap.Grass;
-        int hits = 10 * executable.Word(StrengthTable, type) + rank + 2;
+        int hits = 10 * OutData.MonsterStrength[type] + rank + 2;
         var point = SpawnPoint(terrain);
         if (SpawnEdge(point) && TileAt(point, firstObject: 1) == terrain)
         {
@@ -134,7 +112,7 @@ internal sealed class OutSurvival(
 
     internal void ConsumeFood()
     {
-        if (_foodCounter >= executable.Word(FoodCadence, (int)record.Vehicle))
+        if (_foodCounter >= OutData.FoodCadence[(int)record.Vehicle])
         {
             _foodCounter = 0;
             record.SetVitals(record.HitPoints, record.Food - 1);
@@ -287,7 +265,7 @@ internal sealed class OutSurvival(
 
     private bool TryStep(int index, OutObject item, (int X, int Y) point)
     {
-        if (point == item.Position || _random.Next(1, 100) > executable.Word(ChaseChance, (int)record.Vehicle))
+        if (point == item.Position || _random.Next(1, 100) > OutData.ChaseChance[(int)record.Vehicle])
         {
             return false;
         }
@@ -318,7 +296,7 @@ internal sealed class OutSurvival(
     {
         // 81fc prints "<name> attacks!" inline (a043), then plays sound 3 on the first projectile step; the open
         // row shows that text during every frame of the ray.
-        string name = executable.MonsterName(tile) ?? ""; // HasSupportedTables rejects missing names.
+        string name = OutData.MonsterName(tile) ?? ""; // Every tile 19–48 has a DS:2ab8 name.
         _writer!.Print(name);
         _writer.Print(OutText.Attacks);
         play(AttackSound);
@@ -390,7 +368,7 @@ internal sealed class OutSurvival(
     }
 
     internal int ReadiedWeaponRange() =>
-        record.Weapon is >= 0 and <= 15 && executable.Word(WeaponRange, record.Weapon) is >= 1 and <= 3 and var range
+        record.Weapon is >= 0 and <= 15 && OutData.WeaponRange[record.Weapon] is >= 1 and <= 3 and var range
             ? range : 0;
 
     internal int? RollWeaponDamage()
@@ -484,7 +462,7 @@ internal sealed class OutSurvival(
         }
 
         var monster = record.Objects[index];
-        string name = executable.MonsterName(monster.Tile) ?? "";
+        string name = OutData.MonsterName(monster.Tile) ?? "";
         if (_random.Next(1, 100) > chance)
         {
             writer.Print(OutText.MissedThe);
@@ -581,7 +559,7 @@ internal sealed class OutSurvival(
             tiles,
             waterPhase);
 
-    private int DamageFactor(byte tile) => executable.Word(DamageTable, (tile - FirstMonster) / 2);
+    private static int DamageFactor(byte tile) => OutData.MonsterDamage[(tile - FirstMonster) / 2];
 
     internal void BeginDeath() => record.BeginDeath();
 

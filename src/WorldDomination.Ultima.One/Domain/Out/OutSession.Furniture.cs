@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 
 public sealed partial class OutSession
 {
-    private const int PromptRow = 24, CursorShapeTable = 0x3a24, CursorPhases = 4, CursorRowCount = 8;
+    private const int PromptRow = 24, CursorPhases = 4, CursorRowCount = 8;
     private readonly OutMessageArea _area = new();
 
     // Row 24 as the last command left it (an unfinished print, for example "Killed the <name>" when 0761 had no coins to
@@ -111,8 +111,8 @@ public sealed partial class OutSession
     /// <summary>The four phase shapes of the cursor (<c>c655</c>, <c>DS:3a24</c>): eight rows of eight pixels, least significant bit leftmost.</summary>
     public IReadOnlyList<byte> CursorRows(int phase)
     {
-        int first = CursorShapeTable + (phase & (CursorPhases - 1)) * CursorRowCount;
-        return [.. Enumerable.Range(0, CursorRowCount).Select(row => (byte)_executable.ByteAt(first + row))];
+        int first = (phase & (CursorPhases - 1)) * CursorRowCount;
+        return OutData.CursorShapes.Slice(first, CursorRowCount).ToArray();
     }
 
     /// <summary>Adds a line the port itself prints (for example a save failure), which DOS has no text for.</summary>

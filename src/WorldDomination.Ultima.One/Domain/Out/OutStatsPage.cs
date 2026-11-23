@@ -24,7 +24,7 @@ internal static class OutStatsPage
     private const string More = " More "; // DS:3962.
     private const string Ready = " Ready "; // DS:267e.
     private const string Separator = ") "; // DS:2686.
-    private const int RaceNames = 0x283c, ClassNames = 0x2860, StatNames = 0x28aa, StatCount = 7;
+    private const int StatCount = 7;
 
     internal readonly record struct Entry(string Text, bool Readied);
 
@@ -32,12 +32,12 @@ internal static class OutStatsPage
     internal const string Title = Ztats;
 
     /// <summary>The title, player and level lines that stay on every page (<c>bfe6</c> up to the first entry).</summary>
-    internal static List<OutTextCell> Header(OutRecord record, OutExecutable executable)
+    internal static List<OutTextCell> Header(OutRecord record)
     {
         var cells = Ornamented(13, 0, Inventory, 25);
         cells.Add(new(2, 2, PlayerLabel + record.Name, OutTextColor.Plain));
-        string race = (uint)record.Race < 4 ? executable.TextAt(executable.Word(RaceNames, record.Race)) : "";
-        string role = (uint)record.Class < 4 ? executable.TextAt(executable.Word(ClassNames, record.Class)) : "";
+        string race = (uint)record.Race < 4 ? OutData.RaceNames[record.Race] : "";
+        string role = (uint)record.Class < 4 ? OutData.ClassNames[record.Class] : "";
         string level = (record.Experience / 1000 + 1).ToString(CultureInfo.InvariantCulture);
         string sex = record.IsFemale ? Female : Male;
         cells.Add(new(2, 3, LevelLabel + level + sex + race + " " + role, OutTextColor.Plain));
@@ -45,12 +45,12 @@ internal static class OutStatsPage
     }
 
     /// <summary>The entries in the order <c>cmd_ztats</c> prints them; zero values are skipped.</summary>
-    internal static List<Entry> Entries(OutRecord record, OutItemNames names, OutExecutable executable)
+    internal static List<Entry> Entries(OutRecord record)
     {
         var entries = new List<Entry>();
         for (int stat = 0; stat < StatCount; stat++)
         {
-            Add(entries, executable.TextAt(executable.Word(StatNames, stat)), record.Attribute(stat), false);
+            Add(entries, OutData.AttributeNames[stat], record.Attribute(stat), false);
         }
 
         // The coin lines are fixed 13-character strings (Copper pence., Silver pieces, Gold crowns..).
@@ -64,7 +64,7 @@ internal static class OutStatsPage
             int ready = kind == OutItemKind.Gem ? -1 : record.Inventory.Readied(kind);
             for (int index = kind == OutItemKind.Gem ? 0 : 1; index < OutInventory.Count(kind); index++)
             {
-                Add(entries, names.Get(kind, index), record.Inventory.Owned(kind, index), index == ready);
+                Add(entries, OutItemNames.Get(kind, index), record.Inventory.Owned(kind, index), index == ready);
             }
         }
 
