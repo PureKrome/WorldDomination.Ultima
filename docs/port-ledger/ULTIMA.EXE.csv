@@ -2,7 +2,7 @@ address,size,name,status,port,note
 1000:0000,938,start,runtime,,C runtime startup (doc runtime table)
 1000:03ae,46,rt_parse_decimal,runtime,,Startup command-line stack-size parse
 1000:03dc,13,rt_fatal_error,runtime,,Startup fatal '$' message + exit; Ghidra body runs into draw_7x7_sprite bytes
-1000:03e9,138,draw_7x7_sprite,ported,LauncherSession.DrawFlag,"Rows 55-61, colours CGA 1/2 and EGA 11/10 match; LauncherAssets.FlagPixel reads DS:124 frames"
+1000:03e9,138,draw_7x7_sprite,ported,LauncherSession.DrawFlag,"Rows 55-61, colours CGA 1/2 and EGA 11/10 match; LauncherAssets.FlagPixel uses LauncherData.FlagFrames, ported from DS:0124 (EXE not read)"
 1000:0473,93,animate_castle_flag,ported,"LauncherSession.DrawFlag,LauncherSession.Tick","random_range(1,239)/80 picks DS:124/164/1a4; key polled after each flag"
 1000:04d0,70,detect_video_or_exit,host,Program.ParseOptions,No hardware detection: --video picks adapter (default EGA); mono refusal text 01e4 and reserve_memory not applicable
 1000:0516,37,check_memory_or_exit,host,,DOS free-memory check ('Not enough memory.' 0212); .NET manages memory
@@ -10,7 +10,7 @@ address,size,name,status,port,note
 1000:0586,162,draw_loading_screen,ported,LauncherSession..ctor,Bands x112-200 rows 58-60/74-76 and three text lines match; port-only 3 s minimum loading wait (LauncherWindow.Advance)
 1000:0628,250,fizzle_dissolve,ported,LauncherSession.AdvanceFizzle,"Galois LFSR taps 0xCA0 match; port runs 256 steps per tick and checks key per tick, DOS per step at CPU speed"
 1000:0722,34,bit_length,ported,LauncherSession.AdvanceFizzle,Width fixed to 12 bits (31x69 cells) so taps constant 0xCA0 is precomputed
-1000:0744,379,dissolve_plot_cell,ported,"LauncherSession.PlotLogo,LauncherAssets.LogoPixel","4 columns per cell stride 69, upper+lower half, split at 199"
+1000:0744,379,dissolve_plot_cell,ported,"LauncherSession.PlotLogo,LauncherAssets.LogoPixel","4 columns per cell stride 69, upper+lower half, split at 199; LauncherData.LogoLeft/LogoRight ported from DS:3262/4320 (EXE not read)"
 1000:08bf,103,dissolve_region,ported,LauncherSession.AdvanceFizzle,"Box (21,20)-(297,83) grid constants rows 31, cols 69 inlined"
 1000:0926,257,curtain_reveal_logo,ported,"LauncherSession.DrawLogoRow,LauncherSession.Tick","Split 198 matches; port draws 4 row pairs per tick, DOS one pass at CPU speed; port clears whole screen not only rows 20-83"
 1000:0a27,208,title_and_launch_gen,ported,"LauncherSession.Tick,LauncherWindow.StartGen",Credits text and 60-tick wait match; execl replaced by in-process GEN; disk-prompt retry (4443/4469) is host: no prompt if GEN.EXE missing

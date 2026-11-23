@@ -27,9 +27,9 @@ internal static class Program
         try
         {
             var (directory, saveDirectory, adapter, originalArgument) = ParseOptions(args);
+            ProofOfPurchase.Require(directory);
             var storage = new PlayerSlotStorage(saveDirectory, directory);
-            var assets = LauncherAssets.Read(File.ReadAllBytes(Path.Combine(directory, "ULTIMA.EXE")));
-            var session = new LauncherSession(assets, adapter, originalArgument);
+            var session = new LauncherSession(adapter, originalArgument);
             using var window = new LauncherWindow(session, directory, storage);
             System.Windows.Forms.Application.Run(window);
             return 0;
