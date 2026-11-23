@@ -103,8 +103,9 @@ zone: `252c` prints "Iolo stole something!" (`DS:443`) or "Iolo the Bard sings:"
 (`DS:476`/`48b`) in a town, and " The jester stole something!" (`DS:459`) or "Gwino the jester sings:" /
 "I've got the key!" (`DS:49b`/`4b3`) in a castle. Only a castle jester's death grants the key. Every NPC
 step plays sound 4. A guard's attack (`294e`) prints "Attacked by guard!" (`DS:4c5`) with sound 7, then
-"Missed!" or "Hit!..." (`DS:4d8`), the damage and " damage!" with sound 2. S)teal (`5db1`), the other
-way to alert the guards, is not ported yet.
+"Missed!" or "Hit!..." (`DS:4d8`), the damage and " damage!" with sound 2. Since #67, S)teal (`5db1`) is
+the other way to alert the guards; see [stealing](#towns-and-castles-stealing-cmd_steal-10005db1). The
+port shows the command word ("Steal", "Get") on the command line and the handler's later lines below it.
 Only the observed rendering/passability classes are used for the remaining TCD markers.
 
 At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and

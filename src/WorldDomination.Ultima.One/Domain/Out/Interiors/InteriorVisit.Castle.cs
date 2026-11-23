@@ -47,40 +47,6 @@ internal sealed partial class InteriorVisit
         return "White gem. Take nine items from the storeroom.";
     }
 
-    internal string Get(
-        OutRecord record,
-        DungeonRandom random,
-        OutItemNames names)
-    {
-        byte tile = CounterTile;
-        if (tile is not (0x37 or 0x39 or 0x3b))
-        {
-            return "No counter here.";
-        }
-
-        if (_storeroom == 0)
-        {
-            return "No storeroom allowance.";
-        }
-
-        _storeroom--;
-        if (tile == 0x39)
-        {
-            int food = random.Next(2, 31);
-            record.AddPurchasedFood(food);
-            return FormattableString.Invariant($"Received {food} food.");
-        }
-
-        var kind = tile == 0x37 ? OutItemKind.Armour : OutItemKind.Weapon;
-        int item = random.Next(1, OutInventory.Count(kind) - 1);
-        if (record.Inventory.Owned(kind, item) < 255)
-        {
-            record.Inventory.ChangeOwned(kind, item, 1);
-        }
-
-        return $"Received {names.Get(kind, item)}.";
-    }
-
     // 249d deliberately tests west twice and never tests northeast.
     internal bool PrincessAdjacent() =>
         IsPrincess(-1, 1) || IsPrincess(-1, 0) || IsPrincess(-1, -1) ||
