@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 public sealed partial class OutSession
 {
     // The command table at CS:8f13 jumps every handler back to 9054, so each of these takes a turn.
-    private static bool IsOutsideCommand(char command) => command is 'H' or 'V' or 'G' or 'I' or 'K' or 'O' or 'U';
+    private static bool IsOutsideCommand(char command) => command is 'H' or 'V' or 'G' or 'I' or 'K' or 'O' or 'U' or 'D';
 
     /// <summary>Whether <see cref="Interact"/> dispatches this key in the current zone (dungeon I, K, O and U use <see cref="NavigateDungeon"/>).</summary>
     private bool DispatchesInteraction(char command) =>
