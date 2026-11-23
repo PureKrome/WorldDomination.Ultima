@@ -53,7 +53,7 @@ address,size,name,status,port,note
 1000:286b,227,guard_step,ported,InteriorVisit.MoveGuard,Town and castle guard approach (x first; dist<13); sound 4 on step
 1000:294e,293,guard_attack,ported,InteriorVisit.GuardAttack,"Hit roll, damage random(2 HP/128+15), 'Attacked by guard!', 'Missed!'/'Hit!...N damage!' and sounds 7/2"
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
-1000:2b6d,529,town_attack,ported,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, Missed! (DS:01e1) for a miss or an empty cell, alert, king immunity, kill XP and castle-only jester key ported; actors outside the six-entry table at CS:2cae are ignored although DOS damages them"
+1000:2b6d,529,town_attack,ported,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, Missed! (DS:01e1) for a miss or an empty cell, alert, king immunity, kill XP and castle-only jester key ported; every other actor tile skips the name table (2c9f) and takes 2d4a with no name, the scan stops at the first actor (#124)"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
 1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) ported verbatim (#120) and shown above the list from the B/S key, list row 7 or 6"
 1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) ported verbatim (#120) and shown above the list

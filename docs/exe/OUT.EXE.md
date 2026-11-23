@@ -583,7 +583,7 @@ The player's attack (`2b6d`) plays sound 7 first, then walks the ray like `0cf3`
 "Missed!" (`DS:1e1`). A hit prints "Hit " (`DS:4e0`) and then looks the target tile up in a six-entry table at
 `CS:2cae` (word pairs, searched from the last entry: tile, handler). Each handler prints one name and jumps to `2d4a`:
 `0x14` "King! ", `0x11` "Guard! ", `0x15` "Merchant! ", `0x16` "Princess! ", `0x13` "Bard! " in a town or "Jester! "
-in a castle, `0x32` "Wench! " for a male player or "Lecher! " for a female one (`DS:4e5..522`). `2d4a` sets `[ad46]`,
+in a castle, `0x32` "Wench! " for a male player or "Lecher! " for a female one (`DS:4e5..522`). Every other tile (any other actor) skips the table and prints no name, falling through to `2d4a`; the ray stops at the first actor of any kind. `2d4a` sets `[ad46]`,
 plays sound 2, then prints the damage (width 2) and " damage!" or "Killed!" (`DS:52b`). While it's set:
 
 - **Guards (town tile `0x11`) hunt you** (`town_monsters_act`): a guard within Manhattan distance 12 steps towards

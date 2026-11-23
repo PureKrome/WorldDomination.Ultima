@@ -12,7 +12,7 @@ public sealed class TownNpcTests
     // Location 9 uses town layout 2; the player enters at (19,17). The fixture's guard sits in slot 14 at (20,17).
     private const int Location = 9, Layout = 2, Data = 0xd680, ActorTable = 0x31dc;
     private const byte WorldX = 71, WorldY = 80;
-    private const int Bard = 0x13, Guard = 0x11;
+    private const int Bard = 0x13, Guard = 0x11, King = 0x14, Unnamed = 0x30;
     private static readonly string[] TownTexts =
         [OutText.IoloStole, OutText.IoloSings, OutText.IoloSong];
 
@@ -139,6 +139,77 @@ public sealed class TownNpcTests
         // Assert. 2b6d grants the key only for a jester in zone 2.
         result.ShouldBe(OutAttackResult.Killed);
         messages.ShouldNotContain(OutText.FoundKey);
+    }
+
+    [Fact]
+    public void BeginAttack_UnnamedActor_TakesTheDamagePathWithoutAName()
+    {
+        // Arrange. Tile 0x30 is not in the CS:2cae table; the actor has far more hits than any damage roll.
+        var session = Start(exe => Actor(exe, 14, Unnamed, 20, 17, 30000));
+        session.Enter();
+
+        // Act.
+        var result = OutAttackResult.Missed;
+        var sounds = new List<int>();
+        session.TakeSounds();
+        for (int i = 0; i < 40 && result != OutAttackResult.Hit; i++)
+        {
+            result = session.BeginAttack(OutDirection.East);
+            sounds.AddRange(session.TakeSounds());
+        }
+
+        // Assert. 2c9f falls through to 2d4a: "Hit " without a name, sounds 7 then 2, the damage at width 2.
+        result.ShouldBe(OutAttackResult.Hit);
+        sounds.TakeLast(2).ShouldBe([7, 2]);
+        session.TurnMessages[0].ShouldMatch("^" + System.Text.RegularExpressions.Regex.Escape(OutText.HitCastle)
+            + @"[ \d]\d" + System.Text.RegularExpressions.Regex.Escape(OutText.DamageSuffix) + "$");
+    }
+
+    [Fact]
+    public void BeginAttack_KillUnnamedActor_GivesOneExperienceAndNoKey()
+    {
+        // Arrange.
+        var session = Start(exe => Actor(exe, 14, Unnamed, 20, 17, 1));
+        session.Enter();
+        int before = Read(session.CaptureTransfer().Record.Bytes, 0x26);
+
+        // Act.
+        var result = OutAttackResult.Missed;
+        for (int i = 0; i < 40 && result != OutAttackResult.Killed; i++)
+        {
+            result = session.BeginAttack(OutDirection.East);
+        }
+
+        // Assert. 2d6b "Killed!" (DS:052b) inline after "Hit "; +1 experience (3a9e), no guard bonus, no key.
+        result.ShouldBe(OutAttackResult.Killed);
+        session.TurnMessages[0].ShouldBe(OutText.HitCastle + OutText.KilledBang);
+        session.TurnMessages.ShouldNotContain(OutText.FoundKey);
+        Read(session.CaptureTransfer().Record.Bytes, 0x26).ShouldBe(before + 1);
+        Pixel(session, 20, 17).ShouldNotBe((byte)(Unnamed % 16));
+    }
+
+    [Fact]
+    public void BeginAttack_ScanOfRangeThree_StopsAtTheFirstActorEvenWhenUnnamed()
+    {
+        // Arrange. Weapon 0 gets range 3 (DS:26de); an unnamed actor stands in front of a king.
+        var session = Start(exe =>
+        {
+            Word(exe, Data + 0x26de, 3);
+            Actor(exe, 13, King, 21, 17, 30000);
+            Actor(exe, 14, Unnamed, 20, 17, 1);
+        });
+        session.Enter();
+
+        // Act.
+        var result = OutAttackResult.Missed;
+        for (int i = 0; i < 40 && result != OutAttackResult.Killed; i++)
+        {
+            result = session.BeginAttack(OutDirection.East);
+        }
+
+        // Assert. 2c49: any actor ends the scan, so the unnamed actor is struck and the king behind it is not.
+        result.ShouldBe(OutAttackResult.Killed);
+        session.TurnMessages[0].ShouldBe(OutText.HitCastle + OutText.KilledBang);
     }
 
     private static OutSession Start(Action<byte[]> patch, byte[]? player = null, byte[]? layouts = null)

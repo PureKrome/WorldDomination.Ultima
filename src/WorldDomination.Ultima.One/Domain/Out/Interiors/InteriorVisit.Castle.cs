@@ -74,7 +74,7 @@ internal sealed partial class InteriorVisit
             int tile = CellAt(x, y);
             if (distance == range || tile is not (EmptyActor or HiddenTile))
             {
-                int slot = Array.FindIndex(_actors, actor => actor.X == x && actor.Y == y);
+                int slot = Array.FindIndex(_actors, actor => actor.X == x && actor.Y == y); // 22f3 stops at the first match.
                 if (slot < 0 || _actors[slot].Tile == EmptyActor)
                 {
                     messages.Add(OutText.Missed); // 2b6d prints DS:01e1 when no one stands there.
@@ -109,12 +109,7 @@ internal sealed partial class InteriorVisit
             return OutAttackResult.Missed;
         }
 
-        // 2b6d dispatches the named town/castle actors before applying damage.
-        if (actor.Tile is not (Guard or Jester or King or Merchant or Princess or Courtier))
-        {
-            return OutAttackResult.NoTarget;
-        }
-
+        // 2b6d: every other tile skips the name table and falls through to 2d4a, so any actor is hit.
         Alerted = true;
         play(HitSound); // 2b6d: sound 2 after the actor name, before the damage or "Killed!".
         string hit = OutText.HitCastle + ActorName(actor.Tile, record);
@@ -153,7 +148,8 @@ internal sealed partial class InteriorVisit
         Merchant => OutText.MerchantName,
         Princess => OutText.PrincessName,
         Jester => Zone == OutZone.Town ? OutText.BardName : OutText.JesterName,
-        _ => record.IsFemale ? OutText.LecherName : OutText.WenchName
+        Courtier => record.IsFemale ? OutText.LecherName : OutText.WenchName,
+        _ => string.Empty // 2c9f: a tile outside the table prints no name.
     };
 
     // 2a73 runs for towns (zone 1) and castles (zone 2) alike. Every NPC step plays sound 4.
