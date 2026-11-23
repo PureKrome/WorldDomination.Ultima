@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Out.Interiors;
 using WorldDomination.Ultima.One.Domain.Saves;
@@ -43,7 +45,7 @@ public sealed partial class OutSession
     private int _pollTicks;
     private int _deathTicks;
     private readonly List<int> _sounds = [];
-    private const int BlockedSound = 0, CommandSound = 1, StepSound = 4;
+    private const int BlockedSound = 0, CommandSound = 1, DeathSound = 2, StepSound = 4, ResurrectedSound = 5;
     private readonly List<string> _turnMessages = [];
 
     internal event Action<int>? DungeonMonsterKilled;
@@ -73,10 +75,10 @@ public sealed partial class OutSession
     public int Experience => _record.Experience;
     /// <summary>Displayed coin count.</summary>
     public int Coins => _record.Coins;
-    /// <summary>Whether OUT is in its non-interactive death sequence.</summary>
     /// <summary>True when the player record's sound flag (offset 0x38, toggled by N) is on.</summary>
     public bool SoundEnabled => _record.SoundEnabled;
 
+    /// <summary>Whether OUT is in its non-interactive death sequence. The view is blank throughout.</summary>
     public bool IsDead { get; private set; }
     /// <summary>Whether the current attack command is waiting for a direction.</summary>
     public bool IsAiming { get; private set; }
@@ -1004,6 +1006,11 @@ public sealed partial class OutSession
             return false;
         }
 
+        if (tick == DeathPause)
+        {
+            _turnMessages.Add("Attempting resurrection!"); // c47c prints DS:3a0a after the 80-callback wait.
+        }
+
         if (tick < DeathPause + RecoverySteps)
         {
             _record.SetVitals(HitPoints + 1, Food);
@@ -1017,9 +1024,13 @@ public sealed partial class OutSession
 
             _record.SetVitals(HitPoints, Food + 1);
         }
-        else if (_survival.Resurrect())
+        else
         {
-            IsDead = false;
+            Play(ResurrectedSound); // c47c plays sound 5 before 8c20 relocates the player.
+            if (_survival.Resurrect())
+            {
+                IsDead = false;
+            }
         }
 
         return true;
@@ -1037,6 +1048,12 @@ public sealed partial class OutSession
         _interior = null;
         _deathTicks = 0;
         IsDead = true;
+
+        // c47c blanks the view (a074), plays sound 2 three times, then prints the name and DS:39fa.
+        Play(DeathSound);
+        Play(DeathSound);
+        Play(DeathSound);
+        _turnMessages.Add($"{_record.Name}, thou art dead");
     }
 
     // OUT 1000:04af: preserve the order of the checks and the inclusive 19–47 range.
@@ -1059,6 +1076,14 @@ public sealed partial class OutSession
         if (pixels.Length < ViewWidth * ViewHeight)
         {
             throw new ArgumentException("The buffer must hold the complete OUT view.", nameof(pixels));
+        }
+
+        if (IsDead)
+        {
+            // c47c fills (8,8)–(311,151), the whole view, with colour 0, then ab9d draws the skull.
+            pixels[..(ViewWidth * ViewHeight)].Clear();
+            DrawSkull(pixels);
+            return;
         }
 
         if (_dungeon is { } dungeon && _dungeonData is { } data)
@@ -1085,6 +1110,29 @@ public sealed partial class OutSession
                 {
                     int start = (row * OutTileSet.Size + y) * ViewWidth + column * OutTileSet.Size;
                     _tiles.Row(tile, y, _waterPhase).CopyTo(pixels[start..]);
+                }
+            }
+        }
+    }
+
+    // ab9d: 95 rows of four words from DS:1a14, most significant bit first (masks DS:19ec), drawn
+    // from screen (128,31) in the line colour [3a70]: 15 for EGA and Tandy, 3 for CGA.
+    private void DrawSkull(Span<byte> pixels)
+    {
+        const int Left = 128 - 8, Top = 31 - 8;
+        byte ink = _handoff.Adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
+        var bitmap = _executable.Skull;
+        for (int row = 0; row < OutExecutable.SkullRows; row++)
+        {
+            for (int word = 0; word < OutExecutable.SkullWords; word++)
+            {
+                int bits = BinaryPrimitives.ReadUInt16LittleEndian(bitmap[(2 * (row * OutExecutable.SkullWords + word))..]);
+                for (int bit = 0; bit < 16; bit++)
+                {
+                    if ((bits & (0x8000 >> bit)) != 0)
+                    {
+                        pixels[(Top + row) * ViewWidth + Left + 16 * word + bit] = ink;
+                    }
                 }
             }
         }

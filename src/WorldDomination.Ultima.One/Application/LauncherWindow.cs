@@ -533,7 +533,6 @@ internal sealed partial class LauncherWindow : Form
         while (_processedOutTicks < ticks)
         {
             _processedOutTicks++;
-            bool wasDead = session.IsDead;
             bool wasAiming = session.IsAiming;
             bool wasInteracting = session.IsInteracting;
             uint before = session.Turns;
@@ -541,10 +540,6 @@ internal sealed partial class LauncherWindow : Form
             if (session.Turns != before)
             {
                 _outCommand = wasInteracting ? session.InteractionText : wasAiming ? "Attack cancelled." : "Pass";
-            }
-            else if (wasDead && !session.IsDead)
-            {
-                _outCommand = "Resurrected.";
             }
         }
 
@@ -668,10 +663,10 @@ internal sealed partial class LauncherWindow : Form
             if (_out is { } outSession)
             {
                 // OUT status positions: 1000:bdfb; use host text rendering as in GEN.
-                string command = !outSession.IsDead ? outSession.IsInteracting ? outSession.InteractionText : _outCommand
-                    : outSession.HitPoints == 0 ? "Thou art dead." : "Attempting resurrection!";
+                // During death the domain supplies c47c's lines as turn messages, after the killing turn's messages.
+                string command = outSession.IsInteracting ? outSession.InteractionText : _outCommand;
                 DrawText(graphics, new(1, 21, command, 0), palette[^1]);
-                if (!outSession.IsDead && !outSession.IsInteracting)
+                if (!outSession.IsInteracting)
                 {
                     int row = 22;
                     if (outSession.CastleTurnMessage.Length != 0)
