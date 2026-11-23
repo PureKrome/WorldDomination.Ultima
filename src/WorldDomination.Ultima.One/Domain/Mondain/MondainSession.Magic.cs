@@ -15,7 +15,7 @@ public sealed partial class MondainSession
         }
 
         Print(MondainText.Cast);
-        Print(_arena.SpellName(spell) ?? string.Empty);
+        Print(MondainArena.SpellName(spell) ?? string.Empty);
         int stock = SpellStockOffset + spell * sizeof(short);
         if (Read(stock) == 0)
         {

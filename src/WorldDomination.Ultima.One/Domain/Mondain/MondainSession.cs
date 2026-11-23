@@ -13,7 +13,7 @@ public sealed partial class MondainSession
     private const int CoinsOffset = 0x24, ExperienceOffset = 0x26, DisplayLimit = 9999;
     private const int ArmourOffset = 0x2e, ClassOffset = 0x12, SpellStockOffset = 0x80;
     private const int RecoverThreshold = 500, CollapseRecovery = 25, CorneredRecovery = 5;
-    private const int SpellReach = 7, IdlePollLimit = 1500, ChantingChance = 17, ChantingMessage = 0x5df;
+    private const int SpellReach = 7, IdlePollLimit = 1500, ChantingChance = 17;
     private readonly OutTransfer _departure;
     private readonly MondainArena _arena;
     private readonly Func<int, int, int> _roll;
@@ -117,9 +117,9 @@ public sealed partial class MondainSession
     public MondainEnding? Ending { get; private set; }
 
     /// <summary>The box 12ec draws over the arena when the player is defeated.</summary>
-    public MondainDialog DefeatDialog => _arena.DeathDialog();
+    public MondainDialog DefeatDialog => MondainArena.DeathDialog();
     public bool AttackNeedsDirection => ReadiedWeapon is >= 0 and < 16
-        && _arena.WeaponRange(ReadiedWeapon) > 0;
+        && MondainArena.WeaponRange(ReadiedWeapon) > 0;
     public bool CastNeedsDirection => ReadiedSpell is 3 or 8 or 9
         && Read(SpellStockOffset + ReadiedSpell * sizeof(short)) != 0;
 
@@ -198,7 +198,7 @@ public sealed partial class MondainSession
             _ => throw new ArgumentOutOfRangeException(nameof(equipment))
         };
         return index >= 0 && index < count && Read(stock + index * sizeof(short)) != 0
-            ? _arena.ItemName(equipment, index) : null;
+            ? MondainArena.ItemName(equipment, index) : null;
     }
 
     private MondainAction Ready(
@@ -212,13 +212,13 @@ public sealed partial class MondainSession
         Print(ReadyPromptFor(equipment));
         if (index is not int value || value < 0 || value >= count || Read(stock + value * sizeof(short)) == 0)
         {
-            Line(_arena.ItemName(equipment, Read(selection)) ?? string.Empty);
+            Line(MondainArena.ItemName(equipment, Read(selection)) ?? string.Empty);
             RedrawArena();
             return MondainAction.Cancelled;
         }
 
         Write(selection, value);
-        Line(_arena.ItemName(equipment, value) ?? string.Empty);
+        Line(MondainArena.ItemName(equipment, value) ?? string.Empty);
         RedrawArena();
         return MondainAction.Readied;
     });
@@ -385,7 +385,7 @@ public sealed partial class MondainSession
         if (wonByGet || (GemDestroyed && Form == MondainForm.Collapsed))
         {
             Outcome = new MondainOutcome.Victory();
-            Ending = new MondainEnding(_arena);
+            Ending = new MondainEnding();
 
             // 1ea8 forces the sound flag on (DS:2090) and plays sound 5 three times under the victory box.
             Write(SoundFlagOffset, 1);

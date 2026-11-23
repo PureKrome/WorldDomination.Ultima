@@ -67,7 +67,7 @@ address,size,name,status,port,note
 1000:1d53,65,FUN_1000_1d53,ported,"MondainArena.IntroPages,MondainIntro",Intro screen 3: magic pulling thee from the craft
 1000:1d94,82,FUN_1000_1d94,ported,"MondainArena.IntroPages,MondainIntro","Intro screen 4: face to face with Mondain, ""Good luck, this is it!"""
 1000:1de6,29,FUN_1000_1de6,ported,"MondainIntro,LauncherWindow.PressMondainKey",Shows the four intro screens with a Space/Enter wait after each
-1000:1e03,165,FUN_1000_1e03,ported,"MondainArena.DecodeEnding,LauncherWindow.DrawMondainPixels",Reads NIF.BIN and plots 320x168 1-bpp ending via mask table 0x8bb
+1000:1e03,165,FUN_1000_1e03,ported,"MondainArena.DecodeEnding,LauncherWindow.DrawMondainPixels",Reads NIF.BIN and plots 320x168 1-bpp ending via the mask table DS:08bb (ported into MondainData)
 1000:1ea8,137,FUN_1000_1ea8,partial,"MondainEnding,MondainSession,LauncherWindow.DrawMondainPixels","Victory prelude: collapsed boss tile and ""THOU ART VICTORIOUS!"" box, 10-tick delay then any key; forces the sound flag on and plays sound 5 three times; the single pixel at (50,7) and the 10,000-poll key timeout are not modelled"
 1000:1f31,84,FUN_1000_1f31,ported,"MondainEnding,LauncherWindow.DrawMondainPixels","Ending: prelude, cleared screen with the image, 75-tick hold, ""Press CONTROL-ALT-DEL to Restart"" at (4,24) from the EXE, then waits forever"
 1000:1f85,358,FUN_1000_1f85,ported,"MondainAssets.Load,MondainSession.Dispatch,MondainSession.PollWithoutKey,LauncherWindow.PressMondainKey","Main: load, seed, intro, idle Pass, per-poll animation, turn order and every key of the CS:20b1 table; gem-lit retrace timing (1b46) not modelled"
@@ -164,7 +164,7 @@ address,size,name,status,port,note
 1000:44a2,107,FUN_1000_44a2,ported,LauncherWindow.DrawMondainStatus,Clamp food 0-9999 and print at (36;22); highlight role (DS:2044) when food < 100
 1000:450d,75,FUN_1000_450d,ported,LauncherWindow.DrawMondainStatus,Clamp experience to 9999 and print at (36;23)
 1000:4558,75,FUN_1000_4558,ported,LauncherWindow.DrawMondainStatus,Clamp coin to 9999 and print at (36;24)
-1000:45a3,121,FUN_1000_45a3,ported,"MondainSession.MondainSession,LauncherWindow.DrawMondainStatus",Draw status labels Hits:/Food:/Exp.:/Coin: at col 31 rows 21-24 and the four values; labels read from DS:0cba-0ccc via MondainSession.HitsLabel etc
+1000:45a3,121,FUN_1000_45a3,ported,"MondainSession.MondainSession,LauncherWindow.DrawMondainStatus",Draw status labels Hits:/Food:/Exp.:/Coin: at col 31 rows 21-24 and the four values; labels ported from DS:0cba-0ccc (MondainText; MondainSession.HitsLabel etc)
 1000:461c,41,FUN_1000_461c,ported,MondainStats,"Ztats: N dots as leader (13 - name length, none if negative)"
 1000:4645,74,FUN_1000_4645,partial,MondainStats,"Ztats: "" More "" title at (16-23,19), Press Space wait, clear the list area for the next page (header stays); the bottom band is erased and the caps are drawn as pixels (MondainStatsPage.Caps)"
 1000:468f,59,FUN_1000_468f,ported,MondainStats,"Ztats: entry N at column 2 (N <= 12) or 21, row 5 + N mod 13"

@@ -9,11 +9,10 @@ public sealed class MondainIntro
     private int _page;
 
     /// <summary>Starts the intro the executable's main routine runs before the first arena draw.</summary>
-    public MondainIntro(MondainArena arena, VideoAdapter adapter)
+    public MondainIntro(VideoAdapter adapter)
     {
-        ArgumentNullException.ThrowIfNull(arena);
-        _pages = arena.IntroPages(adapter);
-        Prompt = arena.ContinuePrompt;
+        _pages = MondainArena.IntroPages(adapter);
+        Prompt = MondainArena.ContinuePrompt;
     }
 
     /// <summary>The screen on display, or null once the last one has been dismissed.</summary>

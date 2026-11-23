@@ -21,10 +21,10 @@ public sealed class MondainEnding
     /// <summary>1f31 waits 75 BIOS ticks (0x4b) after drawing the image.</summary>
     public const int ImageHoldTicks = 75;
 
-    internal MondainEnding(MondainArena arena)
+    internal MondainEnding()
     {
-        Dialog = arena.VictoryDialog();
-        RestartText = arena.RestartText;
+        Dialog = MondainArena.VictoryDialog();
+        RestartText = MondainArena.RestartText;
     }
 
     public MondainEndingPhase Phase { get; private set; }

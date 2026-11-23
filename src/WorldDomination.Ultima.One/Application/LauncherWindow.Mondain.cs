@@ -87,7 +87,7 @@ internal sealed partial class LauncherWindow
                 TimeProvider.System.GetLocalNow());
             _mondainAssets = assets;
             _mondainAdapter = departure.Handoff.Adapter;
-            _mondainIntro = new MondainIntro(assets.Arena, departure.Handoff.Adapter);
+            _mondainIntro = new MondainIntro(departure.Handoff.Adapter);
             _mondainCursorClock = Stopwatch.GetTimestamp();
             _mondainFlashUntil = 0;
             ResetMondainPollClock();

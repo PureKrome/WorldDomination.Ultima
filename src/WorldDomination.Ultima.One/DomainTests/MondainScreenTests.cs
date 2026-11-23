@@ -1,4 +1,3 @@
-using System.Text;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Mondain;
 using WorldDomination.Ultima.One.Domain.Out;
@@ -8,16 +7,11 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>The intro screens, the death box and the victory sequence (1b9b-1de6, 12ec, 1ea8, 1f31).</summary>
 public sealed class MondainScreenTests
 {
-    private const int Data = MondainTests.Data;
-
     [Fact]
     public void IntroPages_FourScreens_PlaceEveryLineAtItsDosCell()
     {
-        // Arrange.
-        var arena = Arena();
-
-        // Act.
-        var pages = arena.IntroPages(VideoAdapter.Ega);
+        // Arrange and act.
+        var pages = MondainArena.IntroPages(VideoAdapter.Ega);
 
         // Assert. 1b9b, 1caf, 1d53 and 1d94 call 04a2 with these (column, row) pairs.
         pages.Count.ShouldBe(4);
@@ -40,11 +34,8 @@ public sealed class MondainScreenTests
         VideoAdapter adapter,
         int[] colours)
     {
-        // Arrange.
-        var arena = Arena();
-
-        // Act.
-        var holes = arena.IntroPages(adapter)[0].Runs.Where(run => run.Colour is not null).ToList();
+        // Arrange and act.
+        var holes = MondainArena.IntroPages(adapter)[0].Runs.Where(run => run.Colour is not null).ToList();
 
         // Assert.
         holes.Select(run => run.Colour!.Value).ShouldBe(colours);
@@ -54,12 +45,9 @@ public sealed class MondainScreenTests
     [Fact]
     public void Dialogs_Rectangles_MatchTheFrameRoutines()
     {
-        // Arrange.
-        var arena = Arena();
-
-        // Act.
-        var large = arena.IntroPages(VideoAdapter.Ega)[0];
-        var small = arena.DeathDialog();
+        // Arrange and act.
+        var large = MondainArena.IntroPages(VideoAdapter.Ega)[0];
+        var small = MondainArena.DeathDialog();
 
         // Assert. 047d clears (22,15)-(300,143) and 0423 draws (25,18)-(297,140); 0518 and 04be use the small box.
         large.Clear.ShouldBe((22, 15, 300, 143));
@@ -71,11 +59,8 @@ public sealed class MondainScreenTests
     [Fact]
     public void DeathDialog_ThreeLines_AreCentredByTheirOwnPadding()
     {
-        // Arrange.
-        var arena = Arena();
-
-        // Act.
-        var runs = arena.DeathDialog().Runs;
+        // Arrange and act.
+        var runs = MondainArena.DeathDialog().Runs;
 
         // Assert.
         runs.Select(run => (run.Column, run.Row, run.Text)).ShouldBe(
@@ -90,7 +75,7 @@ public sealed class MondainScreenTests
     public void Intro_SpaceAndEnter_AdvanceOtherKeysDoNot()
     {
         // Arrange.
-        var intro = new MondainIntro(Arena(), VideoAdapter.Ega);
+        var intro = new MondainIntro(VideoAdapter.Ega);
 
         // Act and assert.
         intro.Prompt.ShouldBe("Press Space to continue: ");
@@ -176,48 +161,13 @@ public sealed class MondainScreenTests
         MondainColours.Highlight(adapter).ShouldBe(low);
     }
 
-    private static MondainArena Arena()
-    {
-        byte[] exe = MondainTests.Executable(new(4, 4), new(7, 7), 800);
-        Place(exe);
-        return MondainTests.ReadArena(exe);
-    }
-
     private static MondainSession Start(
         MondainPosition player,
         MondainPosition boss,
         int health,
         int bossHealth = 800)
     {
-        byte[] exe = MondainTests.Executable(player, boss, bossHealth);
-        Place(exe);
+        var exe = MondainTests.Fixture(player, boss, bossHealth);
         return MondainTests.Start(exe, MondainTests.Player(health, 800));
-    }
-
-    private static void Place(byte[] exe)
-    {
-        (int Offset, string Text)[] strings =
-        [
-            (0x509, "   Thou hast been defeated by"), (0x527, "      Mondain the Wizard!"),
-            (0x541, "    THE UNIVERSE IS DOOMED!"), (0x61a, "Entering the craft, thou dost"),
-            (0x638, "remark upon four holes marked:"), (0x657, "R    G    B    W"),
-            (0x668, "The proper gems fit in each hole."), (0x68a, "Further examination leads thee"),
-            (0x6a9, "to two discoveries:"), (0x6bd, "There is a button marked LAUNCH,"),
-            (0x6de, "and thou art locked in, with"), (0x6fb, "nothing to do but press it!"),
-            (0x717, "As soon as thou hast pressed the"), (0x738, "large black button, lights begin"),
-            (0x759, "  to dance across the control"), (0x777, "screens."),
-            (0x780, " Generators shake the very floor"), (0x7a1, "beneath thy feet."),
-            (0x7b3, "The small craft begins to tremble"), (0x7d5, "and rattle as thy journey"),
-            (0x7ef, "through time begins..."), (0x806, "After but a few moments thou dost"),
-            (0x828, "feel a strong magic pulling thee"), (0x849, "from thy craft..."),
-            (0x85b, "...A moment later,"), (0x86e, "thou art face to face"),
-            (0x884, " with the evil Mondain himself!"), (0x8a4, "Good luck, this is it!"),
-            (0x8c3, "THOU ART VICTORIOUS!"), (0x8e0, "Press CONTROL-ALT-DEL to Restart"),
-            (0xa82, "Press Space to continue: ")
-        ];
-        foreach (var (offset, text) in strings)
-        {
-            Encoding.ASCII.GetBytes(text).CopyTo(exe, Data + offset);
-        }
     }
 }

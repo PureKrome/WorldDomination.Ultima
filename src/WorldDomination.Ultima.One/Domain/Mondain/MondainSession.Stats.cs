@@ -12,7 +12,7 @@ public sealed partial class MondainSession
     public MondainAction Ztats() => Dispatch(() =>
     {
         Line(MondainText.Ztats);
-        Stats = MondainStats.Build(_arena, _record);
+        Stats = MondainStats.Build(_record);
         RedrawArena();
         return MondainAction.Ztats;
     });

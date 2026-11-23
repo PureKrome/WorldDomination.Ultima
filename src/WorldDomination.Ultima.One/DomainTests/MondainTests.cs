@@ -10,7 +10,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class MondainTests
 {
-    internal const int Data = 0x200 + 0x5970, Grid = Data + 0x194;
     private static readonly OutHandoff Handoff = new(VideoAdapter.Ega, 2);
 
     [Fact]
@@ -41,7 +40,7 @@ public sealed class MondainTests
                 _ => DungeonDataFixture.ReadAsset(file)
             },
             DungeonDataFixture.Clock);
-        var arena = ReadArena(Executable(
+        var arena = Build(Fixture(
             new(0, 4),
             new(18, 8),
             800));
@@ -81,7 +80,7 @@ public sealed class MondainTests
         var departure = new OutTransfer(Handoff, new PlayerRecord(player));
         var encounter = MondainSession.Start(
             departure,
-            ReadArena(Executable(
+            Build(Fixture(
                 new(4, 4),
                 new(18, 8),
                 800)),
@@ -107,7 +106,7 @@ public sealed class MondainTests
     public void Move_ArenaCellsAndBoss_UpdatesFloorBlocksWallsAndBurns()
     {
         // Arrange.
-        byte[] exe = Executable(
+        var exe = Fixture(
             new(1, 3),
             new(2, 3),
             800);
@@ -137,7 +136,7 @@ public sealed class MondainTests
     {
         // Arrange.
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(12, 3),
                 new(18, 8),
                 800),
@@ -167,7 +166,7 @@ public sealed class MondainTests
     public void Attack_GemAndCollapseInEitherOrder_VictoryHasNoTransfer(bool gemFirst)
     {
         // Arrange.
-        byte[] exe = Executable(
+        var exe = Fixture(
             new(13, 3),
             new(11, 3),
             20);
@@ -194,10 +193,10 @@ public sealed class MondainTests
     {
         // Arrange.
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(13, 3),
                 new(11, 3),
-                20),
+                41), // The bow hits for 51, leaving -10 as before.
             Player(100, 800));
 
         // Act.
@@ -218,11 +217,11 @@ public sealed class MondainTests
     public void Get_CollapsedBossAndEmptyFood_ProcessesVictoryBeforeLoss()
     {
         // Arrange.
-        byte[] exe = Executable(
+        var exe = Fixture(
             new(13, 3),
             new(11, 3),
             -10);
-        Word(exe, Data + 0x244, 30);
+        exe.Form = MondainForm.Collapsed;
         var encounter = Start(exe, Player(100, 0));
 
         // Act.
@@ -243,7 +242,7 @@ public sealed class MondainTests
         MondainAction expected)
     {
         // Arrange.
-        byte[] exe = Executable(
+        var exe = Fixture(
             new(4, 4),
             new(7, 4),
             800);
@@ -260,7 +259,7 @@ public sealed class MondainTests
 
         // Assert.
         action.ShouldBe(expected);
-        encounter.BossHealth.ShouldBe(expected == MondainAction.Hit ? 770 : 800);
+        encounter.BossHealth.ShouldBe(expected == MondainAction.Hit ? 749 : 800);
     }
 
     [Theory]
@@ -280,7 +279,7 @@ public sealed class MondainTests
         int offset = 0x80 + spell * 2;
         Word(player, offset, stock);
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(4, 4),
                 new(7, 4),
                 800),
@@ -305,7 +304,7 @@ public sealed class MondainTests
         Word(player, 0x86, 1);
         Word(player, 0x94, 1);
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(4, 4),
                 new(7, 4),
                 800),
@@ -348,7 +347,7 @@ public sealed class MondainTests
         Word(player, 0x8e, 1);
         var calls = new List<(int Low, int High)>();
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(4, 4),
                 new(7, 5),
                 800),
@@ -380,7 +379,7 @@ public sealed class MondainTests
         Word(player, 0x86, 1);
         var calls = new List<(int Low, int High)>();
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(4, 4),
                 new(7, 4),
                 800),
@@ -412,11 +411,11 @@ public sealed class MondainTests
         Word(player, 0x1e, 0);
         Word(player, 0x20, 20);
         Word(player, 0x22, 100);
-        byte[] executable = Executable(
+        var executable = Fixture(
             new(4, 4),
             new(7, 4),
             800);
-        Word(executable, Data + 0x246, 1);
+        executable.Active = true;
         var rolls = new Queue<int>([150, 200, 100, 3, resistRoll, 7]);
         var encounter = Start(
             executable,
@@ -432,20 +431,19 @@ public sealed class MondainTests
     }
 
     [Theory]
-    [InlineData(1, "Synthetic notice")]
-    [InlineData(16, "Synthetic notice")]
+    [InlineData(1, "You hear a strange chanting!")]
+    [InlineData(16, "You hear a strange chanting!")]
     [InlineData(17, null)]
     [InlineData(200, null)]
-    public void Pass_DormantBoss_RollsOnceAndPrintsExecutableMessageBelow17(
+    public void Pass_DormantBoss_RollsOnceAndPrintsTheChantingMessageBelow17(
         int roll,
         string? expected)
     {
         // Arrange. 186f: while DS:0246 is zero, roll(1..200) < 0x11 prints the string at DS:05df.
-        byte[] executable = Executable(
+        var executable = Fixture(
             new(4, 4),
             new(7, 4),
             800);
-        System.Text.Encoding.ASCII.GetBytes("Synthetic notice").CopyTo(executable, Data + 0x5df);
         var calls = new List<(int Low, int High)>();
         var encounter = Start(
             executable,
@@ -477,7 +475,7 @@ public sealed class MondainTests
         Word(player, 0x92, 1);
         Word(player, 0x8e, 1);
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(4, 4),
                 new(7, 5),
                 800),
@@ -509,7 +507,7 @@ public sealed class MondainTests
     {
         // Arrange.
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(7, 4),
                 new(8, 4),
                 800),
@@ -531,7 +529,7 @@ public sealed class MondainTests
         // Arrange.
         var rolls = new Queue<int>([150, 35, 1, 1, 2, 2, 255, 150, 150, 150, 150, 150, 150, 150]);
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(10, 5),
                 new(18, 8),
                 800),
@@ -562,7 +560,7 @@ public sealed class MondainTests
     {
         // Arrange.
         var encounter = Start(
-            Executable(
+            Fixture(
                 new(4, 4),
                 new(7, 4),
                 800),
@@ -580,30 +578,60 @@ public sealed class MondainTests
     }
 
     [Fact]
-    public void DecodeEnding_SyntheticMaskTable_UsesExecutableBitOrderAndRowWidth()
+    public void DecodeEnding_PackedImage_UsesTheDs08bbMaskOrderAndRowWidth()
     {
-        // Arrange.
-        byte[] exe = Executable(
-            new(4, 4),
-            new(7, 4),
-            800);
-        byte[] masks = [4, 128, 64, 32, 16, 8, 2, 1];
-        masks.CopyTo(exe.AsSpan(Data + 0x8bb));
-        var arena = ReadArena(exe);
+        // Arrange. DS:08bb holds 80 40 20 10 08 04 02 01, so the most significant bit is the leftmost pixel.
         var packed = new byte[6720];
         packed[0] = 0x84;
         packed[40] = 1;
 
         // Act.
-        var pixels = arena.DecodeEnding(packed).ShouldNotBeNull();
+        var pixels = MondainArena.DecodeEnding(packed).ShouldNotBeNull();
 
         // Assert.
         pixels.Length.ShouldBe(320 * 168);
-        pixels.AsSpan(0, 8).ToArray().ShouldBe(new byte[] { 1, 1, 0, 0, 0, 0, 0, 0 });
+        pixels.AsSpan(0, 8).ToArray().ShouldBe(new byte[] { 1, 0, 0, 0, 0, 1, 0, 0 });
         pixels[327].ShouldBe((byte)1);
         pixels[319].ShouldBe((byte)0);
-        arena.DecodeEnding(packed.AsSpan(1)).ShouldBeNull();
-        MondainArena.Read(exe.AsSpan(0, Data)).ShouldBeNull();
+        MondainArena.DecodeEnding(packed.AsSpan(1)).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Original_PortedDataSegment_StartsTheEncounterAsDosDoes()
+    {
+        // Arrange and act. DS:0126, 012a, 012e, 0244 and 0246, and the grid at DS:0194.
+        var arena = MondainArena.Original();
+        var tiles = arena.CopyTiles();
+
+        // Assert.
+        arena.Player.ShouldBe(new(3, 4));
+        arena.Boss.ShouldBe(new(15, 4));
+        arena.BossHealth.ShouldBe((short)1000);
+        arena.Form.ShouldBe(MondainForm.Standing);
+        arena.Active.ShouldBeFalse();
+        tiles.Length.ShouldBe(MondainArena.Width * MondainArena.Height);
+        tiles[arena.Player.Index].ShouldBe(MondainArena.PlayerTile);
+        tiles[MondainArena.GemPosition.Index].ShouldBe(MondainArena.Gem);
+        tiles.Count(tile => tile == MondainArena.Block).ShouldBe(30);
+        tiles.All(tile => tile <= MondainArena.PlayerTile).ShouldBeTrue();
+        MondainArena.WeaponRange(7).ShouldBe(3);
+        MondainArena.WeaponRange(4).ShouldBe(0);
+    }
+
+    [Fact]
+    public void NameTables_PortedStrings_MatchTheDosTables()
+    {
+        // Arrange, act and assert. DS:0d72 and DS:0df8 weapons, 0f04 spells, 0f5c armour, 1dc8 directions.
+        MondainArena.ItemName(MondainEquipment.Weapon, 1).ShouldBe("Dagger");
+        MondainArena.ItemName(MondainEquipment.Weapon, 15).ShouldBe("Blaster");
+        MondainArena.ItemName(MondainEquipment.Weapon, 16).ShouldBeNull();
+        MondainArena.WeaponShortName(5).ShouldBe("sword");
+        MondainArena.ItemName(MondainEquipment.Spell, 3).ShouldBe("Magic Missile");
+        MondainArena.SpellName(7).ShouldBe("Blink");
+        MondainArena.ItemName(MondainEquipment.Armour, 2).ShouldBe("Chain mail");
+        MondainArena.DirectionName(1).ShouldBe("West");
+        MondainArena.DirectionName(4).ShouldBe("South");
+        MondainArena.DirectionName(0).ShouldBeNull();
     }
 
     [Theory]
@@ -655,21 +683,13 @@ public sealed class MondainTests
         int tilesLength)
     {
         // Arrange.
-        byte[] exe = Executable(
-            new(4, 4),
-            new(7, 4),
-            800);
-        byte[] masks = [1, 2, 4, 8, 16, 32, 64, 128];
-        masks.CopyTo(exe.AsSpan(Data + 0x8bb));
-        "Fixture spell\0"u8.CopyTo(exe.AsSpan(Data + 0xec0));
-        Word(exe, Data + 0xf04 + 3 * 2, 0xec0);
         var reads = new List<(string, int)>();
 
         // Act.
         var bundle = MondainAssets.Load(adapter, (name, limit) =>
         {
             reads.Add((name, limit));
-            return name == "MONDAIN.EXE" ? exe[..limit] : new byte[limit];
+            return new byte[limit];
         });
         byte[] player = Player(100, 100);
         Word(player, 0x2c, 3);
@@ -679,23 +699,20 @@ public sealed class MondainTests
             bundle.Arena,
             DateTimeOffset.UnixEpoch);
 
-        // Assert.
-        reads.ShouldBe([("MONDAIN.EXE", Data + 0x2010), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        // Assert. MONDAIN.EXE is never read.
+        reads.ShouldBe([(mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
         bundle.Ending.Length.ShouldBe(320 * 168);
         session.CastNeedsDirection.ShouldBeTrue();
-        session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Fixture spell");
+        session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Magic Missile");
         session.ReadyOption(MondainEquipment.Spell, 4).ShouldBeNull();
     }
 
     [Fact]
-    public void Load_PaddedAssetsAndZeroEndingMasks_DecodesWithoutRequiringOriginalLengths()
+    public void Load_PaddedAssets_DecodesWithoutRequiringOriginalLengths()
     {
-        // Arrange.
-        byte[] exe = Executable(new(4, 4), new(7, 4), 800);
-
-        // Act.
+        // Arrange and act.
         var assets = MondainAssets.Load(VideoAdapter.Cga, (name, limit) =>
-            name == "MONDAIN.EXE" ? [.. exe, 255] : Enumerable.Repeat((byte)255, limit + 1).ToArray());
+            Enumerable.Repeat(name == "NIF.BIN" ? (byte)0 : (byte)255, limit + 1).ToArray());
 
         // Assert.
         assets.Ending.Length.ShouldBe(320 * 168);
@@ -704,42 +721,17 @@ public sealed class MondainTests
     }
 
     [Theory]
-    [InlineData("MONDAIN.EXE")]
     [InlineData("CGAMOND.BIN")]
     [InlineData("CGATILES.BIN")]
     [InlineData("NIF.BIN")]
     public void Load_TruncatedFinaleAsset_IdentifiesFile(string truncated)
     {
-        // Arrange.
-        byte[] exe = Executable(new(4, 4), new(7, 4), 800);
-
-        // Act.
+        // Arrange and act.
         var error = Record.Exception(() => MondainAssets.Load(VideoAdapter.Cga, (name, size) =>
-        {
-            int length = name == truncated ? size - 1 : size;
-            return name == "MONDAIN.EXE" ? exe[..length] : new byte[length];
-        }));
+            new byte[name == truncated ? size - 1 : size]));
 
         // Assert.
         error.ShouldBeOfType<InvalidDataException>().Message.ShouldContain(truncated);
-    }
-
-    [Fact]
-    public void Load_WrongExecutableLayout_DoesNotReadExtraFiles()
-    {
-        // Arrange.
-        var reads = new List<string>();
-
-        // Act.
-        var error = Record.Exception(() => MondainAssets.Load(VideoAdapter.Ega, (name, limit) =>
-        {
-            reads.Add(name);
-            return new byte[limit];
-        }));
-
-        // Assert.
-        error.ShouldBeOfType<InvalidDataException>();
-        reads.ShouldBe(["MONDAIN.EXE"]);
     }
 
     [Fact]
@@ -763,36 +755,36 @@ public sealed class MondainTests
     }
 
     internal static MondainSession Start(
-        byte[] executable,
+        ArenaFixture fixture,
         byte[] player,
         Func<int, int, int>? roll = null) => MondainSession.Start(
         new(Handoff, new PlayerRecord(player)),
-        ReadArena(executable),
+        Build(fixture),
         roll ?? High);
 
     internal static int High(int _, int maximum) => maximum;
 
-    internal static MondainArena ReadArena(byte[] executable) => MondainArena.Read(executable).ShouldNotBeNull();
+    internal static MondainArena Build(ArenaFixture fixture) => fixture.Build();
 
-    internal static byte[] Executable(
+    /// <summary>An arena with the player, boss and boss health placed by the test and an otherwise empty floor.</summary>
+    internal static ArenaFixture Fixture(
         MondainPosition player,
         MondainPosition boss,
         int bossHealth)
     {
-        var exe = new byte[31650];
-        "MZ"u8.CopyTo(exe);
-        Word(exe, 8, 0x20);
-        Word(exe, Data + 0x126, player.X);
-        Word(exe, Data + 0x128, player.Y);
-        Word(exe, Data + 0x12a, boss.X);
-        Word(exe, Data + 0x12c, boss.Y);
-        Word(exe, Data + 0x12e, bossHealth);
-        Word(exe, Data + 0x130, -1);
-        Word(exe, Data + 0x244, 20);
-        Word(exe, Data + 0xcd2, 3);
-        Tile(exe, player, 20);
-        Tile(exe, new(14, 4), 6);
-        return exe;
+        var fixture = new ArenaFixture(player, boss, (short)bossHealth);
+        Tile(fixture, player, MondainArena.PlayerTile);
+        Tile(fixture, MondainArena.GemPosition, MondainArena.Gem);
+        return fixture;
+    }
+
+    internal sealed class ArenaFixture(MondainPosition player, MondainPosition boss, short bossHealth)
+    {
+        internal byte[] Tiles { get; } = new byte[MondainArena.Width * MondainArena.Height];
+        internal MondainForm Form { get; set; } = MondainForm.Standing;
+        internal bool Active { get; set; }
+
+        internal MondainArena Build() => new(player, boss, bossHealth, [.. Tiles], Form, Active);
     }
 
     internal static byte[] Player(int health, int food)
@@ -802,14 +794,15 @@ public sealed class MondainTests
         Word(player, 0x18, 30);
         Word(player, 0x1a, 99);
         Word(player, 0x28, food);
+        Word(player, 0x2a, 7); // The bow, range 3 (DS:0cd2), so an attack reaches the fixture boss.
         Word(player, 0x30, 7);
         return player;
     }
 
     internal static void Tile(
-        byte[] exe,
+        ArenaFixture fixture,
         MondainPosition p,
-        byte tile) => exe[Grid + p.X * 9 + p.Y] = tile;
+        byte tile) => fixture.Tiles[p.Index] = tile;
 
     private static short ReadWord(PlayerRecord record, int offset) => BinaryPrimitives.ReadInt16LittleEndian(record.Bytes[offset..]);
 

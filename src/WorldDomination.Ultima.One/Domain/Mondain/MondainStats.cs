@@ -11,11 +11,6 @@ public sealed record MondainStatsPage(IReadOnlyList<MondainTextRun> Runs, bool M
 public sealed class MondainStats
 {
     private const int PageEntries = 26, Rows = 13, NameWidth = 13, NumberWidth = 4;
-    private const int RaceNames = 0xe30, ClassNames = 0xe54, StatNames = 0xe9e, ArmourNames = 0xf5c, WeaponNames = 0xd72;
-    private const int SpellNames = 0xf04, VesselNames = 0xfa2, GemNames = 0xfd8;
-    private const int MoreTitle = 0x1f56, InventoryTitle = 0x1f63, PlayerLabel = 0x1f6f, LevelLabel = 0x1f78;
-    private const int MaleWord = 0x1f81, FemaleWord = 0x1f88, CopperLabel = 0x1f91, SilverLabel = 0x1f9f;
-    private const int GoldLabel = 0x1fad, VesselsLabel = 0x1fbb;
     private readonly List<MondainStatsPage> _pages = [];
 
     private MondainStats()
@@ -29,11 +24,11 @@ public sealed class MondainStats
     public string Prompt { get; private set; } = string.Empty;
 
     /// <summary>Builds the screens from the 820-byte record at the moment Z is pressed.</summary>
-    internal static MondainStats Build(MondainArena arena, byte[] record)
+    internal static MondainStats Build(byte[] record)
     {
         var stats = new MondainStats();
-        stats.Prompt = arena.ContinuePrompt;
-        stats.Fill(arena, record);
+        stats.Prompt = MondainArena.ContinuePrompt;
+        stats.Fill(record);
         return stats;
     }
 
@@ -56,19 +51,18 @@ public sealed class MondainStats
     // 468f: two columns of 13 rows starting at row 5.
     private static (int Column, int Row) Cell(int counter) => (counter > 12 ? 21 : 2, counter % Rows + 5);
 
-    private void Fill(MondainArena arena, byte[] record)
+    private void Fill(byte[] record)
     {
-        string Text(int offset) => arena.Message(offset) ?? string.Empty;
         var header = new List<MondainTextRun>
         {
-            new(14, 0, Text(InventoryTitle)),
-            new(2, 2, Text(PlayerLabel) + Name(record), Ink: MondainInk.Bright),
+            new(14, 0, MondainText.InventoryTitle),
+            new(2, 2, MondainText.PlayerLabel + Name(record), Ink: MondainInk.Bright),
             new(
                 2,
                 3,
-                Text(LevelLabel) + Number(Level(record)) + Text(Word(record, 0x14) == 0 ? MaleWord : FemaleWord)
-                + (arena.Name(RaceNames, Word(record, 0x10)) ?? string.Empty) + " "
-                + (arena.Name(ClassNames, Word(record, 0x12)) ?? string.Empty),
+                MondainText.LevelLabel + Number(Level(record)) + (Word(record, 0x14) == 0 ? MondainText.MaleWord : MondainText.FemaleWord)
+                + (MondainText.Lookup(MondainText.RaceNames, Word(record, 0x10)) ?? string.Empty) + " "
+                + (MondainText.Lookup(MondainText.ClassNames, Word(record, 0x12)) ?? string.Empty),
                 Ink: MondainInk.Bright)
         };
         var page = new List<MondainTextRun>(header);
@@ -81,7 +75,7 @@ public sealed class MondainStats
         }
 
         // 46e5: every nonzero entry of a table; the readied one is highlighted; page break after 26.
-        void Table(int stock, int names, int from, int to, int readied)
+        void Table(int stock, string[] names, int from, int to, int readied)
         {
             for (int index = from; index <= to; index++)
             {
@@ -93,13 +87,13 @@ public sealed class MondainStats
 
                 if (counter > PageEntries - 1)
                 {
-                    page.Add(new(17, 19, Text(MoreTitle)));
+                    page.Add(new(17, 19, MondainText.MoreTitle));
                     _pages.Add(new(page, true, [new(13, 0, true), new(25, 0, false), new(16, 19, true), new(23, 19, false)]));
                     page = [.. header];
                     counter = 0;
                 }
 
-                string name = arena.Name(names, index) ?? string.Empty;
+                string name = MondainText.Lookup(names, index) ?? string.Empty;
                 Add(
                     name + new string('.', Math.Max(0, NameWidth - name.Length)) + Number(owned).PadLeft(NumberWidth, '.'),
                     index == readied ? MondainInk.Highlight : MondainInk.Text);
@@ -107,33 +101,33 @@ public sealed class MondainStats
         }
 
         // Statistics 0x16-0x22, then the coin counts, then the vessels destroyed.
-        Table(0x16, StatNames, 0, 6, -1);
+        Table(0x16, MondainText.StatNames, 0, 6, -1);
         int coins = Word(record, 0x24);
         if (coins % 10 != 0)
         {
-            Add(Text(CopperLabel) + Number(coins % 10).PadLeft(NumberWidth, '.'), MondainInk.Text);
+            Add(MondainText.CopperLabel + Number(coins % 10).PadLeft(NumberWidth, '.'), MondainInk.Text);
         }
 
         if (coins % 100 > 9)
         {
-            Add(Text(SilverLabel) + Number(coins % 100 / 10).PadLeft(NumberWidth, '.'), MondainInk.Text);
+            Add(MondainText.SilverLabel + Number(coins % 100 / 10).PadLeft(NumberWidth, '.'), MondainInk.Text);
         }
 
         if (coins > 99)
         {
-            Add(Text(GoldLabel) + Number(coins / 100).PadLeft(NumberWidth, '.'), MondainInk.Text);
+            Add(MondainText.GoldLabel + Number(coins / 100).PadLeft(NumberWidth, '.'), MondainInk.Text);
         }
 
         if (Word(record, 0xa6) != 0)
         {
-            Add(Text(VesselsLabel) + Number(Word(record, 0xa6)).PadLeft(NumberWidth, '.'), MondainInk.Text);
+            Add(MondainText.VesselsLabel + Number(Word(record, 0xa6)).PadLeft(NumberWidth, '.'), MondainInk.Text);
         }
 
-        Table(0x54, ArmourNames, 1, 5, Word(record, 0x2e));
-        Table(0x60, WeaponNames, 1, 15, Word(record, 0x2a));
-        Table(0x80, SpellNames, 1, 10, Word(record, 0x2c));
-        Table(0x96, VesselNames, 1, 7, Word(record, 0x30));
-        Table(0x4c, GemNames, 0, 3, -1);
+        Table(0x54, MondainText.ArmourNames, 1, 5, Word(record, 0x2e));
+        Table(0x60, MondainText.WeaponNames, 1, 15, Word(record, 0x2a));
+        Table(0x80, MondainText.SpellNames, 1, 10, Word(record, 0x2c));
+        Table(0x96, MondainText.VesselNames, 1, 7, Word(record, 0x30));
+        Table(0x4c, MondainText.GemNames, 0, 3, -1);
         _pages.Add(new(page, false, [new(13, 0, true), new(25, 0, false)]));
     }
 }

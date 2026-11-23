@@ -14,7 +14,7 @@ public sealed class MondainAnimationTests
         // Arrange. The scripted rolls spawn a hazard at (2,4); boss-animation rolls (1,200) return 150.
         var rolls = new Queue<int>([150, 35, 1, 1, 2, 2, 255, 150, 150, 150, 150, 150, 150, 150]);
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(10, 5), new(18, 8), 800),
+            MondainTests.Fixture(new(10, 5), new(18, 8), 800),
             MondainTests.Player(100, 800),
             (_, _) => rolls.Dequeue());
         var hazard = new MondainPosition(2, 4);
@@ -37,7 +37,7 @@ public sealed class MondainAnimationTests
     {
         // Arrange.
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(12, 4), new(2, 2), 800),
+            MondainTests.Fixture(new(12, 4), new(2, 2), 800),
             MondainTests.Player(100, 800));
 
         // Act.
@@ -58,7 +58,7 @@ public sealed class MondainAnimationTests
     {
         // Arrange.
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(4, 4), new(2, 2), 800),
+            MondainTests.Fixture(new(4, 4), new(2, 2), 800),
             MondainTests.Player(100, 800));
         int before = encounter.DisplayTileAt(Gem);
 
@@ -80,7 +80,7 @@ public sealed class MondainAnimationTests
         byte[] player = MondainTests.Player(100, 800);
         MondainTests.Word(player, 0x60, 1);
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(12, 4), new(2, 2), 800),
+            MondainTests.Fixture(new(12, 4), new(2, 2), 800),
             player);
         encounter.Move(OutDirection.East);
         for (int poll = 0; poll < 3; poll++)
@@ -103,7 +103,7 @@ public sealed class MondainAnimationTests
     {
         // Arrange.
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(13, 4), new(2, 2), 800),
+            MondainTests.Fixture(new(13, 4), new(2, 2), 800),
             MondainTests.Player(100, 800));
         encounter.Move(OutDirection.North);
         encounter.Move(OutDirection.South);
@@ -126,7 +126,7 @@ public sealed class MondainAnimationTests
     {
         // Arrange. 1477 stores (roll < 100) in DS:0242 and draws 2 + DS:0242.
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(4, 4), new(8, 8), 800),
+            MondainTests.Fixture(new(4, 4), new(8, 8), 800),
             MondainTests.Player(100, 800),
             (_, _) => roll);
 
@@ -143,7 +143,7 @@ public sealed class MondainAnimationTests
     {
         // Arrange. At 300 HP the first command turns Mondain into the fleeing body (tiles 11-13).
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(4, 4), new(8, 8), 300),
+            MondainTests.Fixture(new(4, 4), new(8, 8), 300),
             MondainTests.Player(100, 800));
         encounter.Pass();
         var tiles = new List<int> { encounter.BossTile };
@@ -164,7 +164,7 @@ public sealed class MondainAnimationTests
     {
         // Arrange. A zero-HP boss collapses on the first command; its frame resets to 0.
         var encounter = MondainTests.Start(
-            MondainTests.Executable(new(4, 4), new(8, 8), 0),
+            MondainTests.Fixture(new(4, 4), new(8, 8), 0),
             MondainTests.Player(100, 800));
         encounter.Pass();
 

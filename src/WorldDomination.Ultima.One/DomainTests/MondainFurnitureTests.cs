@@ -6,8 +6,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>The screen furniture MONDAIN draws: prompt markers, caps, cursor shapes and the flash.</summary>
 public sealed class MondainFurnitureTests
 {
-    private const int Data = MondainTests.Data;
-
     [Fact]
     public void RightCap_IsTheGlyphWithTheTwoLinesAndTheEdgeOverdrawn()
     {
@@ -42,37 +40,31 @@ public sealed class MondainFurnitureTests
     [Fact]
     public void CursorShape_ReadsTheRowBytesWithTheLeastSignificantBitLeftmost()
     {
-        // Arrange. 4b3e reads eight bytes at DS:1fee + 8 x phase.
-        var exe = MondainTests.Executable(new(4, 4), new(7, 7), 800);
-        MondainTests.Word(exe, Data + 0x1fee + 8, 0x0001);
-        var arena = MondainTests.ReadArena(exe);
-
-        // Act.
-        var shape = arena.CursorShape(1);
+        // Arrange and act. 4b3e reads eight bytes at DS:1fee + 8 x phase; phase 1 starts 3c 18 66.
+        var shape = MondainArena.CursorShape(1);
 
         // Assert.
-        shape.Take(8).ShouldBe([true, false, false, false, false, false, false, false]);
-        shape.Skip(8).ShouldAllBe(on => !on);
-        arena.CursorShape(4).ShouldAllBe(on => !on);
+        shape.Take(8).ShouldBe([false, false, true, true, true, true, false, false]);
+        shape.Skip(8).Take(8).ShouldBe([false, false, false, true, true, false, false, false]);
+        shape.Skip(16).Take(8).ShouldBe([false, true, true, false, false, true, true, false]);
+        MondainArena.CursorShape(4).ShouldAllBe(on => !on);
     }
 
     [Fact]
     public void FlashPalette_DecodesTheRegistersAtDs0c5e()
     {
-        // Arrange. 0x3f is white, 0x07 the dark grey 0x555555 (the intensity bits are bits 3-5).
-        var exe = MondainTests.Executable(new(4, 4), new(7, 7), 800);
-        exe[Data + 0xc5e] = 0x3f;
-        exe[Data + 0xc5e + 1] = 0x38;
-        var arena = MondainTests.ReadArena(exe);
-
-        // Act.
-        var ega = arena.FlashPalette(VideoAdapter.Ega);
+        // Arrange and act. The registers start 3f 3e ... 38, 07 ... 00; the intensity bits are bits 3-5.
+        var ega = MondainArena.FlashPalette(VideoAdapter.Ega);
 
         // Assert.
         ega[0].ShouldBe(0xFFFFFF);
-        ega[1].ShouldBe(0x555555);
-        arena.FlashPalette(VideoAdapter.Cga).ShouldBe([0xFFFFFF, 0x00AA00, 0xAA0000, 0xAA5500]);
+        ega[1].ShouldBe(0xFFFF55);
+        ega[7].ShouldBe(0x555555);
+        ega[8].ShouldBe(0xAAAAAA);
+        ega[15].ShouldBe(0x000000);
+        MondainArena.FlashPalette(VideoAdapter.Cga).ShouldBe([0xFFFFFF, 0x00AA00, 0xAA0000, 0xAA5500]);
     }
+
 
     [Fact]
     public void Burn_WithSoundOn_FlashesDuringSoundTwo()
