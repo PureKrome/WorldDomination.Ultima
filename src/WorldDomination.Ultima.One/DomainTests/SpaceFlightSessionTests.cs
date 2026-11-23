@@ -149,9 +149,10 @@ public sealed class SpaceFlightSessionTests
         }
 
         (short fuel, short shields) replenished = (visit.Fuel, visit.Shields);
-        Poll(visit, (byte)'3');
-        string empty = visit.Message;
-        Poll(visit, (byte)'1');
+        Poll(visit, 3);
+        bool refused = visit.MessageLines.Contains("That port is not available.");
+        Poll(visit, 1);
+        bool chosen = visit.MessageLines.Contains("Thou art in the left ship.");
         (short fuel, short shields) switched = (visit.Fuel, visit.Shields);
         Poll(visit, (byte)'V');
         string berthView = visit.Message;
@@ -160,7 +161,8 @@ public sealed class SpaceFlightSessionTests
 
         // Assert.
         replenished.ShouldBe(((short)1000, (short)1000));
-        empty.ShouldBe("Empty berth. Select 1-4:");
+        refused.ShouldBeTrue();
+        chosen.ShouldBeTrue();
         switched.ShouldBe(((short)5000, (short)1000));
         berthView.ShouldBe("Cannot change view at a berth.");
         visit.IsFrontView.ShouldBeFalse();

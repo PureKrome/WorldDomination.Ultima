@@ -41,10 +41,11 @@ public sealed partial class SpaceFlightSession
         OutSpaceDeparture departure,
         Func<SpaceAssets> loadAssets,
         out OutTransfer? returned,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        SpaceLiftOff? liftOff = null)
     {
         ArgumentNullException.ThrowIfNull(loadAssets);
-        var session = new SpaceSession(departure);
+        var session = new SpaceSession(departure, liftOff?.Log ?? new());
         returned = session.PendingReturn;
         return returned is null ? new(session, loadAssets(), clock ?? TimeProvider.System) : null;
     }
@@ -59,19 +60,33 @@ public sealed partial class SpaceFlightSession
     public OutTransfer? PendingReturn => _session.PendingReturn;
 
     /// <summary>Gets the current flight or docking message.</summary>
-    public string Message { get; private set; } = string.Empty;
+    public string Message => _session.Log.Last;
+
+    /// <summary>Gets the four text rows (screen rows 21-24), oldest first (5b4c).</summary>
+    public IReadOnlyList<string> MessageLines => _session.Log.Lines;
+
+    /// <summary>Gets HP and food as shown on the fatal path just before OUT is launched, or null.</summary>
+    public SpaceFatalReadout? FatalReadout => _session.FatalReadout;
+
+    /// <summary>
+    /// Gets the BIOS timer callbacks the host waits after the sampled poll. Docking waits (62af) use
+    /// three per empty poll and one after a key; flight uses <see cref="TimerTicksPerPoll"/>.
+    /// </summary>
+    public int PollTicks => _selectingShip || _awaitingDockAck ? (_sampledKey == 0 ? 3 : 1) : TimerTicksPerPoll;
 
     /// <summary>Copies the visible indexed flight frame.</summary>
     public void CopyPixels(Span<byte> pixels)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pixels.Length, PixelCount);
-        if (ShowingAce)
+        _scene.CopyPixels(pixels);
+    }
+
+    // Legacy single-line texts print as one log line; empty text prints nothing.
+    private void Say(string text)
+    {
+        if (text.Length != 0)
         {
-            pixels[..PixelCount].Clear();
-        }
-        else
-        {
-            _scene.CopyPixels(pixels);
+            _session.Log.PrintLine(text);
         }
     }
 
@@ -138,29 +153,59 @@ public sealed partial class SpaceFlightSession
     private void DispatchFlightKey(byte key)
     {
         SpaceCommand command = SpaceKeyboard.Decode(key, frontView: false);
-        Message = command switch
+        if (command == SpaceCommand.Fire)
+        {
+            // 163c: the flight view has nothing to fire at.
+            Refuse("Fire?");
+            return;
+        }
+
+        Say(command switch
         {
             SpaceCommand.Pass => "Pass",
-            SpaceCommand.Fire or SpaceCommand.Hyperjump => "Front view required.",
+            SpaceCommand.Hyperjump => "Front view required.",
             SpaceCommand.ToggleView => ToggleView(),
             SpaceCommand.Scan => StartScan(),
             SpaceCommand.Stats => "Not ported yet.",
             SpaceCommand.ToggleSound => _session.ToggleSound() ? "Sound on" : "Sound off",
             SpaceCommand.Left or SpaceCommand.Right or SpaceCommand.Up or SpaceCommand.Down => Steer(key, command),
-            _ => "Invalid command."
-        };
+            _ => Reject(key, command)
+        });
     }
+
+    // 19bd: print the refusal, then the error beep (sound 1; the SPACE sound table is #76).
+    private void Refuse(string text) => _session.Log.PrintLine(text);
+
+    // 3cf4–3d92: A B C D E G K O Q R S T U X have their own refusals; any other byte, F1-F10 and Escape (0f0e) say "Huh?".
+    private string Reject(byte key, SpaceCommand command)
+    {
+        Refuse(command == SpaceCommand.InvalidInSpace ? RefusalText(key) : "Huh?");
+        return string.Empty;
+    }
+
+    private static string RefusalText(byte key) => char.ToUpperInvariant((char)key) switch
+    {
+        'A' => "Attack?",
+        'B' => "Board?",
+        'C' => "Cast?",
+        'D' => "Drop?",
+        'E' => "Enter?",
+        'G' => "Get?",
+        'K' => "Klimb?",
+        'O' => "Open?",
+        'Q' => "Quit?",
+        'R' => "Ready?",
+        'S' => "Steal?",
+        'T' => "Transact?",
+        'U' => "Unlock?",
+        _ => "X-it?"
+    };
 
     private string Steer(byte key, SpaceCommand command)
     {
         var flight = _session.Flight;
         bool atBerth = AtBerth(flight);
-        if (!_session.SteerFlight(key, atBerth))
-        {
-            return Fuel == 0 ? "Out of fuel." : "Collision!";
-        }
-
-        if (command != SpaceCommand.Up)
+        if (_session.SteerFlight(key, atBerth) && command != SpaceCommand.Up)
         {
             EraseExhaust();
         }
@@ -189,7 +234,6 @@ public sealed partial class SpaceFlightSession
             _drawnHeading = flight.Heading;
             if (_scene.DrawShip(_session.ShipType, _drawnHeading, flight.X, flight.Y))
             {
-                Message = "Collision!";
                 _session.ResolveCollision(_sectorPosition);
             }
             else if (AtBerth(flight))
