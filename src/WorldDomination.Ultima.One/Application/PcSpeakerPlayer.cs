@@ -9,7 +9,7 @@ internal sealed class PcSpeakerPlayer : IDisposable
 {
     private const int SampleRate = 44100;
     private const short Amplitude = 24000;
-    private const int LeadSilenceMilliseconds = 40, TailSilenceMilliseconds = 10, MaximumBacklog = 2;
+    private const int LeadSilenceMilliseconds = 40, TailSilenceMilliseconds = 10, MaximumBacklog = 2, TickId = 9;
     private readonly SoundPlayer?[] _players = new SoundPlayer?[OutSounds.Count];
     private readonly MemoryStream?[] _streams = new MemoryStream?[OutSounds.Count];
     private readonly BlockingCollection<int> _queue = [];
@@ -26,9 +26,30 @@ internal sealed class PcSpeakerPlayer : IDisposable
     {
         foreach (int id in ids)
         {
-            if ((uint)id < OutSounds.Count && !_queue.IsAddingCompleted && _queue.Count < MaximumBacklog)
+            if ((uint)id >= OutSounds.Count || _queue.IsAddingCompleted)
+            {
+                continue;
+            }
+
+            // Sound 9 is a 0.2 ms tick that SPACE plays twice per front-view poll; it never waits behind another sound.
+            if (id == TickId && _queue.Count > 0)
+            {
+                continue;
+            }
+
+            // A full backlog drops its oldest sound, so a beam is not lost behind older ones.
+            if (_queue.Count >= MaximumBacklog)
+            {
+                _queue.TryTake(out _);
+            }
+
+            try
             {
                 _queue.Add(id);
+            }
+            catch (InvalidOperationException)
+            {
+                // Disposal completed the queue between the check and the add.
             }
         }
     }

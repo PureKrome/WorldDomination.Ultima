@@ -30,7 +30,7 @@ public sealed partial class SpaceFlightSession
         _grid = new(session.RecordSeed, assets);
         _session.Sector = _grid[SpaceSectorGrid.Home];
         _random = new(SpaceCombatRandom.Seed(unchecked((ushort)session.RecordSeed), clock.GetLocalNow()));
-        _front = new(assets, _scene, _random);
+        _front = new(assets, _scene, _random, session.Play);
         _front.InitializeStars();
         SaveActiveShip();
         Redraw();
@@ -173,8 +173,15 @@ public sealed partial class SpaceFlightSession
         });
     }
 
-    // 19bd: print the refusal, then the error beep (sound 1; the SPACE sound table is #76).
-    private void Refuse(string text) => _session.Log.PrintLine(text);
+    // 19bd: print the refusal, then the error beep (sound 1).
+    private void Refuse(string text)
+    {
+        _session.Log.PrintLine(text);
+        _session.Play(SpaceSounds.Error);
+    }
+
+    /// <summary>Returns and clears the SPACE sound ids requested since the last call (the sound flag is already applied).</summary>
+    public IReadOnlyList<int> TakeSounds() => _session.TakeSounds();
 
     // 3cf4–3d92: A B C D E G K O Q R S T U X have their own refusals; any other byte, F1-F10 and Escape (0f0e) say "Huh?".
     private string Reject(byte key, SpaceCommand command)

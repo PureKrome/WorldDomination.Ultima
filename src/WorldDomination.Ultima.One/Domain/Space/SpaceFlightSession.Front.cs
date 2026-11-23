@@ -226,8 +226,8 @@ public sealed partial class SpaceFlightSession
         return string.Empty;
     }
 
-    // 2252: "Fire!" is printed first (sound 8 for the beam, 2 for a hit; #76). "Hit!!!" and the still-an-ace line are
-    // printed by SpaceSession.Fire.
+    // 2252: "Fire!" is printed first, then sound 8 for the beam and sound 2 for a hit. "Hit!!!" and the still-an-ace line
+    // are printed by SpaceSession.Fire.
     private string FireFront()
     {
         _session.Log.PrintLine("Fire!");
