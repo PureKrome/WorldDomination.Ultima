@@ -83,7 +83,7 @@ address,size,name,status,port,note
 1000:3c64,42,sign,ported,Math.Sign,Used by DungeonRun.Act and InteriorVisit.Approach
 1000:3c8e,45,facing_dx,ported,DungeonRun.Delta,Facing to dx
 1000:3cbb,45,facing_dy,ported,DungeonRun.Delta,Facing to dy
-1000:3ce8,124,draw_compass,ported,"OutSession.DungeonFacingLabel, LauncherWindow.DrawFrame","Facing name read from DS:0863..087b and drawn from column 17; the arrow glyphs (a3ea, a48c) are not drawn"
+1000:3ce8,124,draw_compass,ported,"OutSession.DungeonFacingLabel, LauncherWindow.DrawFrame","Facing name read from DS:0863..087b and drawn from column 17 between the caps at (16,19) and (24,19)"
 1000:3d6c,137,draw_cell_with_monster,ported,DungeonView.DrawActor,Wall/door as front wall; ladder under monster at depth+1; then monster
 1000:3df5,276,draw_dungeon_cell,ported,DungeonView.DrawCell,Terrain dispatch then coffin/chest at depth+1
 1000:3f19,51,draw_right_side,ported,DungeonView.DrawSide,Right side by cell type
@@ -94,7 +94,7 @@ address,size,name,status,port,note
 1000:40d4,72,view_depth,ported,DungeonView.Draw,depth loop capped at 5
 1000:411c,46,side_is_wall,ported,"DungeonView.DrawSideAndEdge,DungeonLevel.StopsSight",solid = not open/ladder/field
 1000:414a,1051,draw_dungeon_view,ported,"DungeonView.Draw,DungeonView.DrawCorridor",incl. doorway front wall and monster flank 4420-44f7
-1000:456d,91,draw_level_label,ported,"OutSession.DungeonLevelLabel, LauncherWindow.DrawFrame","DS:0883 with the level two wide at column 23, drawn from column 16; the arrow glyphs (a3ea, a48c) are not drawn"
+1000:456d,91,draw_level_label,ported,"OutSession.DungeonLevelLabel, LauncherWindow.DrawFrame","DS:0883 with the level two wide at column 23, drawn from column 16 between the caps at (15,0) and (26,0)"
 1000:45c8,58,seed_dungeon_layout,ported,DungeonLevel..ctor,reseed entranceX*5+Y*3+level*17+seed
 1000:4602,351,spawn_dungeon_monster,ported,"DungeonRun.Spawn,DungeonRun.Populate",
 1000:4761,727,generate_dungeon_level,ported,"DungeonLevel..ctor,DungeonRun.Generate","terrain, blocks, clock-seeded items, ladders, 3 spawns"
@@ -249,8 +249,8 @@ address,size,name,status,port,note
 1000:a363,26,map_tile_at,ported,OutMap.TileAt,MAP.BIN nibble lookup wrapper
 1000:a37d,61,map_tile_at_impl,ported,"OutMap.TileAt,OutMap.ProjectileTerrain",Nibble decode; unwrapped projectile aliasing documented
 1000:a3ba,48,location_at,ported,OutExecutable.LocationAt,First match in DS:18c8/191c tables; returns 1..84 or 0
-1000:a3ea,162,FUN_1000_a3ea,todo,,Draws right-arrow prompt glyph (char 10h plus lines) at text cell; main draws it at (0;24) every key poll; host draws none
-1000:a48c,165,FUN_1000_a48c,todo,,Draws left-arrow glyph (char 11h plus lines); used by compass/level label/ztats; host draws none
+1000:a3ea,162,FUN_1000_a3ea,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Right-arrow cap: character 0x10 in DS:3a72, two lines and the edge; drawn at (0,24) as the prompt marker, at the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
+1000:a48c,165,FUN_1000_a48c,ported,"OutCaps, OutSession.Caps, LauncherWindow.DrawOutCap","Left-arrow cap: character 0x11 in DS:3a72, two lines and the edge; closes the dungeon level and facing labels, the Ready and Z)tats titles and the More marker"
 1000:a531,35,FUN_1000_a531,runtime,,strlen used by callers to choose message line breaks
 1000:a554,96,animate_water,ported,"OutSession.AnimateWater,OutTileSet.Row",Water tile row rotation
 1000:a5b4,27,FUN_1000_a5b4,ported,OutSession.DrawView,Register wrapper for draw_tile16
@@ -266,7 +266,7 @@ address,size,name,status,port,note
 1000:aa3c,250,FUN_1000_aa3c,ported,DungeonView,Pixel plot by adapter; DungeonView/host write palette indices
 1000:ab39,100,FUN_1000_ab39,partial,"OutDialogue.AcknowledgeKing,OutDialogue.StatsPage",Space/Enter wait ported; DOS text 'Press Space to continue: ' shown as 'Space or Enter to continue.'
 1000:ab9d,109,FUN_1000_ab9d,ported,OutSession.DrawSkull,"95 rows x 4 words from DS:1a14, MSB first, in the [3a70] colour"
-1000:ac0a,33,FUN_1000_ac0a,partial,LauncherWindow.DrawFrame,"Message text shown on host command line; DOS 4-row scrolling message log (add3) and cursor reset to (1,24) not reproduced"
+1000:ac0a,33,FUN_1000_ac0a,ported,"OutSession.CommandLine, OutSession.MessageRows, OutMessageArea.Line","Prints a line, scrolls (add3) and returns the cursor to column 1, row 24: the command line and TurnMessages are the finished lines, the prompt is the open row 24"
 1000:ac2b,25,FUN_1000_ac2b,ported,"OutSession.AdvanceDosTimerTick,OutSession.AdvanceDeath","Wait N INT 1Ch ticks; modelled for main poll (3 ticks) and death (80 + 1/step). Delays in other callers (81fc,a81d,0cf3,4bd6,7738) not verified"
 1000:ac44,59,FUN_1000_ac44,host,LauncherWindow.AdvanceOut,Hooks INT 1Ch via INT 21h and busy-waits ticks; host supplies nominal PIT/65536 ticks
 1000:ac91,117,FUN_1000_ac91,ported,DungeonView.Sprite,"Dungeon vector sprite strokes (chest, coffin, ladders, monsters) with depth origin/shift clamp"
@@ -274,7 +274,7 @@ address,size,name,status,port,note
 1000:ad24,41,clock_seed,ported,"DungeonRandom.ContentsSeed,OutSurvival",INT 21h time mixed to 12 bits; used for main RNG seed and dungeon contents
 1000:ad4d,80,FUN_1000_ad4d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame",Bottom-centre dungeon facing label hidden during Ztats and Ready and death (#74); the frame ornament restore is host drawing
 1000:ad9d,54,FUN_1000_ad9d,ported,"OutSession.HidesDungeonLabels,LauncherWindow.DrawFrame",Top-centre dungeon Level label hidden during Ztats and Ready and death (#74)
-1000:add3,117,FUN_1000_add3,todo,,Scrolls the 4 text rows of the message area up one row and clears the bottom (INT 10h on Tandy); host shows only latest line
+1000:add3,117,FUN_1000_add3,ported,"OutMessageArea, OutSession.MessageRows","Scrolls the four text rows (21 to 24, 30 columns) up one row and clears the bottom one; modelled as the stored lines plus the finished lines of the current command, newest three above the prompt row"
 1000:ae48,29,play_sound_dispatch,ported,"OutSounds.Pulses,PcSpeakerPlayer.Play",Dispatch sound id 0-9 via DS:24ca; higher ids ignored
 1000:af57,317,FUN_1000_af57,ported,"OutSurvival.AnimateTile,OutSession.RecordMainPoll","Per-poll animation of water, tile 4/7/14/25 and monsters (random low bit)"
 1000:b094,33,FUN_1000_b094,ported,OutDialogue.ReadQuantity,isdigit helper for read_number
@@ -282,7 +282,7 @@ address,size,name,status,port,note
 1000:b185,86,load_file,host,"OutSession.Start,OutAssetReader",fopen/fread with insert-disk retry loop; host reads assets/save directly and reports load errors
 1000:b1db,86,save_file,host,"OutSession.Save,PlayerSlotStorage",fopen/fwrite with insert-disk retry loop; host save storage replaces it
 1000:b231,125,FUN_1000_b231,host,,Builds per-adapter scanline address table (CGA/EGA/Tandy video memory)
-1000:b2ae,161,FUN_1000_b2ae,partial,LauncherWindow.DrawFrame,"Video mode init is host; adapter colour scheme partly used: text colour [3a76] (EGA 0xb) and warn [3a74] not applied, host text is palette[^1]"
+1000:b2ae,161,FUN_1000_b2ae,partial,LauncherWindow.DrawFrame,"Video mode init is host; colour slots DS:3a70, 3a72, 3a74 and 3a76 (EGA and Tandy 0xf, 1, 0xc, 0xb; CGA 3, 2, 1, 3) colour the message area, status, labels, placed text, caps and cursor; the [8bac] monochrome override is not modelled"
 1000:b34f,371,FUN_1000_b34f,ported,"TownTileSet.Draw,InteriorVisit.Draw",Draws an 8x8 town tile per adapter
 1000:b4c3,63,random_range,ported,DungeonRandom.Next,random_range shift-register PRNG (seed DS:267c)
 1000:b502,67,add_object,ported,OutRecord.AddObject,Append object; capacity 40 including object zero
@@ -310,11 +310,11 @@ address,size,name,status,port,note
 1000:bbc6,45,FUN_1000_bbc6,ported,OutDialogue.ReadyItem,Ready armour: name line (#72)
 1000:bbf3,45,FUN_1000_bbf3,ported,OutDialogue.ReadyItem,Ready spell: name line (#72)
 1000:bc20,111,cmd_ready,ported,OutDialogue.Ready,Prompt DS:26a3 and nothing (DS:26be) lines from the EXE (#72)
-1000:bc8f,107,FUN_1000_bc8f,partial,"OutRecord.SetVitals,LauncherWindow.DrawFrame",HP clamp 0..9999 and position ported; values < 100 drawn in warning colour [3a74] not reproduced
-1000:bcfa,107,FUN_1000_bcfa,partial,"OutRecord.SetVitals,LauncherWindow.DrawFrame",Food clamp 0..9999 and position ported; values < 100 drawn in warning colour [3a74] not reproduced
+1000:bc8f,107,FUN_1000_bc8f,ported,"OutRecord.SetVitals, LauncherWindow.DrawFrame","HP clamp 0..9999 and position (column 36, row 21); values below 100 drawn in the warning colour DS:3a74"
+1000:bcfa,107,FUN_1000_bcfa,ported,"OutRecord.SetVitals, LauncherWindow.DrawFrame","Food clamp 0..9999 and position (column 36, row 22); values below 100 drawn in the warning colour DS:3a74"
 1000:bd65,75,FUN_1000_bd65,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Exp clamp 9999 and display at col 36 row 23
 1000:bdb0,75,FUN_1000_bdb0,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Coin clamp 9999 and display at col 36 row 24
-1000:bdfb,121,FUN_1000_bdfb,ported,LauncherWindow.DrawFrame,Status labels at col 31 rows 21-24; host draws 'Hits'/'Food'/'Exp.'/'Coin' without ':' (DOS has 'Coin:')
+1000:bdfb,121,FUN_1000_bdfb,ported,LauncherWindow.DrawFrame,"Status labels DS:26c6..26d8 at column 31 rows 21-24, values at column 36 in DS:3a76"
 1000:be74,41,FUN_1000_be74,ported,OutStatsPage.Line,Dot leaders pad names to 13 columns
 1000:be9d,74,FUN_1000_be9d,ported,"OutStatsPage.Page,OutDialogue.StatsPage",Page break after 26 entries with the More marker (DS:3962) at row 19; Space or Enter continues
 1000:bee7,59,FUN_1000_bee7,ported,OutStatsPage.Page,Two 13-row columns at columns 2 and 21 from row 5
@@ -330,8 +330,8 @@ address,size,name,status,port,note
 1000:c42e,39,FUN_1000_c42e,host,,Sets Tandy video mode via INT 10h
 1000:c455,39,FUN_1000_c455,host,,Sets EGA video mode via INT 10h
 1000:c47c,320,FUN_1000_c47c,ported,"OutSession.CheckDeath, OutSession.AdvanceDeath, OutRecord.RestoreEquipment","Name line, view clear and skull, sounds 2x3 and 5, resurrection text and timing ported"
-1000:c5bc,153,FUN_1000_c5bc,host,LauncherWindow,BIOS key read with blinking cursor; maps arrows to 1-4 and F1-F10 to 0xc9+
-1000:c655,79,FUN_1000_c655,host,,Draws/blinks the 8x8 text cursor
+1000:c5bc,153,FUN_1000_c5bc,host,LauncherWindow,BIOS key read; maps arrows to 1-4 and F1-F10 to 0xc9+; the blinking cursor it draws is ported (c655)
+1000:c655,79,FUN_1000_c655,ported,"OutSession.CursorCell, OutSession.CursorRows, LauncherWindow.DrawOutCursor","Draws the 8x8 text cursor from the four DS:3a24 shapes (set bits in DS:3a76, the rest in colour 0); the phase advances every three timer ticks"
 1000:c6a4,16,FUN_1000_c6a4,host,OutSession.CanDispatch,Flushes BIOS keyboard buffer after death; port ignores keys while dead
 1000:c6b4,32,FUN_1000_c6b4,host,,Flushes BIOS keyboard buffer (0040:001a = 001c)
 1000:c6d4,115,FUN_1000_c6d4,runtime,,fclose

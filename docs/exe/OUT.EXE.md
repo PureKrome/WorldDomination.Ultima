@@ -478,7 +478,14 @@ passes; do not infer a fixed reward seed from interactive input. Even empty poll
 do not cause Pass can advance RNG when a monster is visible. Synthetic MTP vectors
 control the poll count and seed to distinguish those cases.
 
-WinForms uses nominal BIOS cadence and omits the per-key wait, cursor animation, audio,
+Since #75 the message area is modelled as DOS leaves it: `ac0a` ends a line and `add3` scrolls the four rows
+(21 to 24, columns 1 to 30) up, so `OutSession.MessageRows` is the newest three finished lines above the prompt on
+row 24. Text uses `DS:3a76` (cyan `0xb` on EGA and Tandy, 3 on CGA), hit points and food below 100 use `DS:3a74`
+(`bc8f`, `bcfa`), `a3ea` and `a48c` draw the caps as pixels (the prompt marker at column 0, row 24 every poll, the
+dungeon level and facing labels, the Ready and Z)tats titles) and `c655` blinks the `DS:3a24` cursor after the text on
+row 24 every three timer ticks while OUT waits for a key.
+
+WinForms uses nominal BIOS cadence and omits the per-key wait, audio,
 projectile presentation and input-buffer flushing. No foreground host parity run was
 performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
 shares `DS:267c` with the overworld, including the generator's reseeds. Controlled

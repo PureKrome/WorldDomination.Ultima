@@ -238,6 +238,8 @@ public sealed partial class OutSession
             _clock.GetLocalNow());
         _dungeon = null;
         _turnMessages.Clear();
+        _area.Clear();
+        CommandLine = string.Empty;
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
@@ -269,6 +271,7 @@ public sealed partial class OutSession
         {
             if (_dialogue.Reply(key))
             {
+                CommandLine = _dialogue.Message;
                 AfterCommand();
             }
 
@@ -300,6 +303,7 @@ public sealed partial class OutSession
         });
         if (!IsInteracting && !IsDeparting)
         {
+            CommandLine = _dialogue.Message;
             AfterCommand();
         }
 
@@ -1013,6 +1017,7 @@ public sealed partial class OutSession
             return false;
         }
 
+        CommitMessages();
         _turnMessages.Clear();
         CommandLine = Text(OutText.PassWord); // The idle timeout passes the turn like Space.
         AfterCommand();
@@ -1023,6 +1028,7 @@ public sealed partial class OutSession
 
     private void BeforeKeyCommand()
     {
+        CommitMessages();
         _turnMessages.Clear();
         _pollTicks = 0;
         RecordMainPoll();
