@@ -426,7 +426,7 @@ public sealed class DungeonCombatTests
         session.DungeonPosition.ShouldBe((1, 1));
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 4);
         session.Food.ShouldBe(PlayerRecordFixture.Food);
-        session.DungeonTurnMessages.Count.ShouldBe(1);
+        session.TurnMessages.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -450,7 +450,7 @@ public sealed class DungeonCombatTests
         result.ShouldBe(DungeonCommandResult.StalledRoll);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 3);
         session.HitPoints.ShouldBe(PlayerRecordFixture.HitPoints);
-        session.DungeonTurnMessages.ShouldBeEmpty();
+        session.TurnMessages.ShouldBeEmpty();
     }
 
     private static DungeonRun CreateRun(DungeonRandom random) => new(

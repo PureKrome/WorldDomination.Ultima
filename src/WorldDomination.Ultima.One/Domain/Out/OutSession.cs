@@ -44,7 +44,7 @@ public sealed partial class OutSession
     private int _deathTicks;
     private readonly List<int> _sounds = [];
     private const int BlockedSound = 0, CommandSound = 1, StepSound = 4;
-    private readonly List<string> _dungeonMessages = [];
+    private readonly List<string> _turnMessages = [];
 
     internal event Action<int>? DungeonMonsterKilled;
     internal DungeonRun? ActiveDungeon => _dungeon;
@@ -61,8 +61,8 @@ public sealed partial class OutSession
     public (int X, int Y)? DungeonPosition => _dungeon?.Position;
     /// <summary>Current compass direction, if underground.</summary>
     public OutDirection? DungeonFacing => _dungeon?.Facing;
-    /// <summary>Combat and reward messages from the last dispatched dungeon turn.</summary>
-    public IReadOnlyList<string> DungeonTurnMessages { get; }
+    /// <summary>Combat and reward messages from the last dispatched overworld or dungeon turn.</summary>
+    public IReadOnlyList<string> TurnMessages { get; }
     /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
     /// <summary>Displayed hit points.</summary>
@@ -102,7 +102,7 @@ public sealed partial class OutSession
         PlayerSlotStorage? storage,
         SlotReplacementSnapshot? occupant)
     {
-        DungeonTurnMessages = _dungeonMessages.AsReadOnly();
+        TurnMessages = _turnMessages.AsReadOnly();
         _handoff = handoff;
         _record = record;
         _map = map;
@@ -226,7 +226,7 @@ public sealed partial class OutSession
             _executable,
             _clock.GetLocalNow());
         _dungeon = null;
-        _dungeonMessages.Clear();
+        _turnMessages.Clear();
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
@@ -716,10 +716,10 @@ public sealed partial class OutSession
             DungeonCommand.Attack => dungeon.Attack(
                 _record,
                 _survival.ReadiedWeaponRange(),
-                _dungeonMessages),
-            DungeonCommand.Open => dungeon.Open(_record, _dungeonMessages),
-            DungeonCommand.Unlock => dungeon.Unlock(_record, _dungeonMessages),
-            DungeonCommand.Cast => dungeon.Cast(_record, _dungeonMessages),
+                _turnMessages),
+            DungeonCommand.Open => dungeon.Open(_record, _turnMessages),
+            DungeonCommand.Unlock => dungeon.Unlock(_record, _turnMessages),
+            DungeonCommand.Cast => dungeon.Cast(_record, _turnMessages),
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
         if (result == DungeonCommandResult.Blocked)
@@ -729,7 +729,7 @@ public sealed partial class OutSession
 
         if (result == DungeonCommandResult.Exited)
         {
-            dungeon.AwardExitBonus(_record, _dungeonMessages);
+            dungeon.AwardExitBonus(_record, _turnMessages);
             _dungeon = null;
         }
 
@@ -763,12 +763,12 @@ public sealed partial class OutSession
         Turns = unchecked(Turns + 1);
         if (outside)
         {
-            _survival.Act(_waterPhase);
+            _survival.Act(_waterPhase, _turnMessages, Play);
             _survival.ConsumeFood();
         }
         else
         {
-            _dungeon?.Act(_record, _dungeonMessages);
+            _dungeon?.Act(_record, _turnMessages);
             if (!enteringCastle && _interior is { Zone: OutZone.Castle } castle)
             {
                 castle.Act(_record, _survival.Random);
@@ -878,7 +878,7 @@ public sealed partial class OutSession
             return false;
         }
 
-        _dungeonMessages.Clear();
+        _turnMessages.Clear();
         _interior?.ClearTurnMessage();
         AfterCommand();
         return true;
@@ -888,7 +888,7 @@ public sealed partial class OutSession
 
     private void BeforeKeyCommand()
     {
-        _dungeonMessages.Clear();
+        _turnMessages.Clear();
         _interior?.ClearTurnMessage();
         _pollTicks = 0;
         RecordMainPoll();

@@ -140,6 +140,84 @@ public sealed class OverworldSurvivalTests
     }
 
     [Fact]
+    public void Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout()
+    {
+        // Arrange. Same vector as above: tile 25 (long name) misses, then tile 19 (short name) deals 2.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 2, 25, 57, 23, 10);
+        var session = Start(record);
+
+        // Act.
+        session.Pass();
+
+        // Assert.
+        session.HitPoints.ShouldBe(148);
+        session.TurnMessages.ShouldBe(
+        [
+            "QA long archer attacks!",
+            "Missed!",
+            "QA imp attacks! Hit!",
+            " 2 damage"
+        ]);
+        session.TakeSounds().ShouldBe([3, 3, 2]); // 81fc: sound 3 per attack, sound 2 on the hit.
+    }
+
+    [Fact]
+    public void Move_LongNamedAttackerHits_PutsHitOnTheDamageLine()
+    {
+        // Arrange. Same rolls as Move_EnemyTwoTilesAway, but tile 25's damage factor of 3 turns the hit into 6.
+        byte[] record = Player();
+        Word(record, 0x32, SeedAtFixtureMidnight + 1);
+        AddObject(record, 1, 25, 59, 22, 10);
+        var session = Start(record);
+
+        // Act.
+        session.Move(OutDirection.East);
+
+        // Assert.
+        session.HitPoints.ShouldBe(144);
+        session.TurnMessages.ShouldBe(["QA long archer attacks!", "Hit!  6 damage"]); // a966 pads to two digits.
+    }
+
+    [Fact]
+    public void Pass_RangedAttackBlockedByMountain_ReportsAMiss()
+    {
+        // Arrange. Tile 47 reaches three squares, but a mountain stops the ray before the player.
+        byte[] record = Player();
+        AddObject(record, 1, 47, 60, 22, 10);
+        byte[] map = Grass();
+        map[22 * 84 + 29] = 0x31; // Mountain at (58,22), between the attacker and (57,22); even X is the high nibble.
+        var session = Start(record, map);
+
+        // Act.
+        session.Pass();
+
+        // Assert.
+        session.HitPoints.ShouldBe(150);
+        session.TurnMessages.ShouldBe(["QA imp attacks! Missed!"]);
+    }
+
+    [Fact]
+    public void Move_NextCommand_ClearsThePreviousAttackMessages()
+    {
+        // Arrange.
+        byte[] record = Player();
+        AddObject(record, 1, 47, 60, 22, 10);
+        byte[] map = Grass();
+        map[22 * 84 + 29] = 0x31;
+        var session = Start(record, map);
+        session.Pass();
+
+        // Act.
+        session.Move(OutDirection.West);
+
+        // Assert. At four squares the attacker only chases.
+        session.TurnMessages.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void FinishAttack_AdjacentKill_DrawsCoinsBeforeXpAndLeavesStaleTail()
     {
         // Arrange.
@@ -265,14 +343,18 @@ public sealed class OverworldSurvivalTests
         // Arrange.
         byte[] missingTables = Tables();
         Word(missingTables, Data + 0x368c, 0);
+        byte[] missingName = Tables();
+        Word(missingName, Data + 0x2ab8 + 2 * 14, 0xffff);
 
         // Act.
         var badHeader = Record.Exception(() => Start(Player(), tables: "MZ"u8.ToArray()));
         var badTable = Record.Exception(() => Start(Player(), tables: missingTables));
+        var badName = Record.Exception(() => Start(Player(), tables: missingName));
 
         // Assert.
         badHeader.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith("OUT.EXE:");
         badTable.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
+        badName.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
     }
 
     [Fact]

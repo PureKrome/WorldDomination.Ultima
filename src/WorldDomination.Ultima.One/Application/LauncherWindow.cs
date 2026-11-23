@@ -679,7 +679,7 @@ internal sealed partial class LauncherWindow : Form
                         DrawText(graphics, new(1, row++, outSession.CastleTurnMessage, 0), palette[^1]);
                     }
 
-                    foreach (string message in outSession.DungeonTurnMessages.Take(3))
+                    foreach (string message in outSession.TurnMessages.TakeLast(3))
                     {
                         DrawText(graphics, new(1, row++, message[..Math.Min(message.Length, 29)], 0), palette[^1]);
                     }

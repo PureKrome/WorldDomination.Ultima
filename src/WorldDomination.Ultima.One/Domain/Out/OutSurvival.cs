@@ -14,7 +14,7 @@ internal sealed class OutSurvival(
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
     private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
-    private const int ClockSeedBias = 0x6f1;
+    private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
@@ -31,6 +31,11 @@ internal sealed class OutSurvival(
             if (executable.Word(DamageTable, (tile - FirstMonster) / 2) == 0)
             {
                 return false; // A zero-width random_range would never return in DOS.
+            }
+
+            if (tile <= LastMonster && executable.MonsterName(tile) is null)
+            {
+                return false; // 81fc prints the attacker's name from DS:2ab8; only tiles 19–47 act.
             }
         }
 
@@ -145,7 +150,7 @@ internal sealed class OutSurvival(
         return Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) <= limit ? limit : 0;
     }
 
-    internal void Act(int waterPhase)
+    internal void Act(int waterPhase, List<string> messages, Action<int> play)
     {
         Span<int> queue = stackalloc int[OutRecord.ObjectCapacity];
         int count = 0;
@@ -174,7 +179,9 @@ internal sealed class OutSurvival(
             AttackPlayer(
                 attacker.Tile,
                 attacker.Position,
-                waterPhase);
+                waterPhase,
+                messages,
+                play);
         }
     }
 
@@ -219,8 +226,17 @@ internal sealed class OutSurvival(
         return canMove;
     }
 
-    private void AttackPlayer(byte tile, (int X, int Y) source, int waterPhase)
+    private void AttackPlayer(
+        byte tile,
+        (int X, int Y) source,
+        int waterPhase,
+        List<string> messages,
+        Action<int> play)
     {
+        // 81fc prints "<name> attacks!" inline, then plays sound 3 on the first projectile step.
+        string name = executable.MonsterName(tile) ?? ""; // HasSupportedTables rejects missing names.
+        string attack = $"{name} attacks!";
+        play(AttackSound);
         var delta = (X: record.Position.X - source.X, Y: record.Position.Y - source.Y);
         int range = Reach(tile, delta);
         for (int step = 1; step <= range; step++)
@@ -239,7 +255,18 @@ internal sealed class OutSurvival(
         if (source == record.Position && roll < 200 - record.Stamina / 2 - 8 * record.Armour)
         {
             int damage = _random.Next(1, 2 * DamageFactor(tile) + 1);
+            play(HitSound);
+
+            // Short names end the line with " Hit!" (DS:16ea); longer names put "Hit! " (DS:1ac) on the
+            // damage line. a966 prints the damage two characters wide before " damage" (DS:20c).
+            string amount = FormattableString.Invariant($"{damage,2} damage");
+            messages.AddRange(name.Length < 11 ? [$"{attack} Hit!", amount] : [attack, $"Hit! {amount}"]);
             record.SetVitals(record.HitPoints - damage, record.Food);
+        }
+        else
+        {
+            // A blocked ray and a failed roll both print "Missed!" (DS:1e1), after a space for short names.
+            messages.AddRange(name.Length < 9 ? [$"{attack} Missed!"] : [attack, "Missed!"]);
         }
     }
 

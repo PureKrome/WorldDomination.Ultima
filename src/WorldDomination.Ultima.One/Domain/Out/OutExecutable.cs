@@ -12,6 +12,7 @@ internal sealed class OutExecutable(byte[] data)
     // The last fixed table is the 25 dungeon monster name pointers at DS:3930.
     internal const int MinimumLength = DataOffset + 0x3930 + 25 * sizeof(short);
     private const int LocationX = 0x18c8, LocationY = 0x191c, LocationNames = 0x307c;
+    private const int MonsterNames = 0x2ab8;
     internal const int FirstCastle = 33, FirstLandmark = 41, FirstDungeon = 49, LastLocation = 84;
 
     internal static OutExecutable? Read(ReadOnlySpan<byte> bytes) =>
@@ -33,9 +34,14 @@ internal sealed class OutExecutable(byte[] data)
         return 0;
     }
 
-    internal string? LocationName(int location)
+    internal string? LocationName(int location) => Text(LocationNames, location);
+
+    /// <summary>Overworld monster name for tiles 19–48, as looked up by OUT 1000:0742.</summary>
+    internal string? MonsterName(int tile) => tile is >= 19 and <= 48 ? Text(MonsterNames, (tile - 19) / 2) : null;
+
+    private string? Text(int table, int index)
     {
-        var bytes = FromPointer(LocationNames, location);
+        var bytes = FromPointer(table, index);
         int end = bytes[..Math.Min(bytes.Length, 41)].IndexOf((byte)0);
         return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : null;
     }

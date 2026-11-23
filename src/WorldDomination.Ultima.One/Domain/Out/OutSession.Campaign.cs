@@ -104,7 +104,7 @@ public sealed partial class OutSession
         int castle = type switch { 9 => 2, 14 => 4, 19 => 6, 24 => 8, _ => 0 };
         if (castle != 0 && CompleteQuest(castle))
         {
-            _dungeonMessages.Add(CompletedQuest);
+            _turnMessages.Add(CompletedQuest);
         }
     }
 
