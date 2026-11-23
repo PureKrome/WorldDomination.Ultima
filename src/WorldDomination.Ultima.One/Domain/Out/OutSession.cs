@@ -88,6 +88,9 @@ public sealed partial class OutSession
     public string InteractionText => IsInteracting ? _dialogue.Prompt : _dialogue.Message;
     /// <summary>Menu or statistics rows for the active prompt.</summary>
     public IReadOnlyList<string> InteractionLines => _dialogue.Lines;
+    /// <summary>The 10c2 command line for an attack the readied weapon cannot make: DS:0228, its short name (DS:2804) and DS:0235.</summary>
+    public string AttackRefusal => $"Attack with {_itemNames.ShortWeaponName(_record.Weapon)}?";
+
     /// <summary>The SPACE departure, if OUT is suspended at the shuttle handoff.</summary>
     public OutSpaceDeparture? PendingSpaceDeparture { get; private set; }
 
@@ -110,7 +113,7 @@ public sealed partial class OutSession
         _executable = executable;
         _itemNames = new(executable);
         _shops = new(record);
-        _dialogue = new(record, _itemNames, _shops);
+        _dialogue = new(record, _itemNames, _shops, Play);
         _readAsset = readAsset;
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
@@ -218,7 +221,7 @@ public sealed partial class OutSession
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
         _shops = new(_record);
-        _dialogue = new(_record, _itemNames, _shops);
+        _dialogue = new(_record, _itemNames, _shops, Play);
         _survival = new(
             _record,
             _map,
@@ -296,7 +299,7 @@ public sealed partial class OutSession
     {
         if (Zone != OutZone.Overworld || _record.Vehicle != OutVehicle.Foot)
         {
-            return Zone != OutZone.Overworld ? "Only allowed outdoors." : "Already aboard.";
+            return Refuse(Zone != OutZone.Overworld ? "Board?" : "X-it thy craft first!"); // 118d: DS:023a or DS:0241, then sound 1.
         }
 
         byte tile = _survival.TileAt(Position, firstObject: 1);
@@ -310,7 +313,7 @@ public sealed partial class OutSession
         };
         if (vehicle == OutVehicle.Foot)
         {
-            return "Nothing to board.";
+            return Refuse("Nothing to Board!"); // 118d: DS:0257 and sound 1.
         }
 
         _record.Board(tile, vehicle);
@@ -376,7 +379,7 @@ public sealed partial class OutSession
 
         if (_interior is not { Zone: OutZone.Town } visit)
         {
-            return "Not in a town.";
+            return Refuse("Transact?"); // 7b17: DS:162d and sound 1 outside a town or castle.
         }
 
         if (visit.Alerted)
@@ -386,7 +389,9 @@ public sealed partial class OutSession
 
         if (visit.CounterTile is < OutShops.FirstCounter or > OutShops.LastCounter)
         {
-            return "Not at a counter.";
+            _turnMessages.Add("Thou art not by a counter!"); // 7377: DS:128a on its own line, then sound 1.
+            Play(CommandSound);
+            return "Transact";
         }
 
         if (visit.CounterTile == 0x3d)
@@ -402,7 +407,7 @@ public sealed partial class OutSession
     {
         if (_record.Coins < _shops.TransportPrice(index))
         {
-            return _dialogue.Acknowledge(OutShops.NoMoney);
+            return _dialogue.Acknowledge(_dialogue.Priced(OutShops.NoMoney));
         }
 
         byte terrain = OutShops.TransportTerrain(visit, index);
@@ -476,6 +481,7 @@ public sealed partial class OutSession
         {
             if (Zone != OutZone.Overworld) // OUT 1000:5b54, DS:8b9a must be zero.
             {
+                Play(CommandSound); // 5b54: DS:0d4c then sound 1.
                 problem = "Only allowed outdoors.";
             }
             else if (_storage is null || _occupant is null)
@@ -680,6 +686,7 @@ public sealed partial class OutSession
             _clock,
             _survival.Random);
         _dungeon.MonsterKilled += OnDungeonMonsterKilled;
+        _dungeon.Sound = Play;
         return new OutEnterResult.Entered(OutZone.Dungeon, name);
     }
 
@@ -775,9 +782,19 @@ public sealed partial class OutSession
             Play(BlockedSound); // move_forward (4b16).
         }
 
+        if (result == DungeonCommandResult.CannotAttack)
+        {
+            Play(CommandSound); // 10c2: DS:0235 and sound 1 when the readied weapon has no range.
+        }
+
         if (result is DungeonCommandResult.NoLadder or DungeonCommandResult.FaceLadder)
         {
             Play(CommandSound); // 581a refusals: DS:0ce3, or DS:0cea, then sound 1.
+
+            if (result == DungeonCommandResult.FaceLadder)
+            {
+                _turnMessages.Add("Thou must face the ladder!"); // DS:0cea follows "K-Limb" on its own line.
+            }
         }
 
         if (result == DungeonCommandResult.Exited)
@@ -1013,7 +1030,7 @@ public sealed partial class OutSession
         // 0cf3 sends zones 1 (town) and 2 (castle) to 2b6d.
         if (_interior is not { } visit)
         {
-            return _survival.AttackMonster(aim, _waterPhase);
+            return _survival.AttackMonster(aim, _waterPhase, Play);
         }
 
         return _survival.RollWeaponDamage() is { } damage
@@ -1023,7 +1040,8 @@ public sealed partial class OutSession
                 damage,
                 _record,
                 _survival.Random,
-                _turnMessages)
+                _turnMessages,
+                Play)
             : OutAttackResult.Unavailable;
     }
 

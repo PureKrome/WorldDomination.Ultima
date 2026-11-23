@@ -22,7 +22,7 @@ public sealed partial class OutSession
 
     // 7cf2 U)nlock outside a dungeon: a castle runs 7c31, a town prints DS:0ce3, the overworld DS:0235.
     private string? Unlock() => _interior is { Zone: OutZone.Castle } castle
-        ? castle.Unlock()
+        ? castle.Unlock(_turnMessages, Play)
         : Refuse(Zone == OutZone.Town ? "Unlock what?" : "Unlock?");
 
     private string Refuse(string text)

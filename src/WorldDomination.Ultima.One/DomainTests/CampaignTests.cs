@@ -101,21 +101,80 @@ public sealed class CampaignTests
         // Arrange.
         byte[] player = Player(39, 39);
         Word(player, 0x24, 10);
+        Word(player, 0x38, 1);
         var session = Start(player, Castle(33, 39, 39), Layout(33));
 
         // Act.
         _ = session.Enter();
         _ = session.Move(OutDirection.East);
+        session.TakeSounds();
         Keys(session, "TP11\r");
         string refused = session.InteractionText;
+        int[] refusedSounds = [.. session.TakeSounds()];
         Keys(session, "TP3\r");
 
         // Assert.
         refused.ShouldBe("Thou hast not that much!");
+        refusedSounds.ShouldBe([1]); // 794e: sound 1 with DS:03e4.
         session.Coins.ShouldBe(7);
         session.HitPoints.ShouldBe(154);
         session.Turns.ShouldBe(4u);
         Read(session, Quest1).ShouldBe(0);
+    }
+
+    [Fact]
+    public void Unlock_InACastleAwayFromALock_PrintsUnlockWhatAndRequestsSoundOne()
+    {
+        // Arrange. 7c31: DS:0ce3 with sound 1 unless the cell below the player is a west or east lock.
+        byte[] player = Player(39, 39);
+        Word(player, 0x38, 1);
+        var session = Start(player, Castle(33, 39, 39), Layout(33));
+        _ = session.Enter();
+        session.TakeSounds();
+
+        // Act.
+        Keys(session, "U");
+
+        // Assert.
+        session.InteractionText.ShouldBe("Unlock what?");
+        session.TakeSounds().ShouldBe([1]);
+    }
+
+    [Fact]
+    public void Enter_Landmarks_RequestSoundFiveForAGainAndSixForNoEffect()
+    {
+        // Arrange. 50c6: sound 5 after a gain, DS:0b9d with sound 6 when nothing changes; the no-gain landmark is silent.
+        byte[] player = Player(39, 39);
+        Word(player, 0x38, 1);
+        Word(player, 0x62, 1);
+        byte[] exe = Castle(43, 39, 39);
+        Location(
+            exe,
+            47,
+            40,
+            39);
+        var session = Start(player, exe);
+        session.TakeSounds();
+
+        // Act.
+        _ = session.Enter();
+        Keys(session, " ");
+        int[] gain = [.. session.TakeSounds()];
+        _ = session.Enter();
+        Keys(session, " ");
+        string repeat = session.InteractionText;
+        int[] noEffect = [.. session.TakeSounds()];
+        _ = session.Move(OutDirection.East);
+        session.TakeSounds();
+        _ = session.Enter();
+        Keys(session, " ");
+        int[] silent = [.. session.TakeSounds()];
+
+        // Assert.
+        gain.ShouldBe([5]);
+        noEffect.ShouldBe([6]);
+        repeat.ShouldContain("Hmmmm...no effect!");
+        silent.ShouldBeEmpty();
     }
 
     [Fact]
@@ -172,6 +231,7 @@ public sealed class CampaignTests
         // Arrange.
         byte[] player = Player(x, y);
         Word(player, FirstGem + 2 * gem, 1);
+        Word(player, 0x38, 1);
         int location = 32 + castle;
         byte[] exe = Castle(location, x, y);
         Location(
@@ -203,8 +263,10 @@ public sealed class CampaignTests
         int beforeTarget = Read(session, 0x3a + 2 * castle);
         int coins = session.Coins;
         int experience = session.Experience;
+        session.TakeSounds();
         var kill = KillAhead(session, run, rawType);
         var killMessages = session.TurnMessages.ToArray();
+        int[] killSounds = [.. session.TakeSounds()];
         for (int level = floor; level > 0; level--)
         {
             SetLadder(run, DungeonCell.LadderUp);
@@ -228,6 +290,7 @@ public sealed class CampaignTests
         kill.ShouldBe(DungeonCommandResult.Killed);
         notified.ShouldBe((rawType, coins, experience));
         killMessages.ShouldContain("A quest has been completed!");
+        killSounds.Take(3).ShouldBe([7, 2, 5]); // Swing (0c52), weapon hit (0953), then quest done (5085).
         afterReport.ShouldBe(0);
         Read(session, FirstGem + 2 * gem).ShouldBe(2);
         Enumerable.Range(0, 4).Where(index => index != gem)
@@ -350,11 +413,12 @@ public sealed class CampaignTests
         Walk(session, OutDirection.South, 6);
         Walk(session, OutDirection.East, 31);
         Keys(session, "U");
-        string wrong = session.InteractionText;
+        string[] wrong = [.. session.TurnMessages];
         var locked = session.Move(OutDirection.North);
         Walk(session, OutDirection.East, 4);
         Keys(session, "U");
         string opened = session.InteractionText;
+        string[] openedLines = [.. session.TurnMessages];
         Walk(session, OutDirection.West, 35);
         uint beforeExit = session.Turns;
         var exit = session.Move(OutDirection.West);
@@ -366,9 +430,10 @@ public sealed class CampaignTests
         // Assert.
         killed.ShouldBe(OutAttackResult.Killed);
         key.ShouldContain("Thou hast found a key!");
-        wrong.ShouldContain("correct key");
+        wrong.ShouldBe(["Thou hast not", "the correct key!"]);
         locked.ShouldBe(OutMoveResult.InteriorBlocked);
-        opened.ShouldBe("The door is open!");
+        opened.ShouldBe("Unlock");
+        openedLines.ShouldBe(["The door is open!"]);
         exit.ShouldBe(OutMoveResult.ExitedInterior);
         waits.ShouldBeTrue();
         atPrompt.ShouldBe(beforeExit);
@@ -434,21 +499,22 @@ public sealed class CampaignTests
         _ = session.Move(OutDirection.South);
         Walk(session, OutDirection.East, 4);
         Keys(session, "U");
-        string wrong = session.InteractionText;
+        string[] wrong = [.. session.TurnMessages];
         Walk(session, OutDirection.West, 36);
         bool rescued = session.IsInteracting;
         _ = session.Enter();
         Walk(session, OutDirection.South, 6);
         Walk(session, OutDirection.East, 31);
         Keys(session, "U");
+        string[] noKey = [.. session.TurnMessages];
         var door = session.Move(OutDirection.North);
 
         // Assert.
         enteredEmptyCell.ShouldBe(OutMoveResult.Moved);
-        wrong.ShouldContain("correct key");
+        wrong.ShouldBe(["Thou hast not", "the correct key!"]);
         rescued.ShouldBeFalse();
         session.Coins.ShouldBe(0);
-        session.InteractionText.ShouldContain("not a key");
+        noKey.ShouldBe(["Thou hast not a key!"]);
         door.ShouldBe(OutMoveResult.InteriorBlocked);
     }
 
