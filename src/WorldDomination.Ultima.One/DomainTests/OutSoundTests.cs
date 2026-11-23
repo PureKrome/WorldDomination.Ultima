@@ -226,7 +226,7 @@ public sealed class OutSoundTests
 
         // Assert.
         result.ShouldBe(DungeonCommandResult.CannotAttack);
-        session.AttackRefusal.ShouldBe("Attack with dagger?");
+        session.AttackRefusal.ShouldBe(OutMessageFixture.Text(0x228) + "dagger" + OutMessageFixture.Text(0x235));
         session.TakeSounds().ShouldBe([1]);
     }
 
@@ -245,7 +245,7 @@ public sealed class OutSoundTests
 
         // Assert.
         result.ShouldBe(DungeonCommandResult.FaceLadder);
-        session.TurnMessages.ShouldContain("Thou must face the ladder!");
+        session.TurnMessages.ShouldContain(OutMessageFixture.Text(0xcea));
         session.TakeSounds().ShouldBe([1]);
     }
 

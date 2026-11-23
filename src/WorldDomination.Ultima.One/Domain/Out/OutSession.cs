@@ -97,7 +97,7 @@ public sealed partial class OutSession
     /// <summary>Whether the dungeon level and facing labels are hidden: ad9d and ad4d clear them for Z)tats, Ready and death.</summary>
     public bool HidesDungeonLabels => IsDead || InteractionCells.Count > 0;
     /// <summary>The 10c2 command line for an attack the readied weapon cannot make: DS:0228, its short name (DS:2804) and DS:0235.</summary>
-    public string AttackRefusal => $"Attack with {_itemNames.ShortWeaponName(_record.Weapon)}?";
+    public string AttackRefusal => AttackWords() + Text(OutText.Query);
 
     /// <summary>The SPACE departure, if OUT is suspended at the shuttle handoff.</summary>
     public OutSpaceDeparture? PendingSpaceDeparture { get; private set; }
@@ -121,7 +121,7 @@ public sealed partial class OutSession
         _executable = executable;
         _itemNames = new(executable);
         _shops = new(record);
-        _dialogue = new(record, _itemNames, _shops, executable, Play);
+        _dialogue = new(record, _itemNames, _shops, executable, _turnMessages, Play);
         _readAsset = readAsset;
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
@@ -229,7 +229,7 @@ public sealed partial class OutSession
 
         _record = new OutRecord(transfer.Record, "OUT transfer");
         _shops = new(_record);
-        _dialogue = new(_record, _itemNames, _shops, _executable, Play);
+        _dialogue = new(_record, _itemNames, _shops, _executable, _turnMessages, Play);
         _survival = new(
             _record,
             _map,
@@ -238,6 +238,8 @@ public sealed partial class OutSession
             _clock.GetLocalNow());
         _dungeon = null;
         _turnMessages.Clear();
+        _area.Clear();
+        CommandLine = string.Empty;
         _interior = null;
         Turns = _record.Turns;
         _waterPhase = 0;
@@ -269,6 +271,7 @@ public sealed partial class OutSession
         {
             if (_dialogue.Reply(key))
             {
+                CommandLine = _dialogue.Message;
                 AfterCommand();
             }
 
@@ -292,14 +295,15 @@ public sealed partial class OutSession
             'U' => Unlock(),
             'D' => Drop(),
             'I' => Inform(),
-            'K' => Refuse("K-Limb?"), // 581a: DS:0cdc, DS:0235 and sound 1 outside a dungeon.
-            'O' => Refuse("Open?"), // 59d7: DS:0d13, DS:0235 and sound 1 outside a dungeon.
-            'H' => Refuse("HyperJump?"), // 559a: DS:0c2f and sound 1.
-            'V' => Refuse("View?"), // 7b4c: DS:1637 and sound 1.
+            'K' => Refuse(Text(OutText.KLimb) + Text(OutText.Query)), // 581a: DS:0cdc, DS:0235 and sound 1 outside a dungeon.
+            'O' => Refuse(Text(OutText.OpenWord) + Text(OutText.Query)), // 59d7: DS:0d13, DS:0235 and sound 1 outside a dungeon.
+            'H' => Refuse(Text(OutText.HyperJump)), // 559a: DS:0c2f and sound 1.
+            'V' => Refuse(Text(OutText.ViewQuery)), // 7b4c: DS:1637 and sound 1.
             _ => throw new InvalidOperationException("Not an immediate interaction.")
         });
         if (!IsInteracting && !IsDeparting)
         {
+            CommandLine = _dialogue.Message;
             AfterCommand();
         }
 
@@ -310,7 +314,8 @@ public sealed partial class OutSession
     {
         if (Zone != OutZone.Overworld || _record.Vehicle != OutVehicle.Foot)
         {
-            return Refuse(Zone != OutZone.Overworld ? "Board?" : "X-it thy craft first!"); // 118d: DS:023a or DS:0241, then sound 1.
+            // 118d: DS:023a or DS:0241, then sound 1.
+            return Refuse(Text(Zone != OutZone.Overworld ? OutText.BoardQuery : OutText.ExitCraftFirst));
         }
 
         byte tile = _survival.TileAt(Position, firstObject: 1);
@@ -324,19 +329,22 @@ public sealed partial class OutSession
         };
         if (vehicle == OutVehicle.Foot)
         {
-            return Refuse("Nothing to Board!"); // 118d: DS:0257 and sound 1.
+            return Refuse(Text(OutText.NothingToBoard)); // 118d: DS:0257 and sound 1.
         }
 
         _record.Board(tile, vehicle);
+        // 118d: DS:0269 for tiles 11 and 12 (horse and cart), otherwise DS:0270, then the DS:29ae name.
+        string line = Text(tile is 11 or 12 ? OutText.Mount : OutText.BoardWord)
+            + _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
         if (vehicle == OutVehicle.Shuttle)
         {
             // 126a enters 1135 before returning to the OUT loop at 9054.
             PendingSpaceDeparture = new(CaptureTransfer());
             _showPollTiles = false;
-            return "Shuttle boarded. No SPACE yet.";
+            return line;
         }
 
-        return vehicle == OutVehicle.TimeMachine ? BoardTimeMachine() : _itemNames.Get(OutItemKind.Vehicle, (int)vehicle);
+        return vehicle == OutVehicle.TimeMachine ? BoardTimeMachine(line) : line;
     }
 
     private string Disembark()
@@ -345,23 +353,23 @@ public sealed partial class OutSession
         // Every vehicle, including the shuttle, takes the same path.
         if (Zone != OutZone.Overworld)
         {
-            return Refuse("X-it?");
+            return Refuse(Text(OutText.XitQuery));
         }
 
         if (_record.Vehicle == OutVehicle.Foot)
         {
-            return Refuse("X-it what?");
+            return Refuse(Text(OutText.XitWhat));
         }
 
         if (TileForTransport(Position) > OutMap.Woods ||
             !Neighborhood(2).Any(point => RawMapTile(point) != OutMap.Water))
         {
-            return Refuse("Thy canst not leave it here!");
+            return Refuse(Text(OutText.CannotLeave));
         }
 
         // 7e21 reads DS:8b31 (8adc + 9*9 + 4), populated by the object-inclusive redraw.
         _record.Disembark(ViewTile(CenterColumn, CenterRow));
-        return "X-it";
+        return Text(OutText.XitWord);
     }
 
     private string Steal()
@@ -370,7 +378,7 @@ public sealed partial class OutSession
         {
             // 5db1 outside a town or castle: DS:0235 after "Steal", with sound 1.
             Play(1);
-            return "Steal?";
+            return Text(OutText.StealWord) + Text(OutText.Query);
         }
 
         return _interior.Steal(
@@ -390,19 +398,20 @@ public sealed partial class OutSession
 
         if (_interior is not { Zone: OutZone.Town } visit)
         {
-            return Refuse("Transact?"); // 7b17: DS:162d and sound 1 outside a town or castle.
+            return Refuse(Text(OutText.TransactQuery)); // 7b17: DS:162d and sound 1 outside a town or castle.
         }
 
         if (visit.Alerted)
         {
-            return "None will talk to thee!"; // 7377 checks [ad46] before the counter: DS:1272, no sound.
+            _turnMessages.Add(Text(OutText.NoTalk)); // 7377 checks [ad46] before the counter: DS:1272, no sound.
+            return Text(OutText.TransactWord);
         }
 
         if (visit.CounterTile is < OutShops.FirstCounter or > OutShops.LastCounter)
         {
-            _turnMessages.Add("Thou art not by a counter!"); // 7377: DS:128a on its own line, then sound 1.
+            _turnMessages.Add(Text(OutText.NotByCounter)); // 7377: DS:128a on its own line, then sound 1.
             Play(CommandSound);
-            return "Transact";
+            return Text(OutText.TransactWord);
         }
 
         _dialogue.Transact(
@@ -413,11 +422,11 @@ public sealed partial class OutSession
         return null;
     }
 
-    private string? BuyTransport(InteriorVisit visit, int index)
+    private OutTransportSale BuyTransport(InteriorVisit visit, int index)
     {
         if (_record.Coins < _shops.TransportPrice(index))
         {
-            return _dialogue.Acknowledge(_dialogue.Priced(OutShops.NoMoney));
+            return new(OutPurchase.NoMoney);
         }
 
         byte terrain = OutShops.TransportTerrain(visit, index);
@@ -427,13 +436,13 @@ public sealed partial class OutSession
             {
                 if (!OutMap.Contains(point))
                 {
-                    return _dialogue.Acknowledge("Off-map placement unsupported.");
+                    return new(OutPurchase.Nothing, "Off-map placement unsupported.");
                 }
 
                 _shops.ChargeForTransport(index);
-                return _dialogue.Acknowledge(
-                    _itemNames.Get(OutItemKind.Vehicle, index),
-                    () => _shops.DeliverTransport(
+                return new(
+                    OutPurchase.Bought,
+                    Complete: () => _shops.DeliverTransport(
                         visit,
                         index,
                         point,
@@ -441,7 +450,7 @@ public sealed partial class OutSession
             }
         }
 
-        return _dialogue.Acknowledge("No supported parking tile.");
+        return new(OutPurchase.Nothing, "No supported parking tile.");
     }
 
     // 6fa3 searches rows first; 52ab and 7d6b only use the counts or presence.
@@ -491,8 +500,9 @@ public sealed partial class OutSession
         {
             if (Zone != OutZone.Overworld) // OUT 1000:5b54, DS:8b9a must be zero.
             {
-                Play(CommandSound); // 5b54: DS:0d4c then sound 1.
-                problem = "Only allowed outdoors.";
+                Play(CommandSound); // 5b54: DS:0d44, DS:0d4c then sound 1.
+                CommandLine = Text(OutText.QuitWord) + Text(OutText.OutdoorsOnly);
+                problem = CommandLine;
             }
             else if (_storage is null || _occupant is null)
             {
@@ -501,6 +511,7 @@ public sealed partial class OutSession
             else
             {
                 _occupant = _storage.UpdateSlot(_record.Snapshot(Turns), _occupant);
+                CommandLine = Text(OutText.QuitWord) + Text(OutText.SavingGame) + Text(OutText.Saved);
                 problem = null;
             }
         }
@@ -531,6 +542,12 @@ public sealed partial class OutSession
         if (_interior is { } interior)
         {
             var step = interior.Move(dx, dy);
+            CommandLine = step switch
+            {
+                OutMoveResult.Moved => _itemNames.DirectionName((int)direction),
+                OutMoveResult.InteriorBlocked => Text(OutText.InteriorBlocked),
+                _ => ""
+            };
             if (step == OutMoveResult.ExitedInterior)
             {
                 if (interior.Zone == OutZone.Castle && interior.PrincessAdjacent())
@@ -557,6 +574,7 @@ public sealed partial class OutSession
         byte targetTile = _survival.TileAt(target, firstObject: 1);
         var result = CheckMovement(targetTile, _record.Vehicle);
         MoveText = BlockedText(result, targetTile) ?? _itemNames.DirectionName((int)direction);
+        CommandLine = MoveText;
         if (result == OutMoveResult.Moved)
         {
             // 04af checks a normally wrapped neighbor, but b79a/b852 additionally shift Y when
@@ -633,15 +651,25 @@ public sealed partial class OutSession
 
         // 52ab: DS:0bb0 + DS:0bb6 ("Entering...") ends the command line; the name follows on the next line, with
         // DS:0bbd ("The city of ") only for towns. Nothing to enter prints DS:0235 and sound 1.
+        CommandLine = Text(OutText.EnterWord);
         switch (result)
         {
             case OutEnterResult.Entered entered:
-                _turnMessages.Add(entered.Zone == OutZone.Town ? "The city of " + entered.Name : entered.Name);
+                CommandLine += Text(OutText.EnteringSuffix);
+                _turnMessages.Add(entered.Zone == OutZone.Town ? Text(OutText.TheCityOf) + entered.Name : entered.Name);
                 break;
             case OutEnterResult.Landmark landmark:
+                CommandLine += Text(OutText.EnteringSuffix);
                 _turnMessages.Add(landmark.Name);
+                if (_questCompleted)
+                {
+                    _turnMessages.Add(Text(OutText.CompletedQuest)); // 5085, after the name and before the gain text.
+                    _questCompleted = false;
+                }
+
                 break;
             case OutEnterResult.NothingToEnter:
+                CommandLine += Text(OutText.Query);
                 Play(CommandSound);
                 break;
         }
@@ -771,6 +799,7 @@ public sealed partial class OutSession
         }
 
         BeforeKeyCommand();
+        int spell = _record.Inventory.Readied(OutItemKind.Spell);
         var (dx, dy) = DungeonRun.Delta(dungeon.Facing);
         var result = command switch
         {
@@ -778,7 +807,7 @@ public sealed partial class OutSession
             DungeonCommand.TurnLeft => Turn(dungeon, (dy, -dx)),
             DungeonCommand.TurnRight => Turn(dungeon, (-dy, dx)),
             DungeonCommand.TurnAround => Turn(dungeon, (-dx, -dy)),
-            DungeonCommand.Search => dungeon.Search() ? DungeonCommandResult.FoundDoor : DungeonCommandResult.FoundNothing,
+            DungeonCommand.Search => SearchDungeon(dungeon),
             DungeonCommand.Climb => dungeon.Climb(),
             DungeonCommand.Pass => DungeonCommandResult.Passed,
             DungeonCommand.Attack => dungeon.Attack(
@@ -795,6 +824,8 @@ public sealed partial class OutSession
             Play(BlockedSound); // move_forward (4b16).
         }
 
+        CommandLine = DungeonLine(command, result, spell);
+
         if (result == DungeonCommandResult.CannotAttack)
         {
             Play(CommandSound); // 10c2: DS:0235 and sound 1 when the readied weapon has no range.
@@ -806,7 +837,7 @@ public sealed partial class OutSession
 
             if (result == DungeonCommandResult.FaceLadder)
             {
-                _turnMessages.Add("Thou must face the ladder!"); // DS:0cea follows "K-Limb" on its own line.
+                _turnMessages.Add(Text(OutText.FaceLadder)); // DS:0cea follows "K-Limb" on its own line.
             }
         }
 
@@ -884,6 +915,7 @@ public sealed partial class OutSession
         }
 
         BeforeKeyCommand();
+        CommandLine = Text(OutText.PassWord);
         AfterCommand();
         return true;
     }
@@ -901,6 +933,7 @@ public sealed partial class OutSession
 
         BeforeKeyCommand();
         Play(CommandSound); // cmd_unknown (1000:6883).
+        CommandLine = Text(OutText.Huh);
         AfterCommand();
         return true;
     }
@@ -915,6 +948,7 @@ public sealed partial class OutSession
 
         BeforeKeyCommand();
         bool enabled = _record.ToggleSound();
+        CommandLine = Text(OutText.Noise) + Text(enabled ? OutText.NoiseOn : OutText.NoiseOff); // 58bd.
         AfterCommand();
         return enabled;
     }
@@ -962,9 +996,11 @@ public sealed partial class OutSession
                 return false;
             }
 
+            _aimTimedOut = true;
             if (IsCasting)
             {
                 _ = CompleteCast(null, timedOut: true);
+                _aimTimedOut = false;
                 return true;
             }
 
@@ -981,7 +1017,9 @@ public sealed partial class OutSession
             return false;
         }
 
+        CommitMessages();
         _turnMessages.Clear();
+        CommandLine = Text(OutText.PassWord); // The idle timeout passes the turn like Space.
         AfterCommand();
         return true;
     }
@@ -990,6 +1028,7 @@ public sealed partial class OutSession
 
     private void BeforeKeyCommand()
     {
+        CommitMessages();
         _turnMessages.Clear();
         _pollTicks = 0;
         RecordMainPoll();
@@ -1028,12 +1067,14 @@ public sealed partial class OutSession
         if (_survival.ReadiedWeaponRange() == 0)
         {
             Play(CommandSound); // 10c2: DS:0235 and sound 1 when the readied weapon has no range.
+            CommandLine = AttackRefusal;
             AfterCommand();
             return OutAttackResult.CannotAttack;
         }
 
         _polls = 0;
         IsAiming = true;
+        CommandLine = AttackWords() + Text(OutText.ColonSpace); // 10c2 prints DS:0237 and waits for the direction.
         return direction is null ? OutAttackResult.AwaitingDirection : FinishAttack(direction);
     }
 
@@ -1048,8 +1089,12 @@ public sealed partial class OutSession
         IsAiming = false;
         bool firing = _firing;
         _firing = false;
+        // 1072 prints the direction name, DS:0220 for any other key, and nothing at the timeout (direction 0).
+        CommandLine = (firing ? FirePrompt : AttackWords() + Text(OutText.ColonSpace))
+            + (direction is { } named ? _itemNames.DirectionName((int)named) : _aimTimedOut ? "" : Text(OutText.NoneLower));
+        _aimTimedOut = false;
         var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
-            ? firing ? _survival.FireVehicle(aim, _waterPhase, Play) : AttackInZone(aim)
+            ? firing ? _survival.FireVehicle(aim, _waterPhase, _turnMessages, Play) : AttackInZone(aim)
             : OutAttackResult.Cancelled;
         AfterCommand();
         return result;
@@ -1059,10 +1104,10 @@ public sealed partial class OutSession
     public bool IsFiring => _firing;
 
     /// <summary>The command line while the direction is awaited:DS:0bd0 plus DS:0bdc or DS:0be6 for F)ire.</summary>
-    public string FirePrompt => _record.Vehicle == OutVehicle.Frigate ? "Fire cannons: " : "Fire lasers: ";
+    public string FirePrompt => Text(OutText.FireWord) + Text(_record.Vehicle == OutVehicle.Frigate ? OutText.Cannons : OutText.Lasers);
 
     /// <summary>The refusal line of F)ire: DS:0bca ("Fire?") underground, in towns and castles, else DS:0bd0 + DS:0bd6.</summary>
-    public string FireRefusal => Zone == OutZone.Overworld ? "Fire what?" : "Fire?";
+    public string FireRefusal => Zone == OutZone.Overworld ? Text(OutText.FireWord) + Text(OutText.FireWhat) : Text(OutText.FireQuery);
 
     /// <summary>Starts F)ire (cmd_fire, 53da): a frigate's cannons or an aircar's lasers, optionally with a direction.</summary>
     public OutAttackResult BeginFire(OutDirection? direction = null)
@@ -1076,6 +1121,7 @@ public sealed partial class OutSession
         if (Zone != OutZone.Overworld || _record.Vehicle is not (OutVehicle.Frigate or OutVehicle.Aircar))
         {
             Play(CommandSound); // 53da: DS:0bca, or DS:0bd0 + DS:0bd6, then sound 1.
+            CommandLine = FireRefusal;
             AfterCommand();
             return OutAttackResult.CannotAttack;
         }
@@ -1083,6 +1129,7 @@ public sealed partial class OutSession
         _polls = 0;
         IsAiming = true;
         _firing = true;
+        CommandLine = FirePrompt;
         return direction is null ? OutAttackResult.AwaitingDirection : FinishAttack(direction);
     }
 
@@ -1091,7 +1138,7 @@ public sealed partial class OutSession
         // 0cf3 sends zones 1 (town) and 2 (castle) to 2b6d.
         if (_interior is not { } visit)
         {
-            return _survival.AttackMonster(aim, _waterPhase, Play);
+            return _survival.AttackMonster(aim, _waterPhase, _turnMessages, Play);
         }
 
         return _survival.RollWeaponDamage() is { } damage
@@ -1144,7 +1191,7 @@ public sealed partial class OutSession
 
         if (tick == DeathPause)
         {
-            _turnMessages.Add("Attempting resurrection!"); // c47c prints DS:3a0a after the 80-callback wait.
+            _turnMessages.Add(Text(OutText.Resurrection)); // c47c prints DS:3a0a after the 80-callback wait.
         }
 
         if (tick < DeathPause + RecoverySteps)
@@ -1189,7 +1236,7 @@ public sealed partial class OutSession
         Play(DeathSound);
         Play(DeathSound);
         Play(DeathSound);
-        _turnMessages.Add($"{_record.Name}, thou art dead");
+        _turnMessages.Add(_record.Name + Text(OutText.ThouArtDead));
     }
 
     // 048a prints message n of the DS:37ae table; 04af's monster case prints "Blocked by a" (DS:378c), "n" before a

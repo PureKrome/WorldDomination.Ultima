@@ -36,9 +36,14 @@ public sealed class TavernTests
         Keys(session, " ");
 
         // Assert.
-        screen.ShouldBe([Text(Banner).PadLeft(0xe + Text(Banner).Length), "", "", "", "        We have plenty of booze", "                 already!"]);
-        prompt.ShouldBe("nothing [key]");
-        session.InteractionText.ShouldBe("nothing");
+        screen.ShouldBe(
+        [
+            Text(Banner).PadLeft(0xe + Text(Banner).Length), "", "", "",
+            new string(' ', 8) + OutMessageFixture.Text(0x1143),
+            new string(' ', 0x11) + OutMessageFixture.Text(0x115b)
+        ]);
+        prompt.ShouldEndWith(OutMessageFixture.Text(0x220));
+        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x220));
         Coins(session).ShouldBe(100);
         session.TakeSounds().ShouldBe([]);
     }
@@ -56,10 +61,10 @@ public sealed class TavernTests
         Keys(session, " ");
 
         // Assert.
-        screen.ShouldContain("            Thou art broke!");
-        screen.ShouldContain("        Come back when thou hast");
-        screen.ShouldContain("          some money to spend.");
-        session.InteractionText.ShouldBe("nothing");
+        screen.ShouldContain(new string(' ', 0xc) + OutMessageFixture.Text(0x10d0));
+        screen.ShouldContain(new string(' ', 8) + OutMessageFixture.Text(0x10e0));
+        screen.ShouldContain(new string(' ', 10) + OutMessageFixture.Text(0x10f9));
+        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x220));
         session.TakeSounds().ShouldBe([]);
     }
 
@@ -75,9 +80,9 @@ public sealed class TavernTests
         string prompt = session.InteractionText;
 
         // Assert.
-        screen.ShouldContain("        The tavern keeper sayeth:");
-        screen.ShouldContain("         Here, have a cold one!");
-        prompt.ShouldBe("ale [key]");
+        screen.ShouldContain(new string(' ', 8) + OutMessageFixture.Text(0x110e));
+        screen.ShouldContain(new string(' ', 9) + OutMessageFixture.Text(0x1128));
+        prompt.ShouldEndWith(OutMessageFixture.Text(0x113f));
         Coins(session).ShouldBe(99);
     }
 
@@ -98,13 +103,13 @@ public sealed class TavernTests
             {
                 plain++;
                 session.IsInteracting.ShouldBeFalse();
-                session.InteractionText.ShouldBe("ale");
+                session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x113f));
                 continue;
             }
 
             tips++;
             session.IsInteracting.ShouldBeTrue();
-            session.InteractionText.ShouldBe("ale [key]");
+            session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x113f));
             string screen = string.Join('\n', session.InteractionLines);
             screen.ShouldContain(Text(0xdcc));
             screen.ShouldContain(expected switch
@@ -144,7 +149,7 @@ public sealed class TavernTests
         second.ShouldContain(l => l.Contains(Text(Story2), StringComparison.Ordinal));
         second.ShouldNotContain(l => l.Contains(Text(0xdcc), StringComparison.Ordinal));
         session.IsInteracting.ShouldBeFalse();
-        session.InteractionText.ShouldBe("ale");
+        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x113f));
     }
 
     [Theory]

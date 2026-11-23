@@ -312,7 +312,11 @@ internal sealed partial class LauncherWindow
         _spaceKeys.Clear();
         _outClockStart = Stopwatch.GetTimestamp();
         _processedOutTicks = 0;
-        _outCommand = overworld.IsDead ? string.Empty : "Landed.";
+        if (!overworld.IsDead)
+        {
+            overworld.Notice("Landed."); // Host-only: DOS has no text for the return from SPACE.
+        }
+
         Text = $"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})";
         DrawFrame();
     }

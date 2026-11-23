@@ -41,13 +41,13 @@ public sealed class CampaignTests
         // Act.
         _ = session.Enter();
         _ = session.Interact('T'); // Not at the throne.
-        string wrongTile = session.InteractionText;
+        string[] wrongTile = [.. session.TurnMessages];
         _ = session.Move(OutDirection.East);
         Keys(session, "TSx");
         bool offerStillOpen = session.IsInteracting;
         int pending = Read(session, quest);
         Keys(session, "\rTS");
-        string already = session.InteractionText;
+        string[] already = [.. session.TurnMessages];
         _ = session.Move(OutDirection.West);
         _ = session.Move(OutDirection.West);
         _ = session.Move(OutDirection.East);
@@ -60,10 +60,10 @@ public sealed class CampaignTests
         Keys(session, "T ");
 
         // Assert.
-        wrongTile.ShouldBe("He is not here!");
+        wrongTile.ShouldBe([OutMessageFixture.Text(0x157d)]);
         offerStillOpen.ShouldBeTrue();
         pending.ShouldBe(-1);
-        already.ShouldContain("already");
+        already.ShouldContain(OutMessageFixture.Text(0x161d));
         landmark.ShouldBeOfType<OutEnterResult.Landmark>();
         done.ShouldBe(1);
         Read(session, quest).ShouldBe(0);
@@ -89,7 +89,8 @@ public sealed class CampaignTests
         Keys(session, "T");
 
         // Assert.
-        session.InteractionText.ShouldBe("He rejects thine offer!");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x156a));
+        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x158d)]);
         session.IsInteracting.ShouldBeFalse();
         Read(session, Quest1).ShouldBe(1);
         Read(session, 0x18).ShouldBe(10);
@@ -109,17 +110,69 @@ public sealed class CampaignTests
         _ = session.Move(OutDirection.East);
         session.TakeSounds();
         Keys(session, "TP11\r");
-        string refused = session.InteractionText;
+        string[] refused = [.. session.TurnMessages];
         int[] refusedSounds = [.. session.TakeSounds()];
         Keys(session, "TP3\r");
+        string[] paid = [.. session.TurnMessages];
 
-        // Assert.
-        refused.ShouldBe("Thou hast not that much!");
+        // Assert. 794e: DS:15a5, DS:15bb and "pence" (DS:15d0), the amount after DS:15d6, DS:15e1 and "thee <n> hit points".
+        paid.ShouldBe(
+        [
+            OutMessageFixture.Text(0x15a5),
+            OutMessageFixture.Text(0x15bb) + OutMessageFixture.Text(0x15d0),
+            OutMessageFixture.Text(0x15d6) + "3",
+            OutMessageFixture.Text(0x15e1),
+            OutMessageFixture.Text(0x15f7) + "4" + OutMessageFixture.Text(0x15fd)
+        ]);
+        refused.ShouldContain(OutMessageFixture.Text(0x3e4));
         refusedSounds.ShouldBe([1]); // 794e: sound 1 with DS:03e4.
         session.Coins.ShouldBe(7);
         session.HitPoints.ShouldBe(154);
         session.Turns.ShouldBe(4u);
         Read(session, Quest1).ShouldBe(0);
+    }
+
+    [Fact]
+    public void Transact_KingQuestRequestAndReward_PlaceTheDosTextsAtTheirCells()
+    {
+        // Arrange. Castle 1 sends the player to a landmark and pays in strength (7526, 78af, 769d).
+        byte[] player = Player(39, 39);
+        Word(player, 0x38, 1);
+        byte[] exe = Castle(33, 39, 39);
+        Location(exe, 48, 99, 88);
+        var session = Start(player, exe, Layout(33));
+        _ = session.Enter();
+        _ = session.Move(OutDirection.East);
+
+        // Act.
+        Keys(session, "TS");
+        var request = session.InteractionCells.ToArray();
+        string[] lines = [.. session.TurnMessages];
+        Keys(session, " ");
+        int pending = Read(session, Quest1);
+        Word(player, Quest1, 1);
+        var rewarded = Start(player, exe, Layout(33));
+        _ = rewarded.Enter();
+        _ = rewarded.Move(OutDirection.East);
+        Keys(rewarded, "T");
+        var reward = rewarded.InteractionCells.ToArray();
+
+        // Assert.
+        lines.ShouldBe([OutMessageFixture.Text(0x15a5), OutMessageFixture.Text(0x15bb)]);
+        pending.ShouldBe(-1);
+        request.Length.ShouldBe(4);
+        request[0].ShouldBe(new OutTextCell(0xb, 6, OutMessageFixture.Text(0x1328), OutTextColor.Normal));
+        request[2].ShouldBe(new OutTextCell(0xb, 10, OutMessageFixture.Text(0x133a), OutTextColor.Normal));
+        request[3].ShouldBe(new OutTextCell(0xb, 0xb, OutMessageFixture.Text(0x134e), OutTextColor.Normal));
+        reward.Length.ShouldBe(4);
+        reward[0].Text.ShouldStartWith(OutMessageFixture.Text(0x1543));
+        reward[0].Text.ShouldEndWith(OutMessageFixture.Text(0x1548));
+        reward[1].ShouldBe(new OutTextCell(10, 6, OutMessageFixture.Text(0x1555), OutTextColor.Normal));
+        reward[2].ShouldBe(new OutTextCell(8, 8, OutMessageFixture.Text(0x1361), OutTextColor.Normal));
+        reward[3].Column.ShouldBe(10);
+        reward[3].Row.ShouldBe(9);
+        reward[3].Text.ShouldContain(OutMessageFixture.Text(0x137b));
+        reward[3].Text.ShouldEndWith(OutMessageFixture.Text(0x1382));
     }
 
     [Fact]
@@ -136,7 +189,7 @@ public sealed class CampaignTests
         Keys(session, "U");
 
         // Assert.
-        session.InteractionText.ShouldBe("Unlock what?");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x16a4) + OutMessageFixture.Text(0xce3));
         session.TakeSounds().ShouldBe([1]);
     }
 
@@ -159,8 +212,7 @@ public sealed class CampaignTests
         _ = session.Enter();
 
         // Assert.
-        session.InteractionLines.Take(inscription.Length).ShouldBe(inscription);
-        session.InteractionLines.Count.ShouldBeGreaterThan(inscription.Length);
+        session.InteractionLines.ShouldBe(inscription);
     }
 
     [Fact]
@@ -181,12 +233,12 @@ public sealed class CampaignTests
 
         // Act.
         _ = session.Enter();
-        string gainScreen = string.Join("|", session.InteractionLines);
+        string gainScreen = session.InteractionText; // DS:0b8d or DS:0b82 and the rest are printed at the message cursor.
         Keys(session, " ");
         int[] gain = [.. session.TakeSounds()];
         _ = session.Enter();
-        Keys(session, " ");
         string repeat = session.InteractionText;
+        Keys(session, " ");
         int[] noEffect = [.. session.TakeSounds()];
         _ = session.Move(OutDirection.East);
         session.TakeSounds();
@@ -314,7 +366,7 @@ public sealed class CampaignTests
         beforeTarget.ShouldBe(-1);
         kill.ShouldBe(DungeonCommandResult.Killed);
         notified.ShouldBe((rawType, coins, experience));
-        killMessages.ShouldContain("A quest has been completed!");
+        killMessages.ShouldContain(OutMessageFixture.Text(0xb66));
         killSounds.Take(3).ShouldBe([7, 2, 5]); // Swing (0c52), weapon hit (0953), then quest done (5085).
         afterReport.ShouldBe(0);
         Read(session, FirstGem + 2 * gem).ShouldBe(2);
@@ -329,8 +381,8 @@ public sealed class CampaignTests
             session.Food.ShouldBe(beforeGet);
         }
 
-        session.InteractionText.ShouldBe("Get");
-        session.TurnMessages.Take(2).ShouldBe(["Thou hast not the king's", "permission!"]); // 5469.
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0xc25));
+        session.TurnMessages.Take(2).ShouldBe([OutMessageFixture.Text(0xbef), OutMessageFixture.Text(0xc08)]); // 5469.
         session.Food.ShouldBe(afterNine);
     }
 
@@ -361,7 +413,7 @@ public sealed class CampaignTests
         var transfer = session.PendingMondainDeparture;
         var boarded = session.CaptureTransfer();
         bool awaitingKey = session.IsInteracting;
-        string[] prompt = session.InteractionLines.ToArray();
+        string[] prompt = session.InteractionCells.Select(cell => cell.Text).ToArray();
         bool pollCompleted = session.PollWithoutKey();
         uint beforeKey = session.Turns;
         bool acknowledged = session.Interact(' ');
@@ -393,7 +445,7 @@ public sealed class CampaignTests
         {
             transfer.ShouldBeNull();
             awaitingKey.ShouldBeTrue();
-            prompt.ShouldContain("All four gems are required.");
+            prompt.ShouldBe([OutMessageFixture.Text(0x28d), OutMessageFixture.Text(0x2aa), OutMessageFixture.Text(0x2c7)]);
             acknowledged.ShouldBeTrue();
             afterKey.ShouldBe(1u);
             dispatched.ShouldBeTrue();
@@ -448,19 +500,26 @@ public sealed class CampaignTests
         uint beforeExit = session.Turns;
         var exit = session.Move(OutDirection.West);
         bool waits = session.IsInteracting;
+        var princessScreen = session.InteractionCells.ToArray();
         uint atPrompt = session.Turns;
         Keys(session, " ");
         var saved = session.CaptureTransfer().Record;
 
         // Assert.
         killed.ShouldBe(OutAttackResult.Killed);
-        key.ShouldContain("Thou hast found a key!");
-        wrong.ShouldBe(["Thou hast not", "the correct key!"]);
+        key.ShouldContain(OutMessageFixture.Text(0x533));
+        wrong.ShouldBe([OutMessageFixture.Text(0x1673), OutMessageFixture.Text(0x1681)]);
         locked.ShouldBe(OutMoveResult.InteriorBlocked);
-        opened.ShouldBe("Unlock");
-        openedLines.ShouldBe(["The door is open!"]);
+        opened.ShouldBe(OutMessageFixture.Text(0x16a4));
+        openedLines.ShouldBe([OutMessageFixture.Text(0x1692)]);
         exit.ShouldBe(OutMoveResult.ExitedInterior);
         waits.ShouldBeTrue();
+        // 4bd6 moves the first screen two rows down unless the player is ready for time travel; DS:31cc names her.
+        int shift = vessels >= 20 && experience >= 7000 ? 0 : 2;
+        princessScreen.ShouldContain(new OutTextCell(5, shift + 5, OutMessageFixture.Text(0x8c8), OutTextColor.Normal));
+        princessScreen.ShouldContain(new OutTextCell(5, shift + 6, OutMessageFixture.PrincessName(0) + OutMessageFixture.Text(0x8e6), OutTextColor.Normal));
+        princessScreen.ShouldContain(new OutTextCell(0xc, shift + 8, OutMessageFixture.Text(0x913), OutTextColor.Normal));
+        princessScreen.Length.ShouldBe(shift == 0 ? 8 : 4);
         atPrompt.ShouldBe(beforeExit);
         session.Turns.ShouldBe(beforeExit + 1);
         session.Zone.ShouldBe(OutZone.Overworld);
@@ -536,10 +595,10 @@ public sealed class CampaignTests
 
         // Assert.
         enteredEmptyCell.ShouldBe(OutMoveResult.Moved);
-        wrong.ShouldBe(["Thou hast not", "the correct key!"]);
+        wrong.ShouldBe([OutMessageFixture.Text(0x1673), OutMessageFixture.Text(0x1681)]);
         rescued.ShouldBeFalse();
         session.Coins.ShouldBe(0);
-        noKey.ShouldBe(["Thou hast not a key!"]);
+        noKey.ShouldBe([OutMessageFixture.Text(0x165e)]);
         door.ShouldBe(OutMoveResult.InteriorBlocked);
     }
 

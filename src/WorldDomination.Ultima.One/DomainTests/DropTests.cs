@@ -16,6 +16,13 @@ public sealed class DropTests
     private const int Armours = 0x54, Weapons = 0x60, Spells = 0x80;
     private const ushort SeedBase = 0x1234;
 
+    // 204d: "Drop " (the first five characters of DS:0429) stays on the line, then the answer's text follows it.
+    private static string DropLine(params int[] offsets)
+    {
+        string prompt = OutMessageFixture.Text(0x429);
+        return prompt[..Math.Min(5, prompt.Length)] + string.Concat(offsets.Select(OutMessageFixture.Text));
+    }
+
     [Fact]
     public void Drop_Outdoors_PrintsDropQuestionWithSound1AndTakesATurn()
     {
@@ -31,7 +38,7 @@ public sealed class DropTests
 
         // Assert.
         session.IsInteracting.ShouldBeFalse();
-        session.InteractionText.ShouldBe("Drop?");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x423));
         session.TakeSounds().ShouldBe([1]);
         session.Turns.ShouldBe(turns + 1);
     }
@@ -47,7 +54,7 @@ public sealed class DropTests
 
         // Assert.
         session.IsInteracting.ShouldBeTrue();
-        session.InteractionText.ShouldBe("Drop Pence,Weapon,Armour:");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x429));
     }
 
     [Fact]
@@ -61,7 +68,7 @@ public sealed class DropTests
 
         // Assert.
         session.IsInteracting.ShouldBeFalse();
-        session.InteractionText.ShouldBe("nothing");
+        session.InteractionText.ShouldBe(DropLine(0x220));
     }
 
     [Fact]
@@ -76,8 +83,8 @@ public sealed class DropTests
         Keys(session, "\r");
 
         // Assert.
-        prompt.ShouldBe("pence: ");
-        session.InteractionText.ShouldBe("none");
+        prompt.ShouldBe(DropLine(0x3d7));
+        session.InteractionText.ShouldBe(DropLine(0x3d7, 0x3df));
         Read(session, Coins).ShouldBe(50);
     }
 
@@ -92,7 +99,7 @@ public sealed class DropTests
         Keys(session, "DP51\r");
 
         // Assert.
-        session.InteractionText.ShouldBe("Thou hast not that much!");
+        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3e4)]);
         Read(session, Coins).ShouldBe(50);
         session.TakeSounds().ShouldBe([1]);
     }
@@ -109,7 +116,7 @@ public sealed class DropTests
         Keys(session, "DP20\r");
 
         // Assert.
-        session.InteractionText.ShouldBe("Ok!");
+        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3cb)]);
         Read(session, Coins).ShouldBe(30);
         Read(session, Hits).ShouldBe(hits);
         session.TakeSounds().ShouldBeEmpty();
@@ -134,9 +141,9 @@ public sealed class DropTests
             Read(session, Hits).ShouldBe(hits + 15);
             Read(session, Coins).ShouldBe(90);
             session.TakeSounds().ShouldBe([5]);
-            string message = session.InteractionText;
+            string message = session.TurnMessages.Single();
             int gained = Enumerable.Range(0, 11).Sum(index => Read(session, Spells + 2 * index)) - spells;
-            (message, gained).ShouldBeOneOf(("Shazam!", 0), ("Alakazot!", 1));
+            (message, gained).ShouldBeOneOf((OutMessageFixture.Text(0x3cf), 0), (OutMessageFixture.Text(0x3fd), 1));
             if (gained == 1)
             {
                 // Spell 3 becomes 4, and the word written sits one entry past the table index (DS:3afa + 2 * spell).
@@ -147,7 +154,7 @@ public sealed class DropTests
             outcomes.Add(message);
         }
 
-        outcomes.ShouldBe(["Shazam!", "Alakazot!"], ignoreOrder: true);
+        outcomes.ShouldBe([OutMessageFixture.Text(0x3cf), OutMessageFixture.Text(0x3fd)], ignoreOrder: true);
     }
 
     [Fact]
@@ -166,7 +173,7 @@ public sealed class DropTests
 
             // Assert. A granted spell raises one word by one, one entry past the table index (DS:3afa + 2 * spell).
             int granted = Enumerable.Range(0, 11).SingleOrDefault(index => index > 0 && Read(session, Spells + 2 * index) == 1);
-            session.InteractionText.ShouldBe(granted == 0 ? "Shazam!" : "Alakazot!");
+            session.TurnMessages.ShouldBe([OutMessageFixture.Text(granted == 0 ? 0x3cf : 0x3fd)]);
             runs.Add((clock, granted));
         }
 
@@ -229,7 +236,7 @@ public sealed class DropTests
         Keys(session, "DP20\r");
 
         // Assert.
-        session.InteractionText.ShouldBe("Ok!");
+        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3cb)]);
         Read(session, Coins).ShouldBe(30);
         session.TakeSounds().ShouldBeEmpty();
     }
@@ -246,7 +253,7 @@ public sealed class DropTests
         Keys(session, "DP7\r");
 
         // Assert.
-        session.InteractionText.ShouldBe("Shazam!");
+        session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3cf)]);
         Read(session, Food).ShouldBe(food + 21);
         session.TakeSounds().ShouldBe([5]);
     }
@@ -263,9 +270,9 @@ public sealed class DropTests
         Keys(large, "DP10\r");
 
         // Assert.
-        small.InteractionText.ShouldBe("Shazam!");
+        small.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3cf)]);
         WeaponCount(small).ShouldBe(0);
-        large.InteractionText.ShouldBe("Shazam!");
+        large.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3cf)]);
         WeaponCount(large).ShouldBe(1);
     }
 
@@ -289,7 +296,7 @@ public sealed class DropTests
                 Read(session, Hits + 2 * index).ShouldBe(index == selector ? 99 : 95);
             }
 
-            session.InteractionText.ShouldBe("Shazam!");
+            session.TurnMessages.ShouldBe([OutMessageFixture.Text(0x3cf)]);
         }
     }
 
@@ -310,10 +317,10 @@ public sealed class DropTests
         Keys(session, "C");
 
         // Assert.
-        prompt.ShouldBe("weapon: ");
+        prompt.ShouldBe(DropLine(0x40e));
         lines.Length.ShouldBe(2);
-        lines[0].ShouldStartWith("c) ");
-        lines[1].ShouldStartWith("f) ");
+        lines[0].ShouldStartWith("c" + OutMessageFixture.Text(0x417));
+        lines[1].ShouldStartWith("f" + OutMessageFixture.Text(0x417));
         Read(session, Weapons + 2 * 2).ShouldBe(2);
         Read(session, Weapons + 2 * 5).ShouldBe(1);
         session.IsInteracting.ShouldBeFalse();
@@ -368,8 +375,8 @@ public sealed class DropTests
 
         // Assert. Hands (index 0) are never listed, and DOS lowercases the reply before subtracting 'a'.
         empty.IsInteracting.ShouldBeFalse();
-        empty.InteractionText.ShouldBe("none");
-        owned.InteractionText.ShouldBe("none");
+        empty.InteractionText.ShouldBe(DropLine(0x40e, 0x3df));
+        owned.InteractionText.ShouldBe(DropLine(0x40e, 0x3df));
         Read(owned, Weapons + 2 * 2).ShouldBe(1);
     }
 
@@ -390,9 +397,9 @@ public sealed class DropTests
         Keys(session, "D");
 
         // Assert.
-        prompt.ShouldBe("armour: ");
+        prompt.ShouldBe(DropLine(0x41a));
         lines.Length.ShouldBe(1);
-        lines[0].ShouldStartWith("d) ");
+        lines[0].ShouldStartWith("d" + OutMessageFixture.Text(0x417));
         Read(session, Armours + 2 * 3).ShouldBe(0);
         Read(session, ReadiedArmour).ShouldBe(0);
     }

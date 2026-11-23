@@ -113,7 +113,6 @@ internal sealed partial class LauncherWindow
         _mondainEquipment = null;
         _outClockStart = Stopwatch.GetTimestamp();
         _processedOutTicks = 0;
-        _outCommand = string.Empty;
         Text = $"Ultima I - Overworld ({loss.Outlook.Handoff.Adapter}, slot {loss.Outlook.Handoff.Slot})";
         DrawFrame();
     }

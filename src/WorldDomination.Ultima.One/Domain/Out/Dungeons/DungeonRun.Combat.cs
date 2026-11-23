@@ -208,6 +208,7 @@ internal sealed partial class DungeonRun
         Sound(SwingSound); // 0c52 plays sound 7 before it looks for a target.
         if (FindTarget(range) is not { } target)
         {
+            messages.Add(_data.Text(OutText.Nothing)); // 0c52: DS:01e9 when the ray finds no cell to hit.
             return DungeonCommandResult.NoTarget;
         }
 
@@ -261,6 +262,7 @@ internal sealed partial class DungeonRun
         if (_random.Next(1, 100) > chance || DungeonLevel.BlocksMovement(Current)
             || (Current == DungeonCell.Door && !OpenOrLadder(Grid.TerrainAt(target))))
         {
+            messages.Add(_data.Text(OutText.Missed)); // 0953: DS:01e1 for a failed roll or a blocked cell.
             return DungeonCommandResult.Missed;
         }
 
@@ -280,7 +282,7 @@ internal sealed partial class DungeonRun
 
         // 0aa7: campaign notification before coins, flag clearing, XP and replacement.
         MonsterKilled?.Invoke(type);
-        messages.Add(name + _data.Text(destroyed ? 0x1b2 : 0x1be));
+        messages.Add(name + _data.Text(destroyed ? OutText.Destroyed : OutText.Killed));
         AwardCoins(record, _random.Next(2, Level * 3 + 10 + type), messages);
         _usedTypes[type % TypesPerFloor] = false;
         Grid.SetMonster(target, DungeonLevel.Empty);
@@ -299,7 +301,17 @@ internal sealed partial class DungeonRun
         int gain = record.HitPoints - before;
         if (gain != 0)
         {
-            messages.Add($"Dungeon hit point bonus: {gain}.");
+            // 56f7: DS:0b8d, the bonus one column wide, DS:0cbf, a line break above 999, then DS:0cc5.
+            string amount = _data.Text(OutText.ThouDostGain) + gain.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + _data.Text(OutText.HitSpace);
+            if (gain > 999)
+            {
+                messages.AddRange([amount, _data.Text(OutText.Points)]);
+            }
+            else
+            {
+                messages.Add(amount + _data.Text(OutText.Points));
+            }
         }
     }
 

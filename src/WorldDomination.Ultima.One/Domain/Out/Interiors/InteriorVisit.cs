@@ -11,6 +11,7 @@ internal sealed partial class InteriorVisit
     private readonly (int Tile, int X, int Y, int Hits)[] _actors;
     private readonly byte[] _layout;
     private readonly byte[] _background;
+    private readonly OutExecutable _executable;
 
     internal OutZone Zone { get; }
     internal (int X, int Y) Position { get; private set; }
@@ -21,6 +22,7 @@ internal sealed partial class InteriorVisit
     internal byte[] TransportTerrain { get; } = new byte[3];
 
     private InteriorVisit(
+        OutExecutable executable,
         OutZone zone,
         int index,
         byte[] layout,
@@ -28,6 +30,7 @@ internal sealed partial class InteriorVisit
         int location,
         string name)
     {
+        _executable = executable;
         Zone = zone;
         LayoutIndex = index;
         CastleQuest = location - (OutExecutable.FirstCastle - 1);
@@ -71,6 +74,7 @@ internal sealed partial class InteriorVisit
         }
 
         return new(
+            executable,
             castle ? OutZone.Castle : OutZone.Town,
             index,
             layout,

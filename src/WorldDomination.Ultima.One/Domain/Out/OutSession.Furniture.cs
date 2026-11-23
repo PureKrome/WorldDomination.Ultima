@@ -1,0 +1,93 @@
+namespace WorldDomination.Ultima.One.Domain.Out;
+
+public sealed partial class OutSession
+{
+    private const int PromptRow = 24, CursorShapeTable = 0x3a24, CursorPhases = 4, CursorRowCount = 8;
+    private readonly OutMessageArea _area = new();
+
+    /// <summary>
+    /// The four message rows (21 to 24) as DOS leaves them: <c>ac0a</c> ends a line and <c>add3</c> scrolls, so the
+    /// newest finished line is on the third row and the last row is the text being typed (the prompt), each cut at
+    /// the 30 columns of the scrolled region.
+    /// </summary>
+    public IReadOnlyList<string> MessageRows
+    {
+        get
+        {
+            var pending = new List<string>();
+            string open = "";
+            if (IsInteracting)
+            {
+                // A king or landmark prompt follows a command line that has already ended; a shop or Drop prompt is the line.
+                if (_dialogue.PromptIsOwnLine && CommandLine.Length > 0)
+                {
+                    pending.Add(CommandLine);
+                }
+
+                open = _dialogue.Prompt;
+            }
+            else if (CommandLine.Length > 0)
+            {
+                pending.Add(CommandLine);
+            }
+
+            pending.AddRange(_turnMessages);
+            return _area.Snapshot(pending, open);
+        }
+    }
+
+    /// <summary>The prompt marker (8ec3, <c>a3ea</c> at column 0, row 24) and the dungeon label caps (4577, 3cf3).</summary>
+    public IReadOnlyList<OutCap> Caps
+    {
+        get
+        {
+            var caps = new List<OutCap>();
+            if (!IsDead && !IsDeparting)
+            {
+                caps.Add(new(0, PromptRow, true));
+            }
+
+            if (DungeonLevelLabel is not null && !HidesDungeonLabels)
+            {
+                // 4577: (15,0) and (26,0) around the level; 3cf3: (16,19) and (24,19) around the facing.
+                caps.AddRange([new(0xf, 0, true), new(0x1a, 0, false), new(0x10, 0x13, true), new(0x18, 0x13, false)]);
+            }
+
+            return caps;
+        }
+    }
+
+    /// <summary>
+    /// Where DOS blinks its 8×8 cursor while it waits for a key (<c>c5bc</c> with colour <c>DS:3a76</c> in the main
+    /// poll, <c>a81d</c> and <c>b9b9</c>): after the text on row 24. Null while dead or suspended at a handoff.
+    /// </summary>
+    public (int Column, int Row)? CursorCell => IsDead || IsDeparting
+        ? null
+        : (Math.Min(1 + (IsInteracting ? _dialogue.Prompt.Length : 0), OutMessageArea.Width), PromptRow);
+
+    /// <summary>The four phase shapes of the cursor (<c>c655</c>, <c>DS:3a24</c>): eight rows of eight pixels, least significant bit leftmost.</summary>
+    public IReadOnlyList<byte> CursorRows(int phase)
+    {
+        int first = CursorShapeTable + (phase & (CursorPhases - 1)) * CursorRowCount;
+        return [.. Enumerable.Range(0, CursorRowCount).Select(row => (byte)_executable.ByteAt(first + row))];
+    }
+
+    /// <summary>Adds a line the port itself prints (for example a save failure), which DOS has no text for.</summary>
+    public void Notice(string text) => _turnMessages.Add(text);
+
+    // The finished lines of the last command join the scrolled rows when the next command starts.
+    private void CommitMessages()
+    {
+        if (CommandLine.Length > 0)
+        {
+            _area.Line(CommandLine);
+        }
+
+        foreach (string message in _turnMessages)
+        {
+            _area.Line(message);
+        }
+
+        CommandLine = string.Empty;
+    }
+}

@@ -14,7 +14,7 @@ public sealed class StealTests
     private const byte WorldX = 71, WorldY = 80;
     private const byte ArmourCounter = 0x37, FoodCounter = 0x39, WeaponCounter = 0x3b;
     private const int Fighter = 0, Thief = 3, Weapons = 0x60, Armours = 0x54;
-    private const string Caught = "Oh no!  Thou wert caught!";
+    private static readonly string Caught = OutMessageFixture.Text(0xd63);
 
     [Fact]
     public void Steal_ThiefAtFoodCounter_FindsBagsOfFoodOrIsCaught()
@@ -29,24 +29,24 @@ public sealed class StealTests
         string[] messages = [.. session.TurnMessages];
 
         // Assert. A thief escapes unless 5b8a rolls below 38.
-        command.ShouldBe("Steal");
+        command.ShouldBe(OutMessageFixture.Text(0xda0));
         if (messages[0] == Caught)
         {
             session.Food.ShouldBe(food);
             return;
         }
 
-        messages[1].ShouldBe("food!");
-        int found = int.Parse(messages[0].Split(' ')[3], System.Globalization.CultureInfo.InvariantCulture);
+        messages[1].ShouldBe(OutMessageFixture.Text(0xd97));
+        int found = int.Parse(messages[0][OutMessageFixture.Text(0xc3a).Length..^OutMessageFixture.Text(0xd8e).Length], System.Globalization.CultureInfo.InvariantCulture);
         found.ShouldBeInRange(2, 31);
-        messages[0].ShouldBe($"Thou dost find {found} bags of");
+        messages[0].ShouldBe(OutMessageFixture.Text(0xc3a) + found + OutMessageFixture.Text(0xd8e));
         session.Food.ShouldBe(food + found);
     }
 
     [Theory]
-    [InlineData("Ice pick", new[] { "Thou dost find an Ice pick" })]
-    [InlineData("QA sword", new[] { "Thou dost find a QA sword" })]
-    [InlineData("QA long blade", new[] { "Thou dost find a", "QA long blade" })]
+    [InlineData("Ice pick", new[] { "#d7dn Ice pick" })]
+    [InlineData("QA sword", new[] { "#d7d QA sword" })]
+    [InlineData("QA long blade", new[] { "#d7d", "QA long blade" })]
     public void Steal_WeaponCounter_UsesTheArticleAndLineBreakOf5bfa(string name, string[] expected)
     {
         // Arrange.
@@ -72,7 +72,7 @@ public sealed class StealTests
         int armour = Enumerable.Range(1, 5).Single(index => Read(session, Armours + 2 * index) == 1);
 
         // Assert.
-        messages.ShouldBe([armour == 5 ? "Thou dost find a QA mail" : "Thou dost find QA mail"]);
+        messages.ShouldBe([OutMessageFixture.Text(0xc3a) + (armour == 5 ? OutMessageFixture.Text(0xd9d) : "") + "QA mail"]);
     }
 
     [Fact]
@@ -96,10 +96,11 @@ public sealed class StealTests
 
         // Assert.
         caught[0].ShouldBe(Caught);
-        caught[1].ShouldBe("Attacked by guard!");
+        caught[1].ShouldBe(OutMessageFixture.Text(0x4c5));
         later.ShouldAllBe(message => message == Caught);
         foodAfter.ShouldBe(food);
-        session.InteractionText.ShouldBe("None will talk to thee!");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x1269));
+        session.TurnMessages[0].ShouldBe(OutMessageFixture.Text(0x1272));
     }
 
     [Fact]
@@ -113,7 +114,7 @@ public sealed class StealTests
         Keys(session, "S");
 
         // Assert.
-        session.InteractionText.ShouldBe("Steal - nothing here!");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0xda0) + OutMessageFixture.Text(0xc14));
         session.TurnMessages.ShouldBeEmpty();
         session.TakeSounds().ShouldBe([1]);
     }
@@ -132,7 +133,7 @@ public sealed class StealTests
 
         // Assert.
         handled.ShouldBeTrue();
-        session.InteractionText.ShouldBe("Steal?");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0xda0) + OutMessageFixture.Text(0x235));
         session.TakeSounds().ShouldBe([1]);
     }
 

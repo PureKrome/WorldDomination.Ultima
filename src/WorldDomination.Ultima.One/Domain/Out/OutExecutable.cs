@@ -59,12 +59,18 @@ internal sealed class OutExecutable(byte[] data)
         return Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]);
     }
 
+    /// <summary>The string a pointer table entry refers to, as passed to a043; empty when out of range.</summary>
+    internal string TableText(int table, int index) => TextAt(Word(table, index));
+
     private string? Text(int table, int index)
     {
         var bytes = FromPointer(table, index);
         int end = bytes[..Math.Min(bytes.Length, 41)].IndexOf((byte)0);
         return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : null;
     }
+
+    /// <summary>The byte at a data segment offset; zero when out of range.</summary>
+    internal int ByteAt(int offset) => (uint)offset < (uint)data.Length ? data[offset] : 0;
 
     internal short SignedWord(int offset) => BinaryPrimitives.ReadInt16LittleEndian(data.AsSpan(offset));
 
