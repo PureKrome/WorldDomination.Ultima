@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.One.Domain.Space;
@@ -8,7 +9,8 @@ public sealed class SpaceAssets
 {
     private const int FlightBankSize = 7296, FightBankSize = 3192, HeaderSize = 0x200;
     private const int DataSegment = 0x72d, DataStart = HeaderSize + DataSegment * 16;
-    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = RetraceTable + (MaxSpeed + 1) * sizeof(short);
+    // The layout runs through the Ztats name tables (DS:13e8-1656), the Ztats texts (DS:25cc-263f) and the cursor frames (DS:2686-26ad).
+    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = 0x26b0, CursorTable = 0x2686;
     private readonly byte[] _layout, _ships, _fighters;
 
     private SpaceAssets(
@@ -95,7 +97,30 @@ public sealed class SpaceAssets
             ReadWord(0x204 + entry));
     }
 
+    // 6ad8: the blinking cursor is five 8 x 8 bitmaps, one byte a row with the least significant bit leftmost; the fifth is blank.
+    internal ReadOnlySpan<byte> CursorFrame(int frame) => _layout.AsSpan(CursorTable + frame * 8, 8);
+
     internal int Retraces(int speed) => ReadWord(RetraceTable + speed * sizeof(short));
+
+    // A near-pointer table in the data segment: word `index` at `table` points at a NUL-terminated name.
+    // A pointer outside the loaded layout has no name.
+    internal string Name(int table, int index)
+    {
+        return Text((ushort)ReadWord(table + index * sizeof(short)));
+    }
+
+    // The NUL-terminated game text at a data-segment offset (U1-16: every text is read from the executable).
+    internal string Text(int offset)
+    {
+        if (offset >= _layout.Length)
+        {
+            return string.Empty;
+        }
+
+        var text = _layout.AsSpan(offset);
+        int end = text.IndexOf((byte)0);
+        return Encoding.ASCII.GetString(end < 0 ? text : text[..end]);
+    }
 
     private bool ValidCombatLayout()
     {

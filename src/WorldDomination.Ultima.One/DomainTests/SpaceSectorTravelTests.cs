@@ -59,8 +59,8 @@ public sealed class SpaceSectorTravelTests
         exactFuel.FinishFrontPoll(UnexpectedKey, () => flushes++);
 
         // Assert.
-        mapRejection.ShouldBe("Front view required.");
-        shortFuel.Message.ShouldBe("Not enough fuel.");
+        mapRejection.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.HyperJumpFrontNext));
+        shortFuel.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.NotEnoughFuel));
         shortFuel.SectorPosition.ShouldBe((3, 3));
         shortFuel.Fuel.ShouldBe((short)99);
         before.ShouldBe(((short)100, (3, 3)));
@@ -129,7 +129,7 @@ public sealed class SpaceSectorTravelTests
         // Assert.
         pixels[91 * 320 + 170].ShouldBe((byte)3);
         pixels[100 * 320 + 200].ShouldBe((byte)0);
-        visit.Message.ShouldBe("Down: reverse out of berth");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Docked));
         visit.Fuel.ShouldBe((short)1000);
         visit.Shields.ShouldBe((short)1000);
         SpaceFlightSessionTests.Poll(visit, 4);
@@ -208,7 +208,9 @@ public sealed class SpaceSectorTravelTests
             visit.FinishFrontPoll(UnexpectedKey, NoFlush);
         }
 
-        visit.Message.ShouldBe("Hyperjump complete.");
+        // 2192-2215: the completion text overwrites from column 10 of the row that held the title, dots and Lightspeed.
+        string row = SpaceFlightFixture.Text(SpaceTexts.HyperJump) + SpaceFlightFixture.Text(SpaceTexts.HyperJumpDots) + SpaceFlightFixture.Text(SpaceTexts.Lightspeed);
+        visit.Message.ShouldBe(row[..9] + SpaceFlightFixture.Text(SpaceTexts.HyperJumpDone));
     }
 
     private static void PollFront(SpaceFlightSession visit, byte key)

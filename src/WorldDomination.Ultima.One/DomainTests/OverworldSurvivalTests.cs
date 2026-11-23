@@ -140,6 +140,119 @@ public sealed class OverworldSurvivalTests
     }
 
     [Fact]
+    public void Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout()
+    {
+        // Arrange. Same vector as above: tile 25 (long name) misses, then tile 19 (short name) deals 2.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 2, 25, 57, 23, 10);
+        var session = Start(record);
+
+        // Act.
+        session.Pass();
+
+        // Assert.
+        session.HitPoints.ShouldBe(148);
+        session.TurnMessages.ShouldBe(
+        [
+            "QA long archer attacks!",
+            "Missed!",
+            "QA imp attacks! Hit!",
+            " 2 damage"
+        ]);
+        session.TakeSounds().ShouldBe([3, 3, 2]); // 81fc: sound 3 per attack, sound 2 on the hit.
+    }
+
+    [Fact]
+    public void Move_LongNamedAttackerHits_PutsHitOnTheDamageLine()
+    {
+        // Arrange. Same rolls as Move_EnemyTwoTilesAway, but tile 25's damage factor of 3 turns the hit into 6.
+        byte[] record = Player();
+        Word(record, 0x32, SeedAtFixtureMidnight + 1);
+        AddObject(record, 1, 25, 59, 22, 10);
+        var session = Start(record);
+
+        // Act.
+        session.Move(OutDirection.East);
+
+        // Assert.
+        session.HitPoints.ShouldBe(144);
+        session.TurnMessages.ShouldBe(["QA long archer attacks!", "Hit!  6 damage"]); // a966 pads to two digits.
+    }
+
+    [Fact]
+    public void Pass_RangedAttackBlockedByMountain_ReportsAMiss()
+    {
+        // Arrange. Tile 47 reaches three squares, but a mountain stops the ray before the player.
+        byte[] record = Player();
+        AddObject(record, 1, 47, 60, 22, 10);
+        byte[] map = Grass();
+        map[22 * 84 + 29] = 0x31; // Mountain at (58,22), between the attacker and (57,22); even X is the high nibble.
+        var session = Start(record, map);
+
+        // Act.
+        session.Pass();
+
+        // Assert.
+        session.HitPoints.ShouldBe(150);
+        session.TurnMessages.ShouldBe(["QA imp attacks! Missed!"]);
+    }
+
+    [Fact]
+    public void Move_NextCommand_ClearsThePreviousAttackMessages()
+    {
+        // Arrange.
+        byte[] record = Player();
+        AddObject(record, 1, 47, 60, 22, 10);
+        byte[] map = Grass();
+        map[22 * 84 + 29] = 0x31;
+        var session = Start(record, map);
+        session.Pass();
+
+        // Act.
+        session.Move(OutDirection.West);
+
+        // Assert. At four squares the attacker only chases.
+        session.TurnMessages.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FinishAttack_AdjacentKill_RequestsSwingSoundSevenThenHitSoundTwo()
+    {
+        // Arrange. 0cf3 plays its sound argument (7 for the player) on the first projectile step, then 2 on the kill.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        session.TakeSounds().ShouldBe([7, 2]);
+    }
+
+    [Fact]
+    public void BeginAttack_NothingInReach_RequestsOnlyTheSwingSound()
+    {
+        // Arrange.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.NoTarget);
+        session.TakeSounds().ShouldBe([7]);
+    }
+
+    [Fact]
     public void FinishAttack_AdjacentKill_DrawsCoinsBeforeXpAndLeavesStaleTail()
     {
         // Arrange.
@@ -240,6 +353,96 @@ public sealed class OverworldSurvivalTests
         Read(wrongDirection.CaptureTransfer().Record.Bytes, 0xaa).ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData(4, "Fire cannons: ")]
+    [InlineData(5, "Fire lasers: ")]
+    public void BeginFire_Vehicle_PromptsForDirectionAndTimeoutSpendsTheTurn(int vehicle, string prompt)
+    {
+        // Arrange. 53da prints DS:0bd0 plus DS:0bdc or DS:0be6, then 1072 waits like A)ttack.
+        var session = Start(Player(vehicle));
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginFire();
+        Advance(session, 3 * 1500);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.AwaitingDirection);
+        session.FirePrompt.ShouldBe(prompt);
+        session.IsAiming.ShouldBeFalse();
+        session.IsFiring.ShouldBeFalse();
+        session.Turns.ShouldBe(StartingTurns + 1);
+        session.TakeSounds().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(4, 60, OutAttackResult.Killed, new[] { 8, 2 })] // Range 3 reaches three squares.
+    [InlineData(5, 61, OutAttackResult.NoTarget, new[] { 8 })]
+    public void BeginFire_Vehicle_RaysThreeSquaresAndPlaysSoundEight(
+        int vehicle,
+        int monsterX,
+        OutAttackResult expected,
+        int[] sounds)
+    {
+        // Arrange. A hit needs random(1, 100) <= 80; the fixture seed passes it.
+        byte[] record = Player(vehicle);
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, monsterX, 22, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginFire(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(expected);
+        session.TakeSounds().ShouldBe(sounds);
+        session.Turns.ShouldBe(StartingTurns + 1);
+    }
+
+    [Fact]
+    public void BeginFire_HitRollAboveEighty_MissesAndLeavesTheMonster()
+    {
+        // Arrange. Seed 3 draws the damage, then a hit roll above 80, which 0cf3 treats as a miss.
+        byte[] record = Player(4);
+        Word(record, 0x32, 3);
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginFire(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Missed);
+        session.TakeSounds().Take(1).ShouldBe([8]); // The monster's reply follows on sounds 3 and 2.
+        Read(session.CaptureTransfer().Record.Bytes, 0xaa).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void BeginFire_NotAFrigateOrAircar_RefusesWithSoundOneAndSpendsTheTurn(int vehicle)
+    {
+        // Arrange.
+        byte[] record = Player(vehicle);
+        Word(record, 0x38, 1);
+        var session = Start(record);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.BeginFire(OutDirection.East);
+
+        // Assert. 53da prints DS:0bd0 + DS:0bd6 ("Fire what?") and plays sound 1.
+        result.ShouldBe(OutAttackResult.CannotAttack);
+        session.FireRefusal.ShouldBe("Fire what?");
+        session.IsAiming.ShouldBeFalse();
+        session.TakeSounds().ShouldBe([1]);
+        session.Turns.ShouldBe(StartingTurns + 1);
+    }
+
     [Fact]
     public void UnknownKey_PrintableFallback_SpendsOneTurnAndResetsIdleCounter()
     {
@@ -265,14 +468,18 @@ public sealed class OverworldSurvivalTests
         // Arrange.
         byte[] missingTables = Tables();
         Word(missingTables, Data + 0x368c, 0);
+        byte[] missingName = Tables();
+        Word(missingName, Data + 0x2ab8 + 2 * 14, 0xffff);
 
         // Act.
         var badHeader = Record.Exception(() => Start(Player(), tables: "MZ"u8.ToArray()));
         var badTable = Record.Exception(() => Start(Player(), tables: missingTables));
+        var badName = Record.Exception(() => Start(Player(), tables: missingName));
 
         // Assert.
         badHeader.ShouldBeOfType<InvalidDataException>().Message.ShouldStartWith("OUT.EXE:");
         badTable.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
+        badName.ShouldBeOfType<InvalidDataException>().Message.ShouldContain("unsupported overworld tables");
     }
 
     [Fact]
@@ -333,6 +540,51 @@ public sealed class OverworldSurvivalTests
         Read(bytes, 0x98).ShouldBe(1);
         Read(bytes, 0x62).ShouldBe(0);
         Read(bytes, 0xaa).ShouldBe(0);
+    }
+
+    [Fact]
+    public void AdvanceDosTimerTick_Starvation_BlanksViewAndShowsDosDeathLinesAndSounds()
+    {
+        // Arrange. Same starvation vector as above, with sound on and an invented two-pixel skull bitmap:
+        // the first bit of row 0 and the last bit of row 94 (DS:1a14, four words per row).
+        byte[] record = Player(vehicle: 1);
+        Word(record, 0x28, 1);
+        Word(record, 0x38, 1);
+        byte[] tables = Tables();
+        Word(tables, Data + 0x1a14, 0x8000);
+        Word(tables, Data + 0x1a14 + 94 * 8 + 6, 0x0001);
+        var session = Start(record, tables: tables);
+        var view = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        session.Pass();
+        session.Pass();
+        session.TakeSounds();
+
+        // Act.
+        session.Pass();
+        view.AsSpan().Fill(0xff);
+        session.DrawView(view);
+        var deathSounds = session.TakeSounds();
+        string[] atDeath = [.. session.TurnMessages];
+        Advance(session, 79);
+        string[] beforePause = [.. session.TurnMessages];
+        session.AdvanceDosTimerTick();
+        string[] afterPause = [.. session.TurnMessages];
+        Advance(session, 198);
+        var recoverySounds = session.TakeSounds();
+
+        // Assert.
+        // c47c: a074(8,8,0x137,0x97,0) clears the whole view; ab9d draws from screen (128,31) in EGA colour 15.
+        int first = (31 - 8) * OutSession.ViewWidth + 128 - 8;
+        int last = (31 - 8 + 94) * OutSession.ViewWidth + 128 - 8 + 63;
+        (view[first], view[last]).ShouldBe(((byte)15, (byte)15));
+        view.Count(pixel => pixel != 0).ShouldBe(2);
+        deathSounds.ShouldBe([2, 2, 2]);
+        atDeath.ShouldBe(["QA Walker, thou art dead"]);
+        beforePause.ShouldBe(atDeath);
+        afterPause.ShouldBe(["QA Walker, thou art dead", "Attempting resurrection!"]);
+        session.IsDead.ShouldBeFalse();
+        recoverySounds.ShouldBe([5]);
+        session.TurnMessages.ShouldBe(afterPause); // Left on screen until the next command.
     }
 
     private static void Advance(OutSession session, int ticks)

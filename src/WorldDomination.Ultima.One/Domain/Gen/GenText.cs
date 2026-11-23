@@ -1,11 +1,10 @@
 using System.Buffers.Binary;
 using System.Text;
-using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 
-namespace WorldDomination.Ultima.One.Application;
+namespace WorldDomination.Ultima.One.Domain.Gen;
 
-internal sealed class GenText
+public sealed class GenText
 {
     // Steam GEN.EXE's initialized data segment; see docs/exe/GEN.EXE.md.
     private const int HeaderSize = 0x200;
@@ -32,6 +31,8 @@ internal sealed class GenText
     private readonly string _sexLabel;
     private readonly string _classLabel;
     private readonly string[] _sexNames;
+    private readonly string[] _raceNames;
+    private readonly string[] _classNames;
     private readonly byte _normal;
     private readonly byte _accent;
 
@@ -46,6 +47,7 @@ internal sealed class GenText
         var data = executable[DataOffset..];
         _normal = adapter == VideoAdapter.Cga ? (byte)3 : (byte)15;
         byte accent = _accent = adapter == VideoAdapter.Cga ? _normal : (byte)11;
+        byte error = adapter == VideoAdapter.Cga ? (byte)1 : (byte)12;
         _separator = ReadString(data, 0x48f, 2);
         _selectionHeading = ReadString(data, 0x59b, 22);
         _menu =
@@ -78,30 +80,32 @@ internal sealed class GenText
         ];
 
         // GEN CS:0ef6, 07e2, 0995, 0a91, 0c2c, 0d50 and 14bb.
-        _creationHeading = new(8, 0, ReadString(data, 0x2f2, 23), _normal);
-        _replacementHeading = new(8, 0, ReadString(data, 0x492, 23), _normal);
+        _creationHeading = new(9, 0, ReadString(data, 0x2f2, 23), _normal);
+        _replacementHeading = new(9, 0, ReadString(data, 0x492, 23), _normal);
         _allocation =
         [
-            new(6, 4, ReadString(data, 0x32b, 26), _normal),
+            new(6, 4, ReadString(data, 0x32b, 26), accent),
             .. ReadLines(data, 2, 16, accent, [0x3b8, 0x3dd, 0x3fe, 0x421, 0x444])
         ];
-        _attributes = ReadLines(data, 12, 6, _normal, [0x346, 0x359, 0x36c, 0x37f, 0x392, 0x3a5], minimumLength: 2)
+        _attributes = ReadLines(data, 12, 6, accent, [0x346, 0x359, 0x36c, 0x37f, 0x392, 0x3a5], minimumLength: 2)
             .Select(line => line.Value[..^2]).ToArray();
-        _race = [new(3, 17, ReadString(data, 0x22d, 17), _normal),
+        _race = [new(3, 17, ReadString(data, 0x22d, 17), accent),
             .. ReadLines(data, 12, 19, accent, [0x23f, 0x248, 0x24f, 0x258], minimumLength: 3)];
-        _sex = [new(3, 17, ReadString(data, 0x269, 16), _normal),
+        _sex = [new(3, 17, ReadString(data, 0x269, 16), accent),
             .. ReadLines(data, 12, 19, accent, [0x27a, 0x282])];
-        _class = [new(3, 17, ReadString(data, 0x29e, 18), _normal),
+        _class = [new(3, 17, ReadString(data, 0x29e, 18), accent),
             .. ReadLines(data, 12, 19, accent, [0x2b1, 0x2bc, 0x2c6, 0x2d0], minimumLength: 3)];
-        _namePrompt = new(3, 17, ReadString(data, 0x2e1, 16), _normal);
-        _savePrompt = new(3, 22, ReadString(data, 0x309, 27), _normal);
+        _namePrompt = new(3, 17, ReadString(data, 0x2e1, 16), accent);
+        _savePrompt = new(3, 22, ReadString(data, 0x309, 27), accent);
         _raceLabel = ReadString(data, 0x262, 6);
         _sexLabel = ReadString(data, 0x28c, 5);
         _sexNames = [ReadString(data, 0x292, 4), ReadString(data, 0x297, 6)];
+        _raceNames = ReadPointerTable(data, 0x13c); // DS:013c race name pointers (07e2).
+        _classNames = ReadPointerTable(data, 0x160); // DS:0160 class name pointers (0a91).
         _classLabel = ReadString(data, 0x2d9, 7);
         _replacement = ReadLines(data, 4, 14, accent, [0x4aa, 0x4c8, 0x4e8, 0x503, 0x521]);
-        _saveError = new(6, 7, ReadString(data, 0x463, 27), _normal);
-        _returnPrompt = new(14, 19, ReadString(data, 0x47f, 12), accent);
+        _saveError = new(7, 18, ReadString(data, 0x463, 27), error); // CS:136f, colour DS:0daa.
+        _returnPrompt = new(14, 19, ReadString(data, 0x47f, 12), error);
     }
 
     public IEnumerable<ScreenText> Lines(GenSession session)
@@ -159,6 +163,32 @@ internal sealed class GenText
         }
     }
 
+    /// <summary>Arrow caps GEN draws around headings (0d18, 14bb, 16dc) and beside the selected attribute (0e07).</summary>
+    public IEnumerable<GenCap> Caps(GenSession session)
+    {
+        switch (session.Screen)
+        {
+            case GenScreen.CharacterSelection:
+                return [new(9, 0, true), new(31, 0, false)];
+            case GenScreen.ReplacementSelection:
+            case GenScreen.ReplacementConfirmation:
+                return [new(8, 0, true), new(32, 0, false)];
+            case GenScreen.Creation:
+                var creation = session.Creation;
+                var caps = new List<GenCap> { new(8, 0, true), new(31, 0, false) };
+                if (creation.Step == GenCreationStep.Allocation)
+                {
+                    int row = 6 + creation.SelectedAttributeIndex;
+                    caps.Add(new(11, row, true));
+                    caps.Add(new(30, row, false));
+                }
+
+                return caps;
+            default:
+                return [];
+        }
+    }
+
     private void AddRoster(GenSession session, List<ScreenText> lines)
     {
         for (int i = 0; i < session.Slots.Length; i++)
@@ -180,29 +210,27 @@ internal sealed class GenText
         bool allocating = creation.Step == GenCreationStep.Allocation;
         for (int i = 0; i < creation.Attributes.Length; i++)
         {
-            lines.Add(new(12, 6 + i, $"{_attributes[i]}{creation.Attributes[i],2}", _normal));
+            lines.Add(new(12, 6 + i, $"{_attributes[i]}{creation.Attributes[i],2}", _accent));
         }
 
         if (allocating)
         {
             lines.AddRange(_allocation);
-            lines.Add(new(32, 4, $"{creation.PointsRemaining,3}", _normal));
-            lines.Add(new(11, 6 + creation.SelectedAttributeIndex, ">", _accent));
-            lines.Add(new(30, 6 + creation.SelectedAttributeIndex, "<", _accent));
+            lines.Add(new(32, 4, $"{creation.PointsRemaining,3}", _accent));
         }
         if (creation.RaceIndex is int race)
         {
-            lines.Add(new(14, 13, _raceLabel + _race[race + 1].Value[3..], _normal));
+            lines.Add(new(14, 13, _raceLabel + _raceNames[race], _accent));
         }
 
         if (creation.SexIndex is int sex)
         {
-            lines.Add(new(15, 14, _sexLabel + _sexNames[sex], _normal));
+            lines.Add(new(15, 14, _sexLabel + _sexNames[sex], _accent));
         }
 
         if (creation.ClassIndex is int characterClass)
         {
-            lines.Add(new(13, 15, _classLabel + _class[characterClass + 1].Value[3..], _normal));
+            lines.Add(new(13, 15, _classLabel + _classNames[characterClass], _accent));
         }
 
         switch (creation.Step)
@@ -212,10 +240,10 @@ internal sealed class GenText
             case GenCreationStep.Class: lines.AddRange(_class); break;
             case GenCreationStep.Name:
                 lines.Add(_namePrompt);
-                lines.Add(new(19, 17, creation.Name + "_", _normal));
+                lines.Add(new(19, 17, creation.Name + "_", _accent));
                 break;
             case GenCreationStep.Confirmation:
-                lines.Add(new(12, 4, creation.Name, _normal));
+                lines.Add(new(12, 4, creation.Name, _accent));
                 lines.Add(_savePrompt);
                 break;
         }
@@ -237,6 +265,23 @@ internal sealed class GenText
         }
 
         return lines;
+    }
+
+    private static string[] ReadPointerTable(ReadOnlySpan<byte> data, int table)
+    {
+        var names = new string[4];
+        for (int i = 0; i < names.Length; i++)
+        {
+            int entry = table + (i * 2);
+            if (entry + 2 > data.Length)
+            {
+                throw new InvalidDataException($"Unrecognized GEN.EXE text at DS:{table:x4}.");
+            }
+
+            names[i] = ReadString(data, BinaryPrimitives.ReadUInt16LittleEndian(data[entry..]), 12, 1);
+        }
+
+        return names;
     }
 
     private static string ReadString(ReadOnlySpan<byte> data, int offset, int maxLength, int minimumLength = 0)

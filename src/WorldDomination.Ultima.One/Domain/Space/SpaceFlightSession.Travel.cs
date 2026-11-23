@@ -19,12 +19,26 @@ public sealed partial class SpaceFlightSession
 
     internal SpaceSectorGrid Grid => _grid;
 
-    private string StartJump()
+    // 2003: "HyperJump" is printed inline, then the refusal lines or the dots while the ramp runs.
+    private void Hyperjump()
     {
+        _session.Log.Print(Text(SpaceTexts.HyperJump));
+        if (!IsFrontView)
+        {
+            Line(SpaceTexts.EmptyRefusal);
+            Line(SpaceTexts.HyperJumpFront);
+            Line(SpaceTexts.HyperJumpFrontNext);
+            return;
+        }
+
         if (Fuel < SpaceSession.JumpCost)
         {
-            return "Not enough fuel.";
+            Line(SpaceTexts.EndLine);
+            Line(SpaceTexts.NotEnoughFuel);
+            return;
         }
+
+        _session.Log.Print(Text(SpaceTexts.HyperJumpDots));
 
         // 2003: temporarily ramp the cockpit speed, stop aim drift, and suspend command input.
         _jumpSpeed = _session.Speed;
@@ -32,7 +46,6 @@ public sealed partial class SpaceFlightSession
         _jumpPolls = _jumpPollsPerSpeed;
         _warpSeed = (ushort)(SpaceCombatRandom.ClockWord(_clock.GetLocalNow()) | 0xbbbb);
         _front.StartJump();
-        return "Hyperjump";
     }
 
     private void FinishJumpPoll(Action clearKeys)
@@ -77,7 +90,12 @@ public sealed partial class SpaceFlightSession
         TransferActiveShip();
         // The arrival call to 254b leaves the fighter unset while DS:c9c is set.
         _front.ResetFighter();
-        Message = "Hyperjump complete.";
+
+        // 2192-2215: "Lightspeed!" after the dots, then the cursor returns to column 10 and the padded completion
+        // text overwrites both, ending the line.
+        _session.Log.Print(Text(SpaceTexts.Lightspeed));
+        _session.Log.SetColumn(10);
+        Line(SpaceTexts.HyperJumpDone);
     }
 
     private void TransferActiveShip()
@@ -94,13 +112,17 @@ public sealed partial class SpaceFlightSession
 
     private static int WrapSector(int index) => (index + SpaceSectorGrid.Size) % SpaceSectorGrid.Size;
 
-    private string StartScan()
+    // 14e5: "Inform and Search" is printed inline; the line ends when a key closes the scan.
+    private void StartScan()
     {
+        _session.Log.Print(Text(SpaceTexts.Scan));
         ShowingScan = true;
         _scanMarkerVisible = true;
         _scene.DrawScan(_grid);
-        return "Sector Scan";
     }
+
+    /// <summary>Gets the sector scan title and where it is drawn (14e5: text column 5, row 4).</summary>
+    public (int Column, int Row, string Text) ScanTitle => (5, 4, Text(SpaceTexts.ScanTitle));
 
     /// <summary>Consumes a scan acknowledgement or blinks the current sector without advancing flight.</summary>
     public bool PollScan(Func<byte> readKey, bool blinkElapsed)
@@ -114,7 +136,7 @@ public sealed partial class SpaceFlightSession
         if (readKey() != 0)
         {
             ShowingScan = false;
-            Message = string.Empty;
+            Line(SpaceTexts.EndLine);
             if (IsFrontView)
             {
                 _front.Redraw();

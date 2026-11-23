@@ -3,17 +3,29 @@ using WorldDomination.Ultima.One.Domain.Out.Interiors;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
-internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops shops)
+internal sealed class OutDialogue(
+    OutRecord record,
+    OutItemNames names,
+    OutShops shops,
+    OutExecutable executable,
+    Action<int> play)
 {
-    private const int PageSize = 26, QuantityDigits = 4;
+    private const int PageSize = 26, QuantityDigits = 4, RefusalSound = 1;
     private Func<char, string?>? _reply;
     private int _polls, _timeout;
     private string _quantity = "";
+
+    // 2f3b, 2ff6, 30c0, 31b1 and 3240 redraw the frame with the shop name once the B or S key is read; it stays up
+    // for every later screen of that transaction.
+    private IReadOnlyList<string> _banner = [];
 
     internal bool Active => _reply is not null;
     internal string Prompt { get; private set; } = "";
     internal IReadOnlyList<string> Lines { get; private set; } = [];
     internal string Message { get; private set; } = "";
+
+    /// <summary>Placed text for the Z)tats and Ready screens, which replace the whole view; empty for other prompts.</summary>
+    internal IReadOnlyList<OutTextCell> Cells { get; private set; } = [];
 
     internal void Start(char command, Func<string?> immediate)
     {
@@ -39,7 +51,9 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         }
 
         _reply = null;
+        _banner = [];
         Lines = [];
+        Cells = [];
         Message = message;
         return true;
     }
@@ -50,10 +64,12 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         string prompt,
         Func<char, string?> reply,
         IEnumerable<string>? lines = null,
-        int timeout = 0)
+        int timeout = 0,
+        IEnumerable<OutTextCell>? cells = null)
     {
         Prompt = prompt;
-        Lines = Array.AsReadOnly(lines?.ToArray() ?? []);
+        Cells = Array.AsReadOnly((cells ?? []).ToArray());
+        Lines = Array.AsReadOnly(_banner.Concat(lines ?? []).ToArray());
         _reply = reply;
         _timeout = timeout;
         _polls = 0;
@@ -63,13 +79,13 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     internal void Ready()
     {
         _ = Ask(
-            "Ready: Weapon, Armour, Spell?",
+            executable.TextAt(OutText.ReadyPrompt),
             key => Upper(key) switch
             {
                 'W' => ReadyItem(OutItemKind.Weapon),
                 'A' => ReadyItem(OutItemKind.Armour),
                 'S' => ReadyItem(OutItemKind.Spell),
-                _ => "Ready cancelled."
+                _ => ReadyLine(OutText.ReadyNothing)
             },
             timeout: 1500);
     }
@@ -79,7 +95,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         var options = Enumerable.Range(0, OutInventory.Count(kind))
             .Where(index => record.Inventory.Owned(kind, index) != 0);
         return Ask(
-            $"Ready {kind}:",
+            ReadyLine(ReadyLabel(kind)),
             key =>
             {
                 int index = Upper(key) - 'A';
@@ -88,67 +104,40 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
                     record.Inventory.SetReadied(kind, index);
                 }
 
-                return names.Get(kind, record.Inventory.Readied(kind));
+                return ReadyLine(ReadyLabel(kind)) + names.Get(kind, record.Inventory.Readied(kind));
             },
-            options.Select(index => Option(kind, index)));
+            cells: OutStatsPage.ReadyMenu(
+                [.. options.Select(index => (index, names.Get(kind, index)))],
+                executable));
     }
 
+    // cmd_ztats: the command line reads Ztats, the page is drawn at once and Space or Enter turns the page (be9d)
+    // or ends the command.
     internal void Stats()
     {
-        var entries = new List<string>();
-        AddStat(entries, "Hits", record.HitPoints);
-        AddStat(entries, "Strength", record.Strength);
-        AddStat(entries, "Agility", record.Agility);
-        AddStat(entries, "Stamina", record.Stamina);
-        AddStat(entries, "Charisma", record.Charisma);
-        AddStat(entries, "Wisdom", record.Wisdom);
-        AddStat(entries, "Intelligence", record.Intelligence);
-        AddStat(entries, "Copper pence", record.Coins % 10);
-        AddStat(entries, "Silver pieces", record.Coins / 10 % 10);
-        AddStat(entries, "Gold crowns", record.Coins / 100);
-        AddStat(entries, "Vessels destroyed", record.VesselsDestroyed);
-        foreach (var kind in new[] { OutItemKind.Armour, OutItemKind.Weapon, OutItemKind.Spell, OutItemKind.Vehicle, OutItemKind.Gem })
-        {
-            int ready = kind == OutItemKind.Gem ? -1 : record.Inventory.Readied(kind);
-            for (int index = kind == OutItemKind.Gem ? 0 : 1; index < OutInventory.Count(kind); index++)
-            {
-                int owned = record.Inventory.Owned(kind, index);
-                if (owned != 0)
-                {
-                    string prefix = ready == index ? "*" : "";
-                    AddStat(entries, prefix + names.Get(kind, index), owned);
-                }
-            }
-        }
-
-        _ = StatsPage(entries, 0);
+        var header = OutStatsPage.Header(record, executable);
+        var entries = OutStatsPage.Entries(record, names, executable);
+        _ = StatsPage(header, entries, 0);
     }
 
-    private string? StatsPage(List<string> entries, int offset) => Ask(
-        FormattableString.Invariant($"{record.Name}, level {record.Experience / 1000 + 1}"),
-        key => key is not (' ' or '\r') ? null : offset + PageSize < entries.Count
-            ? StatsPage(entries, offset + PageSize) : "Ztats",
-        entries.Skip(offset).Take(PageSize).Prepend(names.Identity(record)));
-
-    private static void AddStat(List<string> entries, string name, int value)
-    {
-        if (value != 0)
-        {
-            entries.Add(FormattableString.Invariant($"{name}: {value}"));
-        }
-    }
+    private string? StatsPage(IReadOnlyList<OutTextCell> header, IReadOnlyList<OutStatsPage.Entry> entries, int page) => Ask(
+        OutStatsPage.Title(executable),
+        key => key is not (' ' or '\r') ? null : (page + 1) * PageSize < entries.Count
+            ? StatsPage(header, entries, page + 1) : OutStatsPage.Title(executable),
+        cells: OutStatsPage.Page(header, entries, page, executable));
 
     internal void Transact(
         InteriorVisit visit,
         uint turns,
-        Func<int, string?> buyTransport)
+        Func<int, string?> buyTransport,
+        Func<bool, string?> tavern)
     {
         _ = Ask(
             "Transact: Buy or Sell?",
             key => Upper(key) switch
             {
-                'B' => Shop(visit, turns, false, buyTransport),
-                'S' => Shop(visit, turns, true, buyTransport),
+                'B' => Shop(visit, turns, false, buyTransport, tavern),
+                'S' => Shop(visit, turns, true, buyTransport, tavern),
                 _ => OutShops.Nothing
             });
     }
@@ -157,8 +146,15 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
         InteriorVisit visit,
         uint turns,
         bool selling,
-        Func<int, string?> buyTransport)
+        Func<int, string?> buyTransport,
+        Func<bool, string?> tavern)
     {
+        if (visit.CounterTile == OutTavern.Counter)
+        {
+            return tavern(selling);
+        }
+
+        _banner = OutBanners.ShopLines(executable, visit.CounterTile, visit.LayoutIndex);
         if (visit.CounterTile is 0x38 or 0x39)
         {
             _quantity = "";
@@ -216,7 +212,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
             key =>
             {
                 int index = Upper(key) - 'A';
-                return stock.Contains(index) ? Acknowledge(trade(index)) : OutShops.Nothing;
+                return stock.Contains(index) ? Acknowledge(Priced(trade(index))) : OutShops.Nothing;
             },
             // 6c53 omits Steal from display but applies the same parity check to its letter.
             stock.Where(index => kind != OutItemKind.Spell || index != 4)
@@ -229,11 +225,56 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     private string? FoodQuantity(char key)
         => ReadQuantity(key, FoodPrompt, FinishFood);
 
-    internal string? OfferPence(Func<int, string> pay)
+    internal string? OfferPence(Func<int, string> pay, string label = "How much? ")
     {
         _quantity = "";
-        string PromptText() => $"How much? {_quantity}";
+        string PromptText() => $"{label}{_quantity}";
         return Ask(PromptText(), key => ReadQuantity(key, PromptText, pay));
+    }
+
+    // 204d: the key picks 1bc0 (pence), 1d71 (weapons) or 1edf (armour); anything else prints DS:0220.
+    internal string? Drop(Func<int, string> payPence) => Ask(
+        "Drop Pence,Weapon,Armour:",
+        key => Upper(key) switch
+        {
+            'P' => OfferPence(amount => amount == 0 ? "none" : payPence(amount), "pence: "),
+            'W' => DropItem(OutItemKind.Weapon),
+            'A' => DropItem(OutItemKind.Armour),
+            _ => "nothing"
+        });
+
+    // 1d71 and 1edf list owned items 1.. with the letter 'a' + index. 1d35 closes the window when the key is read.
+    private string? DropItem(OutItemKind kind)
+    {
+        var owned = Enumerable.Range(1, OutInventory.Count(kind) - 1)
+            .Where(index => record.Inventory.Owned(kind, index) != 0)
+            .ToArray();
+        string label = kind == OutItemKind.Weapon ? "weapon: " : "armour: ";
+        if (owned.Length == 0)
+        {
+            return "none";
+        }
+
+        return Ask(
+            label,
+            key =>
+            {
+                // a30c lowercases, then the index is the letter minus 'a'.
+                int index = char.ToLowerInvariant(key) - 'a';
+                if (!owned.Contains(index))
+                {
+                    return "none";
+                }
+
+                record.Inventory.ChangeOwned(kind, index, -1);
+                if (record.Inventory.Readied(kind) == index && record.Inventory.Owned(kind, index) == 0)
+                {
+                    record.Inventory.SetReadied(kind, 0);
+                }
+
+                return names.Get(kind, index);
+            },
+            owned.Select(index => $"{(char)('a' + index)}) {names.Get(kind, index)}"));
     }
 
     private string? ReadQuantity(
@@ -268,7 +309,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
 
     private string? FinishFood(int lots)
     {
-        string message = shops.BuyFood(lots);
+        string message = Priced(shops.BuyFood(lots));
         return lots == 0 ? message : Acknowledge(message);
     }
 
@@ -285,7 +326,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     internal string? AcknowledgeKing(string message) =>
         Ask("Space or Enter to continue.", key => key is ' ' or '\r' ? message : null, Wrap(message));
 
-    internal string? AcknowledgeCampaign(string message, Action? complete = null) => Ask(
+    internal string? AcknowledgeCampaign(string message, Action? complete = null, IEnumerable<string>? header = null) => Ask(
         "Press a key to continue.",
         key =>
         {
@@ -297,7 +338,7 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
             complete?.Invoke();
             return message;
         },
-        Wrap(message));
+        (header ?? []).Concat(Wrap(message)));
 
     private static IEnumerable<string> Wrap(string message)
     {
@@ -316,8 +357,35 @@ internal sealed class OutDialogue(OutRecord record, OutItemNames names, OutShops
     internal string? OfferKing(Func<char, string?> offer) =>
         Ask("Dost thou offer pence or service?", key => offer(Upper(key)));
 
+    // 622c shows its text, polls once (2141) and ends on the command-line word; the port waits for a key.
+    internal string? TavernScreen(string word, IEnumerable<string> lines, Func<string?> next) =>
+        Ask($"{word} [key]", _ => next(), lines);
+
+    // 5ea4 (every shop except the tavern) plays sound 1 with its "canst not afford it" box.
+    internal string Priced(string message)
+    {
+        if (message == OutShops.NoMoney)
+        {
+            play(RefusalSound);
+        }
+
+        return message;
+    }
+
     private string Option(OutItemKind kind, int index) =>
         $"{(char)('A' + index - (kind == OutItemKind.Vehicle ? 1 : 0))}) {names.Get(kind, index)}";
+
+    // bc20 leaves the first six characters of DS:26a3 ("Ready ") on the line; bb99, bbc6 and bbf3 add their label at
+    // column 7 and ba63 ends the line with the name; an unknown key prints DS:26be.
+    private string ReadyLine(int label) =>
+        executable.TextAt(OutText.ReadyPrompt)[..Math.Min(6, executable.TextAt(OutText.ReadyPrompt).Length)] + executable.TextAt(label);
+
+    private static int ReadyLabel(OutItemKind kind) => kind switch
+    {
+        OutItemKind.Weapon => OutText.ReadyWeapon,
+        OutItemKind.Armour => OutText.ReadyArmour,
+        _ => OutText.ReadySpell
+    };
 
     private static char Upper(char key) => char.ToUpperInvariant(key);
 }

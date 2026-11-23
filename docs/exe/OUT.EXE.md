@@ -61,7 +61,7 @@ turn counter, run actors, then consume food. The poll uses the zone **before** d
 post-command work uses the **destination** zone. Entering from outdoors performs the
 outdoor key poll but skips the outdoor spawn, actors and food; leaving takes those
 outdoor updates on the exit turn even though its key poll was indoors.
-An unknown printable DOS key dispatches `7e69` and takes a turn just like Space.
+An unknown printable DOS key dispatches `7e69` and takes a turn just like Space. Every key stub in the dispatch table at `CS:8f13` (`8f8b`–`9046`) is `call handler; jmp 9054`, so every command, including F and I and every refusal, takes a turn.
 The port counts polls in Domain; WinForms
 supplies nominal PC BIOS callbacks (PIT clock ÷ 65,536), not a separate seconds-per-turn rule.
 
@@ -97,12 +97,30 @@ castle doors are reset on entry. Q still takes a turn but cannot save inside (`5
 the listing and synthetic fixtures, not a live DOS or WinForms interior.
 
 The original #10 slice used static NPCs. Castle turns and the rescue path are now covered by
-[provisional #14](#provisional-campaign-port-14); town NPC movement is still deferred.
+[provisional #14](#provisional-campaign-port-14). Since #58, towns use the same NPC turn (`8ceb` runs `2a73`
+for zones 1 and 2, skipping the entry turn), and `0cf3` sends town attacks to `2b6d` as well. Differences by
+zone: `252c` prints "Iolo stole something!" (`DS:443`) or "Iolo the Bard sings:" / "Ho eyoh he hum!"
+(`DS:476`/`48b`) in a town, and " The jester stole something!" (`DS:459`) or "Gwino the jester sings:" /
+"I've got the key!" (`DS:49b`/`4b3`) in a castle. Only a castle jester's death grants the key. Every NPC
+step plays sound 4. A guard's attack (`294e`) prints "Attacked by guard!" (`DS:4c5`) with sound 7, then
+"Missed!" or "Hit!..." (`DS:4d8`), the damage and " damage!" with sound 2. Since #67, S)teal (`5db1`) is
+the other way to alert the guards; see [stealing](#towns-and-castles-stealing-cmd_steal-10005db1). The
+port shows the command word ("Steal", "Get") on the command line and the handler's later lines below it.
 Only the observed rendering/passability classes are used for the remaining TCD markers.
 
 At town entry `4e69` clears `DS:ad48`. In the tavern, `62ee` increments that word and
 `62f5`–`6304` compares it with Stamina (`DS:3a94`) divided by four. This records the observed
-operations only; the port does not model this state or the tavern interaction.
+operations only; since #68 the port keeps the count as `InteriorVisit.Drinks` (new on every entry) and runs the
+tavern in `OutTavern`: `622c` charges 1 coin per drink; when Stamina/4 is below the count and `619c` finds a
+courtier (`0x32`) among the eight neighbours, `5ec9(0)` shows the seduction, coins are halved and Wisdom
+(`DS:3a98`, not Charisma) drops by one (a result of 4 is put back to 5); then `random_range(1,255) < 75` draws
+`random_range(11,89)/10` as tip 1-8 (8 is the two-page Mondain story). Selling shows "We have plenty of booze
+already!", no coins shows "Thou art broke!"; the command line ends on "ale" or "nothing" and no sound plays.
+Since #71 every shop transaction also shows its name (`2f3b`, `2ff6`, `30c0`, `31b1`, `3240`, `32f8`: the frame is
+redrawn at the B/S key and the name placed at row 4, the list starting at row 6 or 7), and a landmark shows its
+`4ea2` inscription above the result; the position tables are `OutBanners`.
+Banner (`32f8`), seduction, tip and story texts are read from OUT.EXE at runtime; every screen waits for a key
+where DOS polls once (`2141`) or, for the story pages, loops on `c5bc`.
 
 ## Commands (`CS:8f13`)
 
@@ -152,6 +170,46 @@ Looks at the tile in that direction, then:
 
 Messages: pointer table `DS:37ae`. On a successful move, the direction name is printed (`North`…). If you've
 crossed into another continent, `despawn_continent_monsters(old)` removes the monsters you left behind.
+
+Message text (#72): `048a` prints entry *n* of `DS:37ae` (0 water, 1 mountains, 2 woods, 3 frigate, 4 raft, 6 land;
+entry 5 is "Blocked by a" at `DS:378c`). The monster case prints that string, "n" when the name's first letter is a
+vowel (`b900`: A, E, I, O or U after `to_upper`), a space, the `0742` name (`DS:2ab8`, index `(tile−19)/2`) and
+`DS:018d` ("!"). For tile 47 `04af` also calls `add3` and `9fd6(1,0x18)` before the name; the port does not
+reproduce that. The port exposes the text as `OutSession.MoveText`.
+
+### Names, coins and dungeon monster texts (#72)
+
+- `3c31` `print_monster_name` prints `DS:085d` for type 11 and the `DS:3930` name otherwise. `3ba5`, `3bf5` and
+  `3c13` print the table name (never "Mimic"), "Coffin" (`DS:02e1`) or "Chest" (`DS:02e8`) to the message area as
+  `draw_dungeon_view` (`414a`, called after the monsters act) draws each visible monster at depth below 5, coffin
+  or chest. The port collects these in draw order after `Act`.
+- `0761` (coins, column 0): the caller prints `DS:01c7` ("Thou dost find: "), then the amount, capped at
+  `9999 − coins`, is shown as units (`DS:0192`), the tens digit (`DS:019c`, two wide) and thousands (`DS:01a5`,
+  two wide), two parts to a line with the first after the prefix. The hundreds digit is never shown. With a
+  nonzero column (the overworld kill, which the port does not print yet) `DS:018f` or `DS:018d` ends the first line.
+- `873d` prints "Attacked by " (`DS:16f0`), the `3c31` name and "!". A miss prints "Missed!" (`DS:01e1`). A hit
+  prints "Armor destroyed!" (`16fd`, type 9 with armour), "A gremlin stole some food!" (`170e`), "Mental attack!"
+  (`1729`), or "Hit! " (`01ac`), the damage and " damage!" (`01d8`). A thief (type 2) first prints "Thief stole a"
+  (`1738`), "n " (`1746`) before a vowel (`b900` on the `DS:277e` name) or a space, then the name; names over 11
+  characters go on the next line. `0953`/`0aa7` print the name with " killed!" (`01be`) or, for the Kill spell
+  (damage 10000), " destroyed!" (`01b2`), then "Thou dost find: " and the coin lines.
+- Z)tats (`bfe6`, #74): the command line reads "Ztats" (`DS:3969`). Outdoors-and-dungeon alike it clears the view
+  (`a074(8,8,0x137,0x97)`), hides the dungeon Level and facing labels (`ad9d`, `ad4d`) and draws " Inventory "
+  (`DS:396f`) between ornaments at columns 13 and 25 of row 0. Row 2, column 2 reads "Player: " (`397b`) and the
+  name; row 3 reads "A Level " (`3984`), the level (`experience / 1000 + 1`), " Male " or " Female " (`398d`/`3994`),
+  the `DS:283c` race, a space and the `DS:2860` class. Entries (`bf3d`) are the seven `DS:28aa` attributes, copper
+  (units, `399d`), silver (tens digit, `39ab`), gold (`coins / 100`, `39b9`), "Enemy vessels" (`39c7`, record `0xa6`),
+  then owned armour 1–5, weapons 1–15, spells 1–10, vehicles 1–7 and gems 0–3; zero values are skipped. `bee7` puts
+  entry *i* of a page at column 2 (21 from the 14th) and row 5 + *i* mod 13; `be74` pads the name with dots to 13
+  characters and `bf22` prints the unsigned value four wide with dots. The readied entry uses colour slot `DS:3a74`
+  (EGA 12, CGA 1) instead of `3a76` (EGA 11, CGA 3). After 26 entries `be9d` shows " More " (`DS:3962`) between
+  ornaments at columns 16 and 23 of row 19, waits for a key, clears rows 5 and below and restarts the index. The port
+  draws the ornaments as triangle glyphs (the DOS ones are drawn from characters 0x10/0x11 plus lines) and waits for
+  Space or Enter. The Ready menu (`b9e2`, `ba63`) uses the same clear and " Ready " (`DS:267e`) title at column 16,
+  then one row per owned item at column 15, row 10 − *n*/2 + *k*: the lowercase letter, `DS:2686` and the name.
+- `bc20` prints "Ready Weapon,Armour,Spell:" (`DS:26a3`), clears from column 7 and leaves "Ready ". `bb99`, `bbc6`
+  and `bbf3` print "weapon: " (`2689`), "armour: " (`2692`) or "spell: " (`269b`) there, and `ba63` ends the line with
+  the chosen name (the current one for an invalid key). An unknown first key prints "nothing" (`DS:26be`).
 
 ### Food: `consume_food` (`1000:7e80`)
 
@@ -220,6 +278,14 @@ Names: pointer table `DS:2ab8` (the Thief entry reuses the class name "Thief").
   On reaching the player and rolling below `200 − stamina/2 − 8·armour`, draw
   `random(1,2·factor+1)` and subtract it from HP. Use the word read at
   `DS:368c + 2·((tile−19)/2)`, not the spawn-strength lookup at `DS:3698`.
+- Messages (#56): `81fc` prints the name from the `DS:2ab8` pointer table (`0742`, index
+  `(tile−19)/2`) followed by " attacks!", then plays sound 3 on the first projectile step. A hit plays
+  sound 2. Names shorter than 11 characters end the line with " Hit!" (`DS:16ea`). Longer names put
+  "Hit! " (`DS:1ac`) at the start of the next line. `a966` prints the damage two characters wide, padded with
+  spaces, then " damage" (`DS:20c`). A miss or blocked ray prints "Missed!" (`DS:1e1`), after a space on the
+  same line for names shorter than 9 characters, otherwise on a new line. The port reports these lines and
+  sounds; it does not draw the tile `0x32` projectile or the `ac2b(2)` step delays. OUT startup rejects a
+  missing name for tiles 19–47.
 
 ### Objects
 
@@ -239,13 +305,13 @@ up to 39 + the player). So **saving the game saves the monsters around you**. He
 | Id | Entry | Pattern (all counts are loop iterations of `dec/jnz`) | Played by |
 |---|---|---|---|
 | 0 | `ae65` | 16 writes, 1000 loops each | `blocked_message`, blocked overworld/dungeon moves |
-| 1 | `ae7d` | 48 writes, 355 (`0x163`) loops each | `cmd_unknown` and most commands |
-| 2 | `ae9b` | 200 writes; delay is `dh` (starts `0x7e`, `+5` per write, 8-bit, 0 = 256) | |
-| 3 | `aea2` | as 2 with 255 writes | |
+| 1 | `ae7d` | 48 writes, 355 (`0x163`) loops each | `cmd_unknown`, and the refusal of most commands (`118d`, `52ab`, `581a`, `59d7`, `5b54`, `5ea4`, `7b17`, `7b63`, `7c31`, `794e`, `7d6b`, ...) |
+| 2 | `ae9b` | 200 writes; delay is `dh` (starts `0x7e`, `+5` per write, 8-bit, 0 = 256) | hits and damage: `0953`, `0cf3`, `2b6d`, `81fc`, `873d`, `294e`; chest trap (`7b63`); death (`c47c`) |
+| 3 | `aea2` | as 2 with 255 writes | a monster or ranged attack starting (`81fc`, `873d`) |
 | 4 | `aea9` | as 2 with 8 writes | `cmd_move` on foot, horse or cart |
-| 5 | `aec9` | `ch=0xc0` falling, `cl=1` rising, 26 steps × 60 repeats of a 2-write cycle | |
-| 6 | `aed0` | 160 writes, delay falls `0xa0 → 1` | |
-| 7 | `aeea` | as 5 with `ch=5`, 15 repeats | |
+| 5 | `aec9` | `ch=0xc0` falling, `cl=1` rising, 26 steps × 60 repeats of a 2-write cycle | spell success (`13a8`, `0953`), quest done (`5085`), landmark gain (`50c6`), resurrection (`c47c`) |
+| 6 | `aed0` | 160 writes, delay falls `0xa0 → 1` | spell failure and no effect (`13a8`, `19ff`, `50c6`) |
+| 7 | `aeea` | as 5 with `ch=5`, 15 repeats | the player's swing: `0c52`, `0cf3`, `2b6d`; guard attack (`294e`) |
 | 8 | `af1e` | 251 writes, delay `256 − bl` for `bl = 0xfb → 1` | never called |
 | 9 | `af37` | as 2 with `dh` starting at 0, 4 writes | never called |
 
@@ -334,7 +400,7 @@ main command loop. The port requires an explicit key for shop acknowledgements r
 than guessing a wall-clock duration. Exact prompt presentation and unchecked transport
 placement beyond world edges remain unverified; the port does not substitute a placement.
 King transactions and time-machine boarding were outside #11; see
-[provisional #14](#provisional-campaign-port-14). Tavern transactions, casting outside dungeons
+[provisional #14](#provisional-campaign-port-14). Casting outside dungeons
 and module gameplay are still out of scope here.
 
 The supplied DOS food observation is the `(39,39)` route that buys ten food for four
@@ -374,6 +440,14 @@ grass/woods tile on the same continent, testing objects from index 1. No Q is ac
 this non-interactive sequence. The port checks that a legal destination exists on synthetic
 or malformed maps instead of entering a nonterminating retry loop.
 
+Presentation (#57): `a074(8,8,0x137,0x97,0)` fills the whole view with colour 0. `ab9d` then draws a
+skull: 95 rows of four words from `DS:1a14`, most significant bit first (masks `DS:19ec`), from screen
+(128,31) in the line colour `[3a70]` (15 for EGA and Tandy, 3 for CGA). Three `play_sound(2)` calls follow,
+then the player name and ", thou art dead" (`DS:39fa`) on one line. After the 80-callback wait it prints
+"Attempting resurrection!" (`DS:3a0a`), and `play_sound(5)` comes before `8c20`. `c3ca` then redraws the
+view. The port draws the blank view and skull while `IsDead`, reports both lines as turn messages that stay
+until the next command, and queues the sounds.
+
 ### Verification and limits (#9)
 
 Continue requires the supported local `OUT.EXE` image and its overworld rule tables.
@@ -401,8 +475,51 @@ WinForms uses nominal BIOS cadence and omits the per-key wait, cursor animation,
 projectile presentation and input-buffer flushing. No foreground host parity run was
 performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
 shares `DS:267c` with the overworld, including the generator's reseeds. Controlled
-original-game verification of the resulting RNG sequence on exit is pending. F)ire,
-overworld magic and full DOS combat messages are not part of this port.
+original-game verification of the resulting RNG sequence on exit is pending. The projectile animation
+and full DOS combat messages are not part of this port.
+
+### Firing: `cmd_fire` (`1000:53da`)
+
+In zones 1-3 it prints "Fire?" (`DS:0bca`) with sound 1; on foot, horse, cart, raft, shuttle or time machine it prints
+"Fire " (`DS:0bd0`) + "what?" (`DS:0bd6`) with sound 1. A frigate (4) prints "cannons: " (`DS:0bdc`), an aircar (5)
+"lasers: " (`DS:0be6`), then calls `1072(-1, 8)`. `1072` shares the A)ttack direction prompt; `0fef` then rolls
+`30 + random(1, vehicle * 10)` damage and calls `0cf3` with sound 8, range 3 and hit chance 80 (the "8" is the sound id,
+not a range). Every path takes a turn.
+
+### Casting outside dungeons: `cmd_cast` (`1000:19ff`)
+
+Zones 1 and 2 print "Cast -- " (`DS:0385`) + "Hmmmm... no effect!" (`DS:034c`) with sound 6. Elsewhere "Cast " + the
+spell name (`DS:2910`). Prayer (`1769`) prints the incantation (`DS:2b56`, first entry): outdoors it raises hit points,
+then food, below 15 to 15 (" Shazam!", sound 5), else with random(1, 100) < 25 removes the first object in `8194` range
+(distance 1, or 3 for tiles `0x17 0x19 0x1f 0x2f`) with "Monster removed!" and sound 5; otherwise "Hmmmm... no effect!" and sound 6.
+Any other spell with no charges prints "You've used up that spell!" (`DS:0394`) and sound 6; otherwise the charge goes first, and
+outdoors only Magic Missile (3) and Kill (10) run `18fc`, the rest print "Failed, dungeon spell only!" (`DS:03af`) and sound 6.
+
+`18fc` prints ": ", waits for a direction as A)ttack does and prints it; any other key prints "Nothing" and returns the charge.
+Then it prints the incantation (`DS:0360` "DELCIO-ERE-UI" or `DS:0371` "INTERFICIO-NUNC!"), rolls Magic Missile damage (`12f2`) or
+uses 9999, and succeeds always when `[3a8a]` (class) is 1 (Cleric) or when random(1, 100) < `[3a98]` (Wisdom) + 50. Success
+plays sound 5 and calls `0cf3(dir, 7, 3, damage, 101, 0x31)`; failure appends "Failed!" (`DS:032a`) and plays sound 6. (The
+issue text names Wizard and Intelligence; the listing tests class 1 and Wisdom.)
+
+## Towns and castles: dropping (`cmd_drop`, `1000:204d`)
+
+Only in a town or castle (`[8b9a]` 1 or 2); elsewhere it prints "Drop?" (`DS:0423`) with sound 1. Otherwise it asks
+"Drop Pence,Weapon,Armour:" (`DS:0429`) and reads one key (`to_upper`): `P` runs `1bc0`, `W` `1d71`, `A` `1edf`,
+anything else prints "nothing". Every path takes a turn like any other OUT command.
+
+- **Pence (`1bc0`)**: "pence: " and a four-digit amount (`b0b5`). Zero prints "none"; more than the coins prints
+  "Thou hast not that much!" with sound 1. Otherwise the coins drop and the outcome depends on the zone:
+  - Town, tile `'3'`: hits += amount * 3 / 2, then `random(1, 255)`; below 17 picks `random(1, 7)` (3 becomes 4),
+    raises the word at `DS:3afa + 2 * spell` (spell-table index spell + 1, no cap) and prints "Alakazot!",
+    otherwise "Shazam!"; sound 5 either way. Other town tiles print "Ok!" with no draw and no sound.
+  - Castle (`1ae4`), tile `'3'`, `'4'` or `'5'`: "Shazam!" and sound 5 first, then tile `'5'` adds amount * 3 food,
+    tile `'4'` with an amount of 10 or more adds one `random(1, 15)` weapon (below 255), tile `'3'` adds
+    amount / 10 to attribute `random(1, 6)` (capped at 99). Other castle tiles print "Ok!".
+- **Weapon / armour (`1d71`, `1edf`)**: "weapon: " / "armour: "; owned items 1.. are listed in a window (`1cf6`)
+  as the letter `'a' + index`, `)` and the name. None owned prints "none" with no window. The reply is lowercased
+  (`a30c`) and minus `'a'` is the index; a bad or unowned index prints "none". A valid choice prints the name and
+  decrements the count; if it was the record's readied weapon (`0x2a`) or armour (`0x2e`) and the count reaches
+  zero, the readied field becomes 0. `1d35` closes the window and sets the redraw flag `[ad44]`.
 
 ## Towns and castles: stealing (`cmd_steal`, `1000:5db1`)
 
@@ -442,7 +559,14 @@ print("Oh no!  Thou wert caught!");  guardsAlerted = 1;  return CAUGHT;   // you
 ### What "alerted" means: `[ad46]`
 
 `[ad46]` is set by being caught stealing **or by attacking anyone** in the town (`town_attack`, `2b6d`). It's
-cleared only when you enter a town or castle, so leaving and coming back resets it. While it's set:
+cleared only when you enter a town or castle, so leaving and coming back resets it.
+
+The player's attack (`2b6d`) plays sound 7 first, then walks the ray like `0cf3`. A miss or empty cell prints
+"Missed!" (`DS:1e1`). A hit prints "Hit " (`DS:4e0`) and then looks the target tile up in a six-entry table at
+`CS:2cae` (word pairs, searched from the last entry: tile, handler). Each handler prints one name and jumps to `2d4a`:
+`0x14` "King! ", `0x11` "Guard! ", `0x15` "Merchant! ", `0x16` "Princess! ", `0x13` "Bard! " in a town or "Jester! "
+in a castle, `0x32` "Wench! " for a male player or "Lecher! " for a female one (`DS:4e5..522`). `2d4a` sets `[ad46]`,
+plays sound 2, then prints the damage (width 2) and " damage!" or "Killed!" (`DS:52b`). While it's set:
 
 - **Guards (town tile `0x11`) hunt you** (`town_monsters_act`): a guard within Manhattan distance 12 steps towards
   you, along x first and then y (`guard_step`, `286b`). A guard next to you, diagonals included, attacks
@@ -626,7 +750,10 @@ the **last** landmark, not a set of visited places. `5106` reads the attribute s
 the corresponding record word is at `0x16 + 2 × selector`. For an attribute below 99, the gain is
 `(value + 8) / 10`, capped at 99. Index 2 with selector zero instead grants the lowest unowned weapon
 (nonzero IDs); index 6 gives no gain but still updates the last index. All landmark screens reach `2141`,
-including repeat visits and index 6.
+including repeat visits and index 6. The gain text (#72) is "You find a" (`DS:0b82`), "n" before a vowel (`b900` on
+the `DS:2804` name), a space, the `DS:277e` weapon name and "!" (`DS:018d`); or "Thou dost gain " (`DS:0b8d`), the
+amount, a space and the `DS:28aa` attribute name. Otherwise it prints "Hmmmm...no effect!" (`DS:0b9d`). The name of
+the landmark is not repeated.
 
 The supplied DOS fixture at `(98,88)` begins with quest #1 at −1, Stamina 10, last landmark 0,
 turn 0 and food 200. E then Space produces quest 1, Stamina 11, last landmark 7 and turn 1; Q

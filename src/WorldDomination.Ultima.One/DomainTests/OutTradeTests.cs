@@ -53,6 +53,42 @@ public sealed class OutTradeTests
         Read(parked, 0x96 + vehicle * 2).ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData(0x36, new[] { "           <5d1>", "        <5e4>", "" })]
+    [InlineData(0x3a, new[] { "           <660>", "        <5e4>", "" })]
+    [InlineData(0x3c, new[] { "         <6dc>", "" })]
+    [InlineData(0x38, new[] { "     <747>", "" })]
+    [InlineData(0x3e, new[] { "          <553>", "             <569>", "" })]
+    public void Interact_ShopTransaction_ShowsTheShopNameBannerAboveTheList(int counter, string[] banner)
+    {
+        // Arrange. 2ff6, 30c0, 31b1, 3240 and 2f3b draw the name at row 4 (and 5) and return the row where the list starts.
+        var player = InteriorDataFixture.Player(39, 39);
+        Word(player, 0x24, 500);
+        var session = Start(
+            player,
+            GrassMap(),
+            (byte)counter,
+            patch: executable =>
+            {
+                foreach (int offset in new[] { 0x553, 0x569, 0x5d1, 0x5e4, 0x660, 0x6dc, 0x747 })
+                {
+                    System.Text.Encoding.ASCII.GetBytes($"<{offset:x}>\0").CopyTo(executable, 0xd680 + offset);
+                }
+            });
+        _ = session.Enter();
+
+        // Act.
+        Keys(session, "TB");
+        var screen = session.InteractionLines;
+        Keys(session, " ");
+        bool leftOver = session.IsInteracting;
+
+        // Assert. The banner is part of the screen only while the transaction runs.
+        screen.Take(banner.Length).ShouldBe(banner);
+        session.InteractionLines.ShouldBeEmpty();
+        leftOver.ShouldBeFalse();
+    }
+
     [Fact]
     public void Interact_ReadyAndStats_UseOwnedIndicesWithoutSpendingInventory()
     {
@@ -64,11 +100,11 @@ public sealed class OutTradeTests
 
         // Act.
         Keys(session, "rw");
-        var available = session.InteractionLines;
+        var available = session.InteractionCells.Select(cell => cell.Text).ToArray();
         uint pending = session.Turns;
         bool idle = session.PollWithoutKey();
         Keys(session, "Bz");
-        var stats = session.InteractionLines;
+        var stats = session.InteractionCells.Where(cell => cell.Color == OutTextColor.Readied).Select(cell => cell.Text).ToArray();
         var dagger = session.CaptureTransfer().Record.Bytes.ToArray();
         Keys(session, " rwc");
         var unowned = session.CaptureTransfer().Record.Bytes.ToArray();
@@ -78,8 +114,8 @@ public sealed class OutTradeTests
         // Assert.
         pending.ShouldBe(PlayerRecordFixture.Turns);
         idle.ShouldBeFalse();
-        available.ShouldBe(["A) QA Hands", "B) QA Dagger"]);
-        stats.ShouldContain("*QA Dagger: 1");
+        available.TakeLast(2).ShouldBe(["a" + OutMessageFixture.Separator + "QA Hands", "b" + OutMessageFixture.Separator + "QA Dagger"]);
+        stats.ShouldBe(["QA Dagger.......1"]); // DS:3a74 marks the readied entry; the name is padded to 13 and the value to 4 with dots.
         Read(dagger, 0x2a).ShouldBe(1);
         Read(unowned, 0x2a).ShouldBe(1);
         Read(hands, 0x2a).ShouldBe(0);
@@ -192,7 +228,7 @@ public sealed class OutTradeTests
         // Assert.
         entered.ShouldBeOfType<OutEnterResult.Entered>();
         north.ShouldBe(OutMoveResult.Moved);
-        offers.Count.ShouldBe(parkedCount == 14 ? 1 : 4);
+        offers.Count(line => line.Length > 1 && line[1] == ')').ShouldBe(parkedCount == 14 ? 1 : 4);
         offers.ShouldContain("F) QA Shuttle 1260");
         stillWaiting.ShouldBeTrue();
         Read(beforeAcknowledgement, 0x24).ShouldBe(668);
@@ -233,6 +269,26 @@ public sealed class OutTradeTests
         Read(record, ObjectZero).ShouldBe(17);
         Read(record, ObjectZero + 4).ShouldBe(38);
         Read(record, ObjectZero + 6).ShouldBe(38);
+    }
+
+    [Fact]
+    public void Interact_UnaffordableTransport_RequestsSoundOneWithTheCannotAffordBox()
+    {
+        // Arrange. 5ea4 draws DS:0db2 and plays sound 1.
+        byte[] player = ShuttleBuyer(3001, 1259, 0);
+        Word(player, 0x38, 1);
+        byte[] map = GrassMap();
+        Array.Fill(map, (byte)0x11);
+        var session = Start(player, map, 0x3e);
+        _ = session.Enter();
+        session.TakeSounds();
+
+        // Act.
+        Keys(session, "TBF");
+        int[] sounds = [.. session.TakeSounds()];
+
+        // Assert.
+        sounds.ShouldBe([1]);
     }
 
     [Theory]
@@ -423,8 +479,11 @@ public sealed class OutTradeTests
         byte[] player,
         byte[] map,
         byte counter = 0,
-        byte northCounter = 0x3f)
+        byte northCounter = 0x3f,
+        Action<byte[]>? patch = null)
     {
+        byte[] executable = TownExecutable();
+        patch?.Invoke(executable);
         byte[] layouts = InteriorDataFixture.Layouts();
         layouts[(2 * 38 + 19) * 18 + 17] = counter;
         layouts[(2 * 38 + 19) * 18 + 16] = northCounter;
@@ -433,7 +492,7 @@ public sealed class OutTradeTests
             (file, _) => file switch
             {
                 "PLAYER2.U1" => player,
-                "OUT.EXE" => TownExecutable(),
+                "OUT.EXE" => executable,
                 "MAP.BIN" => map,
                 "TCD.BIN" => layouts,
                 "EGATOWN.BIN" => InteriorDataFixture.Tiles(VideoAdapter.Ega),
@@ -450,6 +509,7 @@ public sealed class OutTradeTests
             39,
             39,
             2);
+        OutMessageFixture.Write(executable);
         executable.AsSpan(data + 0x31dc + 2 * 15 * 8, 15 * 8).Fill(0xff);
         "QA Hands\0QA Dagger\0"u8.CopyTo(executable.AsSpan(data + 0x3740));
         Word(executable, data + 0x277e, 0x3740);

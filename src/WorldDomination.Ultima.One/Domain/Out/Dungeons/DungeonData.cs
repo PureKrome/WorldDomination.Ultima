@@ -54,6 +54,17 @@ internal sealed class DungeonData(OutExecutable executable)
         return end > 0 ? Encoding.ASCII.GetString(bytes[..end]) : "Monster";
     }
 
+    /// <summary>OUT 1000:3c31 print_monster_name: type 11 prints "Mimic" (DS:085d) instead of the table name.</summary>
+    internal string PrintedName(int type) => type == Chest ? executable.TextAt(OutText.Mimic) : MonsterName(type);
+
+    /// <summary>The NUL-terminated string at a data segment offset.</summary>
+    internal string Text(int offset) => executable.TextAt(offset);
+
+    internal OutExecutable Executable => executable;
+
+    /// <summary>A weapon name from the pointer table at DS:277e.</summary>
+    internal string WeaponName(int index) => executable.TextAt(executable.Word(OutText.WeaponNames, index));
+
     internal bool ValidSprite(int id)
     {
         var bytes = Sprite(id);

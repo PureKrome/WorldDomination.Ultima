@@ -3,6 +3,7 @@ namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 internal sealed partial class DungeonRun
 {
     private const int InitialSpawns = 3, TypesPerFloor = 5;
+    private const int HitSound = 2, AttackSound = 3, SpellHitSound = 5, SwingSound = 7;
     private const int SpawnFailures = 500, CoffinTypeAttempts = 50, ChaseLimit = 7;
     private const int Thief = 2, Cube = 9, Gremlin = 16, MindWhipper = 21;
     private int _exitBonus;
@@ -124,10 +125,12 @@ internal sealed partial class DungeonRun
         }
 
         int type = Grid.MonsterAt(source);
-        string name = _data.MonsterName(type);
+        // 873d: "Attacked by <name>!" (DS:16f0, print_monster_name, DS:018d), then sound 3 before the hit roll.
+        messages.Add(_data.Text(OutText.AttackedBy) + _data.PrintedName(type) + _data.Text(OutText.Exclaim));
+        Sound(AttackSound);
         if (_random.Next(1, 255) <= record.Stamina / 2 + record.Armour * 8 + 56)
         {
-            messages.Add($"{name} missed.");
+            messages.Add(_data.Text(OutText.Missed));
             return;
         }
 
@@ -145,31 +148,37 @@ internal sealed partial class DungeonRun
                 record.Armour,
                 -1);
             record.Inventory.SetReadied(OutItemKind.Armour, 0);
-            messages.Add($"{name} destroyed your armour.");
+            messages.Add(_data.Text(OutText.ArmorDestroyed));
         }
         else if (type == Gremlin)
         {
             record.SetVitals(record.HitPoints, record.Food / 2);
-            messages.Add($"{name} stole some food.");
+            messages.Add(_data.Text(OutText.GremlinStole));
         }
         else if (type == MindWhipper && special < 128)
         {
             record.SetIntelligence(record.Intelligence / 2 + 5);
-            messages.Add($"{name} used a mental attack.");
+            messages.Add(_data.Text(OutText.MentalAttack));
         }
         else
         {
-            if (type == Thief && StealWeapon(record))
+            if (type == Thief && StealWeapon(record) is > 0 and var stolen)
             {
-                messages.Add($"{name} stole a weapon.");
+                // 873d: "Thief stole a" then "n " before a vowel (b900) or a space; names over 11 characters
+                // go on their own line.
+                string name = _data.WeaponName(stolen);
+                string prefix = _data.Text(OutText.ThiefStole) + (OutText.IsVowel(name) ? _data.Text(OutText.ArticleN) : " ");
+                messages.AddRange(name.Length > 11 ? [prefix, name] : [prefix + name]);
             }
 
+            Sound(HitSound); // 873d: sound 2 with the damage, unless a special attack replaced it.
             record.SetVitals(record.HitPoints - damage, record.Food);
-            messages.Add($"{name} hit for {damage}.");
+            messages.Add(_data.Text(OutText.HitPrefix) + damage.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + _data.Text(OutText.DamageSuffix));
         }
     }
 
-    private static bool StealWeapon(OutRecord record)
+    private static int StealWeapon(OutRecord record)
     {
         for (int index = 1; index < OutInventory.Count(OutItemKind.Weapon); index++)
         {
@@ -179,11 +188,11 @@ internal sealed partial class DungeonRun
                     OutItemKind.Weapon,
                     index,
                     -1);
-                return true;
+                return index;
             }
         }
 
-        return false;
+        return 0;
     }
 
     internal DungeonCommandResult Attack(
@@ -196,6 +205,7 @@ internal sealed partial class DungeonRun
             return DungeonCommandResult.CannotAttack;
         }
 
+        Sound(SwingSound); // 0c52 plays sound 7 before it looks for a target.
         if (FindTarget(range) is not { } target)
         {
             return DungeonCommandResult.NoTarget;
@@ -210,6 +220,7 @@ internal sealed partial class DungeonRun
                 target,
                 unchecked((short)(record.Agility + 50)),
                 damage,
+                HitSound,
                 messages)
             : DungeonCommandResult.StalledRoll;
     }
@@ -244,6 +255,7 @@ internal sealed partial class DungeonRun
         (int X, int Y) target,
         int chance,
         int damage,
+        int sound,
         List<string> messages)
     {
         if (_random.Next(1, 100) > chance || DungeonLevel.BlocksMovement(Current)
@@ -252,19 +264,23 @@ internal sealed partial class DungeonRun
             return DungeonCommandResult.Missed;
         }
 
+        Sound(sound); // 0953 plays its sound argument (2 weapon, 5 spell) once the hit lands.
+
         int remaining = Grid.HitsAt(target) - damage;
         int type = Grid.MonsterAt(target);
-        string name = _data.MonsterName(type);
+        string name = _data.PrintedName(type);
+        const int Annihilate = 10000; // 0953: the Kill spell prints " destroyed!" (DS:01b2) and no "Hit! ".
+        bool destroyed = damage == Annihilate;
         if (remaining > 0)
         {
             Grid.SetHits(target, remaining);
-            messages.Add($"{name} took {damage} damage.");
+            messages.Add((destroyed ? "" : _data.Text(OutText.HitPrefix)) + damage.ToString(System.Globalization.CultureInfo.InvariantCulture) + _data.Text(OutText.DamageSuffix));
             return DungeonCommandResult.Hit;
         }
 
         // 0aa7: campaign notification before coins, flag clearing, XP and replacement.
         MonsterKilled?.Invoke(type);
-        messages.Add($"{name} defeated.");
+        messages.Add(name + _data.Text(destroyed ? 0x1b2 : 0x1be));
         AwardCoins(record, _random.Next(2, Level * 3 + 10 + type), messages);
         _usedTypes[type % TypesPerFloor] = false;
         Grid.SetMonster(target, DungeonLevel.Empty);
@@ -287,16 +303,14 @@ internal sealed partial class DungeonRun
         }
     }
 
-    private static void AwardCoins(
+    // 0761 caps the award at 9999 - coins, then prints "Thou dost find: " (DS:01c7) and the breakdown.
+    private void AwardCoins(
         OutRecord record,
         int coins,
         List<string> messages)
     {
         int before = record.Coins;
         record.Earn(coins, 0);
-        if (record.Coins != before)
-        {
-            messages.Add($"Found {record.Coins - before} coins.");
-        }
+        messages.AddRange(OutText.CoinLines(_data.Executable, _data.Text(OutText.ThouDostFind), record.Coins - before));
     }
 }

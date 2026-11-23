@@ -1,0 +1,125 @@
+using System.Globalization;
+
+namespace WorldDomination.Ultima.One.Domain.Out;
+
+/// <summary>
+/// The OUT Z)tats screen (<c>bfe6</c>) and the Ready menu title and rows (<c>b9e2</c>, <c>ba63</c>) as text cells.
+/// Every text is read from OUT.EXE by data segment offset.
+/// </summary>
+internal static class OutStatsPage
+{
+    internal const int PageSize = 26, Rows = 13, NameWidth = 13, ValueWidth = 4;
+    internal const int LeftColumn = 2, RightColumn = 21, FirstRow = 5;
+
+    private const int Ztats = 0x3969, Inventory = 0x396f, PlayerLabel = 0x397b, LevelLabel = 0x3984;
+    private const int Male = 0x398d, Female = 0x3994, Copper = 0x399d, Silver = 0x39ab, Gold = 0x39b9, Enemy = 0x39c7;
+    private const int More = 0x3962, Ready = 0x267e, Separator = 0x2686;
+    private const int RaceNames = 0x283c, ClassNames = 0x2860, StatNames = 0x28aa, StatCount = 7;
+
+    internal readonly record struct Entry(string Text, bool Readied);
+
+    /// <summary>The command line text <c>bfe6</c> prints first, and the message after the last page.</summary>
+    internal static string Title(OutExecutable executable) => executable.TextAt(Ztats);
+
+    /// <summary>The title, player and level lines that stay on every page (<c>bfe6</c> up to the first entry).</summary>
+    internal static List<OutTextCell> Header(OutRecord record, OutExecutable executable)
+    {
+        var cells = Ornamented(13, 0, executable.TextAt(Inventory), 25);
+        cells.Add(new(2, 2, executable.TextAt(PlayerLabel) + record.Name, OutTextColor.Plain));
+        string race = (uint)record.Race < 4 ? executable.TextAt(executable.Word(RaceNames, record.Race)) : "";
+        string role = (uint)record.Class < 4 ? executable.TextAt(executable.Word(ClassNames, record.Class)) : "";
+        string level = (record.Experience / 1000 + 1).ToString(CultureInfo.InvariantCulture);
+        string sex = executable.TextAt(record.IsFemale ? Female : Male);
+        cells.Add(new(2, 3, executable.TextAt(LevelLabel) + level + sex + race + " " + role, OutTextColor.Plain));
+        return cells;
+    }
+
+    /// <summary>The entries in the order <c>cmd_ztats</c> prints them; zero values are skipped.</summary>
+    internal static List<Entry> Entries(OutRecord record, OutItemNames names, OutExecutable executable)
+    {
+        var entries = new List<Entry>();
+        for (int stat = 0; stat < StatCount; stat++)
+        {
+            Add(entries, executable.TextAt(executable.Word(StatNames, stat)), record.Attribute(stat), false);
+        }
+
+        // The coin lines are fixed 13-character strings (Copper pence., Silver pieces, Gold crowns..).
+        int coins = record.Coins;
+        Add(entries, executable.TextAt(Copper), coins % 10, false);
+        Add(entries, executable.TextAt(Silver), coins % 100 / 10, false);
+        Add(entries, executable.TextAt(Gold), coins / 100, false);
+        Add(entries, executable.TextAt(Enemy), record.VesselsDestroyed, false);
+        foreach (var kind in new[] { OutItemKind.Armour, OutItemKind.Weapon, OutItemKind.Spell, OutItemKind.Vehicle, OutItemKind.Gem })
+        {
+            int ready = kind == OutItemKind.Gem ? -1 : record.Inventory.Readied(kind);
+            for (int index = kind == OutItemKind.Gem ? 0 : 1; index < OutInventory.Count(kind); index++)
+            {
+                Add(entries, names.Get(kind, index), record.Inventory.Owned(kind, index), index == ready);
+            }
+        }
+
+        return entries;
+    }
+
+    /// <summary>One page: the header, up to 26 entries in two 13-row columns and the More marker when entries remain.</summary>
+    internal static List<OutTextCell> Page(
+        IReadOnlyList<OutTextCell> header,
+        IReadOnlyList<Entry> entries,
+        int page,
+        OutExecutable executable)
+    {
+        var cells = new List<OutTextCell>(header);
+        var shown = entries.Skip(page * PageSize).Take(PageSize).ToList();
+        for (int i = 0; i < shown.Count; i++)
+        {
+            // bee7: indices above 12 start the second column.
+            cells.Add(new(
+                i > Rows - 1 ? RightColumn : LeftColumn,
+                i % Rows + FirstRow,
+                shown[i].Text,
+                shown[i].Readied ? OutTextColor.Readied : OutTextColor.Normal));
+        }
+
+        if ((page + 1) * PageSize < entries.Count)
+        {
+            // be9d: the title glyphs at (16,19) and (23,19) around the More text.
+            cells.AddRange(Ornamented(16, 19, executable.TextAt(More), 23));
+        }
+
+        return cells;
+    }
+
+    /// <summary>b9e2 and ba63: the " Ready " title and the rows (letter, separator, name) centred on row 10.</summary>
+    internal static List<OutTextCell> ReadyMenu(IReadOnlyList<(int Index, string Name)> items, OutExecutable executable)
+    {
+        var cells = Ornamented(16, 0, executable.TextAt(Ready), 24);
+        for (int i = 0; i < items.Count; i++)
+        {
+            string row = (char)('a' + items[i].Index) + executable.TextAt(Separator) + items[i].Name;
+            cells.Add(new(15, 10 - items.Count / 2 + i, row, OutTextColor.Normal));
+        }
+
+        return cells;
+    }
+
+    /// <summary>bf22 and be74: the name, dots out to 13 columns, and the value in four columns padded with dots.</summary>
+    internal static string Line(string name, int value) =>
+        name + new string('.', Math.Max(0, NameWidth - name.Length))
+        + unchecked((ushort)value).ToString(CultureInfo.InvariantCulture).PadLeft(ValueWidth, '.');
+
+    // a3ea and a48c draw the left and right ornaments (characters 0x10 and 0x11); the host draws triangles.
+    private static List<OutTextCell> Ornamented(int column, int row, string text, int closing) =>
+    [
+        new(column, row, "►", OutTextColor.Plain),
+        new(column + 1, row, text, OutTextColor.Plain),
+        new(closing, row, "◄", OutTextColor.Plain)
+    ];
+
+    private static void Add(List<Entry> entries, string name, int value, bool readied)
+    {
+        if (value != 0)
+        {
+            entries.Add(new(Line(name, value), readied));
+        }
+    }
+}

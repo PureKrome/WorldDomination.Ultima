@@ -247,7 +247,7 @@ public sealed class DungeonCombatTests
 
     [Theory]
     [InlineData((int)DungeonCell.Open, DungeonCommandResult.Ambushed, 0, DungeonLevel.Coffin, 0)]
-    [InlineData((int)DungeonCell.Door, DungeonCommandResult.NothingToOpen, 0, DungeonLevel.Coffin, DungeonLevel.Empty)]
+    [InlineData((int)DungeonCell.Door, DungeonCommandResult.AmbushBlocked, 0, DungeonLevel.Coffin, DungeonLevel.Empty)]
     [InlineData((int)DungeonCell.Wall, DungeonCommandResult.Looted, 9, 0, DungeonLevel.Empty)]
     public void Open_CoffinBranch_RespectsBothTerrainChecks(
         int ahead,
@@ -426,7 +426,8 @@ public sealed class DungeonCombatTests
         session.DungeonPosition.ShouldBe((1, 1));
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 4);
         session.Food.ShouldBe(PlayerRecordFixture.Food);
-        session.DungeonTurnMessages.Count.ShouldBe(1);
+        session.TurnMessages[^1].ShouldBe("Monster"); // 3ba5 names the visible monster after the monsters acted.
+        session.TurnMessages.Count.ShouldBe(3);// "Attacked by", "Missed!" and the visible monster label.
     }
 
     [Fact]
@@ -450,7 +451,202 @@ public sealed class DungeonCombatTests
         result.ShouldBe(DungeonCommandResult.StalledRoll);
         session.Turns.ShouldBe(PlayerRecordFixture.Turns + 3);
         session.HitPoints.ShouldBe(PlayerRecordFixture.HitPoints);
-        session.DungeonTurnMessages.ShouldBeEmpty();
+        session.TurnMessages.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(50, new[] { 7, 2 })]
+    [InlineData(-20, new[] { 7 })]
+    public void Attack_SwingAndHit_RequestsSoundsSevenAndTwoOnlyWhenTheHitLands(int agility, int[] expected)
+    {
+        // Arrange. 0c52 plays sound 7 first; 0953 plays its sound argument only after the hit roll succeeds.
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats(agility: agility);
+        run.Grid.SetMonster((1, 2), 2);
+        run.Grid.SetHits((1, 2), 40);
+        random.Reseed(0);
+
+        // Act.
+        run.Attack(
+            record,
+            1,
+            []);
+
+        // Assert.
+        sounds.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Attack_NothingInReach_StillRequestsSoundSeven()
+    {
+        // Arrange.
+        var run = CreateRun(new DungeonRandom(0));
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        run.Grid.SetMonster((1, 2), DungeonLevel.Empty);
+
+        // Act.
+        var result = run.Attack(
+            RecordWithStats(),
+            1,
+            []);
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.NoTarget);
+        sounds.ShouldBe([7]);
+    }
+
+    [Fact]
+    public void Cast_MissileHitFailureAndField_RequestSpellHitFailureAndSuccessSounds()
+    {
+        // Arrange. 13a8 plays 5 for effects, 6 for failures; the attack spells play 5 from 0953 on a hit instead.
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats();
+        ReadySpell(record, 3);
+        run.Grid.SetMonster((5, 9), DungeonLevel.Empty);
+        run.Grid.SetMonster((1, 6), 4);
+        run.Grid.SetHits((1, 6), 400);
+        random.Reseed(0);
+
+        // Act.
+        var missile = run.Cast(record, []);
+        int[] missileSounds = [.. sounds];
+        sounds.Clear();
+        ReadySpell(record, 9);
+        var failure = run.Cast(record, []);
+        int[] failureSounds = [.. sounds];
+        sounds.Clear();
+        ReadySpell(record, 8);
+        var field = run.Cast(record, []);
+
+        // Assert.
+        missile.ShouldBe(DungeonCommandResult.Hit);
+        missileSounds.ShouldBe([5]);
+        failure.ShouldBe(DungeonCommandResult.SpellFailed);
+        failureSounds.ShouldBe([6]);
+        field.ShouldBe(DungeonCommandResult.FieldCreated);
+        sounds.ShouldBe([5]);
+    }
+
+    [Fact]
+    public void Cast_UsedUpSpell_RequestsSoundSix()
+    {
+        // Arrange. cmd_cast (19ff): "You've used up that spell!" and sound 6.
+        var run = CreateRun(new DungeonRandom(0));
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats();
+        record.Inventory.SetReadied(OutItemKind.Spell, 8);
+
+        // Act.
+        var result = run.Cast(record, []);
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.NoSpell);
+        sounds.ShouldBe([6]);
+    }
+
+    [Fact]
+    public void Cast_KillSpell_PlaysSoundFiveOnceFromTheHit()
+    {
+        // Arrange.
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats();
+        ReadySpell(record, 10);
+        run.Grid.SetMonster((5, 9), DungeonLevel.Empty);
+        run.Grid.SetMonster((1, 2), 2);
+        run.Grid.SetHits((1, 2), 300);
+        random.Reseed(0);
+
+        // Act.
+        var result = run.Cast(record, []);
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.Killed);
+        sounds.ShouldBe([5]);
+    }
+
+    [Fact]
+    public void Open_NothingHereAndBlockedAmbush_OnlyTheFormerRequestsSoundOne()
+    {
+        // Arrange. A coffin whose ambush roll picks a door ahead spawns nothing (58f8) and prints nothing.
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats();
+        var none = run.Open(record, []);
+        int[] noneSounds = [.. sounds];
+        sounds.Clear();
+        run.Grid.SetItem(run.Position, DungeonLevel.Coffin);
+        run.Grid[1, 2] = DungeonCell.Door;
+        random.Reseed(0);
+
+        // Act.
+        var blocked = run.Open(record, []);
+
+        // Assert.
+        none.ShouldBe(DungeonCommandResult.NothingToOpen);
+        noneSounds.ShouldBe([1]);
+        blocked.ShouldBe(DungeonCommandResult.AmbushBlocked);
+        sounds.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Unlock_NoChestAndTrap_RequestSoundsOneAndTwo()
+    {
+        // Arrange.
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats(agility: 20);
+        var none = run.Unlock(record, []);
+        int[] noneSounds = [.. sounds];
+        sounds.Clear();
+        var messages = new List<string>();
+        run.Grid.SetItem(run.Position, DungeonLevel.Chest);
+        random.Reseed(0);
+
+        // Act.
+        var trapped = run.Unlock(record, messages);
+
+        // Assert.
+        none.ShouldBe(DungeonCommandResult.NothingToOpen);
+        noneSounds.ShouldBe([1]);
+        trapped.ShouldBe(DungeonCommandResult.Trapped);
+        sounds.ShouldBe([2]);
+        messages.ShouldBe(["Thou hast set off a trap!"]);
+    }
+
+    [Theory]
+    [InlineData(2, 0, new[] { 3, 2 })]
+    [InlineData(21, 6968, new[] { 3 })]
+    public void Act_AdjacentMonster_RequestsSoundThreeThenTwoOnlyForPlainDamage(int type, ushort seed, int[] expected)
+    {
+        // Arrange. 873d: sound 3 after the name; sound 2 only when the hit applied damage (a mind whipper's mental attack does not).
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var sounds = new List<int>();
+        run.Sound = sounds.Add;
+        var record = RecordWithStats();
+        run.Grid.SetMonster((1, 2), type);
+        random.Reseed(seed);
+
+        // Act.
+        run.Act(record, []);
+
+        // Assert.
+        sounds.ShouldBe(expected);
     }
 
     private static DungeonRun CreateRun(DungeonRandom random) => new(

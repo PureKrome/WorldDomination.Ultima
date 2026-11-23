@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 internal static class DungeonDataFixture
 {
     private const int Data = 0xd680;
-    private const int FakeName = 0x3200, FakeSprite = 0x2600;
+    private const int FakeName = 0x3200, FakeSprite = 0x2600, ShortMonster = 0x2b00, LongMonster = 0x2b10;
 
     internal static byte[] Create(
         int location = 49,
@@ -25,6 +25,7 @@ internal static class DungeonDataFixture
         {
             Word(file, 0x368c, type, 1);
         }
+        OutMessageFixture.Write(file);
         file.AsSpan(Data + 0x18c8, 168).Fill(0xff);
         file[Data + 0x18c8 + location - 1] = x;
         file[Data + 0x191c + location - 1] = y;
@@ -35,6 +36,14 @@ internal static class DungeonDataFixture
         }
 
         "QA Cellar\0"u8.CopyTo(file.AsSpan(Data + FakeName));
+        // Overworld monster names (DS:2ab8): tile 19 is short and tile 25 long, so both 81fc layouts are reachable.
+        for (int index = 0; index < 15; index++)
+        {
+            Word(file, 0x2ab8, index, index == 3 ? LongMonster : ShortMonster);
+        }
+
+        "QA imp\0"u8.CopyTo(file.AsSpan(Data + ShortMonster));
+        "QA long archer\0"u8.CopyTo(file.AsSpan(Data + LongMonster));
         WriteTable(file, 0x3808, [0, 60, 92, 112, 126, 140]);
         WriteTable(file, 0x3814, [0, 24, 44, 54, 62, 69]);
         WriteTable(file, 0x24bc, [90, 92, 94, 96, 98]);

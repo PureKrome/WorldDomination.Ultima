@@ -194,7 +194,7 @@ public sealed class OutSoundTests
             "PLAYER2.U1" => record,
             "OUT.EXE" => DungeonDataFixture.Create(49, 48, 11),
             _ => DungeonDataFixture.ReadAsset(file)
-        });
+        }, DungeonDataFixture.Clock);
         session.EnterDungeon();
         session.NavigateDungeon(DungeonCommand.TurnAround);
         session.TakeSounds();
@@ -205,6 +205,70 @@ public sealed class OutSoundTests
         // Assert.
         step.ShouldBe(DungeonCommandResult.Blocked);
         session.TakeSounds().ShouldBe([0]);
+    }
+
+    [Fact]
+    public void NavigateDungeon_AttackWithRangelessWeapon_RefusesWithTheDosLineAndSoundOne()
+    {
+        // Arrange. 10c2: "Attack with " + the DS:2804 name + "?" and sound 1 when the weapon has no range.
+        var session = StartDungeon(
+            record => Word(record, 0x2a, 1),
+            exe =>
+            {
+                const int Data = 0xd680, Name = 0x3790;
+                Word(exe, Data + 0x2804 + 2, Name);
+                "dagger"u8.CopyTo(exe.AsSpan(Data + Name));
+            });
+        session.TakeSounds();
+
+        // Act.
+        var result = session.NavigateDungeon(DungeonCommand.Attack);
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.CannotAttack);
+        session.AttackRefusal.ShouldBe("Attack with dagger?");
+        session.TakeSounds().ShouldBe([1]);
+    }
+
+    [Fact]
+    public void NavigateDungeon_ClimbSidewaysOnALadder_PrintsTheFaceLadderLineOnItsOwnRow()
+    {
+        // Arrange. 581a: "K-Limb", then DS:0cea on the next line, then sound 1.
+        var session = StartDungeon(_ => { });
+        var run = session.ActiveDungeon.ShouldNotBeNull();
+        run.Grid[run.Position.X, run.Position.Y] = DungeonCell.LadderUp;
+        session.NavigateDungeon(DungeonCommand.TurnLeft);
+        session.TakeSounds();
+
+        // Act.
+        var result = session.NavigateDungeon(DungeonCommand.Climb);
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.FaceLadder);
+        session.TurnMessages.ShouldContain("Thou must face the ladder!");
+        session.TakeSounds().ShouldBe([1]);
+    }
+
+    private static OutSession StartDungeon(Action<byte[]> patch, Action<byte[]>? patchExe = null)
+    {
+        byte[] exe = DungeonDataFixture.Create(49, 48, 11);
+        patchExe?.Invoke(exe);
+        byte[] record = PlayerRecordFixture.Create();
+        Word(record, 0x32, 0);
+        Word(record, 0x34, 48);
+        Word(record, 0x36, 11);
+        Word(record, 0x38, 1);
+        Word(record, 0xb8, 48);
+        Word(record, 0xba, 11);
+        patch(record);
+        var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
+        {
+            "PLAYER2.U1" => record,
+            "OUT.EXE" => exe,
+            _ => DungeonDataFixture.ReadAsset(file)
+        }, DungeonDataFixture.Clock);
+        session.EnterDungeon();
+        return session;
     }
 
     [Fact]

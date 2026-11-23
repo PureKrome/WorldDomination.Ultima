@@ -130,7 +130,7 @@ public sealed class SpaceFlightSessionTests
 
         // Assert.
         beforeTimeout.ShouldBeEmpty();
-        atTimeout.ShouldBe("Pass");
+        atTimeout.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Pass));
         visit.PendingReturn.ShouldBeNull();
         visit.Fuel.ShouldBe((short)321);
     }
@@ -149,9 +149,10 @@ public sealed class SpaceFlightSessionTests
         }
 
         (short fuel, short shields) replenished = (visit.Fuel, visit.Shields);
-        Poll(visit, (byte)'3');
-        string empty = visit.Message;
-        Poll(visit, (byte)'1');
+        Poll(visit, 3);
+        bool refused = visit.MessageLines.Contains(SpaceFlightFixture.Text(SpaceTexts.PortUnavailable));
+        Poll(visit, 1);
+        bool chosen = visit.MessageLines.Contains(SpaceFlightFixture.Text(SpaceTexts.InThe) + SpaceFlightFixture.Text(0xe02) + SpaceFlightFixture.Text(SpaceTexts.ShipSuffix));
         (short fuel, short shields) switched = (visit.Fuel, visit.Shields);
         Poll(visit, (byte)'V');
         string berthView = visit.Message;
@@ -160,9 +161,10 @@ public sealed class SpaceFlightSessionTests
 
         // Assert.
         replenished.ShouldBe(((short)1000, (short)1000));
-        empty.ShouldBe("Empty berth. Select 1-4:");
+        refused.ShouldBeTrue();
+        chosen.ShouldBeTrue();
         switched.ShouldBe(((short)5000, (short)1000));
-        berthView.ShouldBe("Cannot change view at a berth.");
+        berthView.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.ViewLockedDock));
         visit.IsFrontView.ShouldBeFalse();
         visit.Fuel.ShouldBe((short)4995);
         visit.PendingReturn.ShouldBeNull();
@@ -194,7 +196,7 @@ public sealed class SpaceFlightSessionTests
         exe.AsSpan(0x74d0 + 0x22e, 19 * 18 * 2).Clear();
         exe.AsSpan(0x74d0 + 0x4da, 20 * 20 * 2).Clear();
         exe.AsSpan(0x74d0 + 0x7fa, 21 * 18 * 2).Clear();
-        const int end = 0x74d0 + 0xcb0;
+        const int end = 0x74d0 + 0x26b0;
 
         // Act.
         var assets = SpaceAssets.Load(VideoAdapter.Cga, (name, size) =>

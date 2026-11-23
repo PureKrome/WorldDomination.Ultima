@@ -9,6 +9,86 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class OutOverworldTests
 {
     [Theory]
+    [InlineData(0, 0, 0x3718)]
+    [InlineData(0, 3, 0x3731)]
+    [InlineData(5, 2, 0x374b)]
+    [InlineData(4, 1, 0x3765)]
+    [InlineData(3, 1, 0x377a)]
+    [InlineData(6, 1, 0x3799)]
+    public void Move_Blocked_TextComesFromTheDos048aMessageTable(int vehicle, int terrain, int offset)
+    {
+        // Arrange. The rows follow the DS:37ae table order.
+        var map = Grass();
+        map[30 * 84 + 10] = (byte)(0x10 | terrain);
+        var session = Start(Player(vehicle: vehicle), map);
+
+        // Act.
+        _ = session.Move(OutDirection.East);
+
+        // Assert.
+        session.MoveText.ShouldBe(OutMessageFixture.Text(offset));
+    }
+
+    [Theory]
+    [InlineData("QA imp", "#378c QA imp#18d")]
+    [InlineData("Imp", "#378cn Imp#18d")]
+    public void Move_IntoMonster_NamesItAfterTheArticle(string name, string expected)
+    {
+        // Arrange. 04af: DS:378c, "n" before a vowel (b900), a space, the 0742 name and DS:018d.
+        byte[] exe = DungeonDataFixture.Create();
+        System.Text.Encoding.ASCII.GetBytes(name + "\0").CopyTo(exe.AsSpan(0xd680 + 0x2b00));
+        var player = Player();
+        Object(player, 1, 21, 21, 30);
+        var session = OutSession.Start(new(VideoAdapter.Ega, 2), (file, _) => file switch
+        {
+            "PLAYER2.U1" => player,
+            "MAP.BIN" => Grass(),
+            "OUT.EXE" => exe,
+            _ => EgaTiles()
+        });
+
+        // Act.
+        var result = session.Move(OutDirection.East);
+
+        // Assert.
+        result.ShouldBe(OutMoveResult.Monster);
+        session.MoveText.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Ready_PromptAndSelectionLinesComeFromTheExecutable()
+    {
+        // Arrange. bc20 prints DS:26a3; an unknown key prints "Ready " (its first six characters) and DS:26be.
+        var session = Start();
+
+        // Act.
+        _ = session.Interact('R');
+        string prompt = session.InteractionText;
+        _ = session.Interact('X');
+
+        // Assert.
+        prompt.ShouldBe(OutMessageFixture.Text(0x26a3));
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x26a3) + OutMessageFixture.Text(0x26be));
+    }
+
+    [Theory]
+    [InlineData('W', 0x2689)]
+    [InlineData('A', 0x2692)]
+    [InlineData('S', 0x269b)]
+    public void Ready_Category_ShowsTheDosLabelAfterReady(char key, int label)
+    {
+        // Arrange. bb99, bbc6 and bbf3 print their label at column 7, after the "Ready " left by bc20.
+        var session = Start();
+        _ = session.Interact('R');
+
+        // Act.
+        _ = session.Interact(key);
+
+        // Assert.
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x26a3) + OutMessageFixture.Text(label));
+    }
+
+    [Theory]
     [InlineData(VideoAdapter.Cga, "CGATILES.BIN", 3328)]
     [InlineData(VideoAdapter.Ega, "EGATILES.BIN", 6656)]
     [InlineData(VideoAdapter.Tandy, "T1KTILES.BIN", 6656)]

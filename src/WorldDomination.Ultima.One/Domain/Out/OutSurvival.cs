@@ -14,7 +14,8 @@ internal sealed class OutSurvival(
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
     private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
-    private const int ClockSeedBias = 0x6f1;
+    private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7, FireSound = 8,
+        FireBaseDamage = 30, FireRange = 3, FireChance = 80, SpellChance = 101;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
@@ -31,6 +32,11 @@ internal sealed class OutSurvival(
             if (executable.Word(DamageTable, (tile - FirstMonster) / 2) == 0)
             {
                 return false; // A zero-width random_range would never return in DOS.
+            }
+
+            if (tile <= LastMonster && executable.MonsterName(tile) is null)
+            {
+                return false; // 81fc prints the attacker's name from DS:2ab8; only tiles 19–47 act.
             }
         }
 
@@ -145,7 +151,7 @@ internal sealed class OutSurvival(
         return Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) <= limit ? limit : 0;
     }
 
-    internal void Act(int waterPhase)
+    internal void Act(int waterPhase, List<string> messages, Action<int> play)
     {
         Span<int> queue = stackalloc int[OutRecord.ObjectCapacity];
         int count = 0;
@@ -174,7 +180,9 @@ internal sealed class OutSurvival(
             AttackPlayer(
                 attacker.Tile,
                 attacker.Position,
-                waterPhase);
+                waterPhase,
+                messages,
+                play);
         }
     }
 
@@ -219,8 +227,17 @@ internal sealed class OutSurvival(
         return canMove;
     }
 
-    private void AttackPlayer(byte tile, (int X, int Y) source, int waterPhase)
+    private void AttackPlayer(
+        byte tile,
+        (int X, int Y) source,
+        int waterPhase,
+        List<string> messages,
+        Action<int> play)
     {
+        // 81fc prints "<name> attacks!" inline, then plays sound 3 on the first projectile step.
+        string name = executable.MonsterName(tile) ?? ""; // HasSupportedTables rejects missing names.
+        string attack = $"{name} attacks!";
+        play(AttackSound);
         var delta = (X: record.Position.X - source.X, Y: record.Position.Y - source.Y);
         int range = Reach(tile, delta);
         for (int step = 1; step <= range; step++)
@@ -239,7 +256,18 @@ internal sealed class OutSurvival(
         if (source == record.Position && roll < 200 - record.Stamina / 2 - 8 * record.Armour)
         {
             int damage = _random.Next(1, 2 * DamageFactor(tile) + 1);
+            play(HitSound);
+
+            // Short names end the line with " Hit!" (DS:16ea); longer names put "Hit! " (DS:1ac) on the
+            // damage line. a966 prints the damage two characters wide before " damage" (DS:20c).
+            string amount = FormattableString.Invariant($"{damage,2} damage");
+            messages.AddRange(name.Length < 11 ? [$"{attack} Hit!", amount] : [attack, $"Hit! {amount}"]);
             record.SetVitals(record.HitPoints - damage, record.Food);
+        }
+        else
+        {
+            // A blocked ray and a failed roll both print "Missed!" (DS:1e1), after a space for short names.
+            messages.AddRange(name.Length < 9 ? [$"{attack} Missed!"] : [attack, "Missed!"]);
         }
     }
 
@@ -253,24 +281,50 @@ internal sealed class OutSurvival(
         return maximumDamage > 2 ? _random.Next(2, maximumDamage) : null;
     }
 
-    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase)
+    // 0fef non-weapon branch (cmd_fire): damage 30 + random(1, vehicle * 10), range 3, hit chance 80.
+    internal int RollVehicleDamage() => FireBaseDamage + _random.Next(1, (int)record.Vehicle * 10);
+
+    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase, Action<int> play)
     {
         if (RollWeaponDamage() is not { } damage)
         {
             return OutAttackResult.Unavailable;
         }
 
-        int index = FindTarget(direction, waterPhase);
+        return Shoot(direction, waterPhase, play, SwingSound, ReadiedWeaponRange(), damage, unchecked((short)(record.Agility + 50)));
+    }
+
+    // 1072 with a vehicle: 0fef draws the damage after the direction, then 0cf3 runs with sound 8, range 3, chance 80.
+    internal OutAttackResult FireVehicle(OutDirection direction, int waterPhase, Action<int> play) =>
+        Shoot(direction, waterPhase, play, FireSound, FireRange, RollVehicleDamage(), FireChance);
+
+    // 18fc: 0cf3(dir, 7, 3, damage, 101, 0x31). The hit roll is still drawn, but 101 can never be exceeded.
+    internal OutAttackResult CastRay(OutDirection direction, int waterPhase, Action<int> play, int damage) =>
+        Shoot(direction, waterPhase, play, SwingSound, FireRange, damage, SpellChance);
+
+    // 0cf3 for the overworld:the sound argument plays on the first projectile step, hit or not.
+    private OutAttackResult Shoot(
+        OutDirection direction,
+        int waterPhase,
+        Action<int> play,
+        int sound,
+        int range,
+        int damage,
+        int chance)
+    {
+        play(sound);
+        int index = FindTarget(direction, waterPhase, range);
         if (index < 0)
         {
             return OutAttackResult.NoTarget;
         }
 
-        if (_random.Next(1, 100) > unchecked((short)(record.Agility + 50)))
+        if (_random.Next(1, 100) > chance)
         {
             return OutAttackResult.Missed;
         }
 
+        play(HitSound); // 0cf3: sound 2 on a wound and again on a kill.
         if (record.DamageObject(index, damage) > 0)
         {
             return OutAttackResult.Hit;
@@ -286,10 +340,10 @@ internal sealed class OutSurvival(
         return OutAttackResult.Killed;
     }
 
-    private int FindTarget(OutDirection direction, int waterPhase)
+    private int FindTarget(OutDirection direction, int waterPhase, int range)
     {
         var (dx, dy) = OutSession.DirectionDelta(direction);
-        for (int step = 1, range = ReadiedWeaponRange(); step <= range; step++)
+        for (int step = 1; step <= range; step++)
         {
             var point = (record.Position.X + step * dx, record.Position.Y + step * dy);
             int index = record.FindObject(point, first: 1);
