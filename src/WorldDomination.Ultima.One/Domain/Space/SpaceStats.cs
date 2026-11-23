@@ -32,6 +32,10 @@ internal sealed class SpaceStats
     /// <summary>The text on screen now: the header, this page's entries and, if more follow, the More marker.</summary>
     internal IReadOnlyList<SpaceTextCell> Cells { get; private set; }
 
+    /// <summary>The frame-title caps now on screen: around the Inventory title and, if more follow, around the More text.</summary>
+    internal IReadOnlyList<SpaceGlyphCell> Glyphs =>
+        HasNextPage ? [new(13, 0, true), new(25, 0, false), new(16, 19, true), new(23, 19, false)] : [new(13, 0, true), new(25, 0, false)];
+
     /// <summary>Whether a page break (64e6) follows: more than 26 entries remain.</summary>
     internal bool HasNextPage => (_page + 1) * PageSize < _entries.Count;
 
@@ -54,10 +58,8 @@ internal sealed class SpaceStats
 
         if (HasNextPage)
         {
-            // 64e6: the "► More ◄" marker at row 19.
-            cells.Add(new(16, 19, "►", SpaceTextColor.Accent));
+            // 64e6: the " More " text at row 19, between the glyphs from 5662 and 5704 (see Glyphs).
             cells.Add(new(17, 19, _assets.Text(SpaceTexts.More), SpaceTextColor.Normal));
-            cells.Add(new(23, 19, "◄", SpaceTextColor.Accent));
         }
 
         return cells;
@@ -65,10 +67,8 @@ internal sealed class SpaceStats
 
     private void BuildHeader(byte[] record, SpaceAssets assets)
     {
-        // 5662 and 5704 draw the arrow glyphs around " Inventory ".
-        _header.Add(new(13, 0, "►", SpaceTextColor.Accent));
+        // 5662 and 5704 draw the arrow glyphs around the Inventory title (see Glyphs).
         _header.Add(new(14, 0, assets.Text(SpaceTexts.Inventory), SpaceTextColor.Normal));
-        _header.Add(new(25, 0, "◄", SpaceTextColor.Accent));
         int end = record.AsSpan().IndexOf((byte)0);
         _header.Add(new(2, 2, assets.Text(SpaceTexts.Player) + Encoding.ASCII.GetString(record, 0, end < 0 ? record.Length : end), SpaceTextColor.Plain));
 

@@ -101,7 +101,7 @@ public sealed partial class SpaceFlightSession
         bool changed = PendingReturn is null && !_selectingShip && !_awaitingDockAck && AdvanceFlight();
         if (PendingReturn is null)
         {
-            _sampledKey = readKey();
+            _sampledKey = ReadKey(readKey, prompt: true);
             _waitingForTimer = true;
         }
 

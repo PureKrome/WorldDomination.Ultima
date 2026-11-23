@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.One.Application;
 
 internal sealed partial class LauncherWindow
 {
-    private const int SpaceKeyboardCapacity = 15, SpaceMessageRowsAbovePrompt = 3;
+    private const int SpaceKeyboardCapacity = 15;
     private const int SpaceRetracesPerSecond = 60;
     private readonly Queue<byte> _spaceKeys = new(SpaceKeyboardCapacity);
     private readonly byte[] _spacePixels = new byte[SpaceFlightSession.PixelCount];
@@ -386,76 +386,6 @@ internal sealed partial class LauncherWindow
         for (int i = 0; i < _spacePixels.Length; i++)
         {
             _rgb[i] = palette[_spacePixels[i]];
-        }
-    }
-
-    // 5b4c: the four-row text log at the bottom of the screen, text rows 21-24.
-    private void DrawSpaceLog(Graphics graphics, IReadOnlyList<string> lines, int foreground)
-    {
-        for (int i = 0; i < lines.Count; i++)
-        {
-            DrawText(graphics, new(1, 21 + i, lines[i], 0), foreground);
-        }
-    }
-
-    private void DrawSpaceText(Graphics graphics, ReadOnlySpan<int> palette)
-    {
-        int foreground = palette[^1];
-        if (_space is { } space)
-        {
-            if (space.ShowingStats)
-            {
-                foreach (var cell in space.StatsCells)
-                {
-                    DrawText(graphics, new(cell.Column, cell.Row, cell.Text, 0), palette[space.ColorIndex(cell.Color)]);
-                }
-
-                var (column, row, prompt) = space.StatsPrompt;
-                DrawText(graphics, new(column, row, prompt, 0), palette[space.ColorIndex(SpaceTextColor.Normal)]);
-                DrawSpaceLog(graphics, space.MessageLines.Take(SpaceMessageRowsAbovePrompt).ToList(), foreground);
-                return;
-            }
-
-            if (space.ShowingAce)
-            {
-                foreach (var (column, row, text) in space.AcePanelText)
-                {
-                    DrawText(graphics, new(column, row, text, 0), foreground);
-                }
-
-                DrawSpaceLog(graphics, space.MessageLines, foreground);
-                return;
-            }
-
-            if (space.ShowingScan)
-            {
-                var (titleColumn, titleRow, title) = space.ScanTitle;
-                DrawText(graphics, new(titleColumn, titleRow, title, 0), foreground);
-                DrawText(graphics, new(1, 23, "Press a key to return.", 0), foreground);
-                return;
-            }
-
-            string controls = space.IsFrontView ? "Arrows  1-8  F: fire  H: jump  I: scan"
-                : "Arrows: steer  V: view  I: scan";
-            DrawText(graphics, new(1, 18, controls, 0), foreground);
-            if (space.IsFrontView)
-            {
-                DrawText(graphics, new(1, 19,
-                    $"Speed {space.Speed}   XP {space.Experience}   Vessels {space.VesselsDestroyed}", 0), foreground);
-            }
-
-            var (x, y) = space.SectorPosition;
-            DrawText(graphics, new(1, 20, $"Fuel {space.Fuel}  Shields {space.Shields}  ({x},{y})", 0), foreground);
-            DrawSpaceLog(graphics, space.MessageLines, foreground);
-        }
-        else if (_spaceLiftOff is { } liftOff)
-        {
-            DrawSpaceLog(graphics, liftOff.Lines, foreground);
-        }
-        else if (_spaceLoadError is { } error)
-        {
-            DrawText(graphics, new(1, 1, "Could not load SPACE flight assets.", 0), foreground);
-            DrawText(graphics, new(1, 3, Path.GetFileName(error), 0), foreground);
         }
     }
 }

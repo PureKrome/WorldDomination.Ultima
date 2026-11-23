@@ -23,7 +23,7 @@ internal static class SpaceTexts
     internal const int ChooseShip = 0xebb, PortUnavailable = 0xecd, InThe = 0xee9, ShipSuffix = 0xefa;
     internal const int Noise = 0xf01, NoiseOn = 0xf08, NoiseOff = 0xf0b;
     internal const int CountdownDots = 0xf5a, LiftedOff = 0xf5d;
-    internal const int StatsPrompt = 0x1132;
+    internal const int StatsPrompt = 0x1132, ShieldLabel = 0xf73, FuelLabel = 0xf79;
     internal const int Ztats = 0x25d3, More = 0x25cc, Inventory = 0x25d9, Player = 0x25e5, Level = 0x25ee;
     internal const int Male = 0x25f7, Female = 0x25fe, Copper = 0x2607, Silver = 0x2615, Gold = 0x2623, Vessels = 0x2631;
 

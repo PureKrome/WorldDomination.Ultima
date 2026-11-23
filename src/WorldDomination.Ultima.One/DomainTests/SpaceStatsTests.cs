@@ -15,9 +15,7 @@ public sealed class SpaceStatsTests
 
     private static readonly SpaceTextCell[] Header =
     [
-        new(13, 0, "►", SpaceTextColor.Accent),
-        new(14, 0, SpaceFlightFixture.Text(SpaceTexts.Inventory), SpaceTextColor.Normal),
-        new(25, 0, "◄", SpaceTextColor.Accent)
+        new(14, 0, SpaceFlightFixture.Text(SpaceTexts.Inventory), SpaceTextColor.Normal)
     ];
 
     [Fact]
@@ -88,6 +86,7 @@ public sealed class SpaceStatsTests
         // Act.
         var first = stats.Cells.Where(cell => cell.Row >= 5).ToList();
         bool more = stats.HasNextPage;
+        var glyphs = stats.Glyphs;
         stats.NextPage();
         var second = stats.Cells.Where(cell => cell.Row >= 5).ToList();
 
@@ -96,8 +95,7 @@ public sealed class SpaceStatsTests
         first.Count(cell => cell is { Column: 2, Row: <= 17 }).ShouldBe(13);
         first.Where(cell => cell.Column == 19).Select(cell => cell.Row).ShouldBe(Enumerable.Range(5, 13));
         first.Single(cell => cell.Row == 19 && cell.Column == 17).Text.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.More));
-        first.Single(cell => cell.Row == 19 && cell.Column == 16).Text.ShouldBe("►");
-        first.Single(cell => cell.Row == 19 && cell.Column == 23).Text.ShouldBe("◄");
+        glyphs.ShouldBe([new(13, 0, true), new(25, 0, false), new(16, 19, true), new(23, 19, false)]);
         first.Single(cell => cell.Column == 19 && cell.Row == 5).Text.ShouldBe("Weapon 2........2");
         first.Single(cell => cell.Column == 19 && cell.Row == 17).Text.ShouldBe("Weapon 14......14");
         second.Count.ShouldBe(7 + 5 + 15 - 26);

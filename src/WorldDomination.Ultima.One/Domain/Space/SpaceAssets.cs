@@ -9,8 +9,8 @@ public sealed class SpaceAssets
 {
     private const int FlightBankSize = 7296, FightBankSize = 3192, HeaderSize = 0x200;
     private const int DataSegment = 0x72d, DataStart = HeaderSize + DataSegment * 16;
-    // The layout runs through the Ztats name tables (DS:13e8-1656) and the Ztats texts (DS:25cc-263f), U1-16.
-    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = 0x2640;
+    // The layout runs through the Ztats name tables (DS:13e8-1656), the Ztats texts (DS:25cc-263f) and the cursor frames (DS:2686-26ad).
+    private const int RetraceTable = 0xc9e, MaxSpeed = 8, LayoutSize = 0x26b0, CursorTable = 0x2686;
     private readonly byte[] _layout, _ships, _fighters;
 
     private SpaceAssets(
@@ -96,6 +96,9 @@ public sealed class SpaceAssets
             ReadWord(0x1f6 + entry),
             ReadWord(0x204 + entry));
     }
+
+    // 6ad8: the blinking cursor is five 8 x 8 bitmaps, one byte a row with the least significant bit leftmost; the fifth is blank.
+    internal ReadOnlySpan<byte> CursorFrame(int frame) => _layout.AsSpan(CursorTable + frame * 8, 8);
 
     internal int Retraces(int speed) => ReadWord(RetraceTable + speed * sizeof(short));
 

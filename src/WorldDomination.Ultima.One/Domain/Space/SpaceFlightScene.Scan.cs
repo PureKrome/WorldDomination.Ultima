@@ -15,6 +15,31 @@ internal sealed partial class SpaceFlightScene
 
     internal void DrawAcePanel() => DrawPanel();
 
+    // 5bfc: the Ztats bar across rows 152-159 (accent fill, white edges). Nothing later clears those rows, so a view
+    // redraw keeps it.
+    internal void DrawDecorBar()
+    {
+        _decorBar = true;
+        PaintDecorBar();
+    }
+
+    private void PaintDecorBar()
+    {
+        int accent = _pixelsPerByte == 4 ? 2 : 1;
+        ScanLine(80, 153, 216, 158, color: accent);
+        ScanLine(80, 159, 216, 159);
+        ScanLine(80, 152, 216, 152);
+    }
+
+    private void ClearSurface()
+    {
+        Array.Clear(_surface);
+        if (_decorBar)
+        {
+            PaintDecorBar();
+        }
+    }
+
     // 538f with color 0: clear an inclusive pixel rectangle (the Ztats screen clears (8,8)-(311,151)).
     internal void ClearRectangle(int x, int y, int endX, int endY) => ScanLine(x, y, endX, endY, visible: false);
 
