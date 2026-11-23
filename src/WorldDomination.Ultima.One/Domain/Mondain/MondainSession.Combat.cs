@@ -109,11 +109,45 @@ public sealed partial class MondainSession
         }
     }
 
-    private void AdvanceHazard()
+    // 1477 runs once per main-loop poll and once per poll inside a direction prompt: hazard frames, gem glow, boss frame.
+    private void Animate()
     {
         if (_hazardPolls > 0 && --_hazardPolls == 0)
         {
             _tiles[_hazard.Index] = MondainArena.Floor;
+        }
+
+        if (_glow != 0)
+        {
+            _glow += _glowStep;
+            if (_glow == 1)
+            {
+                _glowStep = 1;
+            }
+            else if (_glow > 4)
+            {
+                _glowStep = -1;
+            }
+        }
+
+        // The animated frame is added to the form's base tile; only the standing and fleeing bodies animate.
+        if (Form == MondainForm.Standing)
+        {
+            _bossFrame = Roll(1, 200) < 100 ? 1 : 0;
+        }
+        else if (Form == MondainForm.Fleeing)
+        {
+            _bossFrame = _bossFrame == 2 ? 0 : _bossFrame + 1;
+        }
+    }
+
+    // 13a3 restarts the glow after every full arena redraw (the flag at DS:204e: Get, Ready, Ztats).
+    private void RedrawArena()
+    {
+        if (_glow != 0)
+        {
+            _glow = 1;
+            _glowStep = 1;
         }
     }
 

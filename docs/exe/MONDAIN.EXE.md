@@ -41,6 +41,10 @@ Source inspection confirms the host wiring for the following subset:
 
 Escape is accepted as a non-direction reply to an open prompt; at the command line it prints "Huh?" (`21f0`).
 
+### Animation (`1477`)
+
+Every main-loop poll, and every poll inside a direction prompt, runs `1477`. (1) The hazard counter `DS:0130` draws tile `14 + n` at the hazard cell and increments; at 6 it erases the cell and the counter returns to -1. (2) When the gem is lit (`DS:0190` is nonzero) it adds `DS:0192` to it (1 sets the step to 1, above 4 sets it to -1) and draws tile `DS:0190 + 5` at (14, 4). `13a3` resets both to 1 after every full redraw while it is lit; Ready and Get set that redraw flag. (3) The boss tile is the base `DS:0240` (2 standing, 11 fleeing, 4 collapsed) plus `DS:0242`: standing draws `roll(1..200) < 100` every poll, fleeing cycles 0, 1, 2. `19c8` sets `DS:0242` to 0 when the body becomes fleeing or collapsed. `MondainSession.DisplayTileAt` returns the tile DOS has on screen; the standing roll is a real draw from the encounter's random stream.
+
 ### Message area
 
 `3b46` prints a string in the text colour, `3c7c` scrolls the four-row area (rows 21-24, columns 0-29) up one line and the cursor returns to (1, 24). `30f2` prints without scrolling. The port keeps this area in `MondainSession.Log`; `MondainSession.Messages` holds the lines the last command printed. All text is read from the executable at its data-segment offset (`MondainText`); the direction words come from the pointer table at `DS:1dc8`, so the loader reads through `DS:1dd0`. Numbers use `390f` at width 1, as unsigned words.
@@ -93,10 +97,9 @@ Victory leaves the ending in the current window. Defeat alone resumes the same O
 death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome writes a file in the port.
 
 The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and the roll recurrence (`4069`),
-but not the exact DOS random-call sequence: idle boss animation calls, sound and retrace waits, and prompt
-timing are not reproduced. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
-model the gem-lit retrace variant (`1b46`). The arena uses base boss and hazard tiles; screen flashes,
-gem and boss animation, and the exact status layout are not implemented. The host
+and the per-poll random call of the boss animation (`1477`), but not sound and retrace waits or prompt
+timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
+model the gem-lit retrace variant (`1b46`). Screen flashes and the exact status layout are not implemented. The host
 answers every key of the command table except Ztats (issue 77), but plays no sounds (issue 76) and omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.

@@ -364,7 +364,8 @@ public sealed class MondainTests
 
         // Assert.
         action.ShouldBe(expected);
-        calls[0].ShouldBe((1, 249));
+        calls[0].ShouldBe((1, 200));
+        calls[1].ShouldBe((1, 249));
     }
 
     [Fact]
@@ -393,10 +394,10 @@ public sealed class MondainTests
         // Act.
         var action = encounter.Cast(OutDirection.East);
 
-        // Assert. Spell check, damage, hit chance, then the dormant-boss roll of 186f.
+        // Assert. 1477 animates the standing boss first, then spell check, damage, hit chance and the dormant roll of 186f.
         action.ShouldBe(MondainAction.Hit);
         encounter.BossHealth.ShouldBe(770);
-        calls.ShouldBe([(1, 249), (2, 30), (1, 100), (1, 200)]);
+        calls.ShouldBe([(1, 200), (1, 249), (2, 30), (1, 100), (1, 200)]);
     }
 
     [Theory]
@@ -416,7 +417,7 @@ public sealed class MondainTests
             new(7, 4),
             800);
         Word(executable, Data + 0x246, 1);
-        var rolls = new Queue<int>([200, 100, 3, resistRoll, 7]);
+        var rolls = new Queue<int>([150, 200, 100, 3, resistRoll, 7]);
         var encounter = Start(
             executable,
             player,
@@ -462,7 +463,8 @@ public sealed class MondainTests
 
         // Assert.
         first.ShouldBe(expected);
-        calls.ShouldBe([(1, 200), (1, 200)]);
+        // Each command polls 1477 (boss frame) and then 186f rolls once.
+        calls.ShouldBe([(1, 200), (1, 200), (1, 200), (1, 200)]);
     }
 
     [Fact]
@@ -527,7 +529,7 @@ public sealed class MondainTests
     public void Attack_SpawnedHazard_IsRemovedOnSeventhPoll()
     {
         // Arrange.
-        var rolls = new Queue<int>([35, 1, 1, 2, 2, 255]);
+        var rolls = new Queue<int>([150, 35, 1, 1, 2, 2, 255, 150, 150, 150, 150, 150, 150, 150]);
         var encounter = Start(
             Executable(
                 new(10, 5),
