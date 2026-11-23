@@ -311,6 +311,7 @@ public sealed partial class MondainSession
 
         _idlePolls = 0;
         _messages.Clear();
+        Stats = null;
         if (!polled)
         {
             Animate();

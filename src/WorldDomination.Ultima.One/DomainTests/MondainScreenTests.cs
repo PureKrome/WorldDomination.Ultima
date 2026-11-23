@@ -173,7 +173,7 @@ public sealed class MondainScreenTests
         // Arrange, act and assert. 3f58 stores DS:2046, DS:2042 and DS:2044 per adapter.
         MondainColours.Text(adapter).ShouldBe(text);
         MondainColours.Frame(adapter).ShouldBe(frame);
-        MondainColours.Low(adapter).ShouldBe(low);
+        MondainColours.Highlight(adapter).ShouldBe(low);
     }
 
     private static MondainArena Arena()

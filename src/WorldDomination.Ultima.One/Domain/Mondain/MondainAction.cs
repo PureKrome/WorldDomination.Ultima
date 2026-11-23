@@ -5,5 +5,5 @@ public enum MondainAction
 {
     Ignored, Passed, Moved, Blocked, Burned, Cancelled, Missed, Hit,
     NoGem, GemDestroyed, Unstocked, SpellFailed, SpellSucceeded, Readied,
-    Refused, Informed, NoiseToggled, Unrecognized
+    Refused, Informed, NoiseToggled, Unrecognized, Ztats
 }

@@ -16,6 +16,7 @@ internal static class MondainText
     internal const int StatsReduced = 0x5b7, PsionicShock = 0x5d0, Chanting = 0x5df;
     internal const int MondainDead = 0x5fc, OrIsHe = 0x60d;
     internal const int ReadyPrompt = 0xc97, ReadyWeapon = 0xc7d, ReadyArmour = 0xc86, ReadySpell = 0xc8f;
+    internal const int Ztats = 0x1f5d;
     internal const int ReadyNothing = 0xcb2, ReadyPrefixLength = 6, StealWatching = 0x447, TransactWont = 0x475;
 
     /// <summary>Refusal strings (117e), keyed by command letter.</summary>
