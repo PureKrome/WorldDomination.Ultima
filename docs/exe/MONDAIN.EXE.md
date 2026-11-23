@@ -55,17 +55,21 @@ Escape is accepted as a non-direction reply to an open prompt; at the command li
 | Form change (`19c8`) | `Mondain is dead!` followed on the same line by `...or is he?` (gem intact) or nothing |
 | Death (`12ec`) | `THOU ART DEAD!` before the box |
 
+### Intro and dialogs
+
+`1f85` calls `1de6` after the status panel is drawn (`45a3`) and before the first arena draw (`13a3`). It shows four screens (`1b9b`, `1caf`, `1d53`, `1d94`), each in the large frame (`047d` clears (22,15)-(300,143), `0423` draws the outline (25,18)-(297,140)) and each followed by `3ae2`, which prints "Press Space to continue: " at (1, 24) and accepts only Space or Enter. Screen 1 draws the four gem holes as character 4 at columns 12, 17, 22, 27 on row 7: colours 2, 1, 1, 3 on CGA and 12, 10, 9, 15 otherwise. The death (`12ec`) and victory boxes use the small frame (`0518` clears (31,23)-(287,127), `04be` outlines (34,26)-(284,124)). Text colour (`DS:2046`) is 3 on CGA and 11 otherwise, the frame colour (`DS:2042`) 2 and 1, and the low-value colour (`DS:2044`) 1 and 12 (`3f58`).
+
 ## Victory and loss
 
 Attacking Mondain or approaching the gem activates the encounter. Proximity covers all eight adjacent cells (`0fc7`). Get (`1057`) requires proximity and an intact gem, removes that arena tile (`1099`), sets the destruction flag (`1096`), and charges three quarters of current HP, truncated for positive HP (`10a4–110b`). This gem is distinct from the four entry gems.
 
 **Victory requires both destroying the gem and defeating Mondain.** With the gem intact, reaching zero boss HP downs him (`19c8`), allowing later regeneration (`186f`). After destroying the gem, defeating him sets the victory flag (`1b29`). Destroying the gem while he is still down also sets it (`1119`).
 
-Victory (`220d` → `1f31`) shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
+Victory (`220d` → `1f31`) first runs the prelude `1ea8`: the collapsed boss tile (4) stays on the arena, the small dialog frame is drawn and "THOU ART VICTORIOUS!" is printed at (11, 8), with three sounds. After `3b67(10)` and a keyboard flush it polls for a key (up to 10,000 polls). Then `1f31` clears the screen and shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
 and sequential bit expansion (`1e03`) establish a packed 320×168 1-bpp image without a consumed header.
 The executable's `DS:08bb` mask table supplies the bit order (high bit first in the supported file).
 Foreground is index 3 on CGA and 15 otherwise. The restart prompt leads to an indefinite loop
-(`1f7e` → `3b67`, loop at `3b71–3b73`). **Victory does not write `inuse.u1` or return to OUT.**
+(`1f7e` → `3b67`, loop at `3b71–3b73`): 75 ticks after the image it prints "Press CONTROL-ALT-DEL to Restart" at (4, 24). **Victory does not write `inuse.u1` or return to OUT.**
 
 With nonpositive HP or food (`2219–222a`), the loss handler zeros both (`138d`), writes all 820 bytes (`1367`), and launches OUT with the original arguments plus `M` (`1380`). If launching returns, it waits and retries. This is a death handoff, not a saved win.
 
@@ -91,8 +95,8 @@ death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome wri
 The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and the roll recurrence (`4069`),
 but not the exact DOS random-call sequence: idle boss animation calls, sound and retrace waits, and prompt
 timing are not reproduced. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
-model the gem-lit retrace variant (`1b46`). The arena uses base boss and hazard tiles; DOS intro, flashes,
-gem and boss animation, victory prelude, and exact status and prompt layout are not implemented. The host
+model the gem-lit retrace variant (`1b46`). The arena uses base boss and hazard tiles; screen flashes,
+gem and boss animation, and the exact status layout are not implemented. The host
 answers every key of the command table except Ztats (issue 77), but plays no sounds (issue 76) and omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.

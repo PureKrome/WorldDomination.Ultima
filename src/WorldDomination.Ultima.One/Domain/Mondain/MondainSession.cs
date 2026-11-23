@@ -94,6 +94,12 @@ public sealed partial class MondainSession
     /// <summary>DS:0190, set by the first approach to the gem or by H)yperjump; zero lets proximity wake Mondain.</summary>
     public bool GemLit => _glow != 0;
     public MondainOutcome? Outcome { get; private set; }
+
+    /// <summary>The victory sequence once Outcome is Victory; null before.</summary>
+    public MondainEnding? Ending { get; private set; }
+
+    /// <summary>The box 12ec draws over the arena when the player is defeated.</summary>
+    public MondainDialog DefeatDialog => _arena.DeathDialog();
     public bool AttackNeedsDirection => ReadiedWeapon is >= 0 and < 16
         && _arena.WeaponRange(ReadiedWeapon) > 0;
     public bool CastNeedsDirection => ReadiedSpell is 3 or 8 or 9
@@ -311,6 +317,7 @@ public sealed partial class MondainSession
         if (wonByGet || (GemDestroyed && Form == MondainForm.Collapsed))
         {
             Outcome = new MondainOutcome.Victory();
+            Ending = new MondainEnding(_arena);
             return action;
         }
 
