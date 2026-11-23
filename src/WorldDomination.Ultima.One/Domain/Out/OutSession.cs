@@ -399,12 +399,11 @@ public sealed partial class OutSession
             return "Transact";
         }
 
-        if (visit.CounterTile == 0x3d)
-        {
-            return "Tavern transactions not supported.";
-        }
-
-        _dialogue.Transact(visit, Turns, index => BuyTransport(visit, index));
+        _dialogue.Transact(
+            visit,
+            Turns,
+            index => BuyTransport(visit, index),
+            selling => new OutTavern(_record, _survival.Random, _executable, _dialogue).Transact(visit, selling));
         return null;
     }
 

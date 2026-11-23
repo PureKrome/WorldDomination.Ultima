@@ -46,6 +46,19 @@ internal sealed class OutExecutable(byte[] data)
     /// <summary>Overworld monster name for tiles 19–48, as looked up by OUT 1000:0742.</summary>
     internal string? MonsterName(int tile) => tile is >= 19 and <= 48 ? Text(MonsterNames, (tile - 19) / 2) : null;
 
+    /// <summary>The NUL-terminated string at a data segment offset, as passed to a043; empty when out of range.</summary>
+    internal string TextAt(int offset)
+    {
+        if ((uint)offset >= (uint)data.Length)
+        {
+            return "";
+        }
+
+        var bytes = data.AsSpan(offset);
+        int end = bytes.IndexOf((byte)0);
+        return Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]);
+    }
+
     private string? Text(int table, int index)
     {
         var bytes = FromPointer(table, index);
