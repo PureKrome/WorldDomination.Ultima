@@ -1,0 +1,118 @@
+address,size,name,status,port,note
+1000:0000,938,entry,runtime,,C runtime startup (entry); calls c_main_wrapper
+1000:03ae,46,FUN_1000_03ae,runtime,,rt_parse_decimal: startup argument digit parser
+1000:03dc,13,FUN_1000_03dc,runtime,,rt_fatal_error: INT 21h AH=09 message then AH=4Ch exit(1)
+1000:03e9,161,FUN_1000_03e9,host,"LauncherSession.Adapter, GenText.GenText","Video init: adapter detect, colour vars da6/da8/daa/dac, CGA override, mode set. Port uses launcher's adapter and palette"
+1000:048a,296,FUN_1000_048a,todo,,Frame corner notches (black diagonals 1-4 px and corner pixels) not drawn by LauncherWindow.DrawFrame
+1000:05b2,190,FUN_1000_05b2,ported,LauncherWindow.DrawFrame,GEN border fill (da8) and edge rectangle 7..312 x 7..192; corner notches are 048a
+1000:0670,75,FUN_1000_0670,ported,LauncherWindow.DrawFrame,Clears interior and restores top border over the heading; port redraws whole frame per screen
+1000:06bb,237,main_menu,ported,"GenText.Lines, GenSession.PressKey","Menu text/positions/colours from EXE; A/B case-insensitive; Q returns but main loops (port ignores Q, same effect)"
+1000:07a8,58,FUN_1000_07a8,ported,GenText.CreationLines,Redraws attribute value at col 28 width 2; EGA colour differs (DOS dac accent; port normal)
+1000:07e2,427,FUN_1000_07e2,ported,"GenCreation.PressKey, GenCreation.ApplyRaceBonus, GenText.Lines","Race A-D bonuses, 'Race: X' at (14,13); EGA colours differ (DOS all dac; port heading/label normal)"
+1000:0995,252,FUN_1000_0995,ported,"GenCreation.PressKey, GenText.Lines","Sex A/B, 'Sex: X' at (15,14); EGA colours differ (DOS all dac)"
+1000:0a91,403,FUN_1000_0a91,ported,"GenCreation.PressKey, GenCreation.ApplyClassBonus, GenText.Lines","Class A-D bonuses, 'Class: X' at (13,15); EGA colours differ (DOS all dac)"
+1000:0c2c,236,FUN_1000_0c2c,ported,"GenCreation.EditName, GenText.CreationLines","14-byte name, no leading space, BS/Left; port bars DEL and blank names (documented); DOS BS leaves old glyph visible"
+1000:0d18,42,FUN_1000_0d18,partial,GenText.Lines,Creation heading drawn 1 col left (DOS text starts col 9; port col 8); arrow end caps (387e/3920) missing
+1000:0d42,14,FUN_1000_0d42,unused,,No callers; only caller of 3f62 (table dispatch via DS:0836)
+1000:0d50,114,FUN_1000_0d50,ported,"GenCreation.PressKey, GenText.CreationLines","Y/N only; N restarts allocation. 'Yes' echo (DS:0325, inferred) not shown; EGA colour differs (dac)"
+1000:0dc2,69,FUN_1000_0dc2,ported,GenText.CreationLines,Erases row markers at cols 11/30; port draws markers only for the selected row
+1000:0e07,43,FUN_1000_0e07,ported,GenText.CreationLines,Row markers at cols 11 and 30; arrow glyphs approximated as '>' '<' (see 387e/3920)
+1000:0e32,47,FUN_1000_0e32,ported,GenCreation.Allocate,Left: refund if attr > 10. Reached via 106a jump table at CS:10d6 (handlers not disassembled)
+1000:0e61,61,FUN_1000_0e61,ported,GenCreation.Allocate,Right: spend if attr < 25 and points > 0. Reached via 106a jump table CS:10d6
+1000:0e9e,44,FUN_1000_0e9e,ported,GenCreation.Allocate,Up: wrap selection 1..6 upward. Reached via 106a jump table CS:10d6
+1000:0eca,44,FUN_1000_0eca,ported,GenCreation.Allocate,Down: wrap selection 1..6 downward. Reached via 106a jump table CS:10d6
+1000:0ef6,372,FUN_1000_0ef6,ported,"GenCreation.ResetAllocation, GenText.Lines",Allocation screen text and attrs=10; EGA colours differ (DOS all dac; port 'Points left'/attrs normal)
+1000:106a,723,FUN_1000_106a,ported,"GenCreation.PressKey, InitialPlayerRecord.Create, PlayerSlotStorage.WriteSlot, GenSession.PressKey","Pool 30, dispatch, flow, initializer, 820-byte write. Error text at (6,7) not DOS (7,18) nor colour daa; host adds exception text"
+1000:13b2,113,FUN_1000_13b2,ported,"GenSession.RefreshSlots, PlayerSlotStorage.ReadSlot, SaveSlot.Read",Roster scan of 4 slots; port validates size/name more strictly (documented)
+1000:1423,50,FUN_1000_1423,ported,GenSession.PressKey,First free slot via Array.IndexOf(default); unusable slots count as occupied
+1000:1455,102,FUN_1000_1455,ported,GenText.AddRoster,Numbered rows col 15 rows 6-9; port also shows slot problem text (host text not in EXE)
+1000:14bb,248,FUN_1000_14bb,ported,"GenSession.PressKey, GenText.Lines","1-4/Esc replacement; heading 1 col left; port adds Y/N confirm, 'Replace slot N? (Y-N)' host text not in EXE"
+1000:15b3,144,insert_disk_prompt,host,LauncherWindow.StartOut,Disk prompt replaced by host MessageBox on OUT load failure (host text not in EXE)
+1000:1643,153,launch_out,ported,"GenSession.PressKey, LauncherWindow.StartOut, OutSession.Start","Video+1-based slot handoff, 'Please wait whilst thy game loads'; exec retry replaced by host error"
+1000:16dc,375,FUN_1000_16dc,ported,"GenSession.PressKey, GenText.Lines","Empty roster Enter->create slot 1, 1-4 occupied->OUT, Esc; 'No usable saves. Press ESCAPE.' host text not in EXE"
+1000:1853,245,main,ported,"GenSession.PressKey, LauncherWindow.StartGen",Menu loop A/B; argv 'C' CGA flag replaced by launcher adapter (documented)
+1000:1948,27,execl,runtime,,execl; host replaces OUT exec with OutSession.Start
+1000:1963,26,FUN_1000_1963,runtime,,execv-style wrapper (passes environ DS:0058 to 1f4e); no callers
+1000:197d,115,FUN_1000_197d,runtime,,fclose
+1000:19f0,74,FUN_1000_19f0,runtime,,fopen
+1000:1a3a,353,FUN_1000_1a3a,runtime,,_openfile (fopen mode parsing)
+1000:1b9b,110,FUN_1000_1b9b,runtime,,fread
+1000:1c09,108,FUN_1000_1c09,runtime,,fwrite
+1000:1c75,150,c_main_wrapper,runtime,,c_main_wrapper: stdio setup then main and exit(0)
+1000:1d0d,88,FUN_1000_1d0d,runtime,,set_critical_error_handler (INT 24h hook)
+1000:1d65,65,FUN_1000_1d65,runtime,,critical_error_handler (installed by 1d0d at 1d4e; returns fail)
+1000:1da6,134,FUN_1000_1da6,runtime,,rt_init_memory (startup)
+1000:1e2c,140,FUN_1000_1e2c,runtime,,C library low-level routine (likely close/free); stdio/exec support
+1000:1eb9,28,FUN_1000_1eb9,runtime,,C library wrapper around 1e2c; no callers
+1000:1ed5,72,FUN_1000_1ed5,runtime,,C library low-level I/O (close path from fclose)
+1000:1f1d,49,FUN_1000_1f1d,runtime,,execle-style wrapper (finds envp after NULL); no callers
+1000:1f4e,62,FUN_1000_1f4e,runtime,,execve core
+1000:1f8c,276,exit,runtime,,exit
+1000:20a0,562,FUN_1000_20a0,runtime,,open (DOS open/create)
+1000:22d2,37,FUN_1000_22d2,runtime,,creat wrapper over open; no callers
+1000:22f7,410,FUN_1000_22f7,runtime,,read / _filbuf
+1000:2491,728,FUN_1000_2491,runtime,,write / _flsbuf
+1000:2769,78,FUN_1000_2769,runtime,,DOS error to errno helper
+1000:27b7,14,FUN_1000_27b7,runtime,,DOS call helper (clear errno)
+1000:27c5,15,FUN_1000_27c5,runtime,,DOS call helper (check result)
+1000:27d4,20,FUN_1000_27d4,runtime,,DOS call helper
+1000:27e8,73,FUN_1000_27e8,runtime,,_fd_lookup
+1000:2831,121,FUN_1000_2831,runtime,,exec_find_program (path search)
+1000:28aa,199,FUN_1000_28aa,runtime,,C library low-level I/O
+1000:2971,290,FUN_1000_2971,runtime,,C library low-level I/O (text-mode write helper)
+1000:2a93,369,FUN_1000_2a93,runtime,,exec loader setup
+1000:2c04,91,FUN_1000_2c04,runtime,,C library buffer allocator (_getbuf)
+1000:2c5f,18,FUN_1000_2c5f,runtime,,dos_close
+1000:2c71,17,FUN_1000_2c71,runtime,,dos_open
+1000:2c82,13,FUN_1000_2c82,runtime,,DOS call wrapper
+1000:2c8f,17,FUN_1000_2c8f,runtime,,dos_create
+1000:2ca0,14,FUN_1000_2ca0,runtime,,DOS call wrapper
+1000:2cae,20,FUN_1000_2cae,runtime,,dos_ioctl
+1000:2cc2,36,FUN_1000_2cc2,runtime,,dos_lseek
+1000:2ce6,17,FUN_1000_2ce6,runtime,,DOS call wrapper
+1000:2cf7,41,FUN_1000_2cf7,runtime,,dos_read/dos_write
+1000:2d20,26,FUN_1000_2d20,runtime,,_exit (INT 21h terminate)
+1000:2d3a,13,FUN_1000_2d3a,runtime,,Sets runtime global DS:07a0; no callers
+1000:2d47,150,FUN_1000_2d47,runtime,,malloc
+1000:2dde,12,FUN_1000_2dde,runtime,,malloc entry variant; no callers
+1000:2dea,213,FUN_1000_2dea,runtime,,C library I/O (_text_mode_helper)
+1000:2ebf,83,FUN_1000_2ebf,runtime,,string helper used by exec path search
+1000:2f40,128,FUN_1000_2f40,runtime,,path building helper for exec
+1000:3143,554,FUN_1000_3143,runtime,,load_and_run_exe (own EXE loader)
+1000:336e,20,FUN_1000_336e,runtime,,DOS get attributes
+1000:3382,21,FUN_1000_3382,runtime,,strcat/strcpy-style helper
+1000:3397,23,FUN_1000_3397,runtime,,strlen-style helper
+1000:33ae,75,FUN_1000_33ae,runtime,,memcpy-style helper; no callers
+1000:33f9,13,FUN_1000_33f9,runtime,,sbrk wrapper
+1000:3407,13,FUN_1000_3407,runtime,,sbrk wrapper; no callers
+1000:3415,11,FUN_1000_3415,runtime,,sbrk wrapper; no callers
+1000:3421,157,FUN_1000_3421,runtime,,sbrk core
+1000:34bf,109,FUN_1000_34bf,host,LauncherSession.Adapter,"Adapter detect (BIOS model byte, 'Tandy' ROM scan, INT 10h EGA query); port uses launcher's choice"
+1000:352c,27,set_cursor,host,LauncherWindow.DrawText,set_cursor: BIOS INT 10h; host positions text via ScreenText
+1000:3547,53,FUN_1000_3547,host,LauncherAssets.Palette,CGA mode set and colour-select port 3d8
+1000:357c,29,FUN_1000_357c,host,LauncherWindow.DrawText,BIOS teletype single char with colour
+1000:3599,49,print_string,host,LauncherWindow.DrawText,print_string: BIOS teletype string
+1000:35ca,664,fill_rect,host,LauncherWindow.DrawFrame,fill_rect pixel fill; host uses Graphics.FillRectangle
+1000:3862,28,to_upper,ported,"GenCreation.PressKey, GenSession.PressKey",ASCII-only uppercase for menu choices
+1000:387e,162,FUN_1000_387e,partial,LauncherWindow.DrawFrame,"Left arrow cap (char 10h in da8 plus white diagonals) not drawn; port only gaps edge line, uses '>' for markers"
+1000:3920,165,FUN_1000_3920,partial,GenText.CreationLines,"Right arrow cap (char 11h plus diagonals) not drawn; port uses '<' for markers, nothing at heading end"
+1000:39c5,55,FUN_1000_39c5,host,LauncherWindow.PressGenKey,"Wait for key with blinking cursor; host key events, static '_' only on menu and name prompts"
+1000:39fc,33,FUN_1000_39fc,host,LauncherWindow.DrawFrame,Line draw wrapper; host uses Graphics.DrawRectangle
+1000:3a1d,186,FUN_1000_3a1d,host,LauncherWindow.DrawFrame,Bresenham line drawing
+1000:3ad7,436,FUN_1000_3ad7,partial,LauncherWindow.DrawFrame,"Loading screen frame with OUT status split (y 159, x 241/246) not drawn; port shows GEN frame"
+1000:3c8b,152,FUN_1000_3c8b,host,GenText.CreationLines,Print padded decimal number; host uses string formatting
+1000:3d23,30,FUN_1000_3d23,host,GenText.CreationLines,Teletype digit helper for 3c8b
+1000:3d41,32,FUN_1000_3d41,host,LauncherWindow.DrawFrame,Plot pixel (CGA/Tandy/EGA video memory)
+1000:3d61,250,FUN_1000_3d61,host,LauncherWindow.DrawFrame,Plot pixel inner routine
+1000:3e5e,25,FUN_1000_3e5e,host,,Tick delay wrapper (key poll/cursor blink pacing)
+1000:3e77,59,FUN_1000_3e77,host,,Wait N timer ticks via INT 1Ch hook
+1000:3ec4,41,FUN_1000_3ec4,ported,InitialPlayerRecord.TimeSeed,DOS time seed shift/sum/XOR 0x91eb mask 0x0fff
+1000:3eed,117,FUN_1000_3eed,host,,Scrolls bottom text area for disk prompt
+1000:3f62,29,FUN_1000_3f62,unused,,Dispatch through DS:0836 table; only caller 0d42 is unused
+1000:4071,125,FUN_1000_4071,host,,Builds per-adapter scanline offset table
+1000:40ee,39,FUN_1000_40ee,host,,Tandy video mode set
+1000:4115,39,FUN_1000_4115,host,,EGA video mode set
+1000:413c,153,FUN_1000_413c,host,"LauncherWindow.ToGenControl, GenCreation.Left","Key read; arrows to 01-04 ported. F1-F10 map to C9h-D2h, which DOS name entry would accept; port ignores them"
+1000:41d5,79,FUN_1000_41d5,host,,XOR block cursor draw at text cursor; port shows static '_'
+1000:4224,16,FUN_1000_4224,unused,,No callers; wrapper for 4234 keyboard buffer flush
+1000:4234,32,FUN_1000_4234,host,,Flushes BIOS keyboard buffer (type-ahead) after each key; port does not discard type-ahead

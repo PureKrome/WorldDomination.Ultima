@@ -1,0 +1,215 @@
+address,size,name,status,port,note
+1000:0000,938,entry,runtime,,C startup (start): DOS version check
+1000:03ae,46,FUN_1000_03ae,runtime,,rt_parse_decimal: startup decimal parser
+1000:03dc,13,FUN_1000_03dc,runtime,,rt_fatal_error: prints startup error via INT 21h and exits
+1000:03e9,40,FUN_1000_03e9,ported,SpaceFlight.EnterFront,Integer ceil(sqrt(n)) by odd-number subtraction; entry speed from velocity magnitude
+1000:0411,20,FUN_1000_0411,todo,,Plays sound effect N via 5d26 when record sound flag (0x38) is on; no SPACE audio in the port
+1000:0425,165,FUN_1000_0425,ported,SpaceFlightScene.DrawScenery,Draws the first feature (star) 19x18 word pattern DS:022e with two colours
+1000:04ca,90,FUN_1000_04ca,ported,SpaceFlightScene.DrawScenery,Draws the station 20x20 word pattern DS:04da in white
+1000:0524,278,FUN_1000_0524,ported,SpaceFlightScene.DrawScenery,Draws Earth 21x18 word pattern DS:07fa with adapter colours
+1000:063a,72,FUN_1000_063a,ported,SpaceSector.Berth,Maps berth index 0-3 to inward heading (index^1); aborts on bad index
+1000:0682,121,FUN_1000_0682,partial,LauncherWindow.DrawSpaceText,"Prints active ship fuel at text (36,22), low-colour when <100; host status line lacks colour cue and 'Fuel:' layout"
+1000:06fb,121,FUN_1000_06fb,partial,LauncherWindow.DrawSpaceText,"Prints active ship shields at text (36,21), low-colour when <100; host status line lacks colour cue and 'Shld:' layout"
+1000:0774,55,FUN_1000_0774,ported,SpaceSession.Capacity,"Fuel capacity by ship type: 1000, 5000, 2500"
+1000:07ab,55,FUN_1000_07ab,ported,SpaceSession.Capacity,"Shield capacity by ship type: 1000, 1000, 5000"
+1000:07e2,86,FUN_1000_07e2,ported,SpaceSector.Berth,Berth X: station X plus type-specific offset DS:0aee
+1000:0838,86,FUN_1000_0838,ported,SpaceSector.Berth,Berth Y: station Y plus type-specific offset DS:0b06
+1000:088e,50,FUN_1000_088e,ported,SpaceSession.Shields,Reads active ship slot shields
+1000:08c0,80,FUN_1000_08c0,ported,"SpaceSession.DamageShields,SpaceSession.TakeEnemyHit",Subtracts from active ship shields clamped at 0 and redisplays
+1000:0910,29,FUN_1000_0910,ported,SpaceSession.DamageShields,Collision/berth damage: shields/4+5
+1000:092d,50,FUN_1000_092d,ported,SpaceSession.Fuel,Reads active ship slot fuel
+1000:095f,80,FUN_1000_095f,ported,"SpaceSession.SteerFlight,SpaceSession.SetSpeed,SpaceSession.SpendAimFuel,SpaceSession.Fire,SpaceSession.SpendJumpFuel",Spends fuel clamped at 0 and redisplays
+1000:09af,985,FUN_1000_09af,ported,"SpaceSectorGrid.GenerateSector,SpaceSectorGrid.PopulateStation","Seeded sector generation: enemies, star, station (both deltas >39), up to two parked ships"
+1000:0d88,309,FUN_1000_0d88,ported,"SpaceSectorGrid..ctor,SpaceFlight.ArrivalX,SpaceFlightSession.SaveActiveShip","Seeds RNG (seed*3/2), builds 7x7 grid, overrides center sector, places shuttle at (260,90) with stored reserve"
+1000:0ebd,81,FUN_1000_0ebd,ported,"SpaceSession.Return,LauncherWindow.ResumeAfterSpace","Return to OUT: on death drains ship, writes inuse.u1, execs OUT with S; host uses typed OutTransfer instead"
+1000:0f0e,23,FUN_1000_0f0e,partial,SpaceFlightSession.DispatchFlightKey,"Unknown key/Escape: prints 'Huh?' and error beep; port shows 'Invalid command.' (text paraphrased), no beep"
+1000:0f25,22,FUN_1000_0f25,ported,SpaceSession.Return,"Fatal path: zeroes HP and food, redisplays, then returns to OUT"
+1000:0f3b,39,FUN_1000_0f3b,ported,SpaceFlightSession.PollAceAcknowledgement,Waits for a key or 10001 empty probes
+1000:0f62,90,FUN_1000_0f62,ported,SpaceFlightScene.DrawScan,"Draws panel outline (34,26)-(284,124) and homes text cursor (5,4)"
+1000:0fbc,37,FUN_1000_0fbc,ported,SpaceFlightScene.DrawScan,"Clears inset panel (31,23)-(287,127) then outlines it; Ace use covered by 21fc row"
+1000:0fe1,28,FUN_1000_0fe1,host,LauncherWindow.DrawSpaceText,Prints a string at a text cell in the highlight colour
+1000:0ffd,52,FUN_1000_0ffd,ported,SpaceFlight.LeaveFront,Rounds a scaled velocity (x1000) at the 100s and 1000s
+1000:1031,65,FUN_1000_1031,ported,SpaceFlight.LeaveFront,Rescales X velocity by speed/entry speed on leaving front view; caps at 6
+1000:1072,65,FUN_1000_1072,ported,SpaceFlight.LeaveFront,Rescales Y velocity by speed/entry speed on leaving front view; caps at 6
+1000:10b3,443,FUN_1000_10b3,ported,"SpaceFlightSession.ToggleView,SpaceSession.EnterFront,SpaceSession.LeaveFront","V: toggle front view; rejects at berth, no fuel, or enemies present; text paraphrased"
+1000:127e,115,FUN_1000_127e,ported,SpaceFlightScene.DrawScanCell,Scan glyph for a sector with enemies
+1000:12f1,88,FUN_1000_12f1,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (cross) for a station sector
+1000:1349,106,FUN_1000_1349,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (diamond) for a star sector
+1000:13b3,120,FUN_1000_13b3,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (five dots) for an empty sector
+1000:142b,186,FUN_1000_142b,ported,SpaceFlightScene.DrawScanCell,Picks scan glyph: enemies > station > star > empty
+1000:14e5,343,FUN_1000_14e5,ported,"SpaceFlightSession.StartScan,SpaceFlightSession.PollScan,SpaceFlightScene.DrawScan",I: modal sector scan with 7-tick blink of current sector; text paraphrased; host prompt 'Press a key to return.' not in EXE
+1000:163c,32,FUN_1000_163c,partial,"SpaceFlightSession.DispatchFlightKey,SpaceFlightSession.FireFront","F: fire in front view; flight view prints 'Fire?' + beep, port shows 'Front view required.' without beep"
+1000:165c,119,FUN_1000_165c,ported,SpaceSession.SetSpeed,"Front-view digit sets speed at 4 fuel per step; text paraphrased, 'Speed n' echo not shown"
+1000:16d3,574,FUN_1000_16d3,partial,"SpaceSession.SteerFlight,SpaceFlight.ApplySteering,SpaceFlightSession.Steer","Flight steering; 'Crunch!' beep missing, 'Thy shield is drained!' dropped, no-fuel text paraphrased, command echo absent"
+1000:1919,156,FUN_1000_1919,ported,"SpaceFlightSession.AimFront,SpaceFrontView.Aim","Arrow handler: flight steering or front-view aim drift for 2 fuel; text paraphrased, Left/Right/Climb/Dive echo absent"
+1000:19bd,22,FUN_1000_19bd,partial,SpaceFlightSession.DispatchFlightKey,Prints a rejection message and plays error beep (sound 1); port shows text without beep
+1000:19d3,14,FUN_1000_19d3,partial,SpaceFlightSession.DispatchFlightKey,A: 'Attack?' + beep; port shows generic 'Invalid command.' and no beep
+1000:19e1,14,FUN_1000_19e1,partial,SpaceFlightSession.DispatchFlightKey,B: 'Board?' + beep; port shows generic 'Invalid command.' and no beep
+1000:19ef,14,FUN_1000_19ef,partial,SpaceFlightSession.DispatchFlightKey,C: 'Cast?' + beep; port shows generic 'Invalid command.' and no beep
+1000:19fd,14,FUN_1000_19fd,partial,SpaceFlightSession.DispatchFlightKey,D: 'Drop?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a0b,14,FUN_1000_1a0b,partial,SpaceFlightSession.DispatchFlightKey,E: 'Enter?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a19,14,FUN_1000_1a19,partial,SpaceFlightSession.DispatchFlightKey,G: 'Get?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a27,14,FUN_1000_1a27,partial,SpaceFlightSession.DispatchFlightKey,K: 'Klimb?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a35,14,FUN_1000_1a35,partial,SpaceFlightSession.DispatchFlightKey,O: 'Open?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a43,14,FUN_1000_1a43,partial,SpaceFlightSession.DispatchFlightKey,Q: 'Quit?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a51,14,FUN_1000_1a51,partial,SpaceFlightSession.DispatchFlightKey,R: 'Ready?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a5f,14,FUN_1000_1a5f,partial,SpaceFlightSession.DispatchFlightKey,S: 'Steal?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a6d,14,FUN_1000_1a6d,partial,SpaceFlightSession.DispatchFlightKey,T: 'Transact?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a7b,14,FUN_1000_1a7b,partial,SpaceFlightSession.DispatchFlightKey,U: 'Unlock?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a89,14,FUN_1000_1a89,partial,SpaceFlightSession.DispatchFlightKey,X: 'X-it?' + beep; port shows generic 'Invalid command.' and no beep
+1000:1a97,94,FUN_1000_1a97,ported,"SpaceFrontView.Pass,SpaceFlightSession.PassFront","Space: 'Pass' in flight; front view recentres crosshair, stops drift, clears viewport ('Center' shown as 'Pass')"
+1000:1af5,44,FUN_1000_1af5,ported,SpaceFrontView.InViewport,Front viewport test 20<x<300 and 20<y<140
+1000:1b21,158,FUN_1000_1b21,ported,SpaceFrontView.NewStar,Spawns a star in a random quadrant relative to the crosshair
+1000:1bbf,42,FUN_1000_1bbf,ported,"SpaceFrontView.AdvanceFighter,SpaceFlight.JumpDirection",Sign function (-1/0/1)
+1000:1be9,65,FUN_1000_1be9,ported,SpaceFlightScene.DrawCrosshair,Draws or erases the 5x5 crosshair
+1000:1c2a,432,FUN_1000_1c2a,partial,SpaceFrontView.AdvanceStars,Advances 40 stars and aim drift (warp trail modes ported); sound 9 played twice per pass not ported
+1000:1dda,66,FUN_1000_1dda,ported,SpaceFrontView.InitializeStars,Initialises 40 stars with old positions at crosshair+3
+1000:1e1c,487,FUN_1000_1e1c,ported,SpaceFlightSession.TransferActiveShip,"Hyperjump sector step by velocity sign or heading, wraps, moves active ship to free slot at (260,90)"
+1000:2003,505,FUN_1000_2003,ported,"SpaceFlightSession.StartJump,SpaceFlightSession.FinishJumpPoll,SpaceFlightSession.CompleteJump,SpaceFrontView.DrawWarp","H: hyperjump ramp, warp passes, 100 fuel, reseed, sector transfer; text paraphrased"
+1000:21fc,86,FUN_1000_21fc,partial,"SpaceFlightSession.PollAceAcknowledgement,LauncherWindow.DrawSpaceText","20th-kill Ace panel: inset box over view with 3 lines; port blanks screen, no box, text paraphrased"
+1000:2252,417,FUN_1000_2252,partial,"SpaceFrontView.Fire,SpaceSession.Fire","Fire: beams, hit test, XP/kills, Ace; shot/hit sounds missing, >20 kills 'Thou art still a Space ace!' not shown"
+1000:23f3,344,FUN_1000_23f3,ported,SpaceFlightScene.DrawFrame,Draws the viewport border with notch dots
+1000:254b,66,FUN_1000_254b,ported,"SpaceFrontView.SpawnFighter,SpaceFrontView.ResetFighter","Spawns fighter at random position frame 0, or clears it while jumping"
+1000:258d,17,FUN_1000_258d,ported,SpaceFrontView.Redraw,Front view redraw: reset stars and draw crosshair
+1000:259e,199,FUN_1000_259e,ported,"SpaceFlightSession.Redraw,SpaceFlightScene.DrawScenery,SpaceFrontView.Redraw","Full redraw: frame, then front stars or Earth/star/station/ships"
+1000:2665,204,FUN_1000_2665,partial,SpaceSession.ResolveCollision,Fatal when overlapping within 25 of the star; 'Thy ship melts near the star!' not shown
+1000:2731,189,FUN_1000_2731,partial,SpaceSession.ResolveEarthApproach,"Earth landing in (3,3) within 25; non-shuttle fatal message 'Only space shuttles are heat shielded...' not shown; safe text paraphrased"
+1000:27ee,49,FUN_1000_27ee,ported,SpaceFlightScene.ToggleExhaust,"XOR exhaust pixel clipped to 20<x<300, 18<y<141"
+1000:281f,852,FUN_1000_281f,ported,SpaceFlightScene.PaintShuttle,Shuttle exhaust pattern per heading
+1000:2b7b,830,FUN_1000_2b7b,ported,SpaceFlightScene.PaintHeavyShip,Type 2 ship exhaust pattern per heading
+1000:2ec1,576,FUN_1000_2ec1,ported,SpaceFlightScene.ToggleExhaust,Type 1 ship exhaust pattern per heading
+1000:3109,150,FUN_1000_3109,ported,"SpaceFlightSession.EraseExhaust,SpaceFlightScene.ToggleExhaust,SpaceFlight.CountExhaust",Toggles exhaust draw state and counts down exhaust polls on erase
+1000:319f,56,FUN_1000_319f,unused,,Random -1/0/1 from 5fff; no callers or code references
+1000:31d7,345,FUN_1000_31d7,partial,"SpaceFrontView.BeginAttack,SpaceFrontView.FinishAttack,SpaceSession.TakeEnemyHit","Enemy fire: beam to one of 4 edges, bottom hits for <=321; sounds missing, 'Thy shield is drained!' dropped, text paraphrased"
+1000:3330,376,FUN_1000_3330,ported,"SpaceFrontView.AdvanceStars,SpaceFrontView.AdvanceFighter,SpaceFlightSession.BeginFrontPoll,SpaceFlightSession.FinishFrontPoll","Front poll: stars, retrace wait, fighter move/frame/respawn, attack, crosshair restore"
+1000:34a8,49,FUN_1000_34a8,ported,SpaceFlight.Advance,"Adds X velocity, wraps local X across [20,275]"
+1000:34d9,49,FUN_1000_34d9,ported,SpaceFlight.Advance,"Adds Y velocity, wraps local Y across [10,130]"
+1000:350a,93,FUN_1000_350a,partial,SpaceSession.ResolveCollision,"Collision: star, Earth, then shield damage and bounce; 'Crunch!' paraphrased, beep missing, 'Thy shield is drained!' dropped"
+1000:3567,474,FUN_1000_3567,partial,"SpaceFlightSession.ArriveAtStation,SpaceSession.ServiceAtStation,SpaceFlightSession.HandleStationKey","Docking/service/ship choice; DOS messages (welcome, vacuum death, 'Thou art in the X ship') dropped/paraphrased; 1500-poll ack bound missing"
+1000:3741,159,FUN_1000_3741,ported,SpaceFlightSession.AtBerth,"Returns berth index matching ship X, Y and heading, else -1"
+1000:37e0,139,FUN_1000_37e0,ported,SpaceFlightSession.HandleStationKey,Finds the parked ship slot at a chosen berth
+1000:386b,280,FUN_1000_386b,ported,SpaceFlightSession.AdvanceFlight,"Flight poll: erase, exhaust, move, redraw, overlap->collision else berth->dock"
+1000:3983,59,FUN_1000_3983,ported,"SpaceSession.ToggleSound,SpaceFlightSession.DispatchFlightKey","N: toggles sound flag, prints 'Noise on/off'; text paraphrased ('Sound on/off')"
+1000:39be,144,FUN_1000_39be,host,,Disk prompt 'Insert Ultima I diskette' / 'Hit space to continue...' when exec fails
+1000:3a4e,144,FUN_1000_3a4e,todo,,"Lift-off countdown 10..1 at 18 ticks each (key skips), then 'Thou hast lifted off!'; not ported"
+1000:3ade,498,FUN_1000_3ade,ported,"SpaceFlightSession.Start,SpaceFlightSession.BeginPoll,SpaceFlightSession.FinishPoll,SpaceFlightSession.DispatchKey","SPACE main: load record/banks (host), seed, draw, zero-shield check, 1500-poll key loop and dispatch"
+1000:3dd6,23,FUN_1000_3dd6,runtime,,abort: prints 'Abnormal program termination' and exits 3
+1000:3ded,27,FUN_1000_3ded,runtime,,execl-style wrapper over 401d
+1000:3e08,26,FUN_1000_3e08,runtime,,execv-style wrapper over 401d (library; no callers)
+1000:3e22,150,FUN_1000_3e22,runtime,,c_main_wrapper: sets up std handles
+1000:3eb8,19,FUN_1000_3eb8,runtime,,memset
+1000:3ecd,88,FUN_1000_3ecd,runtime,,set_critical_error_handler (INT 24h hook/unhook)
+1000:3f25,65,FUN_1000_3f25,runtime,,critical_error_handler (installed by 3ecd)
+1000:3f66,134,FUN_1000_3f66,runtime,,rt_init_memory: resize DOS memory block at startup
+1000:3fec,49,FUN_1000_3fec,runtime,,execle-style wrapper over 401d (library; no callers)
+1000:401d,62,FUN_1000_401d,runtime,,exec core: find program then load-and-run
+1000:405b,276,FUN_1000_405b,runtime,,exit: flush open streams and terminate
+1000:416f,108,FUN_1000_416f,runtime,,Writes a string plus newline to a stdio stream (stderr) for abort
+1000:41ee,78,FUN_1000_41ee,runtime,,DOS error to errno mapping
+1000:423c,14,FUN_1000_423c,runtime,,DOS result helper: clears errno or maps DOS error code via table at DS:0fe4 (like dos_clear_errno/dos_error_to_errno)
+1000:424a,15,FUN_1000_424a,runtime,,"dos_check_result: on carry, map DOS error to errno"
+1000:4259,20,FUN_1000_4259,runtime,,dos_ioctl get device info (INT 21h 4400h); used by open() to detect devices
+1000:426d,26,FUN_1000_426d,runtime,,"_exit: calls exit hook at DS:1040, then INT 21h 4Ch"
+1000:4287,13,FUN_1000_4287,runtime,,Sets exit hook pointer DS:1040; no callers
+1000:4294,121,FUN_1000_4294,runtime,,"exec_find_program: try program name, then .COM/.EXE extensions, check attributes"
+1000:430d,369,FUN_1000_430d,runtime,,"execve-style: build environment block and command tail, call exec loader"
+1000:447e,728,FUN_1000_447e,runtime,,"_flsbuf: stdio buffer flush / putc slow path, text-mode CR insertion"
+1000:4756,17,FUN_1000_4756,runtime,,dos_open (INT 21h 3Dh)
+1000:4767,14,FUN_1000_4767,runtime,,dos_close (INT 21h 3Eh)
+1000:4775,20,FUN_1000_4775,runtime,,dos_read (INT 21h 3Fh)
+1000:4789,36,FUN_1000_4789,runtime,,dos_lseek (INT 21h 42h)
+1000:47ad,41,FUN_1000_47ad,runtime,,"dos_write (INT 21h 40h), short write sets disk-full errno"
+1000:47d6,150,FUN_1000_47d6,runtime,,malloc: first-fit free list with sbrk growth
+1000:486d,12,FUN_1000_486d,runtime,,Duplicate malloc search body; no callers
+1000:4879,140,FUN_1000_4879,runtime,,"free / _free_block: insert into free list, coalesce"
+1000:4906,28,FUN_1000_4906,runtime,,free wrapper (frees only when third arg is 0); no callers
+1000:4922,83,FUN_1000_4922,runtime,,"exec helper: scan program name for '.', ':', '\' or '/' via CS:4965 dispatch table"
+1000:49a3,128,FUN_1000_49a3,runtime,,Copy file name and replace/append extension (exec .COM/.EXE search)
+1000:4a23,290,FUN_1000_4a23,runtime,,"write(): text-mode LF to CRLF translation, 128-byte chunks"
+1000:4b45,91,FUN_1000_4b45,runtime,,_getbuf: allocate stdio buffer
+1000:4d23,554,FUN_1000_4d23,runtime,,"exec loader (load_and_run_exe): reads MZ header, relocates and jumps; replaced by OutTransfer handoff"
+1000:4f4e,20,FUN_1000_4f4e,runtime,,dos_get_attributes (INT 21h 43h)
+1000:4f62,21,FUN_1000_4f62,runtime,,strcpy
+1000:4f77,23,FUN_1000_4f77,runtime,,strlen
+1000:4f8e,73,FUN_1000_4f8e,runtime,,_fd_lookup: find handle entry in DS:1052 table
+1000:4fd7,213,FUN_1000_4fd7,runtime,,lseek with Ctrl-Z end-of-file backtracking for text files
+1000:50ac,75,FUN_1000_50ac,runtime,,strncpy_z: bounded copy with terminator (called from 4922 table tail)
+1000:50f7,13,FUN_1000_50f7,runtime,,sbrk wrapper
+1000:5105,13,FUN_1000_5105,runtime,,sbrk wrapper; no callers
+1000:5113,11,FUN_1000_5113,runtime,,sbrk (grow DS heap via INT 21h 4Ah); no callers
+1000:511f,157,FUN_1000_511f,runtime,,sbrk core
+1000:51bd,199,FUN_1000_51bd,runtime,,"read(): text-mode CR stripping, Ctrl-Z end of file"
+1000:5284,109,FUN_1000_5284,host,OutSpaceDeparture,"Video adapter detection (Tandy ROM string, EGA via INT 10h); host takes adapter from the OUT handoff"
+1000:52f1,27,FUN_1000_52f1,host,LauncherWindow.DrawSpaceText,Set BIOS text cursor position (INT 10h AH=2); host positions text itself
+1000:530c,53,FUN_1000_530c,host,LauncherWindow.DrawSpacePixels,"Set CGA 320x200 mode and palette (port 3D8h, INT 10h)"
+1000:5341,29,FUN_1000_5341,host,LauncherWindow.DrawSpaceText,Write one character with colour via BIOS (INT 10h)
+1000:535e,49,FUN_1000_535e,host,LauncherWindow.DrawSpaceText,Print string at cursor in a colour via BIOS; host draws text in its own font
+1000:538f,664,FUN_1000_538f,ported,"SpaceFlightScene.DrawFrame,SpaceFlightScene.ClearViewport,SpaceFlightScene.DrawScan","Fill rectangle in colour, all adapters (frame borders, viewport clear, scan panel)"
+1000:5627,28,FUN_1000_5627,ported,SpaceKeyboard.Decode,Fold ASCII lowercase to uppercase
+1000:5643,31,FUN_1000_5643,host,,"Restore text mode (port 3D8h, INT 10h) before invalid-side abort in 063a"
+1000:5662,162,FUN_1000_5662,todo,,"Draws '►' glyph (char 10h plus line outline) at a text cell: the (0,24) command prompt marker and Ztats header; host draws none"
+1000:5704,165,FUN_1000_5704,todo,,Draws '◄' glyph at a text cell; only used by Ztats header and '% More' break (662f/64e6)
+1000:57a9,35,FUN_1000_57a9,todo,,strlen used only by Ztats list (6586) for dot-leader padding
+1000:57cc,55,FUN_1000_57cc,todo,,"Blocking key wait with cursor, 3-tick poll; used by Ztats 'Press Space' (5ae8) and disk prompt 39be (host)"
+1000:5803,21,FUN_1000_5803,ported,"SpaceCombatRandom.Reseed,SpaceCombatRandom.Seed",Set RNG seed word DS:12fc
+1000:5818,34,FUN_1000_5818,ported,SpaceFlightScene.DrawScan,Line-to wrapper over 585b (scan frame lines in 0f62/14e5)
+1000:583a,33,FUN_1000_583a,ported,"SpaceFlightScene.DrawBeam,SpaceFlightScene.DrawScan",Line wrapper over 585b
+1000:585b,186,FUN_1000_585b,ported,"SpaceFlightScene.DrawBeam,SpaceFlightScene.ScanLine",Bresenham line core plotting via 59eb
+1000:5915,152,FUN_1000_5915,host,LauncherWindow.DrawSpaceText,"Print unsigned number padded to width in a colour via BIOS; host formats numbers, callers' red-below-100 colouring not shown"
+1000:59ad,30,FUN_1000_59ad,host,LauncherWindow.DrawSpaceText,BIOS write character (INT 10h) for 5915
+1000:59cb,32,FUN_1000_59cb,ported,"SpaceFlightScene.DrawPattern,SpaceFlightScene.DrawStar,SpaceFlightScene.DrawCrosshair","Set pixel colour, CGA/Tandy/EGA (scenery patterns, stars, crosshair)"
+1000:59eb,250,FUN_1000_59eb,ported,SpaceFlightScene.Pixel,"Set pixel colour, register-argument variant used by lines, fills and cursor"
+1000:5ae8,100,FUN_1000_5ae8,todo,,"'Press Space to continue:' prompt, waits Space/Enter, clears bottom line; only used by Ztats (662f/64e6)"
+1000:5b4c,33,FUN_1000_5b4c,partial,"SpaceFlightSession.Message,LauncherWindow.DrawSpaceText",Print message line and scroll message window; host shows only the latest message (no scrolling history)
+1000:5b6d,25,FUN_1000_5b6d,host,LauncherWindow.AdvanceSpace,Wait N BIOS timer ticks; host uses its BIOS-tick clock
+1000:5b86,59,FUN_1000_5b86,host,LauncherWindow.AdvanceSpace,"Hooks INT 1Ch, busy-waits for tick count, restores vector"
+1000:5bd3,41,FUN_1000_5bd3,ported,SpaceCombatRandom.ClockWord,"DOS time (INT 21h 2Ch) folded to 12-bit word, XOR 91EBh"
+1000:5bfc,80,FUN_1000_5bfc,todo,,Draws filled bar with edge lines across rows 152-159; only used by Ztats (662f/64e6)
+1000:5c4c,54,FUN_1000_5c4c,todo,,Draws top bar rows 0-8 with line; only used by Ztats (662f)
+1000:5c82,117,FUN_1000_5c82,partial,LauncherWindow.DrawSpaceText,Scroll the 4-line message window up one text line and clear the bottom line; host has a single message line
+1000:5cf7,47,FUN_1000_5cf7,host,"LauncherWindow.AdvanceSpaceFront,SpaceAssets.Retraces",Wait N vertical retraces (port 3DAh); host times retrace counts on a stopwatch
+1000:5d26,29,FUN_1000_5d26,todo,,Sound effect dispatcher: index <10 into DS:1152 table of PC-speaker routines (5d43-5e15); SPACE sounds not ported
+1000:5e35,86,FUN_1000_5e35,host,SpaceAssets.Load,Read file (fopen rb/fread/fclose) with 'Insert Ultima I diskette' retry; loads inuse.u1 and sprite banks
+1000:5e8b,86,FUN_1000_5e8b,host,SpaceSession.Return,Write file (wb) with disk retry; writes inuse.u1 on return; host returns an in-memory OutTransfer
+1000:5ee1,125,FUN_1000_5ee1,host,SpacePackedBlitter.Draw,Build per-adapter scanline offset table; port uses a linear surface without bank interleave
+1000:5f5e,161,FUN_1000_5f5e,host,"OutSpaceDeparture,SpaceFlightScene.DrawScenery","Video init: detect adapter, set colour scheme (white/blue/red/cyan or CGA 3/2/1/3), force-CGA flag, set mode"
+1000:5fff,63,FUN_1000_5fff,ported,SpaceCombatRandom.Next,"RNG: add 9248h, rotate right 3, fold low 10 bits into [lo,hi], hi capped at 255 (cap applied by callers)"
+1000:603e,248,FUN_1000_603e,ported,"SpacePackedBlitter.Draw,SpaceFlightScene.DrawShip",Flight ship sprite XOR blit with overlap detect; rows outside 18-141 skipped
+1000:6136,24,FUN_1000_6136,ported,SpaceFlightScene.DrawShip,EGA latch read of plane 0 for overlap test before XOR write
+1000:614e,168,FUN_1000_614e,ported,SpaceFlightScene.DrawFighter,Combat fighter sprite: OR to draw / AND-not to erase
+1000:61f6,65,FUN_1000_61f6,unused,,Is-vowel test (A/E/I/O/U after toupper); no callers or pointer references
+1000:6237,21,FUN_1000_6237,todo,,Player level = XP/1000 + 1; only used by Ztats (662f)
+1000:624c,41,FUN_1000_624c,unused,,"Screen quadrant from (x>83, y>77); no callers or pointer references"
+1000:6275,58,FUN_1000_6275,ported,"SpaceFlightSession.HandleStationKey,LauncherWindow.ReadSpaceKey","Read key, uppercase, wait 3 ticks if none else 1 tick"
+1000:62af,41,FUN_1000_62af,partial,SpaceFlightSession.HandleStationKey,Docking key wait: up to 1500 polls then returns 0; port waits indefinitely (no timeout or reprompt)
+1000:62d8,107,FUN_1000_62d8,partial,SpaceSession.Return,"Prints HP (clamped 0-9999, red <100) in the Shld slot; only reached on fatal path, host never shows it"
+1000:6343,107,FUN_1000_6343,partial,SpaceSession.Return,"Prints Food (clamped 0-9999, red <100) in the Fuel slot; only reached on fatal path, host never shows it"
+1000:63ae,75,FUN_1000_63ae,ported,"SpaceSession.Fire,LauncherWindow.DrawSpaceText","Caps XP at 9999 and prints it at row 23; text paraphrased, host shows XP in front view only"
+1000:63f9,75,FUN_1000_63f9,partial,SpaceSession.ServiceAtStation,Caps record coins at 9999 and prints them after docking; host shows no coins and lacks the 9999 write-back
+1000:6444,121,FUN_1000_6444,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references
+1000:64bd,41,FUN_1000_64bd,todo,,Print N '.' leader characters; Ztats list only
+1000:64e6,74,FUN_1000_64e6,todo,,"Ztats '% More' page break: header glyphs, Press Space, clear list area"
+1000:6530,59,FUN_1000_6530,todo,,Ztats list cursor: two columns of 13 rows
+1000:656b,27,FUN_1000_656b,todo,,Ztats list value: number padded with '.' to width 4
+1000:6586,169,FUN_1000_6586,todo,,"Ztats list: prints nonzero entries with names, dot leaders and counts, highlights equipped item"
+1000:662f,713,FUN_1000_662f,todo,,"Z Ztats screen: player, level, sex/race/class, stats, pence/silver/gold, Enemy vessels, inventory; port says 'Not ported yet.'"
+1000:68f8,246,FUN_1000_68f8,ported,SpaceFlightScene.ToggleExhaust,"XOR pixel, all adapters (exhaust plumes via 27ee)"
+1000:69f1,39,FUN_1000_69f1,host,LauncherWindow.DrawSpacePixels,Set Tandy 16-colour mode (INT 10h)
+1000:6a18,39,FUN_1000_6a18,host,LauncherWindow.DrawSpacePixels,Set EGA mode (INT 10h)
+1000:6a3f,153,FUN_1000_6a3f,ported,"SpaceKeyboard.Decode,LauncherWindow.QueueSpaceKey","Nonblocking key read; arrows to 1-4, F1-F10 to C9h-D2h; toggles cursor block (6ad8) when a colour is given"
+1000:6ad8,79,FUN_1000_6ad8,todo,,Draws colour-cycling 8x8 block at the text cursor (blinking input cursor during the key loop); host draws no cursor
+1000:6b27,16,FUN_1000_6b27,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer wrapper; host clears its key queue
+1000:6b37,32,FUN_1000_6b37,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer (skipped on PCjr ID FFh)
+1000:6b57,115,FUN_1000_6b57,runtime,,fclose
+1000:6bca,74,FUN_1000_6bca,runtime,,fopen: find free FILE slot
+1000:6c14,353,FUN_1000_6c14,runtime,,"_openfile: parse r/w/a, b/+ mode and open"
+1000:6d75,110,FUN_1000_6d75,runtime,,fread
+1000:6de3,108,FUN_1000_6de3,runtime,,fwrite
+1000:6e4f,72,FUN_1000_6e4f,runtime,,close
+1000:6e97,562,FUN_1000_6e97,runtime,,"open: flags, create/truncate, device raw mode via ioctl"
+1000:70c9,37,FUN_1000_70c9,runtime,,creat wrapper over open; no callers
+1000:70ee,410,FUN_1000_70ee,runtime,,"_filbuf: refill read buffer, text-mode CR/Ctrl-Z handling"
+1000:7288,18,FUN_1000_7288,runtime,,dos_ioctl set device info (INT 21h 4401h)
+1000:729a,17,FUN_1000_729a,runtime,,dos_create (INT 21h 3Ch)
+1000:72ab,13,FUN_1000_72ab,runtime,,dos_create_new (INT 21h 5Bh)
+1000:72b8,17,FUN_1000_72b8,runtime,,dos_create_unique (INT 21h 5Ah)

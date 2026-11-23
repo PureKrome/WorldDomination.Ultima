@@ -19,7 +19,10 @@ See docs/port-ledger/README.md for the status values.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('GEN.EXE', 'OUT.EXE', 'SPACE.EXE', 'MONDAIN.EXE', 'ULTIMA.EXE')]
-    [string]$Exe
+    [string]$Exe,
+
+    # Review results to apply: CSV files with columns address,status,port,note.
+    [string[]]$Review = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -103,8 +106,11 @@ $sourceRoot = Join-Path $root 'src'
 Get-ChildItem -LiteralPath $sourceRoot -Recurse -Filter *.cs -File |
     Where-Object { $_.FullName -notmatch '[\\/](bin|obj|DomainTests)[\\/]' } |
     ForEach-Object {
-        $folder = [regex]::Match($_.FullName, '[\\/]Domain[\\/](Gen|Out|Space|Mondain)[\\/]')
-        $context = if ($folder.Success) { $folder.Groups[1].Value.ToUpperInvariant() } else { '' }
+        # Domain/Launcher holds the ULTIMA.EXE port.
+        $folder = [regex]::Match($_.FullName, '[\\/]Domain[\\/](Gen|Out|Space|Mondain|Launcher)[\\/]')
+        $context = if (-not $folder.Success) { '' }
+        elseif ($folder.Groups[1].Value -eq 'Launcher') { 'ULTIMA' }
+        else { $folder.Groups[1].Value.ToUpperInvariant() }
         Add-Citations $_.FullName $context (Get-Content -LiteralPath $_.FullName) $true
     }
 
@@ -124,6 +130,17 @@ if (Test-Path -LiteralPath $ledgerPath) {
     foreach ($row in Import-Csv -LiteralPath $ledgerPath) {
         if ($row.status -notin $statuses) { throw "Invalid status '$($row.status)' for $($row.address) in $ledgerPath." }
         $existing[$row.address.ToLowerInvariant()] = $row
+    }
+}
+
+$known = @{}
+foreach ($f in $functions) { $known[$f.Address] = $true }
+foreach ($path in $Review) {
+    foreach ($row in Import-Csv -LiteralPath $path) {
+        $address = $row.address.Trim().ToLowerInvariant()
+        if (-not $known.ContainsKey($address)) { throw "$path names $address, which is not a function in the export." }
+        if ($row.status -notin $statuses) { throw "Invalid status '$($row.status)' for $address in $path." }
+        $existing[$address] = [pscustomobject]@{ status = $row.status; port = $row.port; note = $row.note }
     }
 }
 

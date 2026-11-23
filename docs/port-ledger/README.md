@@ -27,6 +27,8 @@ function has been ported, so nothing in the original EXE is missed.
 
 ```powershell
 ./scripts/Update-PortLedger.ps1 -Exe OUT.EXE
+# apply review results (CSV: address,status,port,note)
+./scripts/Update-PortLedger.ps1 -Exe OUT.EXE -Review work/port-ledger/OUT.EXE.review-1.csv
 ```
 
 The script needs the local Ghidra export (`analysis/ghidra-out/`, never committed). It adds new
