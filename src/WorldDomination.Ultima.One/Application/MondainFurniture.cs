@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Mondain;
 using WorldDomination.Ultima.One.Domain.Out.Sound;
@@ -118,7 +119,7 @@ internal sealed partial class LauncherWindow
     }
 
     // 3ad7: the border GEN left on screen, which neither OUT nor MONDAIN clears.
-    private void DrawMondainBorder(ReadOnlySpan<int> palette) => MondainFrame.Paint(
+    private void DrawMondainBorder(ReadOnlySpan<int> palette) => GenBorder.Paint(
         _rgb,
         palette[MondainColours.Frame(_mondainAdapter)],
         palette[MondainColours.Bright(_mondainAdapter)],

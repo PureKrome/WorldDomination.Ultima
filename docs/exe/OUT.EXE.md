@@ -160,6 +160,16 @@ The outdoor view is **19 × 9 tiles** of 16×16 pixels (304 × 144) with an 8-pi
 view cell **(9, 4)**. `view_to_map_x(col)` = `(playerX − 9 + col) mod 168`, `view_to_map_y(row)` =
 `(playerY − 4 + row) mod 156`. `in_view(col,row)` checks 0–18 / 0–8.
 
+The border around the view is not drawn by OUT. `main` calls `b2ae(0)`, which sets no video mode, and OUT never clears the
+whole screen, so the frame GEN drew with `3ad7` before the exec (`GEN 1643` clears the screen first) stays: bars in `DS:2042`,
+edge lines in `DS:2040` at (7,7)-(312,152), the line at y `0x9f`, the status split at x `0xf1`/`0xf6` down to y 199 and black
+notches at the **top** corners only ([GEN notes](GEN.EXE.md)). OUT touches the frame in three ways and never paints a
+notch (`GEN 048a`): `c47c`, `1cf6`, `b9e2` and the other redraws clear only the view `a074(8,8,0x137,0x97)` and the
+message area (`a074(0,0xc0,0xe6,199)`, `ab39`); `ad9d`/`ad4d` cut the top and bottom title bands (x `0x50`-`0xd8`) in `DS:3a72` and
+redraw the lines at y 7, `0x98` and `0x9f` in `DS:3a70`; `1d35`/`ba27` (`a074(0x7f,0,199,6)`) and
+`cmd_ztats` `bfe6` (`a074(100,0,0xdc,6)`) refill the top title strip in `DS:3a72` with the line at y 7 in `DS:3a70`. The port draws the `3ad7` frame (`GenBorder.Paint`) under
+the view and does not yet cut the title bands in OUT (the dungeon labels and screen titles are text over the frame).
+
 `tile_at(x, y)` returns the object at (x, y) if there is one (monster or vehicle), otherwise the map tile.
 
 ### Moving: `cmd_move` → `can_move_overworld(dir)` (`1000:04af`)

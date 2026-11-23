@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Mondain;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -6,49 +7,6 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class MondainFrameTests
 {
     private const int Black = 0, Frame = 1, Bright = 2, Dirt = 9;
-
-    [Fact]
-    public void Paint_DrawsTheBarsAndTheEdgeLines()
-    {
-        // Arrange.
-        var screen = new int[MondainFrame.Width * 200];
-
-        // Act.
-        MondainFrame.Paint(screen, Frame, Bright, Black);
-
-        // Assert. Bars, then the inner edge lines at x 7 and 0x138 and y 7 and 0x98.
-        At(screen, 3, 100).ShouldBe(Frame);
-        At(screen, 0x13b, 100).ShouldBe(Frame);
-        At(screen, 100, 3).ShouldBe(Frame);
-        At(screen, 100, 0x9b).ShouldBe(Frame);
-        At(screen, 7, 100).ShouldBe(Bright);
-        At(screen, 0x138, 100).ShouldBe(Bright);
-        At(screen, 100, 7).ShouldBe(Bright);
-        At(screen, 100, 0x98).ShouldBe(Bright);
-        At(screen, 100, 0x9f).ShouldBe(Bright);
-        At(screen, 8, 8).ShouldBe(Black);
-        At(screen, 100, 0xa0).ShouldBe(Black);
-    }
-
-    [Fact]
-    public void Paint_SplitsTheStatusColumnAndNotchesTheTopCorners()
-    {
-        // Arrange.
-        var screen = new int[MondainFrame.Width * 200];
-
-        // Act.
-        MondainFrame.Paint(screen, Frame, Bright, Black);
-
-        // Assert.
-        At(screen, 0xf1, 180).ShouldBe(Bright);
-        At(screen, 0xf6, 199).ShouldBe(Bright);
-        At(screen, 0xf3, 180).ShouldBe(Frame);
-        At(screen, 0, 0).ShouldBe(Black);
-        At(screen, 3, 1).ShouldBe(Black);
-        At(screen, 0x13f, 0).ShouldBe(Black);
-        At(screen, 0x13f, 3).ShouldBe(Black);
-        At(screen, 10, 10).ShouldBe(Black);
-    }
 
     [Fact]
     public void EraseTopBand_RemovesTheTitleAndKeepsTheBorderLine()
@@ -124,7 +82,7 @@ public sealed class MondainFrameTests
         }
 
         // Act. The arena redraw repaints the border.
-        MondainFrame.Paint(screen, Frame, Bright, Black);
+        GenBorder.Paint(screen, Frame, Bright, Black);
 
         // Assert.
         screen.ShouldBe(original);
@@ -139,7 +97,7 @@ public sealed class MondainFrameTests
     private static int[] Painted()
     {
         var screen = new int[MondainFrame.Width * 200];
-        MondainFrame.Paint(screen, Frame, Bright, Black);
+        GenBorder.Paint(screen, Frame, Bright, Black);
         return screen;
     }
 

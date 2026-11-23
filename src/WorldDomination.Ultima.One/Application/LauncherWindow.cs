@@ -594,6 +594,13 @@ internal sealed partial class LauncherWindow : Form
         };
     }
 
+    // 3ad7 in the adapter's frame (DS:2042) and bright (DS:2040) colours.
+    private void PaintGenBorder(ReadOnlySpan<int> palette) => GenBorder.Paint(
+        _rgb,
+        palette[_gen?.Adapter == VideoAdapter.Cga ? 2 : 1],
+        palette[^1],
+        palette[0]);
+
     private void DrawFrame()
     {
         var indices = _session.Pixels;
@@ -618,6 +625,9 @@ internal sealed partial class LauncherWindow : Form
             // OUT view starts at (8, 8) in the shared 320 × 200 frame.
             const int border = 8;
             Array.Fill(_rgb, palette[0]);
+
+            // GEN 3ad7 drew the whole frame before it launched OUT; OUT clears only the view and the message area.
+            PaintGenBorder(palette);
             overworld.DrawView(_outPixels);
             _speaker.Play(overworld.TakeSounds());
             for (int y = 0; y < OutSession.ViewHeight; y++)
@@ -627,6 +637,12 @@ internal sealed partial class LauncherWindow : Form
                     _rgb[(y + border) * _frame.Width + x + border] = palette[_outPixels[y * OutSession.ViewWidth + x]];
                 }
             }
+        }
+        else if (_gen is { Screen: GenScreen.OutHandoff } && _genText is not null)
+        {
+            // GEN 1000:1643 clears the screen, then 1000:3ad7 draws the loading frame.
+            Array.Fill(_rgb, palette[0]);
+            PaintGenBorder(palette);
         }
         else
         {
@@ -656,8 +672,6 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (_gen is { Screen: GenScreen.OutHandoff } && _out is null && _genText is { } loadingText)
         {
-            // GEN 1000:1643 clears the screen, then 1000:3ad7 draws the OUT-style loading frame.
-            GenFrame.DrawLoading(graphics, ToColor(palette[_gen.Adapter == VideoAdapter.Cga ? 2 : 1]), ToColor(palette[^1]), ToColor(palette[0]));
             foreach (var line in loadingText.Lines(_gen))
             {
                 DrawText(graphics, line, palette[line.Color]);
@@ -667,12 +681,6 @@ internal sealed partial class LauncherWindow : Form
         {
             using var border = new SolidBrush(ToColor(palette[gen.Adapter == VideoAdapter.Cga ? 2 : 1]));
             using var edge = new Pen(ToColor(palette[^1]));
-            int bottom = _out is null ? 193 : OutSession.ViewHeight + 9;
-            graphics.FillRectangle(border, 0, 0, 320, 7);
-            graphics.FillRectangle(border, 0, 7, 7, bottom - 7);
-            graphics.FillRectangle(border, 313, 7, 7, bottom - 7);
-            graphics.FillRectangle(border, 0, bottom, 320, 7);
-            graphics.DrawRectangle(edge, 7, 7, 305, bottom - 8);
             if (_out is { } outSession)
             {
                 // OUT colour roles (b2ae): text DS:3a76, the warning DS:3a74 and the plain white DS:3a70.
@@ -737,7 +745,14 @@ internal sealed partial class LauncherWindow : Form
             }
             else
             {
-                GenFrame.DrawNotches(graphics, ToColor(palette[0]), bottom: true);
+                // 05b2: the GEN screens' own border ends at row 199, so it takes the 048a notches at the bottom too.
+                const int bottom = 193;
+                graphics.FillRectangle(border, 0, 0, 320, 7);
+                graphics.FillRectangle(border, 0, 7, 7, bottom - 7);
+                graphics.FillRectangle(border, 313, 7, 7, bottom - 7);
+                graphics.FillRectangle(border, 0, bottom, 320, 7);
+                graphics.DrawRectangle(edge, 7, 7, 305, bottom - 8);
+                GenFrame.DrawNotches(graphics, ToColor(palette[0]));
                 foreach (var line in genText.Lines(gen))
                 {
                     DrawText(graphics, line, palette[line.Color]);
