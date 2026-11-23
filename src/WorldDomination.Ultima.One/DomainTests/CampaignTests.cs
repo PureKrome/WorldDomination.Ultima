@@ -352,7 +352,20 @@ public sealed class CampaignTests
         _ = session.Move(OutDirection.West);
         _ = session.Enter();
         _ = session.Move(OutDirection.East);
-        Keys(session, "T ");
+        Keys(session, "T");
+        bool waiting = session.IsAnimating;
+        string promptWhileWaiting = session.MessageRows[3];
+        var cursorWhileWaiting = session.CursorCell;
+        bool refused = !session.Interact(' ');
+        int waited = 0;
+        while (session.IsAnimating)
+        {
+            _ = session.AdvanceDosTimerTick();
+            waited++;
+        }
+
+        string promptAfterWaiting = session.MessageRows[3];
+        Keys(session, " ");
         int afterReport = Read(session, 0x3a + 2 * castle);
         int beforeGet = session.Food;
         _ = session.Move(OutDirection.East);
@@ -368,6 +381,12 @@ public sealed class CampaignTests
         killMessages.ShouldContain(OutText.CompletedQuest);
         killSounds.Take(3).ShouldBe([7, 2, 5]); // Swing (0c52), weapon hit (0953), then quest done (5085).
         afterReport.ShouldBe(0);
+        waiting.ShouldBeTrue(); // 7738: ac2b(10) before ab39 prints its prompt; the key waits in the BIOS buffer.
+        promptWhileWaiting.ShouldBeEmpty();
+        cursorWhileWaiting.ShouldBeNull();
+        refused.ShouldBeTrue();
+        waited.ShouldBe(10);
+        promptAfterWaiting.ShouldBe(OutText.ContinuePrompt);
         Read(session, FirstGem + 2 * gem).ShouldBe(2);
         Enumerable.Range(0, 4).Where(index => index != gem)
             .Select(index => Read(session, FirstGem + 2 * index)).ShouldAllBe(count => count == 0);
@@ -501,6 +520,15 @@ public sealed class CampaignTests
         bool waits = session.IsInteracting;
         var princessScreen = session.InteractionCells.ToArray();
         uint atPrompt = session.Turns;
+        bool princessWait = session.IsAnimating;
+        bool princessRefused = !session.Interact(' ');
+        int princessTicks = 0;
+        while (session.IsAnimating)
+        {
+            _ = session.AdvanceDosTimerTick();
+            princessTicks++;
+        }
+
         Keys(session, " ");
         var saved = session.CaptureTransfer().Record;
 
@@ -520,6 +548,9 @@ public sealed class CampaignTests
         princessScreen.ShouldContain(new OutTextCell(0xc, shift + 8, OutText.Saved4, OutTextColor.Normal));
         princessScreen.Length.ShouldBe(shift == 0 ? 8 : 4);
         atPrompt.ShouldBe(beforeExit);
+        princessWait.ShouldBeTrue(); // 4bd6: ac2b(5) before 2141 polls for a key.
+        princessRefused.ShouldBeTrue();
+        princessTicks.ShouldBe(5);
         session.Turns.ShouldBe(beforeExit + 1);
         session.Zone.ShouldBe(OutZone.Overworld);
         session.HitPoints.ShouldBe(650);
@@ -617,6 +648,11 @@ public sealed class CampaignTests
     {
         foreach (char key in keys)
         {
+            while (session.IsAnimating)
+            {
+                _ = session.AdvanceDosTimerTick(); // The ac2b wait of 4bd6 or 7738 ends before the key is read.
+            }
+
             _ = session.Interact(key);
         }
     }

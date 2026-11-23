@@ -17,15 +17,53 @@ public sealed class OutMessageTests
     [InlineData(1234, new[] { OutText.ThouDostFind + "4" + OutText.Copper, " 3" + OutText.Silver + " 1" + OutText.Gold })]
     [InlineData(3000, new[] { OutText.ThouDostFind + " 3" + OutText.Gold })]
     [InlineData(100, new[] { OutText.ThouDostFind })]
-    public void CoinLines_PairsCopperSilverAndGoldTwoToALine(int coins, string[] expected)
+    public void Coins_PairsCopperSilverAndGoldTwoToALine(int coins, string[] expected)
     {
         // Arrange. 0761 prints the units, the tens digit and the thousands; the hundreds are not shown.
+        var lines = new List<string>();
+        var writer = new OutLineWriter(lines);
+        writer.Print(OutText.ThouDostFind); // The caller's inline prefix (0953, 1351).
 
         // Act.
-        var lines = OutText.CoinLines(OutText.ThouDostFind, coins);
+        writer.Coins(coins, 0);
 
         // Assert.
         lines.ShouldBe(expected);
+        writer.Open.Text.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Coins_GainCappedToZero_PrintsNothingAndLeavesThePrefixOpen()
+    {
+        // Arrange. 0761 prints everything, the DS:018f/018d terminator included, inside if (param_1 != 0).
+        var lines = new List<string>();
+        var writer = new OutLineWriter(lines);
+        writer.Print(OutText.KilledThe + "QA imp");
+
+        // Act.
+        writer.Coins(0, 6);
+        writer.ResetCursor(); // bd65 follows and ends with 9fd6(1,0x18).
+
+        // Assert.
+        lines.ShouldBeEmpty();
+        writer.Open.ShouldBe(new OutOpenRow(OutText.KilledThe + "QA imp", 0));
+    }
+
+    [Fact]
+    public void Print_AfterTheCursorReset_OverwritesTheOpenRowAndKeepsItsTail()
+    {
+        // Arrange. a043 draws characters at the cursor without clearing the rest of row 24.
+        var lines = new List<string>();
+        var writer = new OutLineWriter(lines);
+        writer.Print("Killed the QA imp");
+        writer.ResetCursor();
+
+        // Act.
+        writer.Line("Wolf");
+
+        // Assert.
+        lines.ShouldBe(["Wolfed the QA imp"]);
+        writer.Open.ShouldBe(new OutOpenRow("", 0));
     }
 
     [Theory]

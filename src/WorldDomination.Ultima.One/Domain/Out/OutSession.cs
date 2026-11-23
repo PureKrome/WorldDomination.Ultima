@@ -47,6 +47,11 @@ public sealed partial class OutSession
     private readonly List<int> _sounds = [];
     private const int BlockedSound = 0, CommandSound = 1, DeathSound = 2, StepSound = 4, ResurrectedSound = 5;
     private readonly List<string> _turnMessages = [];
+    private OutLineWriter? _writer;
+    private int _delayTicks;
+
+    // The message cursor of the current command over its turn messages (a043, ac0a, 9fd6).
+    private OutLineWriter Writer => _writer ??= new(_turnMessages);
 
     internal event Action<int>? DungeonMonsterKilled;
     internal DungeonRun? ActiveDungeon => _dungeon;
@@ -69,6 +74,12 @@ public sealed partial class OutSession
     public string? MoveText { get; private set; }
     /// <summary>Current OUT turn count, including the previously saved turns.</summary>
     public uint Turns { get; private set; }
+    /// <summary>
+    /// The status panel values (hit points, food, experience, coins) as DOS has drawn them. During an attack animation the
+    /// redraws (bc8f, bd65, bdb0) come at fixed points, not when the record changes.
+    /// </summary>
+    public IReadOnlyList<int> StatusValues => _animation is { } frames ? frames[_frame].Status.ToArray() : [HitPoints, Food, Experience, Coins];
+
     /// <summary>Displayed hit points.</summary>
     public int HitPoints => _record.HitPoints;
     /// <summary>Displayed food.</summary>
@@ -238,8 +249,10 @@ public sealed partial class OutSession
             _clock.GetLocalNow(),
             ShownTiles);
         _animation = null;
+        _delayTicks = 0;
         _dungeon = null;
-        _turnMessages.Clear();
+        ClearTurn();
+        _open = _inherit = default;
         _area.Clear();
         CommandLine = string.Empty;
         _interior = null;
@@ -271,6 +284,11 @@ public sealed partial class OutSession
     {
         if (IsInteracting)
         {
+            if (IsAnimating)
+            {
+                return false; // ac2b has not returned yet: the key waits in the BIOS buffer.
+            }
+
             if (_dialogue.Reply(key))
             {
                 CommandLine = _dialogue.Message;
@@ -889,11 +907,14 @@ public sealed partial class OutSession
         Turns = unchecked(Turns + 1);
         if (outside)
         {
-            _survival.Act(_waterPhase, _turnMessages, Play);
+            _survival.Act(_waterPhase, Writer, Play);
             _survival.ConsumeFood();
         }
         else
         {
+            // 0761 prints nothing for a gain capped to 0, so the prefix its caller printed stays open and the next text continues it.
+            var dangling = _dungeon?.TakeOpenRow() ?? default;
+            int firstNew = _turnMessages.Count;
             _dungeon?.Act(_record, _turnMessages);
             if (_dungeon is { } active && _dungeonData is { } data)
             {
@@ -902,6 +923,18 @@ public sealed partial class OutSession
                 var labels = new List<string>();
                 new DungeonView(data, new byte[ViewWidth * ViewHeight], _handoff.Adapter, labels).Draw(active);
                 _turnMessages.AddRange(labels);
+            }
+
+            if (dangling.Text.Length > 0)
+            {
+                if (_turnMessages.Count > firstNew)
+                {
+                    _turnMessages[firstNew] = dangling.Overlay(_turnMessages[firstNew]);
+                }
+                else
+                {
+                    _open = dangling;
+                }
             }
 
             // 8ceb runs 2a73 in towns and castles; it skips NPCs while [8b9c] still holds the old zone.
@@ -913,6 +946,11 @@ public sealed partial class OutSession
                     _turnMessages,
                     Play);
             }
+        }
+
+        if (_writer is { } writer && writer.Open.Text.Length > 0)
+        {
+            _open = writer.Open; // 0cf3 left the Killed the line open, and bd65 put the cursor back at column 1.
         }
 
         StartAnimation();
@@ -1031,7 +1069,7 @@ public sealed partial class OutSession
         }
 
         CommitMessages();
-        _turnMessages.Clear();
+        ClearTurn();
         CommandLine = OutText.PassWord; // The idle timeout passes the turn like Space.
         AfterCommand();
         return true;
@@ -1042,7 +1080,7 @@ public sealed partial class OutSession
     private void BeforeKeyCommand()
     {
         CommitMessages();
-        _turnMessages.Clear();
+        ClearTurn();
         _pollTicks = 0;
         RecordMainPoll();
     }
@@ -1107,7 +1145,7 @@ public sealed partial class OutSession
             + (direction is { } named ? _itemNames.DirectionName((int)named) : _aimTimedOut ? "" : OutText.NoneLower);
         _aimTimedOut = false;
         var result = direction is >= OutDirection.West and <= OutDirection.South and var aim
-            ? firing ? _survival.FireVehicle(aim, _waterPhase, _turnMessages, Play) : AttackInZone(aim)
+            ? firing ? _survival.FireVehicle(aim, _waterPhase, Writer, Play) : AttackInZone(aim)
             : OutAttackResult.Cancelled;
         AfterCommand();
         return result;
@@ -1151,7 +1189,7 @@ public sealed partial class OutSession
         // 0cf3 sends zones 1 (town) and 2 (castle) to 2b6d.
         if (_interior is not { } visit)
         {
-            return _survival.AttackMonster(aim, _waterPhase, _turnMessages, Play);
+            return _survival.AttackMonster(aim, _waterPhase, Writer, Play);
         }
 
         return _survival.RollWeaponDamage() is { } damage
@@ -1172,6 +1210,11 @@ public sealed partial class OutSession
         if (IsDeparting)
         {
             return false;
+        }
+
+        if (_delayTicks > 0)
+        {
+            return --_delayTicks == 0; // ac2b(5) in 4bd6 and ac2b(10) in 7738: nothing changes until the wait ends.
         }
 
         if (IsAnimating)
@@ -1198,7 +1241,7 @@ public sealed partial class OutSession
     /// Whether an attack's projectile is still being drawn: 0cf3 and 81fc draw tile 0x32 (0x31 for a spell) with
     /// <c>a5b4</c> and wait on sounds and <c>ac2b(2)</c> between the steps, so DOS accepts no key until they end.
     /// </summary>
-    public bool IsAnimating => _animation is not null;
+    public bool IsAnimating => _animation is not null || _delayTicks > 0;
 
     private IReadOnlyList<OutAnimationFrame>? _animation;
     private int _frame, _frameTicks;

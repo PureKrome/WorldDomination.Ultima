@@ -283,7 +283,7 @@ internal sealed partial class DungeonRun
         // 0aa7: campaign notification before coins, flag clearing, XP and replacement.
         MonsterKilled?.Invoke(type);
         messages.Add(name + (destroyed ? OutText.Destroyed : OutText.Killed));
-        AwardCoins(record, _random.Next(2, Level * 3 + 10 + type), messages);
+        AwardCoins(record, _random.Next(2, Level * 3 + 10 + type), messages, resetCursor: true); // 0953 calls bd65 after 0761.
         _usedTypes[type % TypesPerFloor] = false;
         Grid.SetMonster(target, DungeonLevel.Empty);
         Grid.SetHits(target, 0);
@@ -315,14 +315,37 @@ internal sealed partial class DungeonRun
         }
     }
 
-    // 0761 caps the award at 9999 - coins, then prints "Thou dost find: " (DS:01c7) and the breakdown.
+    private OutOpenRow _openRow;
+
+    /// <summary>
+    /// The unfinished row left by the last command: 0953 and 1351 print "Thou dost find: " (DS:01c7) before 0761, and
+    /// 0761 prints nothing when the gain is capped to 0, so the prefix stays open. After a kill (0953) bd65 puts the cursor at
+    /// column 1; 1351 has no redraw, so the cursor stays after the prefix. Taking it clears it.
+    /// </summary>
+    internal OutOpenRow TakeOpenRow()
+    {
+        var row = _openRow;
+        _openRow = default;
+        return row;
+    }
+
+    // 0761 caps the award at 9999 - coins; the caller has printed "Thou dost find: " (DS:01c7) inline.
     private void AwardCoins(
         OutRecord record,
         int coins,
-        List<string> messages)
+        List<string> messages,
+        bool resetCursor = false)
     {
         int before = record.Coins;
         record.Earn(coins, 0);
-        messages.AddRange(OutText.CoinLines(OutText.ThouDostFind, record.Coins - before));
+        var writer = new OutLineWriter(messages);
+        writer.Print(OutText.ThouDostFind);
+        writer.Coins(record.Coins - before, 0);
+        if (resetCursor)
+        {
+            writer.ResetCursor(); // bd65 ends with 9fd6(1,0x18): the open prefix is overwritten from column 1.
+        }
+
+        _openRow = writer.Open;
     }
 }

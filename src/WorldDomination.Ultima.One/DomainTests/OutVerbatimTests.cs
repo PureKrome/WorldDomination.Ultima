@@ -16,15 +16,24 @@ public sealed class OutVerbatimTests
     private const int FirstObject = 0xc4, ObjectCount = 0xaa, ReadiedSpell = 0x2c, SpellsOwned = 0x80;
     private const int Cleric = 1, ShortMonster = 19, LongMonster = 25;
 
+    private static List<string> Printed(string prefix, int gain, int nameLength)
+    {
+        var lines = new List<string>();
+        var writer = new OutLineWriter(lines);
+        writer.Print(prefix);
+        writer.Coins(gain, nameLength);
+        return lines;
+    }
+
     [Fact]
-    public void CoinLines_ShortAndLongNames_FollowTheBangsOf0761()
+    public void Coins_ShortAndLongNames_FollowTheBangsOf0761()
     {
         // Arrange. DS:018d ("!") and DS:018f ("! ") are two bytes apart.
         const string prefix = "K";
 
         // Act.
-        var shortName = OutText.CoinLines(prefix, 34, 3);
-        var longName = OutText.CoinLines(prefix, 34, 9);
+        var shortName = Printed(prefix, 34, 3);
+        var longName = Printed(prefix, 34, 9);
 
         // Assert. A name under seven characters continues the line; a longer one ends it first and pairs the amounts.
         shortName.ShouldBe(["K! 4" + OutText.Copper, " 3" + OutText.Silver]);

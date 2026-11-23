@@ -678,6 +678,129 @@ public sealed class OverworldSurvivalTests
             [OutText.KilledThe + "QA imp" + OutText.ShortExclaim + "6" + OutText.Copper, " 1" + OutText.Silver]);
     }
 
+    [Fact]
+    public void BeginAttack_KillWithSoundOn_PrintsKilledTheNameOnlyWhileSoundTwoPlaysAndRedrawsTheStatusAfterwards()
+    {
+        // Arrange. 0cf3 prints "Killed the <name>" inline after the first projectile step, holds the second one on sound 2, and
+        // only then lets 0761 end the line and redraw the coins (bdb0) and experience (bd65).
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+        int[] before = [.. session.StatusValues];
+
+        // Act.
+        session.BeginAttack(OutDirection.East);
+        string[] flight = [.. session.MessageRows];
+        Advance(session, SoundTicks(7));
+        string[] killing = [.. session.MessageRows];
+        int[] statusWhileKilling = [.. session.StatusValues];
+        RunAnimation(session);
+
+        // Assert.
+        flight[3].ShouldBeEmpty();
+        killing[3].ShouldBe(OutText.KilledThe + "QA imp");
+        statusWhileKilling.ShouldBe(before);
+        session.StatusValues.ShouldBe([session.HitPoints, session.Food, session.Experience, 16]);
+        session.MessageRows[2].ShouldBe(" 1" + OutText.Silver);
+    }
+
+    [Fact]
+    public void BeginAttack_WoundWithSoundOn_ShowsTheHitLineWhileSoundTwoPlays()
+    {
+        // Arrange. 0cf3 prints "Hit the <name>! nn damage" before play_sound(2) holds the projectile on the target.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 100);
+        var session = Start(record);
+
+        // Act.
+        session.BeginAttack(OutDirection.East);
+        string[] flight = [.. session.MessageRows];
+        Advance(session, SoundTicks(7));
+        string[] wounding = [.. session.MessageRows];
+
+        // Assert.
+        flight[2].ShouldStartWith("Attack with "); // The command line, already ended by 1072.
+        flight[3].ShouldBeEmpty();
+        wounding[2].ShouldStartWith(OutText.HitThe + "QA imp" + OutText.ShortExclaim);
+        wounding[2].ShouldEndWith(OutText.DamageWord);
+    }
+
+    [Fact]
+    public void Pass_AttackerWithSoundOn_KeepsTheAttackLineOpenAndRedrawsTheHitPointsAfterTheHit()
+    {
+        // Arrange. The vector of Pass_AdjacentAttackers_ReportsEachAttackInDosOrderAndLayout: the archer misses, then the imp hits.
+        byte[] record = Player();
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 10);
+        AddObject(record, 2, 25, 57, 23, 10);
+        var session = Start(record);
+
+        // Act.
+        session.Pass();
+        string[] archer = [.. session.MessageRows];
+        Advance(session, SoundTicks(3));
+        string[] imp = [.. session.MessageRows];
+        Advance(session, SoundTicks(3));
+        string[] landing = [.. session.MessageRows];
+        int shownWhileLanding = session.StatusValues[0];
+        int actualWhileLanding = session.HitPoints;
+        RunAnimation(session);
+
+        // Assert. a043 prints "<name> attacks!" before the first step; " Hit!" and the damage follow sound 2; bc8f comes last.
+        archer[3].ShouldBe("QA long archer" + OutText.Attacks);
+        imp.Skip(1).ToArray().ShouldBe([archer[3], OutText.Missed, "QA imp" + OutText.Attacks]);
+        landing[3].ShouldBe("QA imp" + OutText.Attacks);
+        shownWhileLanding.ShouldBe(150);
+        actualWhileLanding.ShouldBe(148);
+        session.StatusValues[0].ShouldBe(148);
+        session.MessageRows.Skip(1).ToArray().ShouldBe(["QA imp" + OutText.Attacks + OutText.HitBang, " 2" + OutText.DamageWord, ""]);
+    }
+
+    [Fact]
+    public void BeginAttack_KillWithCoinsAtTheCap_LeavesTheKilledLineOpenForTheNextCommandToOverwrite()
+    {
+        // Arrange. 0761 prints nothing for a gain capped to 0 (the DS:018f terminator is inside if (param_1 != 0)); bd65 then puts
+        // the cursor back at column 1 of row 24, so the next print overwrites the start of the open line.
+        byte[] record = Player();
+        Word(record, 0x24, 9999);
+        AddObject(record, 1, 19, 58, 22, 1);
+        var session = Start(record);
+
+        // Act.
+        var result = session.BeginAttack(OutDirection.East);
+        string[] killed = [.. session.MessageRows];
+        session.Pass();
+
+        // Assert.
+        result.ShouldBe(OutAttackResult.Killed);
+        session.Coins.ShouldBe(9999);
+        killed[3].ShouldBe(OutText.KilledThe + "QA imp");
+        session.TurnMessages.ShouldBeEmpty();
+        session.MessageRows[2].ShouldBe("Passed the QA imp");
+    }
+
+    [Fact]
+    public void Pass_KillWithCoinsAtTheCapThenAttacker_PrintsTheNameOverTheOpenLine()
+    {
+        // Arrange. The open "Killed the QA imp" stays on row 24; the next attacker's a043 starts at column 1.
+        byte[] record = Player();
+        Word(record, 0x24, 9999);
+        Word(record, 0x38, 1);
+        AddObject(record, 1, 19, 58, 22, 1);
+        AddObject(record, 2, 19, 56, 22, 100);
+        var session = Start(record);
+
+        // Act.
+        session.BeginAttack(OutDirection.East);
+        Advance(session, SoundTicks(7) + SoundTicks(2));
+        string[] rows = [.. session.MessageRows];
+
+        // Assert. The 15 characters of the attackers name and attack text cover the first 15 of the 17 left on the row.
+        rows[3].ShouldBe("QA imp" + OutText.Attacks + "mp");
+    }
+
     private static byte[] ObjectView(int tile, int x, int vehicle = 0)
     {
         byte[] record = Player(vehicle);

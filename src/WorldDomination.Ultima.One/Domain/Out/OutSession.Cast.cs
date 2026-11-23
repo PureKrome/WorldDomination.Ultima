@@ -6,7 +6,6 @@ public sealed partial class OutSession
 {
     private const int PrayerSpell = 0, MissileSpell = 3, KillSpell = 10, SpellFailureSound = 6;
     private const int PrayerFloor = 15, PrayerBanishChance = 25, ClericClass = 1, CastBonus = 50, KillDamage = 9999;
-    private const int FirstMonsterTile = 0x13;
 
     private int _castSpell = -1;
 
@@ -125,14 +124,13 @@ public sealed partial class OutSession
             return OutCastResult.Failed;
         }
 
-        Play(SpellSound);
-        _turnMessages.Add(incantation);
+        _survival.Incant(Writer, incantation, Play); // 18fc: sound 5 plays while the incantation is still open on row 24.
         if (aim is not { } ray)
         {
             return OutCastResult.NoTarget;
         }
 
-        return _survival.CastRay(ray, _waterPhase, _turnMessages, Play, damage) switch
+        return _survival.CastRay(ray, _waterPhase, Writer, Play, damage) switch
         {
             OutAttackResult.Hit => OutCastResult.Hit,
             OutAttackResult.Killed => OutCastResult.Killed,
@@ -156,11 +154,9 @@ public sealed partial class OutSession
             return Blessed();
         }
 
-        if (_survival.Random.Next(1, 100) < PrayerBanishChance && BanishNearbyMonster())
+        if (_survival.Random.Next(1, 100) < PrayerBanishChance && _survival.Banish(Writer, Play))
         {
-            _turnMessages.Add(OutText.MonsterRemoved); // DS:033b.
-            Play(SpellSound);
-            return OutCastResult.Banished;
+            return OutCastResult.Banished; // a5b4 flash of tile 0x31, DS:033b and sound 5 are drawn by OutSurvival.Banish.
         }
 
         _turnMessages.Add(OutText.PrayerIgnored); // DS:034c.
@@ -173,25 +169,5 @@ public sealed partial class OutSession
         _turnMessages.Add(OutText.ShazamSpaced); // DS:0332.
         Play(SpellSound);
         return OutCastResult.Blessed;
-    }
-
-    // 8194 reaches one square, or three for the tiles 0x17, 0x19, 0x1f and 0x2f. The first monster in range goes.
-    private bool BanishNearbyMonster()
-    {
-        for (int index = 1; index < _record.Objects.Count; index++)
-        {
-            var item = _record.Objects[index];
-            int reach = item.Tile is 0x17 or 0x19 or 0x1f or 0x2f ? 3 : 1;
-            int distance = Math.Max(
-                Math.Abs(_record.Position.X - item.Position.X),
-                Math.Abs(_record.Position.Y - item.Position.Y));
-            if (item.Tile >= FirstMonsterTile && distance <= reach)
-            {
-                _record.RemoveObjectAt(item.Position);
-                return true;
-            }
-        }
-
-        return false;
     }
 }

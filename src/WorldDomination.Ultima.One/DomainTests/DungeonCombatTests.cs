@@ -245,6 +245,54 @@ public sealed class DungeonCombatTests
         run.Grid.ItemAt(run.Position).ShouldBe(item);
     }
 
+    [Fact]
+    public void Attack_KillWithCoinsAtTheCap_LeavesThePrefixOpenWithTheCursorAtColumnOne()
+    {
+        // Arrange. 0953 calls bd65 after 0761, and bd65 ends with 9fd6(1,0x18).
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var record = RecordWithStats();
+        record.Earn(9999, 0);
+        run.Grid.SetMonster((5, 9), DungeonLevel.Empty);
+        run.Grid.SetMonster((1, 2), 2);
+        run.Grid.SetHits((1, 2), 14);
+        random.Reseed(0);
+
+        // Act.
+        var result = run.Attack(record, 1, []);
+        var open = run.TakeOpenRow();
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.Killed);
+        open.ShouldBe(new OutOpenRow(OutText.ThouDostFind, 0));
+    }
+
+    [Fact]
+    public void Unlock_CoinsAtTheCap_PrintsNothingAfterThePrefixAndLeavesItOpen()
+    {
+        // Arrange. 1351 prints "Thou dost find: " (DS:01c7) before 0761; a gain capped to 0 prints nothing in 0761, so no
+        // line is finished and the cursor stays after the prefix.
+        var random = new DungeonRandom(0);
+        var run = CreateRun(random);
+        var record = RecordWithStats(agility: 20, characterClass: 3);
+        record.Earn(9999, 0);
+        run.Grid.SetItem(run.Position, DungeonLevel.Chest);
+        random.Reseed(0);
+        var messages = new List<string>();
+
+        // Act.
+        var result = run.Unlock(record, messages);
+        var open = run.TakeOpenRow();
+        var taken = run.TakeOpenRow();
+
+        // Assert.
+        result.ShouldBe(DungeonCommandResult.Looted);
+        record.Coins.ShouldBe(9999);
+        messages.ShouldBeEmpty();
+        open.ShouldBe(new OutOpenRow(OutText.ThouDostFind, OutText.ThouDostFind.Length));
+        taken.ShouldBe(default);
+    }
+
     [Theory]
     [InlineData((int)DungeonCell.Open, DungeonCommandResult.Ambushed, 0, DungeonLevel.Coffin, 0)]
     [InlineData((int)DungeonCell.Door, DungeonCommandResult.AmbushBlocked, 0, DungeonLevel.Coffin, DungeonLevel.Empty)]

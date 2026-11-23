@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Out.Sound;
 using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -230,6 +231,87 @@ public sealed class OutCastTests
         Owned(session, 3).ShouldBe(1);
         Read(session.CaptureTransfer().Record.Bytes, ObjectCount).ShouldBe(1);
     }
+
+    [Fact]
+    public void BeginCast_PrayerBanishing_FlashesTileThirtyOneOverTheMonsterWhileSoundFivePlays()
+    {
+        // Arrange. 1769: a5b4(0x31) over the monster, ac0a(DS:033b), play_sound(5), a5b4(map_tile_at), remove_object.
+        byte[] record = Player(0, owned: 0);
+        Word(record, Seed, PassSeed);
+        AddObject(record, 1, Monster, 58, 22, 5);
+        var session = Start(record);
+
+        // Act.
+        var result = session.BeginCast();
+        bool animating = session.IsAnimating;
+        var flash = Cell(session, 10, 4);
+        string[] rows = [.. session.MessageRows];
+        int ticks = 0;
+        while (session.IsAnimating)
+        {
+            session.AdvanceDosTimerTick();
+            ticks++;
+        }
+
+        // Assert.
+        result.ShouldBe(OutCastResult.Banished);
+        animating.ShouldBeTrue();
+        flash.ShouldBe(Cell(Start(Flash()), 10, 4));
+        rows.Skip(1).Take(2).ToArray().ShouldBe(["POTENTIS-LAUDIS!", OutText.MonsterRemoved]);
+        ticks.ShouldBe(SoundTicks(5));
+        Cell(session, 10, 4).ShouldBe(Cell(Start(Player(0, owned: 0)), 10, 4));
+        Read(session.CaptureTransfer().Record.Bytes, ObjectCount).ShouldBe(0);
+    }
+
+    [Fact]
+    public void BeginCast_Spell_KeepsTheIncantationOpenWhileSoundFivePlays()
+    {
+        // Arrange. 18fc prints the incantation with a043, plays sound 5, and only then ends the line with ac0a(DS:019b).
+        byte[] record = Player(3, owned: 2);
+        Word(record, Class, Cleric);
+        Word(record, Intelligence, 30);
+        AddObject(record, 1, Monster, 58, 22, 100);
+        var session = Start(record);
+
+        // Act.
+        session.BeginCast(OutDirection.East);
+        string[] casting = [.. session.MessageRows];
+        for (int i = 0; i < SoundTicks(5); i++)
+        {
+            session.AdvanceDosTimerTick();
+        }
+
+        string[] flying = [.. session.MessageRows];
+
+        // Assert.
+        casting[3].ShouldBe(OutText.MissileIncantation);
+        flying[2].ShouldBe(OutText.MissileIncantation);
+        flying[3].ShouldBeEmpty();
+    }
+
+    private static byte[] Flash()
+    {
+        byte[] record = Player(0, owned: 0);
+        AddObject(record, 1, 0x31, 58, 22, 5);
+        return record;
+    }
+
+    private static byte[] Cell(OutSession session, int column, int row)
+    {
+        byte[] pixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        session.DrawView(pixels);
+        byte[] cell = new byte[16 * 16];
+        for (int y = 0; y < 16; y++)
+        {
+            pixels.AsSpan((row * 16 + y) * OutSession.ViewWidth + column * 16, 16).CopyTo(cell.AsSpan(y * 16));
+        }
+
+        return cell;
+    }
+
+    // play_sound blocks for the routine's length: the pulse loops at 4 microseconds, in 18.2 Hz timer ticks.
+    private static int SoundTicks(int id) => (int)Math.Ceiling(
+        OutSounds.Pulses(id).Sum(pulse => pulse.Loops) * OutSounds.LoopSeconds * 1_193_182.0 / 65_536);
 
     private static OutSession Start(byte[] record) =>
         OutSession.Start(

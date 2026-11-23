@@ -47,6 +47,11 @@ public sealed class OutSaveTests : IDisposable
         // Act.
         _ = session.Enter();
         _ = session.Interact('T');
+        while (session.IsAnimating)
+        {
+            _ = session.AdvanceDosTimerTick(); // 7738 waits ac2b(10) before ab39 takes the key.
+        }
+
         _ = session.Interact(' ');
         _ = session.Move(OutDirection.West);
         string? problem = session.Save();

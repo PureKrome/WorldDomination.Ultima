@@ -160,6 +160,19 @@ internal sealed partial class LauncherWindow : Form
             return false;
         }
 
+        if (session.IsAnimating)
+        {
+            // DOS leaves the key in the BIOS buffer; it is read once the sound or ac2b wait returns.
+            _ = _outTypeAhead.TryEnqueue(new(key, '\0', false));
+            return true;
+        }
+
+        return DispatchOutKey(session, key);
+    }
+
+    private bool DispatchOutKey(OutSession session, Keys key)
+    {
+        Keys letter = key & ~Keys.Shift;
         if (session.IsInteracting)
         {
             char reply = letter switch
@@ -348,6 +361,17 @@ internal sealed partial class LauncherWindow : Form
     private void PressOutText(OutSession session, char key)
     {
         AdvanceOut(session);
+        if (session.IsAnimating)
+        {
+            _ = _outTypeAhead.TryEnqueue(new(Keys.None, key, true)); // Left in the BIOS buffer, as for command keys.
+            return;
+        }
+
+        DispatchOutText(session, key);
+    }
+
+    private void DispatchOutText(OutSession session, char key)
+    {
         if (session.IsAiming)
         {
             FinishAim(session, null);
@@ -527,6 +551,26 @@ internal sealed partial class LauncherWindow : Form
         }
     }
 
+    // The BIOS keyboard buffer: keys typed during an attack animation or an ac2b wait are read one after the other once it ends.
+    private readonly OutKeyBuffer<OutTypedKey> _outTypeAhead = new();
+
+    private readonly record struct OutTypedKey(Keys Key, char Text, bool IsText);
+
+    private void DrainOutTypeAhead(OutSession session)
+    {
+        while (!session.IsAnimating && !session.IsDead && _outTypeAhead.TryDequeue(out var typed))
+        {
+            if (typed.IsText)
+            {
+                DispatchOutText(session, typed.Text);
+            }
+            else
+            {
+                _ = DispatchOutKey(session, typed.Key);
+            }
+        }
+    }
+
     private void AdvanceOut(OutSession session)
     {
         long ticks = (long)((Int128)Stopwatch.GetElapsedTime(_outClockStart).Ticks * PitFrequency
@@ -536,6 +580,7 @@ internal sealed partial class LauncherWindow : Form
         {
             _processedOutTicks++;
             redraw |= session.AdvanceDosTimerTick();
+            DrainOutTypeAhead(session);
         }
 
         // c655: the cursor shape changes every three timer ticks (the delay of the b97f and a81d polls).
@@ -568,6 +613,7 @@ internal sealed partial class LauncherWindow : Form
         {
             _out = OutSession.Start(handoff, _storage, _outAssets.ReadAsset);
             _out.Notice("Arrow keys to move"); // Host-only start hint; DOS prints no text here.
+            _outTypeAhead.Clear();
             _outClockStart = Stopwatch.GetTimestamp();
             _processedOutTicks = 0;
             _timer.Start();
@@ -695,8 +741,8 @@ internal sealed partial class LauncherWindow : Form
 
                 // bdfb: the DS:26c6.. labels at column 31 and the four-wide values at column 36; bc8f and bcfa draw
                 // hit points and food below 100 in the warning colour.
-                int[] values = [outSession.HitPoints, outSession.Food, outSession.Experience, outSession.Coins];
-                for (int i = 0; i < values.Length; i++)
+                var values = outSession.StatusValues; // bc8f, bcfa, bd65 and bdb0 redraw at fixed points of an attack.
+                for (int i = 0; i < values.Count; i++)
                 {
                     DrawText(graphics, new(31, 21 + i, outSession.StatusLabels[i], 0), normal);
                     DrawText(graphics, new(36, 21 + i, $"{values[i],4}", 0), i < 2 && values[i] < 100 ? warning : normal);

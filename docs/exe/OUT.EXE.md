@@ -456,7 +456,41 @@ stays while sound 2 plays, then the monster is redrawn (a wound), the `map_tile_
 records these draws as stills (`OutAnimationFrame`: the 19 x 9 view tiles and a tick count). `OutSession.IsAnimating` is true
 while they last; `AdvanceDosTimerTick` steps through them, `DrawView` draws the current one and commands wait (DOS takes no
 key until the loop ends). A sound's length is its `OutSounds` pulse loops at 4 microseconds, rounded up to 18.2 Hz ticks; with
-sound off the first step shows nothing, as in DOS. The text lines are still shown at once, not interleaved with the stills.
+sound off the first step shows nothing, as in DOS.
+
+**Text and status redraws between the stills (#136).** Each still also carries the message lines finished so far, the
+unfinished row-24 text and the four status values DOS has drawn, so the host shows what is on screen while DOS waits.
+`81fc` prints `<name>` + `" attacks!"` (`a043`, DS:16e0) before its first `a5b4`, so every still of the ray shows that open
+line; the hit holds the projectile on sound 2 *before* printing `" Hit!"` (or `ac0a(DS:019b)` and `"Hit! "` for a name of 11 or more
+characters), the damage (`a966`, two wide) and `" damage"`, then redraws the player tile, subtracts the damage and calls `bc8f`
+(the hit points on screen change only then, for the next attacker's stills). `0cf3` prints `"Hit the "` + name, the
+terminator and the damage line *before* it plays sound 2 on a wound, but on a kill prints only `"Killed the "` + name before the
+hold; `0761` then prints the terminator (DS:018f for a name under 7 characters, else `ac0a(DS:018d)`) and the coin lines
+and calls `bdb0`, and `0cf3` ends with `bd65`. `18fc` keeps the incantation open on row 24 while sound 5 plays (`play_sound`
+blocks), then ends the line with `ac0a(DS:019b)`. `1769` flashes tile 0x31 over the removed monster (`a5b4`), prints
+DS:033b, plays sound 5, redraws `map_tile_at` and removes it. The text writer is `OutLineWriter` (`a043` prints at the cursor
+without clearing the row, `ac0a` ends the line, `9fd6(1,0x18)` in `bc8f`, `bd65` and `bdb0` returns the cursor to column 1).
+
+**Capped coins (#136).** `0761` does everything, the terminator included, inside `if (param_1 != 0)` after capping the gain to
+`9999 - coins`. When the coins are already 9,999 nothing is printed, but its caller has already printed the prefix inline:
+`0cf3` `"Killed the "` + name, or `0953` and `1351` `"Thou dost find: "` (DS:01c7). The overworld kill (`0cf3`) and the
+dungeon kill (`0953`, `0761` then `bd65` then `spawn_dungeon_monster`) then call `bd65`, which puts the cursor back at column 1 of row 24, so the unfinished line stays on screen and the next text (a monster's name, or
+the next command line) is printed over its first characters, leaving the tail (`Killed the QA imp` under `Pass` reads
+`Passed the QA imp`). The other `0761` callers (`1351` and the two chest/coffin loots in `59d7` and `7b63`) call nothing
+after it, so there the cursor stays after the prefix and the next text continues that line. The port keeps this as `OutOpenRow` (the characters and the cursor column). The overwrite assumes `a043`
+(BIOS teletype) draws only the cells it prints, as the BIOS does; the EXE does not clear row 24 itself.
+
+**Keys typed during an animation (#136).** `play_sound` and `ac2b` do not read the keyboard, so keys typed meanwhile stay in the
+BIOS buffer (a ring of 16 words, 15 keys; PC BIOS behaviour, not visible in the EXE) and are read after them. The Domain refuses commands while `IsAnimating` (as before);
+the host keeps the keys in an `OutKeyBuffer` and replays them, in order, once the animation ends (a 16th key is dropped, as the
+BIOS beeps and drops it). This is host-side because the Domain has no single key entry point to queue.
+
+**`ac2b` delays (#136).** `ac2b(n)` waits `n` INT 1Ch ticks. `0cf3` and `81fc` use `ac2b(2)` between projectile steps (modelled as
+stills). `4bd6` (the princess) waits `ac2b(5)` after the reward text and `7738` (the gem) `ac2b(10)` before `ab39` prints
+"Press Space to continue"; both are modelled by `OutSession.IsAnimating` (keys wait, the cursor is hidden and, for `7738`, the
+prompt is hidden until the wait ends). `a81d` waits `ac2b(3)` per empty poll (the main-poll cadence, `NoKeyWait`) and `ac2b(1)`
+after a key; that one tick delays the caller by 55 ms and nothing is drawn or changed in it (keys typed meanwhile are buffered),
+so it is not modelled.
 
 ### Death and recovery (`c47c`, `8c20`)
 

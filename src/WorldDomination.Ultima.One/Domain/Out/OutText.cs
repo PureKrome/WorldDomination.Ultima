@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>
@@ -271,56 +269,4 @@ internal static class OutText
     /// <summary>OUT 1000:b900: whether the first character is A, E, I, O or U.</summary>
     internal static bool IsVowel(string name) =>
         name.Length > 0 && char.ToUpperInvariant(name[0]) is 'A' or 'E' or 'I' or 'O' or 'U';
-
-    /// <summary>
-    /// OUT 1000:0761: the coin breakdown printed after an inline prefix. Copper (units), silver (tens digit) and
-    /// gold (thousands) are paired two to a line, the first after the prefix. A zero <paramref name="nameLength"/>
-    /// continues the prefix at once; otherwise the prefix ends in DS:018f after a short name, or in DS:018d on its
-    /// own line after a long one.
-    /// </summary>
-    internal static List<string> CoinLines(string prefix, int coins, int nameLength = 0)
-    {
-        var lines = new List<string>();
-        string line = prefix;
-        bool open = true;
-        if (nameLength >= 7)
-        {
-            lines.Add(line + Exclaim);
-            line = "";
-            open = false;
-        }
-        else if (nameLength > 0)
-        {
-            line += ShortExclaim;
-        }
-
-        int copper = coins % 10, silver = coins % 100 / 10, gold = coins / 1000;
-        (int Value, int Width, string Label)[] parts = [(copper, 1, Copper), (silver, 2, Silver), (gold, 2, Gold)];
-        foreach (var (value, width, label) in parts)
-        {
-            if (value == 0)
-            {
-                continue;
-            }
-
-            line += value.ToString(CultureInfo.InvariantCulture).PadLeft(width) + label;
-            if (open)
-            {
-                lines.Add(line);
-                line = "";
-                open = false;
-            }
-            else
-            {
-                open = true;
-            }
-        }
-
-        if (open && (line.Length > 0 || lines.Count == 0))
-        {
-            lines.Add(line);
-        }
-
-        return lines;
-    }
 }

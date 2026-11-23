@@ -19,13 +19,15 @@ internal sealed class OutSurvival(
     private const double TicksPerSecond = 1_193_182.0 / 65_536;
     private readonly List<OutAnimationFrame> _frames = [];
     private byte[]? _screen;
+    private OutLineWriter? _writer;
+    private OutStatus _shown;
 
     internal const int FirstMonster = 19, LastMonster = 47;
     private const int ExperiencePerLevel = 1000, SpawnLimit = 10;
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
     private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
     private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7, FireSound = 8,
-        FireBaseDamage = 30, FireRange = 3, FireChance = 80, SpellChance = 101;
+        FireBaseDamage = 30, FireRange = 3, FireChance = 80, SpellChance = 101, SpellSound = 5;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
@@ -162,10 +164,12 @@ internal sealed class OutSurvival(
         if (shown is { Length: Columns * Rows })
         {
             _screen = [.. shown];
+            _shown = Current;
             return;
         }
 
         _screen = new byte[Columns * Rows];
+        _shown = Current;
         for (int row = 0; row < Rows; row++)
         {
             for (int column = 0; column < Columns; column++)
@@ -191,7 +195,7 @@ internal sealed class OutSurvival(
     {
         if (_screen is not null && ticks > 0)
         {
-            _frames.Add(new([.. _screen], ticks));
+            _frames.Add(new([.. _screen], ticks, [.. _writer!.Lines], _writer.Open.Text, _shown));
         }
     }
 
@@ -223,8 +227,11 @@ internal sealed class OutSurvival(
         return Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) <= limit ? limit : 0;
     }
 
-    internal void Act(int waterPhase, List<string> messages, Action<int> play)
+    private OutStatus Current => new(record.HitPoints, record.Food, record.Experience, record.Coins);
+
+    internal void Act(int waterPhase, OutLineWriter writer, Action<int> play)
     {
+        _writer = writer;
         Span<int> queue = stackalloc int[OutRecord.ObjectCapacity];
         int count = 0;
         for (int index = 1; index < record.Objects.Count; index++)
@@ -258,7 +265,6 @@ internal sealed class OutSurvival(
                 attacker.Tile,
                 attacker.Position,
                 waterPhase,
-                messages,
                 play);
         }
     }
@@ -308,12 +314,13 @@ internal sealed class OutSurvival(
         byte tile,
         (int X, int Y) source,
         int waterPhase,
-        List<string> messages,
         Action<int> play)
     {
-        // 81fc prints "<name> attacks!" inline, then plays sound 3 on the first projectile step.
+        // 81fc prints "<name> attacks!" inline (a043), then plays sound 3 on the first projectile step; the open
+        // row shows that text during every frame of the ray.
         string name = executable.MonsterName(tile) ?? ""; // HasSupportedTables rejects missing names.
-        string attack = name + OutText.Attacks;
+        _writer!.Print(name);
+        _writer.Print(OutText.Attacks);
         play(AttackSound);
         var delta = (X: record.Position.X - source.X, Y: record.Position.Y - source.Y);
         int range = Reach(tile, delta);
@@ -344,22 +351,41 @@ internal sealed class OutSurvival(
             Draw(CenterColumn, CenterRow, ArrowTile); // 81fc: the projectile lands on the player for the length of sound 2.
             int damage = _random.Next(1, 2 * DamageFactor(tile) + 1);
             play(HitSound);
-            Hold(SoundTicks(HitSound));
-            Draw(CenterColumn, CenterRow, record.Objects[0].Tile);
+            Hold(SoundTicks(HitSound)); // The text follows the sound: the frame still shows the open attack line.
 
             // Short names end the line with " Hit!" (DS:16ea); longer names put "Hit! " (DS:1ac) on the
             // damage line. a966 prints the damage two characters wide before " damage" (DS:20c).
-            string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + OutText.DamageWord;
-            messages.AddRange(name.Length < 11
-                ? [attack + OutText.HitBang, amount]
-                : [attack, OutText.HitPrefix + amount]);
+            if (name.Length < 11)
+            {
+                _writer.Line(OutText.HitBang);
+            }
+            else
+            {
+                _writer.Line("");
+                _writer.Print(OutText.HitPrefix);
+            }
+
+            _writer.Print(damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2));
+            _writer.Line(OutText.DamageWord);
+            Draw(CenterColumn, CenterRow, record.Objects[0].Tile);
             record.SetVitals(record.HitPoints - damage, record.Food);
+            _shown = _shown with { HitPoints = record.HitPoints }; // bc8f redraws the hit points (and ends the print at column 1).
+            _writer.ResetCursor();
         }
         else
         {
             // A blocked ray and a failed roll both print "Missed!" (DS:1e1), after a space for short names.
-            string missed = OutText.Missed;
-            messages.AddRange(name.Length < 9 ? [$"{attack} {missed}"] : [attack, missed]);
+            Draw(CenterColumn, CenterRow, record.Objects[0].Tile);
+            if (name.Length < 9)
+            {
+                _writer.Print(" ");
+            }
+            else
+            {
+                _writer.Line("");
+            }
+
+            _writer.Line(OutText.Missed);
         }
     }
 
@@ -376,29 +402,70 @@ internal sealed class OutSurvival(
     // 0fef non-weapon branch (cmd_fire): damage 30 + random(1, vehicle * 10), range 3, hit chance 80.
     internal int RollVehicleDamage() => FireBaseDamage + _random.Next(1, (int)record.Vehicle * 10);
 
-    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase, List<string> messages, Action<int> play)
+    internal OutAttackResult AttackMonster(OutDirection direction, int waterPhase, OutLineWriter writer, Action<int> play)
     {
         if (RollWeaponDamage() is not { } damage)
         {
             return OutAttackResult.Unavailable;
         }
 
-        return Shoot(direction, waterPhase, messages, play, SwingSound, ReadiedWeaponRange(), damage, unchecked((short)(record.Agility + 50)), ArrowTile);
+        return Shoot(direction, waterPhase, writer, play, SwingSound, ReadiedWeaponRange(), damage, unchecked((short)(record.Agility + 50)), ArrowTile);
     }
 
     // 1072 with a vehicle: 0fef draws the damage after the direction, then 0cf3 runs with sound 8, range 3, chance 80.
-    internal OutAttackResult FireVehicle(OutDirection direction, int waterPhase, List<string> messages, Action<int> play) =>
-        Shoot(direction, waterPhase, messages, play, FireSound, FireRange, RollVehicleDamage(), FireChance, ArrowTile);
+    internal OutAttackResult FireVehicle(OutDirection direction, int waterPhase, OutLineWriter writer, Action<int> play) =>
+        Shoot(direction, waterPhase, writer, play, FireSound, FireRange, RollVehicleDamage(), FireChance, ArrowTile);
 
     // 18fc: 0cf3(dir, 7, 3, damage, 101, 0x31). The hit roll is still drawn, but 101 can never be exceeded.
-    internal OutAttackResult CastRay(OutDirection direction, int waterPhase, List<string> messages, Action<int> play, int damage) =>
-        Shoot(direction, waterPhase, messages, play, SwingSound, FireRange, damage, SpellChance, SpellTile);
+    internal OutAttackResult CastRay(OutDirection direction, int waterPhase, OutLineWriter writer, Action<int> play, int damage) =>
+        Shoot(direction, waterPhase, writer, play, SwingSound, FireRange, damage, SpellChance, SpellTile);
 
-    // 0cf3 for the overworld:the sound argument plays on the first projectile step, hit or not.
+    // 18fc after the roll: the incantation (DS:0360 or DS:0371) is still open on row 24 while sound 5 plays; only then
+    // does ac0a(DS:019b) end the line and 0cf3 start the ray.
+    internal void Incant(OutLineWriter writer, string incantation, Action<int> play)
+    {
+        _writer = writer;
+        BeginScene(shownTiles?.Invoke());
+        writer.Print(incantation);
+        play(SpellSound);
+        Hold(SoundTicks(SpellSound));
+        writer.Line("");
+    }
+
+    // 1769: a 25% roll removes the first monster the 8194 reach allows. a5b4 flashes tile 0x31 over it, DS:033b is
+    // printed, sound 5 plays, then map_tile_at redraws the terrain and remove_object removes it.
+    internal bool Banish(OutLineWriter writer, Action<int> play)
+    {
+        for (int index = 1; index < record.Objects.Count; index++)
+        {
+            var item = record.Objects[index];
+            var delta = (record.Position.X - item.Position.X, record.Position.Y - item.Position.Y);
+            if (item.Tile < FirstMonster || Reach(item.Tile, delta) == 0)
+            {
+                continue;
+            }
+
+            _writer = writer;
+            BeginScene(shownTiles?.Invoke());
+            int column = CenterColumn + item.Position.X - record.Position.X;
+            int row = CenterRow + item.Position.Y - record.Position.Y;
+            Draw(column, row, SpellTile);
+            writer.Line(OutText.MonsterRemoved);
+            play(SpellSound);
+            Hold(SoundTicks(SpellSound));
+            Draw(column, row, map.TileAt(item.Position));
+            record.RemoveObjectAt(item.Position);
+            return true;
+        }
+
+        return false;
+    }
+
+    // 0cf3 for the overworld: the sound argument plays on the first projectile step, hit or not.
     private OutAttackResult Shoot(
         OutDirection direction,
         int waterPhase,
-        List<string> messages,
+        OutLineWriter writer,
         Action<int> play,
         int sound,
         int range,
@@ -406,12 +473,13 @@ internal sealed class OutSurvival(
         int chance,
         byte projectile)
     {
+        _writer = writer;
         play(sound);
         BeginScene(shownTiles?.Invoke());
         int index = FindTarget(direction, waterPhase, range, sound, projectile);
         if (index < 0)
         {
-            messages.Add(OutText.Miss); // 0cf3: DS:01f1 when the ray reaches no monster.
+            writer.Line(OutText.Miss); // 0cf3: DS:01f1 when the ray reaches no monster.
             return OutAttackResult.NoTarget;
         }
 
@@ -419,7 +487,9 @@ internal sealed class OutSurvival(
         string name = executable.MonsterName(monster.Tile) ?? "";
         if (_random.Next(1, 100) > chance)
         {
-            messages.Add(OutText.MissedThe + name + OutText.Exclaim);
+            writer.Print(OutText.MissedThe);
+            writer.Print(name);
+            writer.Line(OutText.Exclaim);
             return OutAttackResult.Missed;
         }
 
@@ -429,38 +499,55 @@ internal sealed class OutSurvival(
         int row = CenterRow + monster.Position.Y - record.Position.Y;
         byte standing = monster.Tile;
         Draw(column, row, projectile);
-        play(HitSound); // 0cf3: sound 2 on a wound and again on a kill.
-        Hold(SoundTicks(HitSound));
-        if (record.DamageObject(index, damage) > 0)
+        bool wounded = record.DamageObject(index, damage) > 0;
+        writer.Print(wounded ? OutText.HitThe : OutText.KilledThe);
+        writer.Print(name);
+        if (wounded)
         {
+            // DS:018f after a short name (under 7 characters) or DS:018d ending the line, and the damage two
+            // characters wide before DS:020c. The text is printed before sound 2 holds the projectile.
+            if (name.Length < 7)
+            {
+                writer.Print(OutText.ShortExclaim);
+            }
+            else
+            {
+                writer.Line(OutText.Exclaim);
+            }
+
+            writer.Print(damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2));
+            writer.Line(OutText.DamageWord);
+            play(HitSound); // 0cf3: sound 2 on a wound and again on a kill.
+            Hold(SoundTicks(HitSound));
             Draw(column, row, standing);
-            // DS:0203 and the name, then DS:018f after a short name (under 7 characters) or DS:018d ending the line,
-            // and the damage two characters wide before DS:020c.
-            string amount = damage.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(2) + OutText.DamageWord;
-            string hit = OutText.HitThe + name;
-            messages.AddRange(name.Length < 7
-                ? [hit + OutText.ShortExclaim + amount]
-                : [hit + OutText.Exclaim, amount]);
             return OutAttackResult.Hit;
         }
 
+        // A kill: "Killed the <name>" stays open while sound 2 holds the projectile, then 0761 ends it.
         var target = record.Objects[index];
         record.RemoveObjectAt(target.Position);
-        Draw(column, row, map.TileAt(target.Position)); // 0cf3: map_tile_at once the monster is gone.
         _monsterCount--;
         int factor = DamageFactor(target.Tile);
         int coins = _random.Next(1, 4 * factor) + 10;
         int experience = _random.Next(2, 5 * factor);
         int before = record.Coins;
         record.Earn(coins, experience);
-        // 0761 with the name length: DS:01f7 and the name, DS:018f or DS:018d, then the coin breakdown.
-        messages.AddRange(OutText.CoinLines(
-            OutText.KilledThe + name,
-            record.Coins - before,
-            name.Length));
+        play(HitSound);
+        Hold(SoundTicks(HitSound));
+        Draw(column, row, map.TileAt(target.Position)); // 0cf3: map_tile_at once the monster is gone.
+
+        // 0761 with the name length: DS:018f or DS:018d, then the coin breakdown; nothing when the gain is capped to 0.
+        int gain = record.Coins - before;
+        writer.Coins(gain, name.Length);
+        if (gain != 0)
+        {
+            _shown = _shown with { Coins = record.Coins }; // bdb0.
+        }
+
+        _shown = _shown with { Experience = record.Experience }; // bd65.
+        writer.ResetCursor(); // bd65 ends with 9fd6(1,0x18).
         return OutAttackResult.Killed;
     }
-
     private int FindTarget(OutDirection direction, int waterPhase, int range, int sound, byte projectile)
     {
         var (dx, dy) = OutSession.DirectionDelta(direction);

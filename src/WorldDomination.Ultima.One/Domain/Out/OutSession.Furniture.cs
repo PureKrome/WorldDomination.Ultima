@@ -5,6 +5,10 @@ public sealed partial class OutSession
     private const int PromptRow = 24, CursorShapeTable = 0x3a24, CursorPhases = 4, CursorRowCount = 8;
     private readonly OutMessageArea _area = new();
 
+    // Row 24 as the last command left it (an unfinished print, for example "Killed the <name>" when 0761 had no coins to
+    // print), and the same text while the next command prints over it from its cursor.
+    private OutOpenRow _open, _inherit;
+
     /// <summary>
     /// The four message rows (21 to 24) as DOS leaves them: <c>ac0a</c> ends a line and <c>add3</c> scrolls, so the
     /// newest finished line is on the third row and the last row is the text being typed (the prompt), each cut at
@@ -33,14 +37,33 @@ public sealed partial class OutSession
                 pending.Add((CommandLine, true));
             }
 
-            open = _dialogue.Prompt;
+            open = _delayTicks > 0 ? "" : _dialogue.Prompt; // 7738 prints the ab39 prompt only after ac2b(10).
         }
         else if (CommandLine.Length > 0)
         {
             pending.Add((CommandLine, true));
         }
 
-        pending.AddRange(_turnMessages.Select(message => (message, false)));
+        var frame = _animation?[_frame];
+        pending.AddRange((frame?.Lines ?? _turnMessages).Select(message => (message, false)));
+        if (!IsInteracting)
+        {
+            open = frame is null ? _open.Text : frame.Open;
+        }
+
+        // What the last command left on row 24 is printed over by the first text of this command.
+        if (_inherit.Text.Length > 0)
+        {
+            if (pending.Count > 0)
+            {
+                pending[0] = (_inherit.Overlay(pending[0].Text), pending[0].Marked);
+            }
+            else
+            {
+                open = _inherit.Overlay(open);
+            }
+        }
+
         return (pending, open);
     }
 
@@ -81,7 +104,7 @@ public sealed partial class OutSession
     /// Where DOS blinks its 8×8 cursor while it waits for a key (<c>c5bc</c> with colour <c>DS:3a76</c> in the main
     /// poll, <c>a81d</c> and <c>b9b9</c>): after the text on row 24. Null while dead or suspended at a handoff.
     /// </summary>
-    public (int Column, int Row)? CursorCell => IsDead || IsDeparting
+    public (int Column, int Row)? CursorCell => IsDead || IsDeparting || IsAnimating
         ? null
         : (Math.Min(1 + (IsInteracting ? _dialogue.Prompt.Length : 0), OutMessageArea.ScrolledColumns), PromptRow);
 
@@ -98,16 +121,36 @@ public sealed partial class OutSession
     // The finished lines of the last command join the scrolled rows when the next command starts.
     private void CommitMessages()
     {
+        var lines = new List<(string Text, bool Marked)>();
         if (CommandLine.Length > 0)
         {
-            _area.Line(CommandLine, true);
+            lines.Add((CommandLine, true));
         }
 
-        foreach (string message in _turnMessages)
+        lines.AddRange(_turnMessages.Select(message => (message, false)));
+        if (lines.Count > 0 && _inherit.Text.Length > 0)
         {
-            _area.Line(message);
+            lines[0] = (_inherit.Overlay(lines[0].Text), lines[0].Marked);
+            _inherit = default;
+        }
+
+        foreach (var (text, marked) in lines)
+        {
+            _area.Line(text, marked);
+        }
+
+        if (_open.Text.Length > 0)
+        {
+            _inherit = _open;
+            _open = default;
         }
 
         CommandLine = string.Empty;
+    }
+
+    private void ClearTurn()
+    {
+        _turnMessages.Clear();
+        _writer = null;
     }
 }

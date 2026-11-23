@@ -12,6 +12,7 @@ public sealed partial class OutSession
     private const int RescueReward = 500, SpaceAceVessels = 20, TimeTravelExperience = 7000;
     private const int TimeMachineCap = 9, PlacementAttempts = 500, PrincessNames = 0x31cc;
     private const byte TimeMachineTile = 18;
+    private const int GemWaitTicks = 10, PrincessWaitTicks = 5;
     private bool _questCompleted;
 
     // 7738 places the gem reward texts by continent (21e7: column, row and text).
@@ -261,6 +262,7 @@ public sealed partial class OutSession
 
         cells.Add(Placed(7, 8, OutText.ForThisTell));
         cells.AddRange(GemScreens[continent].Select(item => Placed(item.Column, item.Row, item.Text)));
+        _delayTicks = GemWaitTicks; // 7738 waits ac2b(10) before ab39 prints its prompt.
         return cells;
     }
 
@@ -348,6 +350,7 @@ public sealed partial class OutSession
         }
 
         _ = _dialogue.Wait(cells, "", () => _interior = null);
+        _delayTicks = PrincessWaitTicks; // 4bd6 waits ac2b(5) before 2141 polls for a key.
     }
 
     private void PlaceTimeMachine()
