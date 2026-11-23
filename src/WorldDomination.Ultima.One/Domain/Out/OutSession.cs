@@ -249,7 +249,7 @@ public sealed partial class OutSession
 
     private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && !IsDeparting;
 
-    /// <summary>Dispatches B, X, R, Z, T, S and castle G/U, or supplies a DOS key byte to a prompt.</summary>
+    /// <summary>Dispatches B, X, R, Z, T, S, G, H, V and outside a dungeon I, K, O, U, or supplies a DOS key byte to a prompt.</summary>
     public bool Interact(char key)
     {
         if (IsInteracting)
@@ -263,8 +263,7 @@ public sealed partial class OutSession
         }
 
         char command = char.ToUpperInvariant(key);
-        if (!CanDispatch || (command is not ('B' or 'X' or 'R' or 'Z' or 'T' or 'S') &&
-            !(Zone == OutZone.Castle && command is 'G' or 'U')))
+        if (!CanDispatch || !DispatchesInteraction(command))
         {
             return false;
         }
@@ -276,13 +275,13 @@ public sealed partial class OutSession
             'X' => Disembark(),
             'T' => Transact(),
             'S' => Steal(),
-            'G' => _interior?.Get(
-                _record,
-                _survival.Random,
-                _itemNames,
-                _turnMessages,
-                Play),
-            'U' => _interior?.Unlock(),
+            'G' => Get(),
+            'U' => Unlock(),
+            'I' => Inform(),
+            'K' => Refuse("K-Limb?"), // 581a: DS:0cdc, DS:0235 and sound 1 outside a dungeon.
+            'O' => Refuse("Open?"), // 59d7: DS:0d13, DS:0235 and sound 1 outside a dungeon.
+            'H' => Refuse("HyperJump?"), // 559a: DS:0c2f and sound 1.
+            'V' => Refuse("View?"), // 7b4c: DS:1637 and sound 1.
             _ => throw new InvalidOperationException("Not an immediate interaction.")
         });
         if (!IsInteracting && !IsDeparting)
@@ -328,21 +327,27 @@ public sealed partial class OutSession
 
     private string Disembark()
     {
-        if (Zone != OutZone.Overworld || _record.Vehicle is OutVehicle.Foot or OutVehicle.Shuttle)
+        // 7d6b: DS:16ab outside the overworld, DS:16b1 on foot, DS:0172 when parking fails, each with sound 1.
+        // Every vehicle, including the shuttle, takes the same path.
+        if (Zone != OutZone.Overworld)
         {
-            return Zone != OutZone.Overworld ? "Only allowed outdoors."
-                : _record.Vehicle == OutVehicle.Foot ? "Not aboard." : "Module vehicle not supported.";
+            return Refuse("X-it?");
+        }
+
+        if (_record.Vehicle == OutVehicle.Foot)
+        {
+            return Refuse("X-it what?");
         }
 
         if (TileForTransport(Position) > OutMap.Woods ||
             !Neighborhood(2).Any(point => RawMapTile(point) != OutMap.Water))
         {
-            return "Can't disembark here.";
+            return Refuse("Thy canst not leave it here!");
         }
 
         // 7e21 reads DS:8b31 (8adc + 9*9 + 4), populated by the object-inclusive redraw.
         _record.Disembark(ViewTile(CenterColumn, CenterRow));
-        return "Disembarked.";
+        return "X-it";
     }
 
     private string Steal()
@@ -607,6 +612,21 @@ public sealed partial class OutSession
             result = new OutEnterResult.Unavailable(ex.Message);
         }
 
+        // 52ab: DS:0bb0 + DS:0bb6 ("Entering...") ends the command line; the name follows on the next line, with
+        // DS:0bbd ("The city of ") only for towns. Nothing to enter prints DS:0235 and sound 1.
+        switch (result)
+        {
+            case OutEnterResult.Entered entered:
+                _turnMessages.Add(entered.Zone == OutZone.Town ? "The city of " + entered.Name : entered.Name);
+                break;
+            case OutEnterResult.Landmark landmark:
+                _turnMessages.Add(landmark.Name);
+                break;
+            case OutEnterResult.NothingToEnter:
+                Play(CommandSound);
+                break;
+        }
+
         if (!IsInteracting)
         {
             AfterCommand(enteringInterior: result is OutEnterResult.Entered { Zone: OutZone.Castle or OutZone.Town });
@@ -753,6 +773,11 @@ public sealed partial class OutSession
         if (result == DungeonCommandResult.Blocked)
         {
             Play(BlockedSound); // move_forward (4b16).
+        }
+
+        if (result is DungeonCommandResult.NoLadder or DungeonCommandResult.FaceLadder)
+        {
+            Play(CommandSound); // 581a refusals: DS:0ce3, or DS:0cea, then sound 1.
         }
 
         if (result == DungeonCommandResult.Exited)
@@ -957,6 +982,7 @@ public sealed partial class OutSession
         BeforeKeyCommand();
         if (_survival.ReadiedWeaponRange() == 0)
         {
+            Play(CommandSound); // 10c2: DS:0235 and sound 1 when the readied weapon has no range.
             AfterCommand();
             return OutAttackResult.CannotAttack;
         }
