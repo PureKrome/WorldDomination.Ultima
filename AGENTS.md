@@ -27,7 +27,7 @@ Prefer PowerShell on Windows; do not require Python.
 |---|---|
 | C# style, tests, packages, folders, packaging | [docs/coding-standards.md](docs/coding-standards.md) |
 | Why something is the way it is; accepted/open decisions | [docs/decisions.md](docs/decisions.md) |
-| Issues, labels, branches, PRs, review gates | [docs/workflow.md](docs/workflow.md) |
+| Issues, labels, branches, landing on `main`, review gates | [docs/workflow.md](docs/workflow.md) |
 | Agent roles, model tiers, per-tool wrappers | [docs/agents/README.md](docs/agents/README.md) |
 | Original EXE behavior (by address) | [docs/exe/](docs/exe/), [docs/symbols/](docs/symbols/) |
 | Reading Ghidra output, naming symbols | [docs/how-the-docs-link.md](docs/how-the-docs-link.md), [docs/reading-decompiled-code.md](docs/reading-decompiled-code.md), [docs/ghidra-setup.md](docs/ghidra-setup.md) |

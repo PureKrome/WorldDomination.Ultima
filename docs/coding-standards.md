@@ -1,6 +1,6 @@
 # Coding Standards — WorldDomination.Ultima
 
-These rules are **strict**. Deviations require an explicit note in the PR.
+These rules are **strict**. Deviations require an explicit note in the commit message.
 
 **Ultima I M1:** Use the layout in section 2 and keep the WinForms host. The M1
 release is a Windows x64 single file; cross-platform verification applies to
@@ -117,20 +117,20 @@ if (problem is not null)
 - Assert with **Shouldly** (`actual.ShouldBe(expected)`, `Should.Throw<T>(...)`), not `Xunit.Assert`. Use `Record.Exception` when the Act step must capture an exception.
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.
 - Tests must **not** need the copyrighted original game files. EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)), so tests use those values directly. For the `.BIN` data files, use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
-- M1 CI runs `DomainTests` on Windows, Linux and macOS and gates Domain line coverage using
-  `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output). See [asset-free delivery checks](pr-automation.md#asset-free-delivery-checks)
-  for the threshold and Windows-only host checks.
+- Domain line coverage is measured with `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output)
+  and gated locally before landing; see [landing on main](workflow.md#landing-on-main) for the threshold
+  and packaging check.
 - Follow `.claude/skills/testing/SKILL.md` when available; otherwise use this section.
 
 ## 6. Packaging and publishing
 
-- Goal: **a single published asset that runs on Windows, Linux and macOS** (portable, RID-agnostic, framework-dependent). No per-OS builds unless a dependency makes it impossible; if so, record that in a PR.
+- Goal: **a single published asset that runs on Windows, Linux and macOS** (portable, RID-agnostic, framework-dependent). No per-OS builds unless a dependency makes it impossible; if so, record that in the commit message.
 - Native/UI dependencies must be cross-platform.
 - All games ship in the same published artifact (Launcher + Shared + each game assembly). Games are separate assemblies so any can be dropped from the build later.
 - **Original game assets are never committed or bundled** (copyright). Users supply their own game files; the `.BIN` data is read from them, while EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)); the launcher configures the location per game (see `docs\game-files.md`).
 
 ## 7. Process
 
-- Small, focused PRs. Build, tests and coverage must pass before merge. Follow
-  the [PR workflow](workflow.md), including its review and commit-message rules.
+- Small, focused commits. Build, tests and coverage must pass before landing on `main`. Follow
+  the [issue workflow](workflow.md), including its review and commit-message rules.
 - Public behavior changes update the relevant doc in `docs\`.

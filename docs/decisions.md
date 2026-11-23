@@ -1,7 +1,7 @@
 # Ultima I MVP decision register
 
-Keep accepted decisions in version control, so they can be reviewed in the same
-PR as the code they affect. Use [GitHub Issues](https://github.com/PureKrome/WorldDomination.Ultima/issues)
+Keep accepted decisions in version control, so they land in the same
+commit as the code they affect. Use [GitHub Issues](https://github.com/PureKrome/WorldDomination.Ultima/issues)
 for discussion, ownership, dependencies and acceptance checks. Update this page
 when an issue changes a decision; split out longer records only when needed.
 
@@ -15,6 +15,7 @@ when an issue changes a decision; split out longer records only when needed.
 | U1-06 | Deferred | Alternate flavors and authoritative multiplayer. | No server or networking abstractions in the MVP slice. Share rules and formats when there is a concrete second consumer. Audio moved to [U1-13](#decisions-for-m2-and-m3). |
 | U1-07 | Accepted for M1 | Keep saves in one active port directory; bring existing saves over by manual copy only. | [Save storage and recovery policy](#u1-07-m1-save-storage); implementation follows in #2 and #8. In M3, [U1-09](#decisions-for-m2-and-m3) moves the default directory; every other rule stands. |
 | U1-16 | Accepted for M1 | **The EXEs are ported, never read.** Everything they hold (text, tables, bitmaps, palettes) is ported verbatim into C# source, like their code. At startup the app only checks that the five EXEs are present in the game directory, as proof of purchase. Game text is the verbatim DOS string at its DOS call point, with the original line breaks, padding and number widths; no paraphrases or invented messages. | Owner decision on #81 (2026-11-24); migration tracked in #120. The `.BIN` data files stay user-supplied ([U1-03](#ultima-i-mvp-decision-register)). Glyphs DOS asks the BIOS to draw (such as ► and ◄) come from no game file, so their IBM PC font bitmaps are hard-coded. Tests use the ported values. Host-only text with no DOS counterpart (window titles, save safety, missing files, hints, refusals) is kept; the approved list is D3 under [deliberate port differences](bugs_and_differences.md#deliberate-port-differences). |
+| U1-17 | Accepted | **Land work directly on `main`** by rebasing and fast-forwarding, with a local build, test and coverage gate; no pull requests and no PR CI ([workflow](workflow.md#landing-on-main)). Human-review topics still need approval before landing. | Owner decision (2026-11-24): the PR review step was the bottleneck, merge commits are noise, and squash merges lose commit messages. Trade-off: no hosted Linux and macOS test run. Possible later return: work on a `dev` branch and land it on `main` with rebase-and-merge; GitHub rewrites the commits, so reset `dev` to `main` after each landing. Replaces the PR automation from #24. |
 
 ## Decisions for M2 and M3
 
@@ -109,5 +110,5 @@ Use GitHub's `Blocked by` relationships to route ready work. See the
 and [role docs](agents/README.md) for ownership and review gates.
 
 Domain coverage can be collected with `dotnet test --coverage --coverage-output-format cobertura`
-from the repository root on Windows. [PR CI](pr-automation.md#asset-free-delivery-checks) gates
+from the repository root on Windows. The [local gate](workflow.md#landing-on-main) checks
 Domain line coverage only; Windows host coverage and the repository-wide analyzer rollout are not established.

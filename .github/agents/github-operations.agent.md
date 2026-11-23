@@ -1,6 +1,6 @@
 ---
 name: GitHub Operations
-description: Maintain labels, milestones, issue dependencies and PR status.
+description: Maintain labels, milestones, issue dependencies and issue status.
 tools: ["read", "search", "execute"]
 ---
 

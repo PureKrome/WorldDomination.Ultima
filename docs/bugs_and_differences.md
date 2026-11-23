@@ -45,7 +45,7 @@ read before their start, so there is no out-of-grid write. The port's `index < 0
 
 1. Document the behaviour at its address in `docs/exe/`, then add a row here that links to it.
 2. State whether it can crash, hang, or corrupt state or a save.
-3. Record the port's handling and link the test or PR.
+3. Record the port's handling and link the test or commit.
 4. If the port deviates from DOS, mark it `review:human`.
 
 ## Deliberate port differences

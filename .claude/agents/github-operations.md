@@ -1,6 +1,6 @@
 ---
 name: github-operations
-description: Maintain labels, milestones, issue dependencies and PR status.
+description: Maintain labels, milestones, issue dependencies and issue status.
 tools: Read, Grep, Glob, Bash
 model: haiku
 ---
