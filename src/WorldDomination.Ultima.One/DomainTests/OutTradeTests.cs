@@ -100,11 +100,11 @@ public sealed class OutTradeTests
 
         // Act.
         Keys(session, "rw");
-        var available = session.InteractionLines;
+        var available = session.InteractionCells.Select(cell => cell.Text).ToArray();
         uint pending = session.Turns;
         bool idle = session.PollWithoutKey();
         Keys(session, "Bz");
-        var stats = session.InteractionLines;
+        var stats = session.InteractionCells.Where(cell => cell.Color == OutTextColor.Readied).Select(cell => cell.Text).ToArray();
         var dagger = session.CaptureTransfer().Record.Bytes.ToArray();
         Keys(session, " rwc");
         var unowned = session.CaptureTransfer().Record.Bytes.ToArray();
@@ -114,8 +114,8 @@ public sealed class OutTradeTests
         // Assert.
         pending.ShouldBe(PlayerRecordFixture.Turns);
         idle.ShouldBeFalse();
-        available.ShouldBe(["A) QA Hands", "B) QA Dagger"]);
-        stats.ShouldContain("*QA Dagger: 1");
+        available.TakeLast(2).ShouldBe(["a" + OutMessageFixture.Separator + "QA Hands", "b" + OutMessageFixture.Separator + "QA Dagger"]);
+        stats.ShouldBe(["QA Dagger.......1"]); // DS:3a74 marks the readied entry; the name is padded to 13 and the value to 4 with dots.
         Read(dagger, 0x2a).ShouldBe(1);
         Read(unowned, 0x2a).ShouldBe(1);
         Read(hands, 0x2a).ShouldBe(0);
@@ -509,6 +509,7 @@ public sealed class OutTradeTests
             39,
             39,
             2);
+        OutMessageFixture.Write(executable);
         executable.AsSpan(data + 0x31dc + 2 * 15 * 8, 15 * 8).Fill(0xff);
         "QA Hands\0QA Dagger\0"u8.CopyTo(executable.AsSpan(data + 0x3740));
         Word(executable, data + 0x277e, 0x3740);

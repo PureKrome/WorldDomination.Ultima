@@ -193,6 +193,20 @@ reproduce that. The port exposes the text as `OutSession.MoveText`.
   (`1738`), "n " (`1746`) before a vowel (`b900` on the `DS:277e` name) or a space, then the name; names over 11
   characters go on the next line. `0953`/`0aa7` print the name with " killed!" (`01be`) or, for the Kill spell
   (damage 10000), " destroyed!" (`01b2`), then "Thou dost find: " and the coin lines.
+- Z)tats (`bfe6`, #74): the command line reads "Ztats" (`DS:3969`). Outdoors-and-dungeon alike it clears the view
+  (`a074(8,8,0x137,0x97)`), hides the dungeon Level and facing labels (`ad9d`, `ad4d`) and draws " Inventory "
+  (`DS:396f`) between ornaments at columns 13 and 25 of row 0. Row 2, column 2 reads "Player: " (`397b`) and the
+  name; row 3 reads "A Level " (`3984`), the level (`experience / 1000 + 1`), " Male " or " Female " (`398d`/`3994`),
+  the `DS:283c` race, a space and the `DS:2860` class. Entries (`bf3d`) are the seven `DS:28aa` attributes, copper
+  (units, `399d`), silver (tens digit, `39ab`), gold (`coins / 100`, `39b9`), "Enemy vessels" (`39c7`, record `0xa6`),
+  then owned armour 1–5, weapons 1–15, spells 1–10, vehicles 1–7 and gems 0–3; zero values are skipped. `bee7` puts
+  entry *i* of a page at column 2 (21 from the 14th) and row 5 + *i* mod 13; `be74` pads the name with dots to 13
+  characters and `bf22` prints the unsigned value four wide with dots. The readied entry uses colour slot `DS:3a74`
+  (EGA 12, CGA 1) instead of `3a76` (EGA 11, CGA 3). After 26 entries `be9d` shows " More " (`DS:3962`) between
+  ornaments at columns 16 and 23 of row 19, waits for a key, clears rows 5 and below and restarts the index. The port
+  draws the ornaments as triangle glyphs (the DOS ones are drawn from characters 0x10/0x11 plus lines) and waits for
+  Space or Enter. The Ready menu (`b9e2`, `ba63`) uses the same clear and " Ready " (`DS:267e`) title at column 16,
+  then one row per owned item at column 15, row 10 − *n*/2 + *k*: the lowercase letter, `DS:2686` and the name.
 - `bc20` prints "Ready Weapon,Armour,Spell:" (`DS:26a3`), clears from column 7 and leaves "Ready ". `bb99`, `bbc6`
   and `bbf3` print "weapon: " (`2689`), "armour: " (`2692`) or "spell: " (`269b`) there, and `ba63` ends the line with
   the chosen name (the current one for an invalid key). An unknown first key prints "nothing" (`DS:26be`).

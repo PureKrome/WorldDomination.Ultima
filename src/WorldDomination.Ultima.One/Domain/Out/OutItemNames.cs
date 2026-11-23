@@ -37,12 +37,6 @@ internal sealed class OutItemNames(OutExecutable executable)
     // 1072 and 18fc print the aimed direction from the pointer table at DS:37d4 (1 West, 2 East, 3 North, 4 South).
     internal string DirectionName(int direction) => Read(0x37d4, direction) ?? string.Empty;
 
-    internal string Identity(OutRecord record)
-    {
-        string? race = (uint)record.Race < 4 ? Read(0x283c, record.Race) : null;
-        string? role = (uint)record.Class < 4 ? Read(0x2860, record.Class) : null;
-        return $"{(record.IsFemale ? "Female" : "Male")} {race} {role}".TrimEnd();
-    }
 
     private string? Read(int table, int index)
     {
