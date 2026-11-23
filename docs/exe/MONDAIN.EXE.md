@@ -33,9 +33,27 @@ Source inspection confirms the host wiring for the following subset:
 | `G` | Get the encounter gem (`218d` → `1057`). |
 | `R`, then `W` / `A` / `S`, then an item letter | Ready a weapon, armour, or spell (`21b6` → `43c8`, `420b`). Only nonzero inventory entries can be selected. |
 | Space | Pass (`21eb` → `0551`). |
+| `B` `D` `E` `F` `H` `K` `O` `Q` `S` `T` `U` `V` `X` | Refusals (`2173`–`21cf` → `1194`–`124e`, via `117e`). `S` and `T` print two lines. `H` also sets the gem-lit flag `DS:0190` (`2192`). |
+| `I` | Inform and Search (`219d` → `1124`); the hint depends on whether the gem is destroyed. |
+| `N` | Noise on/off: toggles the record sound flag at `+0x38` (`21a7` → `0576`). |
+| Any other key, Escape | "Huh?" (`21f6` → `055f`); the unmatched-key path takes a turn like every other command. |
+| `Z` | Ztats (`21d4` → `478e`): not ported yet (issue 77); the host ignores the key. |
 
-Escape is accepted as a non-direction reply to an open prompt, not an exit. Other DOS commands are
-not mapped to speculative host actions.
+Escape is accepted as a non-direction reply to an open prompt; at the command line it prints "Huh?" (`21f0`).
+
+### Message area
+
+`3b46` prints a string in the text colour, `3c7c` scrolls the four-row area (rows 21-24, columns 0-29) up one line and the cursor returns to (1, 24). `30f2` prints without scrolling. The port keeps this area in `MondainSession.Log`; `MondainSession.Messages` holds the lines the last command printed. All text is read from the executable at its data-segment offset (`MondainText`); the direction words come from the pointer table at `DS:1dc8`, so the loader reads through `DS:1dd0`. Numbers use `390f` at width 1, as unsigned words.
+
+| Command | Lines printed (DOS order) |
+|---|---|
+| Move (`0696`) | direction word; or `Blocked!`; or `Burned! n damage!` |
+| Attack (`0a0d`, `09c0`, `0831`) | `Attack with <weapon>` then `: <direction>` (or `nothing`, or `?` for a range-0 weapon), then `Hit Mondain! n damage!` or `Missed!` |
+| Cast (`0ed3`, `0e56`) | `Cast <spell>` then the handler's lines; `You've used up that spell!` when the stock is zero; `Failed!` after any handler that returns zero, or for a spell with no handler |
+| Get (`1057`) | `Get (Gem)` then `... n damage!` and `The Gem is DESTROYED!`, or `..'tis nothing here!` |
+| Boss turn (`186f`, `1664`, `16e0`, `161e`) | `Attacked by Mondain!` then `Hit! n damage!` or `Missed!`; or `Mondain casts <spell>` then the effect line or `Missed!`; the dormant chanting line |
+| Form change (`19c8`) | `Mondain is dead!` followed on the same line by `...or is he?` (gem intact) or nothing |
+| Death (`12ec`) | `THOU ART DEAD!` before the box |
 
 ## Victory and loss
 
@@ -75,7 +93,7 @@ but not the exact DOS random-call sequence: idle boss animation calls, sound and
 timing are not reproduced. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
 model the gem-lit retrace variant (`1b46`). The arena uses base boss and hazard tiles; DOS intro, flashes,
 gem and boss animation, victory prelude, and exact status and prompt layout are not implemented. The host
-also omits non-core commands such as Inform, Noise, and Ztats, and the DOS failed-launch retry dialogue.
+answers every key of the command table except Ztats (issue 77), but plays no sounds (issue 76) and omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
 No DOS runtime comparison or WinForms smoke check was run.

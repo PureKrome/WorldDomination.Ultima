@@ -14,9 +14,13 @@ public sealed partial class MondainSession
             return MondainAction.SpellFailed;
         }
 
+        Print(MondainText.Cast);
+        Print(_arena.SpellName(spell) ?? string.Empty);
         int stock = SpellStockOffset + spell * sizeof(short);
         if (Read(stock) == 0)
         {
+            Line(MondainText.Empty);
+            Line(MondainText.UsedUp);
             return MondainAction.Unstocked;
         }
 
@@ -25,19 +29,66 @@ public sealed partial class MondainSession
             Write(stock, Read(stock) - 1);
         }
 
-        return spell switch
+        var action = spell switch
         {
-            missile when direction is { } aim && SpellWorks() && InSpellReach() => Missile(aim),
-            blink when SpellWorks() => Blink(),
-            create when direction is { } aim && SpellWorks() => ChangeBlock(aim, create: true),
-            destroy when direction is { } aim && SpellWorks() => ChangeBlock(aim, create: false),
-            kill when SpellWorks() && InSpellReach() => Kill(),
+            missile => CastMissile(direction),
+            blink => CastSpell(Blink),
+            create => CastAimed(direction, create: true),
+            destroy => CastAimed(direction, create: false),
+            kill => CastSpell(Kill),
             _ => MondainAction.SpellFailed
         };
+        if (action == MondainAction.SpellFailed)
+        {
+            // 0e56 prints this after any handler that returned zero, and for spells with no handler (0ed3).
+            if (spell is not (missile or blink or create or destroy or kill))
+            {
+                Line(MondainText.Empty);
+            }
+
+            Line(MondainText.Failed);
+        }
+
+        return action;
     });
 
     private bool SpellWorks() => Roll(1, 249) < Read(IntelligenceOffset) + 160 || Read(ClassOffset) == 1;
     private bool InSpellReach() => Player.DistanceTo(Boss) < SpellReach;
+
+    // 0d88 and 0cac end the "Cast <spell>" line, then resolve; a failed roll leaves 0e56 to print "Failed!".
+    private MondainAction CastSpell(Func<MondainAction> effect)
+    {
+        Line(MondainText.Empty);
+        return effect();
+    }
+
+    // 0b07 and 0be4: the direction prompt comes before the success roll, and a refused direction is not a failure.
+    private MondainAction CastAimed(OutDirection? direction, bool create)
+    {
+        Print(MondainText.Colon);
+        if (direction is not { } aim)
+        {
+            Line(MondainText.Nothing);
+            return MondainAction.Cancelled;
+        }
+
+        Line(Direction(aim));
+        return SpellWorks() ? ChangeBlock(aim, create) : MondainAction.SpellFailed;
+    }
+
+    // 0d08: a refused direction prints "nothing" and still falls into 0e56's "Failed!".
+    private MondainAction CastMissile(OutDirection? direction)
+    {
+        Print(MondainText.Colon);
+        if (direction is not { } aim)
+        {
+            Line(MondainText.Nothing);
+            return MondainAction.SpellFailed;
+        }
+
+        Line(Direction(aim));
+        return SpellWorks() && InSpellReach() ? Missile(aim) : MondainAction.SpellFailed;
+    }
 
     private MondainAction Missile(OutDirection direction)
     {
@@ -58,6 +109,11 @@ public sealed partial class MondainSession
 
     private MondainAction Blink()
     {
+        if (!SpellWorks())
+        {
+            return MondainAction.SpellFailed;
+        }
+
         // 0d88 retries until it finds floor; a fully occupied synthetic grid cannot succeed.
         if (!_tiles.Contains(MondainArena.Floor))
         {
@@ -72,6 +128,7 @@ public sealed partial class MondainSession
         while (TileAt(target) != MondainArena.Floor);
 
         MovePlayer(target);
+        Line(MondainText.Done);
         return MondainAction.SpellSucceeded;
     }
 
@@ -86,12 +143,21 @@ public sealed partial class MondainSession
         }
 
         _tiles[target.Index] = create ? MondainArena.Block : MondainArena.Floor;
+        Line(MondainText.Done);
         return MondainAction.SpellSucceeded;
     }
 
     private MondainAction Kill()
     {
+        if (!SpellWorks() || !InSpellReach())
+        {
+            return MondainAction.SpellFailed;
+        }
+
         // Despite its name, this spell can strengthen Mondain (0cac).
+        Line(MondainText.Interficio);
+        Line(MondainText.SpellDoth);
+        Line(MondainText.SpellStronger);
         if (BossHealth < 15000)
         {
             ChangeBossHealth(BossHealth);

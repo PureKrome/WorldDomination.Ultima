@@ -11,9 +11,11 @@ public sealed class MondainArena
     internal const byte Floor = 0, Wall = 1, Block = 5, Gem = 6, PlayerTile = 20;
     internal static MondainPosition GemPosition => new(14, 4);
     private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
-    private const int ArmourNames = 0xf5c;
+    private const int ArmourNames = 0xf5c, WeaponShortNames = 0xdf8, SpellNames = 0xf04, DirectionNames = 0x1dc8;
+    // The read must also cover the direction-name table and the strings it points at (0x1db0-0x1dc7).
+    private const int TextEnd = 0x1dd0;
     private const int HeaderSize = 0x200, DataStart = HeaderSize + DataParagraphsFromCode * 16;
-    internal const int ReadLength = DataStart + ArmourNames + 6 * sizeof(short);
+    internal const int ReadLength = DataStart + TextEnd;
     internal const int EndingSize = EndingWidth * EndingHeight / 8;
     private readonly byte[] _data;
 
@@ -57,15 +59,32 @@ public sealed class MondainArena
         return length > 0 ? Encoding.ASCII.GetString(text[..length]) : null;
     }
 
-    internal string? ItemName(MondainEquipment equipment, int index)
-    {
-        int table = equipment switch
+    internal string? ItemName(MondainEquipment equipment, int index) => Indirect(
+        equipment switch
         {
             MondainEquipment.Weapon => 0xd72,
             MondainEquipment.Armour => ArmourNames,
-            MondainEquipment.Spell => 0xf04,
+            MondainEquipment.Spell => SpellNames,
             _ => throw new ArgumentOutOfRangeException(nameof(equipment))
-        };
+        },
+        index);
+
+    /// <summary>The lower-case weapon name printed by the Attack echo (0a0d reads the table at DS:0df8).</summary>
+    internal string? WeaponShortName(int weapon) => Indirect(WeaponShortNames, weapon);
+
+    /// <summary>The spell name printed by the Cast echo (0ed3 reads the table at DS:0f04).</summary>
+    internal string? SpellName(int spell) => Indirect(SpellNames, spell);
+
+    /// <summary>The direction word printed after a direction prompt (DS:1dc8 indexed by the key code 1-4).</summary>
+    internal string? DirectionName(int code) => Indirect(DirectionNames, code);
+
+    private string? Indirect(int table, int index)
+    {
+        if (table + index * sizeof(short) + sizeof(short) > _data.Length || index < 0)
+        {
+            return null;
+        }
+
         int offset = Word(_data, table + index * sizeof(short));
         if (offset <= 0 || offset >= _data.Length)
         {
