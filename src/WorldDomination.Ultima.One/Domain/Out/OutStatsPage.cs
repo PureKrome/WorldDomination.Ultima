@@ -4,33 +4,43 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>
 /// The OUT Z)tats screen (<c>bfe6</c>) and the Ready menu title and rows (<c>b9e2</c>, <c>ba63</c>) as text cells.
-/// Every text is read from OUT.EXE by data segment offset.
+/// The texts are ported verbatim from OUT.EXE with their data segment offsets.
 /// </summary>
 internal static class OutStatsPage
 {
     internal const int PageSize = 26, Rows = 13, NameWidth = 13, ValueWidth = 4;
     internal const int LeftColumn = 2, RightColumn = 21, FirstRow = 5;
 
-    private const int Ztats = 0x3969, Inventory = 0x396f, PlayerLabel = 0x397b, LevelLabel = 0x3984;
-    private const int Male = 0x398d, Female = 0x3994, Copper = 0x399d, Silver = 0x39ab, Gold = 0x39b9, Enemy = 0x39c7;
-    private const int More = 0x3962, Ready = 0x267e, Separator = 0x2686;
+    private const string Ztats = "Ztats"; // DS:3969.
+    private const string Inventory = " Inventory "; // DS:396f.
+    private const string PlayerLabel = "Player: "; // DS:397b.
+    private const string LevelLabel = "A Level "; // DS:3984.
+    private const string Male = " Male "; // DS:398d.
+    private const string Female = " Female "; // DS:3994.
+    private const string Copper = "Copper pence."; // DS:399d.
+    private const string Silver = "Silver pieces"; // DS:39ab.
+    private const string Gold = "Gold crowns.."; // DS:39b9.
+    private const string Enemy = "Enemy vessels"; // DS:39c7.
+    private const string More = " More "; // DS:3962.
+    private const string Ready = " Ready "; // DS:267e.
+    private const string Separator = ") "; // DS:2686.
     private const int RaceNames = 0x283c, ClassNames = 0x2860, StatNames = 0x28aa, StatCount = 7;
 
     internal readonly record struct Entry(string Text, bool Readied);
 
     /// <summary>The command line text <c>bfe6</c> prints first, and the message after the last page.</summary>
-    internal static string Title(OutExecutable executable) => executable.TextAt(Ztats);
+    internal const string Title = Ztats;
 
     /// <summary>The title, player and level lines that stay on every page (<c>bfe6</c> up to the first entry).</summary>
     internal static List<OutTextCell> Header(OutRecord record, OutExecutable executable)
     {
-        var cells = Ornamented(13, 0, executable.TextAt(Inventory), 25);
-        cells.Add(new(2, 2, executable.TextAt(PlayerLabel) + record.Name, OutTextColor.Plain));
+        var cells = Ornamented(13, 0, Inventory, 25);
+        cells.Add(new(2, 2, PlayerLabel + record.Name, OutTextColor.Plain));
         string race = (uint)record.Race < 4 ? executable.TextAt(executable.Word(RaceNames, record.Race)) : "";
         string role = (uint)record.Class < 4 ? executable.TextAt(executable.Word(ClassNames, record.Class)) : "";
         string level = (record.Experience / 1000 + 1).ToString(CultureInfo.InvariantCulture);
-        string sex = executable.TextAt(record.IsFemale ? Female : Male);
-        cells.Add(new(2, 3, executable.TextAt(LevelLabel) + level + sex + race + " " + role, OutTextColor.Plain));
+        string sex = record.IsFemale ? Female : Male;
+        cells.Add(new(2, 3, LevelLabel + level + sex + race + " " + role, OutTextColor.Plain));
         return cells;
     }
 
@@ -45,10 +55,10 @@ internal static class OutStatsPage
 
         // The coin lines are fixed 13-character strings (Copper pence., Silver pieces, Gold crowns..).
         int coins = record.Coins;
-        Add(entries, executable.TextAt(Copper), coins % 10, false);
-        Add(entries, executable.TextAt(Silver), coins % 100 / 10, false);
-        Add(entries, executable.TextAt(Gold), coins / 100, false);
-        Add(entries, executable.TextAt(Enemy), record.VesselsDestroyed, false);
+        Add(entries, Copper, coins % 10, false);
+        Add(entries, Silver, coins % 100 / 10, false);
+        Add(entries, Gold, coins / 100, false);
+        Add(entries, Enemy, record.VesselsDestroyed, false);
         foreach (var kind in new[] { OutItemKind.Armour, OutItemKind.Weapon, OutItemKind.Spell, OutItemKind.Vehicle, OutItemKind.Gem })
         {
             int ready = kind == OutItemKind.Gem ? -1 : record.Inventory.Readied(kind);
@@ -65,8 +75,7 @@ internal static class OutStatsPage
     internal static List<OutTextCell> Page(
         IReadOnlyList<OutTextCell> header,
         IReadOnlyList<Entry> entries,
-        int page,
-        OutExecutable executable)
+        int page)
     {
         var cells = new List<OutTextCell>(header);
         var shown = entries.Skip(page * PageSize).Take(PageSize).ToList();
@@ -83,19 +92,19 @@ internal static class OutStatsPage
         if ((page + 1) * PageSize < entries.Count)
         {
             // be9d: the title glyphs at (16,19) and (23,19) around the More text.
-            cells.AddRange(Ornamented(16, 19, executable.TextAt(More), 23));
+            cells.AddRange(Ornamented(16, 19, More, 23));
         }
 
         return cells;
     }
 
     /// <summary>b9e2 and ba63: the " Ready " title and the rows (letter, separator, name) centred on row 10.</summary>
-    internal static List<OutTextCell> ReadyMenu(IReadOnlyList<(int Index, string Name)> items, OutExecutable executable)
+    internal static List<OutTextCell> ReadyMenu(IReadOnlyList<(int Index, string Name)> items)
     {
-        var cells = Ornamented(16, 0, executable.TextAt(Ready), 24);
+        var cells = Ornamented(16, 0, Ready, 24);
         for (int i = 0; i < items.Count; i++)
         {
-            string row = (char)('a' + items[i].Index) + executable.TextAt(Separator) + items[i].Name;
+            string row = (char)('a' + items[i].Index) + Separator + items[i].Name;
             cells.Add(new(15, 10 - items.Count / 2 + i, row, OutTextColor.Normal));
         }
 

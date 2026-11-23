@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>
 /// The OUT screens that wait for a reply: Ready, Z)tats, the shops, the tavern, D)rop and the king. Every game text
-/// is read from OUT.EXE at its DOS call point (decision U1-16); the prompts the host adds are marked as such.
+/// is ported verbatim from OUT.EXE (decision U1-16); the prompts the host adds are marked as such.
 /// </summary>
 internal sealed class OutDialogue(
     OutRecord record,
@@ -16,6 +16,7 @@ internal sealed class OutDialogue(
     Action<int> play)
 {
     private const int PageSize = 26, QuantityDigits = 4, RefusalSound = 1, FoodColumn = 15, SellColumn = 16;
+    private const string ListDash = "- "; // DS:1183.
     private Func<char, string?>? _reply;
     private int _polls, _timeout;
     private string _quantity = "";
@@ -92,15 +93,13 @@ internal sealed class OutDialogue(
         return null;
     }
 
-    private string Text(int offset) => executable.TextAt(offset);
-
     // 9fd6 puts the cursor at a one-based column of the line; the text replaces what was there.
     private static string At(string line, int column, string text) => line.PadRight(column - 1)[..(column - 1)] + text;
 
     internal void Ready()
     {
         _ = Ask(
-            executable.TextAt(OutText.ReadyPrompt),
+            OutText.ReadyPrompt,
             key => Upper(key) switch
             {
                 'W' => ReadyItem(OutItemKind.Weapon),
@@ -128,8 +127,7 @@ internal sealed class OutDialogue(
                 return ReadyLine(ReadyLabel(kind)) + names.Get(kind, record.Inventory.Readied(kind));
             },
             cells: OutStatsPage.ReadyMenu(
-                [.. options.Select(index => (index, names.Get(kind, index)))],
-                executable));
+                [.. options.Select(index => (index, names.Get(kind, index)))]));
     }
 
     // cmd_ztats: the command line reads Ztats, the page is drawn at once and Space or Enter turns the page (be9d)
@@ -142,10 +140,10 @@ internal sealed class OutDialogue(
     }
 
     private string? StatsPage(IReadOnlyList<OutTextCell> header, IReadOnlyList<OutStatsPage.Entry> entries, int page) => Ask(
-        OutStatsPage.Title(executable),
+        OutStatsPage.Title,
         key => key is not (' ' or '\r') ? null : (page + 1) * PageSize < entries.Count
-            ? StatsPage(header, entries, page + 1) : OutStatsPage.Title(executable),
-        cells: OutStatsPage.Page(header, entries, page, executable));
+            ? StatsPage(header, entries, page + 1) : OutStatsPage.Title,
+        cells: OutStatsPage.Page(header, entries, page));
 
     // 7377: "Transact" and DS:12a5 stay on the command line; B keeps "Transact-Buy" and adds DS:0237, S keeps
     // "Transact-" and adds DS:12d8, any other key puts DS:12b2 after "Transact".
@@ -155,15 +153,15 @@ internal sealed class OutDialogue(
         Func<int, OutTransportSale> buyTransport,
         Func<bool, string?> tavern)
     {
-        string word = Text(OutText.TransactWord);
-        string prompt = word + Text(OutText.BuySellPrompt);
+        string word = OutText.TransactWord;
+        string prompt = word + OutText.BuySellPrompt;
         _ = Ask(
             prompt,
             key => Upper(key) switch
             {
-                'B' => Shop(visit, turns, false, buyTransport, tavern, At(prompt, 13, Text(OutText.ColonSpace))),
-                'S' => Shop(visit, turns, true, buyTransport, tavern, At(prompt, 10, Text(OutText.SellPrompt))),
-                _ => At(word, 9, Text(OutText.NothingPadded))
+                'B' => Shop(visit, turns, false, buyTransport, tavern, At(prompt, 13, OutText.ColonSpace)),
+                'S' => Shop(visit, turns, true, buyTransport, tavern, At(prompt, 10, OutText.SellPrompt)),
+                _ => At(word, 9, OutText.NothingPadded)
             });
     }
 
@@ -183,12 +181,12 @@ internal sealed class OutDialogue(
             return tavern(selling);
         }
 
-        _banner = OutBanners.ShopLines(executable, visit.CounterTile, visit.LayoutIndex);
+        _banner = OutBanners.ShopLines(visit.CounterTile, visit.LayoutIndex);
         int row = OutBanners.ListRow(visit.CounterTile, visit.LayoutIndex);
         if (visit.CounterTile is 0x38 or 0x39)
         {
             return selling
-                ? Pause(Screen((9, row + 2, OutText.NoUsedFood)), At(_line, FoodColumn, Text(OutText.NoneLower)), printed: false)
+                ? Pause(Screen((9, row + 2, OutText.NoUsedFood)), At(_line, FoodColumn, OutText.NoneLower), printed: false)
                 : Food(row);
         }
 
@@ -219,7 +217,7 @@ internal sealed class OutDialogue(
         {
             return Pause(
                 Screen((9, row + 2, OutText.NoUsedStuff1), (0xf, row + 3, OutText.NoUsedStuff2)),
-                At(_line, SellColumn, Text(OutText.NoneLower)),
+                At(_line, SellColumn, OutText.NoneLower),
                 printed: false);
         }
 
@@ -236,7 +234,7 @@ internal sealed class OutDialogue(
                 int index = Upper(key) - 'A' + 1;
                 if (!(stock.Contains(index) || index == (int)OutVehicle.Shuttle && shops.AcceptsShuttleChoice(visit, turns)))
                 {
-                    return At(_line, _column, Text(OutText.NoneLower));
+                    return At(_line, _column, OutText.NoneLower);
                 }
 
                 var sale = buy(index);
@@ -270,7 +268,7 @@ internal sealed class OutDialogue(
     {
         if (stock.Length == 0)
         {
-            int text = kind switch
+            string text = kind switch
             {
                 OutItemKind.Weapon => OutText.NoWeaponry,
                 OutItemKind.Armour => OutText.NoArmour,
@@ -278,7 +276,7 @@ internal sealed class OutDialogue(
             };
             return Pause(
                 Screen((5, kind == OutItemKind.Spell ? row + 2 : row + 1, text)),
-                At(_line, SellColumn, Text(OutText.NoneLower)),
+                At(_line, SellColumn, OutText.NoneLower),
                 printed: false);
         }
 
@@ -290,7 +288,7 @@ internal sealed class OutDialogue(
                 int index = char.ToLowerInvariant(key) - 'a';
                 if (!stock.Contains(index))
                 {
-                    return At(_line, _column, Text(OutText.NoneLower));
+                    return At(_line, _column, OutText.NoneLower);
                 }
 
                 if (!trade(index))
@@ -311,14 +309,14 @@ internal sealed class OutDialogue(
     private string? NoMoney()
     {
         play(RefusalSound);
-        return Pause(Screen((8, 9, OutText.NotAfford)), At(_line, _column, Text(OutText.NoneLower)));
+        return Pause(Screen((8, 9, OutText.NotAfford)), At(_line, _column, OutText.NoneLower));
     }
 
-    // The letter, DS:0417, the name at one column, DS:0183 and the price at another (a966, space padded).
+    // The letter, DS:0417, the name at one column, DS:1183 and the price at another (a966, space padded).
     private string ListLine(int column, char letter, string name, int priceColumn, int price, int width)
     {
-        string left = new string(' ', column) + letter + Text(OutText.ListParen) + name;
-        return left.PadRight(priceColumn) + Text(0x1183) + price.ToString(CultureInfo.InvariantCulture).PadLeft(width);
+        string left = new string(' ', column) + letter + OutText.ListParen + name;
+        return left.PadRight(priceColumn) + ListDash + price.ToString(CultureInfo.InvariantCulture).PadLeft(width);
     }
 
     // 6de3: the three lines of the food offer and the lots read at the cursor.
@@ -327,30 +325,30 @@ internal sealed class OutDialogue(
         _quantity = "";
         string price = shops.FoodPrice.ToString(CultureInfo.InvariantCulture);
         _banner = OutBanners.Compose(
-            [.. OutBanners.Resolve(executable, OutBanners.Shop(_visit!.CounterTile, _visit.LayoutIndex)),
-                (5, row + 2, Text(OutText.PacksCost) + price + Text(OutText.Pence)),
-                (8, row + 3, Text(OutText.EachHowMany)),
-                (0xb, row + 4, Text(OutText.WishPurchase))]);
+            [.. OutBanners.Resolve(OutBanners.Shop(_visit!.CounterTile, _visit.LayoutIndex)),
+                (5, row + 2, OutText.PacksCost + price + OutText.Pence),
+                (8, row + 3, OutText.EachHowMany),
+                (0xb, row + 4, OutText.WishPurchase)]);
         return Ask(At(_line, FoodColumn, _quantity), key => ReadQuantity(key, () => At(_line, FoodColumn, _quantity), FinishFood));
     }
 
     private string? FinishFood(int lots)
     {
-        string nothing = At(_line, FoodColumn, Text(OutText.NoneLower));
+        string nothing = At(_line, FoodColumn, OutText.NoneLower);
         return shops.BuyFood(lots) switch
         {
             OutPurchase.Nothing => nothing,
             OutPurchase.NoMoney => NoMoney(),
             _ => Pause(
                 Screen((0x12, 9, OutText.SoldBang)),
-                At(_line, FoodColumn, _quantity) + Text(OutText.PacksFood))
+                At(_line, FoodColumn, _quantity) + OutText.PacksFood)
         };
     }
 
     // The shop banner with placed strings under it, as the cleared 5e4f window leaves it.
-    private List<string> Screen(params (int Column, int Row, int Text)[] items) => OutBanners.Compose(
-        [.. OutBanners.Resolve(executable, OutBanners.Shop(_visit!.CounterTile, _visit.LayoutIndex)),
-            .. OutBanners.Resolve(executable, items.Select(item => new OutBanners.Placed(item.Column, item.Row, item.Text)))]);
+    private List<string> Screen(params (int Column, int Row, string Text)[] items) => OutBanners.Compose(
+        [.. OutBanners.Resolve(OutBanners.Shop(_visit!.CounterTile, _visit.LayoutIndex)),
+            .. items]);
 
     // 2141 waits for a key; the host requires one instead of timing the busy poll loop. The answer is already on the
     // command line when it was printed before the window (a purchase, "nothing" before the cannot-afford box).
@@ -371,18 +369,18 @@ internal sealed class OutDialogue(
     // at the cleared column, and anything else prints DS:0220.
     internal string? Drop(Func<int, string?> payPence)
     {
-        string prompt = Text(OutText.DropPrompt);
+        string prompt = OutText.DropPrompt;
         string prefix = prompt[..Math.Min(5, prompt.Length)];
         return Ask(
             prompt,
             key => Upper(key) switch
             {
                 'P' => OfferPence(
-                    prefix + Text(OutText.PencePrompt),
-                    (amount, line) => amount == 0 ? line + Text(OutText.NoneWord) : PayDrop(line, payPence(amount))),
-                'W' => DropItem(OutItemKind.Weapon, prefix + Text(OutText.WeaponPrompt)),
-                'A' => DropItem(OutItemKind.Armour, prefix + Text(OutText.ArmourPrompt)),
-                _ => prefix + Text(OutText.NoneLower)
+                    prefix + OutText.PencePrompt,
+                    (amount, line) => amount == 0 ? line + OutText.NoneWord : PayDrop(line, payPence(amount))),
+                'W' => DropItem(OutItemKind.Weapon, prefix + OutText.WeaponPrompt),
+                'A' => DropItem(OutItemKind.Armour, prefix + OutText.ArmourPrompt),
+                _ => prefix + OutText.NoneLower
             });
     }
 
@@ -404,7 +402,7 @@ internal sealed class OutDialogue(
             .ToArray();
         if (owned.Length == 0)
         {
-            return label + Text(OutText.NoneWord);
+            return label + OutText.NoneWord;
         }
 
         return Ask(
@@ -415,7 +413,7 @@ internal sealed class OutDialogue(
                 int index = char.ToLowerInvariant(key) - 'a';
                 if (!owned.Contains(index))
                 {
-                    return label + Text(OutText.NoneWord);
+                    return label + OutText.NoneWord;
                 }
 
                 record.Inventory.ChangeOwned(kind, index, -1);
@@ -426,7 +424,7 @@ internal sealed class OutDialogue(
 
                 return label + names.Get(kind, index);
             },
-            owned.Select(index => $"{(char)('a' + index)}{Text(OutText.ListParen)}{names.Get(kind, index)}"));
+            owned.Select(index => $"{(char)('a' + index)}{OutText.ListParen}{names.Get(kind, index)}"));
     }
 
     /// <summary>b0b5: reads up to four digits after <paramref name="label"/>; <paramref name="finish"/> gets the amount and the line.</summary>
@@ -529,7 +527,7 @@ internal sealed class OutDialogue(
         ownLine: true);
 
     internal string? OfferKing(Func<char, string?> offer) =>
-        Ask(Text(OutText.OfferSecond), key => offer(Upper(key)), ownLine: true);
+        Ask(OutText.OfferSecond, key => offer(Upper(key)), ownLine: true);
 
     // 622c shows its text, polls once (2141) and ends on the word printed at the cursor; the port waits for a key.
     internal string? TavernScreen(string word, IEnumerable<string> lines, Func<string?> next) =>
@@ -537,10 +535,9 @@ internal sealed class OutDialogue(
 
     // bc20 leaves the first six characters of DS:26a3 ("Ready ") on the line; bb99, bbc6 and bbf3 add their label at
     // column 7 and ba63 ends the line with the name; an unknown key prints DS:26be.
-    private string ReadyLine(int label) =>
-        executable.TextAt(OutText.ReadyPrompt)[..Math.Min(6, executable.TextAt(OutText.ReadyPrompt).Length)] + executable.TextAt(label);
+    private static string ReadyLine(string label) => OutText.ReadyPrompt[..6] + label;
 
-    private static int ReadyLabel(OutItemKind kind) => kind switch
+    private static string ReadyLabel(OutItemKind kind) => kind switch
     {
         OutItemKind.Weapon => OutText.ReadyWeapon,
         OutItemKind.Armour => OutText.ReadyArmour,

@@ -202,7 +202,7 @@ internal ref struct DungeonView(DungeonData data, Span<byte> pixels, VideoAdapte
     {
         if (item is 4 or 5)
         {
-            labels?.Add(data.Text(item == 4 ? OutText.Chest : OutText.Coffin)); // 3c13 and 3bf5 name the item first.
+            labels?.Add(item == 4 ? OutText.Chest : OutText.Coffin); // 3c13 and 3bf5 name the item first.
             Sprite(item == 4 ? DungeonData.Chest : DungeonData.Coffin, depth);
         }
     }

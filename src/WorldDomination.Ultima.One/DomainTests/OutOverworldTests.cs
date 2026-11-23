@@ -30,8 +30,8 @@ public sealed class OutOverworldTests
     }
 
     [Theory]
-    [InlineData("QA imp", "#378c QA imp#18d")]
-    [InlineData("Imp", "#378cn Imp#18d")]
+    [InlineData("QA imp", "#378c QA imp!")]
+    [InlineData("Imp", "#378cn Imp!")]
     public void Move_IntoMonster_NamesItAfterTheArticle(string name, string expected)
     {
         // Arrange. 04af: DS:378c, "n" before a vowel (b900), a space, the 0742 name and DS:018d.
@@ -67,15 +67,15 @@ public sealed class OutOverworldTests
         _ = session.Interact('X');
 
         // Assert.
-        prompt.ShouldBe(OutMessageFixture.Text(0x26a3));
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x26a3) + OutMessageFixture.Text(0x26be));
+        prompt.ShouldBe(OutText.ReadyPrompt);
+        session.InteractionText.ShouldBe(OutText.ReadyPrompt[..6] + OutText.ReadyNothing);
     }
 
     [Theory]
-    [InlineData('W', 0x2689)]
-    [InlineData('A', 0x2692)]
-    [InlineData('S', 0x269b)]
-    public void Ready_Category_ShowsTheDosLabelAfterReady(char key, int label)
+    [InlineData('W', OutText.ReadyWeapon)]
+    [InlineData('A', OutText.ReadyArmour)]
+    [InlineData('S', OutText.ReadySpell)]
+    public void Ready_Category_ShowsTheDosLabelAfterReady(char key, string label)
     {
         // Arrange. bb99, bbc6 and bbf3 print their label at column 7, after the "Ready " left by bc20.
         var session = Start();
@@ -85,7 +85,7 @@ public sealed class OutOverworldTests
         _ = session.Interact(key);
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x26a3) + OutMessageFixture.Text(label));
+        session.InteractionText.ShouldBe(OutText.ReadyPrompt[..6] + label);
     }
 
     [Theory]

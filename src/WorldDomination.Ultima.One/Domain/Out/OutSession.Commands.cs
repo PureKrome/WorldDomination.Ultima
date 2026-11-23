@@ -18,12 +18,12 @@ public sealed partial class OutSession
             _itemNames,
             _turnMessages,
             Play)
-        : Refuse(Text(OutText.GetWord) + (Zone == OutZone.Town ? Text(OutText.GetWhat) : "") + Text(OutText.Query));
+        : Refuse(OutText.GetWord + (Zone == OutZone.Town ? OutText.GetWhat : "") + OutText.Query);
 
     // 7cf2 U)nlock outside a dungeon: a castle runs 7c31, a town prints DS:0ce3, the overworld DS:0235.
     private string? Unlock() => _interior is { Zone: OutZone.Castle } castle
         ? castle.Unlock(_turnMessages, Play)
-        : Refuse(Text(OutText.UnlockWord) + Text(Zone == OutZone.Town ? OutText.UnlockWhat : OutText.Query));
+        : Refuse(OutText.UnlockWord + (Zone == OutZone.Town ? OutText.UnlockWhat : OutText.Query));
 
     private string Refuse(string text)
     {
@@ -39,26 +39,26 @@ public sealed partial class OutSession
         {
             // Towns (below 33) are prefixed by DS:0c6b; castles and landmarks print only the name.
             string name = _executable.LocationName(location) ?? "";
-            _turnMessages.Add(location < OutExecutable.FirstCastle ? Text(OutText.CityOfLower) + name : name);
+            _turnMessages.Add(location < OutExecutable.FirstCastle ? OutText.CityOfLower + name : name);
         }
         else
         {
             byte terrain = RawMapTile(Position);
             if (terrain == OutMap.Water)
             {
-                _turnMessages.Add(Text(OutText.AtSea));
+                _turnMessages.Add(OutText.AtSea);
             }
             else if (terrain == OutMap.Woods)
             {
-                _turnMessages.Add(Text(OutText.InWoods));
+                _turnMessages.Add(OutText.InWoods);
             }
             else
             {
-                _turnMessages.Add(Text(OutText.InLands));
+                _turnMessages.Add(OutText.InLands);
                 _turnMessages.Add(_executable.ContinentName(OutMap.Continent(Position)) ?? "");
             }
         }
 
-        return Text(OutText.Inform);
+        return OutText.Inform;
     }
 }

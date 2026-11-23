@@ -27,15 +27,15 @@ public sealed class OutStatsTests
         var cells = session.InteractionCells;
 
         // Assert.
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x3969));
+        session.InteractionText.ShouldBe("Ztats");
         cells.ShouldContain(new OutTextCell(13, 0, "►", OutTextColor.Plain));
-        cells.ShouldContain(new OutTextCell(14, 0, OutMessageFixture.Text(0x396f), OutTextColor.Plain));
+        cells.ShouldContain(new OutTextCell(14, 0, " Inventory ", OutTextColor.Plain));
         cells.ShouldContain(new OutTextCell(25, 0, "◄", OutTextColor.Plain));
-        cells.ShouldContain(new OutTextCell(2, 2, OutMessageFixture.Text(0x397b) + "QA Walker", OutTextColor.Plain));
+        cells.ShouldContain(new OutTextCell(2, 2, "Player: " + "QA Walker", OutTextColor.Plain));
         cells.ShouldContain(new OutTextCell(
             2,
             3,
-            OutMessageFixture.Text(0x3984) + "3" + OutMessageFixture.Text(0x3994) + "race2 role3",
+            "A Level " + "3" + " Female " + "race2 role3",
             OutTextColor.Plain));
     }
 
@@ -59,10 +59,10 @@ public sealed class OutStatsTests
             5,
             OutMessageFixture.AttributeName(0) + new string('.', 13 - OutMessageFixture.AttributeName(0).Length) + ".150",
             OutTextColor.Normal));
-        entries.Select(cell => cell.Text).ShouldContain(Dotted(0x399d, 4)); // coins % 10
-        entries.Select(cell => cell.Text).ShouldContain(Dotted(0x39ab, 3)); // tens digit
-        entries.Select(cell => cell.Text).ShouldContain(Dotted(0x39b9, 12)); // coins / 100
-        entries.Select(cell => cell.Text).ShouldContain(Dotted(0x39c7, 7)); // 0xa6, "Enemy vessels"
+        entries.Select(cell => cell.Text).ShouldContain(Dotted("Copper pence.", 4)); // coins % 10
+        entries.Select(cell => cell.Text).ShouldContain(Dotted("Silver pieces", 3)); // tens digit
+        entries.Select(cell => cell.Text).ShouldContain(Dotted("Gold crowns..", 12)); // coins / 100
+        entries.Select(cell => cell.Text).ShouldContain(Dotted("Enemy vessels", 7)); // 0xa6, "Enemy vessels"
     }
 
     [Fact]
@@ -104,13 +104,13 @@ public sealed class OutStatsTests
         // Assert.
         first.Count(cell => cell.Row >= 5 && cell.Row < 18).ShouldBe(26);
         first.ShouldContain(new OutTextCell(16, 19, "►", OutTextColor.Plain));
-        first.ShouldContain(new OutTextCell(17, 19, OutMessageFixture.Text(0x3962), OutTextColor.Plain));
+        first.ShouldContain(new OutTextCell(17, 19, " More ", OutTextColor.Plain));
         first.Count(cell => cell.Column == 21).ShouldBe(13);
         stillOpen.ShouldBeTrue();
         second.Count(cell => cell.Row >= 5).ShouldBe(31 - 26); // 7 attributes, 5 armour, 15 weapons and 4 gems.
         second.ShouldNotContain(cell => cell.Row == 19);
         session.IsInteracting.ShouldBeFalse();
-        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x3969));
+        session.InteractionText.ShouldBe("Ztats");
     }
 
     [Fact]
@@ -125,8 +125,8 @@ public sealed class OutStatsTests
         var cells = session.InteractionCells;
 
         // Assert.
-        cells.ShouldContain(new OutTextCell(17, 0, OutMessageFixture.Text(0x267e), OutTextColor.Plain));
-        cells.ShouldContain(new OutTextCell(15, 10, "a" + OutMessageFixture.Separator + "Weapon 0", OutTextColor.Normal));
+        cells.ShouldContain(new OutTextCell(17, 0, " Ready ", OutTextColor.Plain));
+        cells.ShouldContain(new OutTextCell(15, 10, "a" + ") " + "Weapon 0", OutTextColor.Normal));
     }
 
     [Fact]
@@ -155,9 +155,9 @@ public sealed class OutStatsTests
 
     private static byte[] Record() => PlayerRecordFixture.Create();
 
-    // The real names are 13 characters, so only the synthetic markers need dots.
-    private static string Dotted(int offset, int value) =>
-        OutMessageFixture.Text(offset).PadRight(13, '.') + value.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(4, '.');
+    // The DS:399d to DS:39c7 coin and vessel names are 13 characters, so only the value is dotted.
+    private static string Dotted(string name, int value) =>
+        name.PadRight(13, '.') + value.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(4, '.');
 
     private static void Word(byte[] bytes, int offset, int value) =>
         BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(offset), (short)value);
