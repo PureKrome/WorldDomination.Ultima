@@ -3,7 +3,7 @@ address,size,name,status,port,note
 1000:03ae,46,FUN_1000_03ae,runtime,,rt_parse_decimal: startup argument digit parser
 1000:03dc,13,FUN_1000_03dc,runtime,,rt_fatal_error: INT 21h AH=09 message then AH=4Ch exit(1)
 1000:03e9,161,FUN_1000_03e9,host,"LauncherSession.Adapter, GenText.GenText","Video init: adapter detect, colour vars da6/da8/daa/dac, CGA override, mode set. Port uses launcher's adapter and palette"
-1000:048a,296,FUN_1000_048a,ported,"GenFrame.DrawNotches","Corner notches: black diagonals 1-4 px and 12 corner pixels (bottom pair omitted on the 3ad7 loading frame)"
+1000:048a,296,FUN_1000_048a,ported,"GenFrame.DrawNotches","Corner notches: four black diagonals and six corner pixels at the top and the same at the bottom; the 3ad7 loading frame draws only the top half itself (see 3ad7)"
 1000:05b2,190,FUN_1000_05b2,ported,LauncherWindow.DrawFrame,GEN border fill (da8) and edge rectangle 7..312 x 7..192; corner notches are 048a
 1000:0670,75,FUN_1000_0670,ported,LauncherWindow.DrawFrame,Clears interior and restores top border over the heading; port redraws whole frame per screen; edge line stays under the heading as in DOS
 1000:06bb,237,main_menu,ported,"GenText.Lines, GenSession.PressKey","Menu text ported to GenData, positions/colours in GenText; A/B case-insensitive; Q returns but main loops (port ignores Q, same effect)"
@@ -99,7 +99,7 @@ address,size,name,status,port,note
 1000:39c5,55,FUN_1000_39c5,host,LauncherWindow.PressGenKey,"Wait for key with blinking cursor; host key events, static '_' only on menu and name prompts"
 1000:39fc,33,FUN_1000_39fc,host,LauncherWindow.DrawFrame,Line draw wrapper; host uses Graphics.DrawRectangle
 1000:3a1d,186,FUN_1000_3a1d,host,LauncherWindow.DrawFrame,Bresenham line drawing
-1000:3ad7,436,FUN_1000_3ad7,ported,"GenFrame.DrawLoading, LauncherWindow.DrawFrame","Loading frame (y 0..158, status split lines at y 159 and x 241/246, top notches only) drawn on the OutHandoff screen"
+1000:3ad7,436,FUN_1000_3ad7,ported,"GenFrame.DrawLoading, LauncherWindow.DrawFrame, MondainFrame.Paint, LauncherWindow.DrawMondainBorder","Loading frame (y 0..158, status split lines at y 159 and x 241/246, top notches only) drawn on the OutHandoff screen; it stays on screen into MONDAIN (see MONDAIN.EXE.md)"
 1000:3c8b,152,FUN_1000_3c8b,host,GenText.CreationLines,Print padded decimal number; host uses string formatting
 1000:3d23,30,FUN_1000_3d23,host,GenText.CreationLines,Teletype digit helper for 3c8b
 1000:3d41,32,FUN_1000_3d41,host,LauncherWindow.DrawFrame,Plot pixel (CGA/Tandy/EGA video memory)

@@ -88,7 +88,7 @@
 1000:3bf6,draw_bottom_band,Erases the bottom-border title band and redraws its edge lines
 1000:3c46,draw_top_band,Erases the top-border title band and redraws its edge line
 1000:418a,ready_frame,Erases both bands, clears (8,8)-(311,151), caps around the DS:0c72 title
-1000:41cf,ready_done,Erases the top band, redraws the border line, sets the arena redraw flag
+1000:41cf,ready_done,Restores the top border span x 0x7f-0xc7 (y 0-6) and its line at y 7, sets the arena redraw flag
 1000:420b,ready_list,Centred 'a) name' rows at column 15; a key picks an owned item else keeps the current one
 1000:4341,ready_weapon,'weapon: ' then weapons 0-15 (DS:20b8)
 1000:436e,ready_armour,'armour: ' then armour 0-5 (DS:20ac)

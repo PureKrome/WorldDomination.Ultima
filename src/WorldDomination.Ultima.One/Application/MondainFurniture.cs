@@ -5,7 +5,7 @@ using WorldDomination.Ultima.One.Domain.Out.Sound;
 
 namespace WorldDomination.Ultima.One.Application;
 
-// MONDAIN screen furniture: title bands (3bf6, 3c46), cap glyphs (33f3, 3495), the cursor (4b3e) and the flash (4031).
+// MONDAIN screen furniture: the 3ad7 border, title bands (3bf6, 3c46, 41cf), cap glyphs (33f3, 3495), the cursor (4b3e) and the flash (4031).
 internal sealed partial class LauncherWindow
 {
     private const int CursorTicksPerPhase = 3, FlashLeadMilliseconds = 40;
@@ -103,23 +103,26 @@ internal sealed partial class LauncherWindow
         }
     }
 
-    // 3c46: fill x 0x50-0xd8, y 0-8 in the frame colour; 3bf6 fills y 0x99-0x9e and draws lines at y 0x98 and 0x9f.
+    // 3c46 and 3bf6: the title bands cut into the border.
     private void DrawMondainBand(ReadOnlySpan<int> palette, bool top)
     {
         int frame = palette[MondainColours.Frame(_mondainAdapter)], line = palette[MondainColours.Bright(_mondainAdapter)];
-        const int left = 0x50, right = 0xd8;
-        int first = top ? 0 : 0x99, last = top ? 8 : 0x9e;
-        int[] lines = top ? [7] : [0x9f, 0x98];
-        for (int y = first; y <= last; y++)
+        if (top)
         {
-            _rgb.AsSpan(y * _frame.Width + left, right - left + 1).Fill(frame);
+            MondainFrame.EraseTopBand(_rgb, frame, line);
         }
-
-        foreach (int y in lines)
+        else
         {
-            _rgb.AsSpan(y * _frame.Width + left, right - left + 1).Fill(line);
+            MondainFrame.EraseBottomBand(_rgb, frame, line);
         }
     }
+
+    // 3ad7: the border GEN left on screen, which neither OUT nor MONDAIN clears.
+    private void DrawMondainBorder(ReadOnlySpan<int> palette) => MondainFrame.Paint(
+        _rgb,
+        palette[MondainColours.Frame(_mondainAdapter)],
+        palette[MondainColours.Bright(_mondainAdapter)],
+        palette[0]);
 
     // 33f3 and 3495: the 8x8 cap cell at a text position.
     private void DrawMondainCap(ReadOnlySpan<int> palette, MondainCap cap)

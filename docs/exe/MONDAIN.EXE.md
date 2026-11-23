@@ -124,8 +124,8 @@ and the per-poll random call of the boss animation (`1477`), but not retrace wai
 timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
 model the gem-lit retrace variant (`1b46`). Screen furniture follows `33f3`/`3495` (caps, also the `►` prompt marker, which `3c7c` scrolls with the text),
 `3bf6`/`3c46` (title bands), `4b3e` (cursor: four shapes at `DS:1fee`, one phase per three ticks) and `4031`/`3ff9`
-(flash for the length of the sound it wraps: sound 2 for the burn, sound 5 for Psionic shock). The OUT frame under
-the bands is not drawn by the host yet. The host
+(flash for the length of the sound it wraps: sound 2 for the burn, sound 5 for Psionic shock). The border under
+the bands is not drawn by MONDAIN: `init_graphics(0)` (`3f58`) sets no video mode, and neither OUT (`main` calls `b2ae(0)`; `1135` execs without clearing) nor MONDAIN clears the whole screen, so the frame GEN drew with `3ad7` before launching OUT ([GEN `1643`](GEN.EXE.md)) stays (bars in `DS:2042`, edge lines at (7,7)-(312,152) and the status split at x `0xf1`/`0xf6` in `DS:2040`, black corner notches). `MondainFrame` paints it under every frame; the bands (`3bf6`, `3c46`) cut into it and `41cf` restores it. The host
 answers every key of the command table, and plays the sounds above through the OUT speaker player, but omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
