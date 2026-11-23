@@ -1,0 +1,257 @@
+# address,name[,comment]
+# Names come from the reviewed port ledger (../port-ledger/SPACE.EXE.csv) and ../exe/SPACE.EXE.md.
+# ============ program flow ============
+1000:3ade,main,Load inuse.u1 and sprite banks, seed, draw, lift-off countdown, zero-shield check, then the 1500-poll key loop dispatching via CS:3c8c
+1000:0d88,init_sectors,Seeds RNG (seed*3/2), builds the 7x7 sector grid, overrides the center sector, places the shuttle at (260,90) with the stored fuel/shield reserve (0xb0/0xb2)
+1000:09af,generate_sector,Seeded sector: enemies, star, station (both deltas >39), up to two parked ships
+1000:0ebd,return_to_out,On death drains the ship; writes 820 bytes to inuse.u1 and execs OUT with the original args plus 'S'; retries with disk prompt
+1000:0f25,fatal_return,Zeroes HP (0x16) and food (0x28), redisplays them, then return_to_out
+1000:3a4e,liftoff_countdown,Prints 10..9..1 on the log row; 18 BIOS ticks per step; a key ends it after that step (not dispatched); then 'Thou hast lifted off!'
+1000:39be,insert_disk_prompt,'Insert Ultima I diskette' / 'Hit space to continue...' when exec fails
+# ============ key handlers (targets of the CS:3c8c table; see labels below) ============
+1000:0f0e,cmd_unknown,Unknown key, F1-F10 and Escape: 'Huh?' and sound 1
+1000:10b3,cmd_view,V: toggle front view; refuses at a berth, with no fuel, or with enemies present
+1000:14e5,cmd_inform,I: modal sector scan; current sector blinks at 7 ticks per phase
+1000:163c,cmd_fire,F: 'Fire?' refusal in flight view; front view runs front_fire
+1000:165c,cmd_speed,Front-view digit 1-8 sets speed at 4 fuel per step of change
+1000:1919,cmd_arrow,Arrow key: flight steering (flight_steer) or front-view aim drift for 2 fuel
+1000:1a97,cmd_pass,Space: 'Pass' in flight; in front view recentres the crosshair and stops aim drift
+1000:2003,cmd_hyperjump,H: needs front view and 100 fuel; ramp, warp star passes, spend 100, reseed (clock+0x4d2), sector transfer
+1000:3983,cmd_noise,N: toggles record sound flag 0x38; prints 'Noise on/off'
+1000:662f,cmd_ztats,Z: Ztats inventory screens (header, stats, coins, vessels, armour, weapons, spells, vehicles, gems; 26 entries a page)
+1000:19bd,refuse,Prints a refusal line then sound 1
+1000:19d3,cmd_attack_refused,A: 'Attack?'
+1000:19e1,cmd_board_refused,B: 'Board?'
+1000:19ef,cmd_cast_refused,C: 'Cast?'
+1000:19fd,cmd_drop_refused,D: 'Drop?'
+1000:1a0b,cmd_enter_refused,E: 'Enter?'
+1000:1a19,cmd_get_refused,G: 'Get?'
+1000:1a27,cmd_klimb_refused,K: 'Klimb?'
+1000:1a35,cmd_open_refused,O: 'Open?'
+1000:1a43,cmd_quit_refused,Q: 'Quit?' (does not save)
+1000:1a51,cmd_ready_refused,R: 'Ready?'
+1000:1a5f,cmd_steal_refused,S: 'Steal?'
+1000:1a6d,cmd_transact_refused,T: 'Transact?'
+1000:1a7b,cmd_unlock_refused,U: 'Unlock?'
+1000:1a89,cmd_xit_refused,X: 'X-it?'
+# ============ flight view ============
+1000:386b,flight_poll,Erase sprite, exhaust, move, redraw; overlap -> collision else berth contact -> dock
+1000:16d3,flight_steer,Rotate (2 fuel) or thrust/retro (5 fuel, clamp +-9); zero fuel 'No fuel!!'; at a matched berth 'Crunch!' and shields/4+5 damage
+1000:34a8,advance_x,Adds X velocity; wraps local X across [20,275]
+1000:34d9,advance_y,Adds Y velocity; wraps local Y across [10,130]
+1000:350a,collision,Star, then Earth, else 'Crunch!', shield damage and bounce; zero shields fatal
+1000:2665,star_collision,Fatal when overlapping within 25 of the first feature: 'Thy ship melts near the star!'
+1000:2731,earth_approach,Sector (3,3) within 25 of (60,75): shuttle lands and copies fuel/shields to 0xb0/0xb2; other ships take the fatal path
+1000:3741,berth_at_ship,Returns the berth index matching ship X, Y and heading, else -1
+1000:37e0,ship_at_berth,Finds the parked ship slot at a chosen berth
+1000:3567,dock,'Docked!  Welcome to base!'; armour <4 fatal vacuum; 500 coin fee restores fuel/shields; ship choice by arrow key
+1000:063a,berth_heading,Berth index 0-3 to inward heading (index^1); aborts on a bad index
+1000:07e2,berth_x,Station X plus ship-type offset DS:0aee
+1000:0838,berth_y,Station Y plus ship-type offset DS:0b06
+1000:0774,fuel_capacity,By ship type: 1000 5000 2500
+1000:07ab,shield_capacity,By ship type: 1000 1000 5000
+1000:088e,get_shields,Active ship slot shields
+1000:08c0,damage_shields,Subtracts from active ship shields, clamps at 0, redisplays
+1000:0910,crunch_damage,Collision/berth damage: shields/4+5
+1000:092d,get_fuel,Active ship slot fuel
+1000:095f,spend_fuel,Subtracts from active ship fuel, clamps at 0, redisplays
+1000:1e1c,jump_to_sector,Steps sector by velocity sign (or heading), wraps; moves the active ship to a free slot at (260,90)
+# ============ front view and combat ============
+1000:03e9,isqrt_ceil,ceil(sqrt(n)) by odd-number subtraction; entry speed from velocity magnitude
+1000:0ffd,round_scaled,Rounds a x1000-scaled velocity at the 100s and 1000s
+1000:1031,rescale_vx,Leaving front view: X velocity scaled by speed/entry speed, capped at 6
+1000:1072,rescale_vy,Leaving front view: Y velocity scaled by speed/entry speed, capped at 6
+1000:3330,front_poll,Stars, retrace wait (DS:0c9e by speed), fighter move/frame/respawn, enemy attack, crosshair restore
+1000:1af5,in_viewport,20<x<300 and 20<y<140
+1000:1b21,new_star,Spawns a star in a random quadrant relative to the crosshair
+1000:1bbf,sign,Returns -1/0/1
+1000:1be9,draw_crosshair,Draws or erases the 5x5 crosshair
+1000:1c2a,advance_stars,Advances 40 stars and aim drift (and warp trails); sound 9 at start and end
+1000:1dda,init_stars,40 stars with old positions at crosshair+3
+1000:2252,front_fire,'Fire!'; below 10 fuel refuses; spends 10; hit removes enemy, +100 XP, +1 kill (0xa6); 20th kill -> ace_panel
+1000:21fc,ace_panel,'Thou hast achieved / the rank of / Space Ace!' box; 5-tick wait and bounded acknowledgement
+1000:0f3b,wait_ack,Waits for a key or 10001 empty probes
+1000:254b,spawn_fighter,Fighter at a random position frame 0; left unset while jumping (DS:0c9c)
+1000:258d,front_redraw,Reset stars and draw the crosshair
+1000:31d7,enemy_fire,'Alien fires!'; a bottom hit 'You've been hit!' takes up to 321 shields
+1000:319f,random_sign,Random -1/0/1 (no callers)
+# ============ scenery, scan and screen ============
+1000:259e,redraw_view,Frame, then front stars or Earth/star/station/ships
+1000:23f3,draw_view_frame,Viewport border with notch dots
+1000:0425,draw_star,19x18 word pattern DS:022e in two colours
+1000:04ca,draw_station,20x20 word pattern DS:04da in white
+1000:0524,draw_earth,21x18 word pattern DS:07fa
+1000:0f62,draw_panel_outline,Panel outline (34,26)-(284,124); text cursor to (5,4)
+1000:0fbc,draw_panel,Clears (31,23)-(287,127) then draw_panel_outline (scan and Ace)
+1000:142b,draw_scan_cell,Picks the scan glyph: enemies > station > star > empty
+1000:127e,scan_glyph_enemy,Scan glyph for a sector with enemies
+1000:12f1,scan_glyph_station,Scan glyph (cross)
+1000:1349,scan_glyph_star,Scan glyph (diamond)
+1000:13b3,scan_glyph_empty,Scan glyph (five dots)
+1000:27ee,exhaust_pixel,XOR pixel clipped to 20<x<300 and 18<y<141
+1000:281f,exhaust_shuttle,Shuttle exhaust pattern per heading
+1000:2ec1,exhaust_type1,Type 1 ship exhaust pattern per heading
+1000:2b7b,exhaust_type2,Type 2 ship exhaust pattern per heading
+1000:3109,toggle_exhaust,Toggles exhaust draw state; counts down exhaust polls on erase
+1000:603e,blit_ship,Flight sprite XOR blit with overlap detect; rows outside 18-141 skipped
+1000:6136,ega_read_plane0,EGA latch read of plane 0 for the overlap test
+1000:614e,blit_fighter,Combat sprite (x y frame draw/erase): OR to draw, AND-not to erase
+# ============ status, messages and Ztats ============
+1000:0682,show_fuel,Active ship fuel at text (36,22), red below 100
+1000:06fb,show_shields,Active ship shields at text (36,21), red below 100
+1000:62d8,show_hp,Fatal path: HP clamped 0-9999 in the Shld slot (36,21)
+1000:6343,show_food,Fatal path: food clamped 0-9999 in the Fuel slot (36,22)
+1000:63ae,show_xp,XP capped at 9999 at text (36,23) after a kill
+1000:63f9,cap_coins,Caps record coins at 9999 after the docking fee
+1000:6444,unused_status_labels,Hits:/Food:/Exp./Coin: labels plus values (no callers)
+1000:0fe1,print_at_highlight,Prints a string at a text cell in the highlight colour
+1000:5b4c,print_line,Prints on the last log row, scrolls the four-row window, cursor to column 1
+1000:5c82,scroll_log,Scrolls text rows 21-24 columns 0-29 up one line
+1000:5ae8,press_space_prompt,'Press Space to continue: ' at (1,24); Space or Enter only; clears the row
+1000:5662,draw_right_cap,BIOS glyph 10h with white slanted edges (prompt marker and Ztats title)
+1000:5704,draw_left_cap,BIOS glyph 11h with white slanted edges
+1000:5bfc,draw_bottom_bar,Accent bar (80,153)-(216,158) with white edges at rows 152 and 159
+1000:5c4c,draw_top_bar,Only reached when DS:0124 is 3; it is always 4
+1000:6237,player_level,experience / 1000 + 1
+1000:64bd,ztats_dots,Pads a name with dots to 13 columns
+1000:64e6,ztats_page_break,'More' at row 19, prompt, clear entry rows from y 39
+1000:6530,ztats_cursor,Entry i: column 2 below 13 else 19; row i%13+5
+1000:656b,ztats_value,Unsigned word in four columns with '.' fill
+1000:6586,ztats_table,Prints nonzero entries of a name table; readied one in red; pages after 26
+1000:57a9,strlen_local,String length (Ztats dot leaders)
+# ============ keyboard, timing, sound, random ============
+1000:6a3f,poll_key,Nonblocking key read; arrows to 1-4, F1-F10 to C9h-D2h; animates the cursor when a colour is given
+1000:6ad8,draw_cursor,8x8 cursor frame from DS:2686 (five frames, last blank) at the text cursor
+1000:6275,read_key_upper,Read key uppercased; waits 3 ticks if none else 1
+1000:62af,wait_key_1500,Up to 1500 polls (3 ticks each) then 0; used by docking
+1000:57cc,wait_key,Blocking key wait with 3-tick polls
+1000:5627,to_upper,'a'..'z' -> 'A'..'Z'
+1000:6b27,flush_keyboard_wrapper,
+1000:6b37,flush_keyboard,Empties the BIOS keyboard buffer (skipped on PCjr ID FFh)
+1000:5b6d,delay_ticks,Wait N BIOS timer ticks
+1000:5b86,delay_impl,Hooks INT 1Ch and counts ticks
+1000:5cf7,wait_retraces,Wait N vertical retraces (port 3DAh)
+1000:0411,play_sound,Calls play_sound_dispatch only when record sound flag 0x38 is on
+1000:5d26,play_sound_dispatch,Ids 0-9 via DS:1152 (routines 5d43-5e15 not split by Ghidra); above 9 ignored
+1000:5803,set_random_seed,Sets RNG word DS:12fc
+1000:5bd3,clock_seed,DOS time (INT 21h 2Ch) folded to 12 bits XOR 91EBh
+1000:5fff,random_range,Add 9248h, rotate right 3, fold low 10 bits into [lo,hi]
+1000:61f6,is_vowel,AEIOU after toupper (no callers)
+1000:624c,screen_quadrant,Quadrant from (x>83 y>77) (no callers)
+# ============ files ============
+1000:5e35,load_file,fopen rb/fread/fclose with disk-prompt retry
+1000:5e8b,save_file,fopen wb/fwrite/fclose with disk-prompt retry
+# ============ hardware layer (hand-written assembly) ============
+1000:5284,detect_video,Tandy ROM string, EGA via INT 10h
+1000:5f5e,init_graphics,Detect adapter, colour scheme, force-CGA flag, set mode
+1000:5ee1,build_scanline_table,Per-adapter scanline offset table
+1000:530c,set_mode_cga,CGA 320x200 mode and palette
+1000:69f1,set_mode_tandy,Tandy 16-colour mode (INT 10h)
+1000:6a18,set_mode_ega,EGA mode (INT 10h)
+1000:5643,restore_text_mode,Text mode before the berth_heading abort
+1000:52f1,set_cursor,INT 10h AH=02h
+1000:5341,print_char,One character with colour via BIOS
+1000:535e,print_string,String at the cursor in a colour via BIOS
+1000:5915,print_number,Unsigned number padded to width in a colour
+1000:59ad,print_number_char,BIOS write character for print_number
+1000:538f,fill_rect,fill_rect(x1 y1 x2 y2 colour) all adapters
+1000:5818,draw_line_to,Line wrapper over draw_line_impl
+1000:583a,draw_line,Line wrapper over draw_line_impl
+1000:585b,draw_line_impl,Bresenham line via put_pixel_regs
+1000:59cb,put_pixel,Set pixel colour (stack args) CGA/Tandy/EGA
+1000:59eb,put_pixel_regs,Set pixel colour (register args)
+1000:68f8,xor_pixel,XOR pixel all adapters
+# ============ C runtime: startup and exit ============
+1000:0000,start,C runtime startup (same sequence as GEN/OUT/MONDAIN/ULTIMA)
+1000:03ae,rt_parse_decimal,Startup: decimal number from the command tail
+1000:03dc,rt_fatal_error,Startup: prints an error via INT 21h AH=09h and exits
+1000:3e22,c_main_wrapper,Sets up std handles then calls main
+1000:3f66,rt_init_memory,Resizes the DOS memory block at startup
+1000:3ecd,set_critical_error_handler,INT 24h hook/unhook
+1000:3f25,critical_error_handler,
+1000:3dd6,abort,'Abnormal program termination' and exit 3
+1000:405b,exit,Flushes open streams and terminates
+1000:426d,_exit,Calls exit hook DS:1040 then INT 21h AH=4Ch
+1000:4287,rt_set_exit_hook,Sets DS:1040 (no callers)
+1000:416f,rt_puts_stderr,String plus newline to stderr for abort
+# ============ C runtime: stdio ============
+1000:6bca,fopen,
+1000:6c14,_openfile,
+1000:6d75,fread,
+1000:6de3,fwrite,
+1000:6b57,fclose,
+1000:70ee,_filbuf,
+1000:447e,_flsbuf,
+1000:4b45,_getbuf,
+# ============ C runtime: low-level I/O ============
+1000:6e97,open,
+1000:70c9,creat,(no callers)
+1000:6e4f,close,
+1000:51bd,read,Text-mode CR stripping and Ctrl-Z EOF
+1000:4a23,write,Text-mode LF to CRLF in 128-byte chunks
+1000:4fd7,lseek,Ctrl-Z end-of-file backtracking for text files
+1000:4f8e,_fd_lookup,
+1000:4756,dos_open,INT 21h AH=3Dh
+1000:4767,dos_close,INT 21h AH=3Eh
+1000:4775,dos_read,INT 21h AH=3Fh
+1000:47ad,dos_write,INT 21h AH=40h
+1000:4789,dos_lseek,INT 21h AH=42h
+1000:4259,dos_ioctl,INT 21h AX=4400h
+1000:7288,dos_ioctl2,INT 21h AX=4401h
+1000:729a,dos_create,INT 21h AH=3Ch
+1000:72ab,dos_create_new,INT 21h AH=5Bh
+1000:72b8,dos_create_unique,INT 21h AH=5Ah
+1000:4f4e,dos_get_attributes,INT 21h AH=43h
+1000:41ee,dos_error_to_errno,
+1000:424a,dos_check_result,Carry set -> dos_error_to_errno
+1000:423c,dos_clear_errno,
+# ============ C runtime: exec ============
+1000:3ded,execl,
+1000:3e08,execv,(no callers)
+1000:3fec,execle,(no callers)
+1000:401d,execve,Finds the program then exec_loader
+1000:4294,exec_find_program,Tries the name then .COM/.EXE
+1000:430d,exec_loader,Builds environment block and command tail
+1000:4d23,load_and_run_exe,Reads MZ header, relocates and jumps
+1000:4922,_str_helper_1,Scans a program name for . : \ / via the CS:4965 table
+1000:49a3,_str_helper_2,Copies a file name replacing or appending the extension
+# ============ C runtime: memory and strings ============
+1000:47d6,malloc,
+1000:486d,_malloc_search,(no callers)
+1000:4879,_free_block,
+1000:4906,free,Frees only when the third arg is 0 (no callers)
+1000:5113,sbrk,(no callers)
+1000:50f7,sbrk_wrapper_1,
+1000:5105,sbrk_wrapper_2,(no callers)
+1000:511f,sbrk_core,
+1000:3eb8,memset,
+1000:4f62,strcpy,
+1000:4f77,strlen,
+1000:50ac,strncpy_z,
+# ============ key dispatch: CS:3c8c holds 26 x {word key; word target}, searched at 3c78-3c87 ============
+# Verified read-only against SPACE.EXE. Each case calls its handler then jumps to after_command.
+1000:3cf4,label:key_arrow_stub,Arrow codes 1-4 -> cmd_arrow
+1000:3d02,label:key_A_stub,
+1000:3d08,label:key_B_stub,
+1000:3d0e,label:key_C_stub,
+1000:3d14,label:key_D_stub,
+1000:3d19,label:key_E_stub,
+1000:3d1e,label:key_F_stub,
+1000:3d23,label:key_G_stub,
+1000:3d28,label:key_H_stub,
+1000:3d2d,label:key_I_stub,Also sets DS:0134 (redraw) and DS:012e
+1000:3d3b,label:key_K_stub,
+1000:3d40,label:key_N_stub,
+1000:3d45,label:key_O_stub,
+1000:3d4a,label:key_Q_stub,
+1000:3d4f,label:key_R_stub,
+1000:3d54,label:key_S_stub,
+1000:3d59,label:key_T_stub,
+1000:3d5e,label:key_U_stub,
+1000:3d63,label:key_V_stub,
+1000:3d68,label:key_X_stub,
+1000:3d6d,label:key_Z_stub,cmd_ztats, sets DS:0134 (redraw) and DS:012e, redraws the row-24 marker
+1000:3d87,label:key_SPACE_stub,Also the 1500-poll idle substitute
+1000:3d8c,label:key_ESC_stub,Sets DS:01f4 then falls into key_default
+1000:3d92,label:key_default,cmd_unknown
+1000:3d95,label:after_command,Redraws if DS:0134 is set, then back to the poll loop

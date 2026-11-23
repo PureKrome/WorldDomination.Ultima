@@ -1,0 +1,244 @@
+# address,name[,comment]
+# Names come from the reviewed port ledger (../port-ledger/MONDAIN.EXE.csv) and ../exe/MONDAIN.EXE.md.
+# ============ program flow ============
+1000:1f85,main,Load inuse.u1 to DS:2058 and tile banks, seed, status panel, intro, arena, then the 1500-poll key loop dispatching via CS:20b1
+1000:12ec,death,'THOU ART DEAD!', small box, 50-tick hold, writes inuse.u1 and execs OUT with the original args plus 'M'; retries with disk prompt
+1000:138d,lose,Zeroes HP and food, redisplays, then death
+1000:1ea8,victory_prelude,Collapsed boss tile, 'THOU ART VICTORIOUS!' box, sound flag forced on and sound 5 three times, 10 ticks then a key (up to 10000 polls)
+1000:1f31,victory,victory_prelude, then the NIF.BIN ending, 75 ticks, 'Press CONTROL-ALT-DEL to Restart', loops forever; no file write
+1000:1e03,draw_ending,Reads NIF.BIN and plots the 320x168 1-bpp image via mask table DS:08bb
+1000:1de6,intro,Four intro screens, each followed by press_space_prompt
+1000:1b9b,intro_screen1,Entering the craft, gem holes R G B W, LAUNCH button
+1000:1caf,intro_screen2,Pressing the button and the time journey
+1000:1d53,intro_screen3,Magic pulling thee from the craft
+1000:1d94,intro_screen4,Face to face with Mondain, 'Good luck, this is it!'
+1000:125c,insert_disk_prompt,'Insert Ultima I diskette' / 'Hit space' when exec of OUT fails
+# ============ player commands (targets of the CS:20b1 table; see labels below) ============
+1000:0696,cmd_move,Move: direction word, 'Blocked!' or 'Burned! n damage!'; wakes the boss near the gem
+1000:0a0d,cmd_attack,A or 4/6/8/2: activates the boss, 'Attack with <weapon>', direction (-1 = ask)
+1000:0ed3,cmd_cast,C: 'Cast <spell>', stock check (0x80+) and decrement, then cast_spell
+1000:1057,cmd_get,G: needs an adjacent intact gem; removes it, costs 3/4 HP, five sound-2 hits, 'The Gem is DESTROYED!'
+1000:1124,cmd_inform,I: 'Inform and Search' and the gem-dependent hint
+1000:43c8,cmd_ready,R: W/A/S then an item letter, else 'Ready nothing'
+1000:0576,cmd_noise,N: toggles record sound flag 0x38; prints 'Noise on/off'
+1000:0551,cmd_pass,Space: 'Pass' (also the 1500-poll idle substitute)
+1000:055f,cmd_unknown,Unrecognised key and Escape: 'Huh?' and sound 1
+1000:478e,cmd_ztats,Z: Ztats inventory screens with More pages
+1000:117e,refuse,Prints a refusal line then sound 1
+1000:1194,cmd_board_refused,B: 'Board?'
+1000:11a2,cmd_drop_refused,D: 'Drop?'
+1000:11b0,cmd_enter_refused,E: 'Enter?'
+1000:11be,cmd_fire_refused,F: 'Fire?'
+1000:11cc,cmd_hyperjump_refused,H: 'Hyperjump?' (the stub then sets gem-lit flag DS:0190)
+1000:11da,cmd_klimb_refused,K: 'Klimb?'
+1000:11e8,cmd_open_refused,O: 'Open?'
+1000:11f6,cmd_quit_refused,Q: 'Quit...is not allowed!'
+1000:1204,cmd_steal_refused,S: 'Steal...he's watching,' / 'That would be foolish!'
+1000:121b,cmd_transact_refused,T: 'Transact...Mondain will' / 'not negotiate!'
+1000:1232,cmd_unlock_refused,U: 'Unlock?'
+1000:1240,cmd_view_refused,V: 'View?'
+1000:124e,cmd_xit_refused,X: 'Xit?'
+# ============ attack and spells ============
+1000:05db,ask_direction,Polls a key every 3 ticks while running animate
+1000:09c0,attack_direction,Echoes the direction word; a refused direction prints 'nothing'
+1000:0944,weapon_attack,Range from table 0xcd2, damage STR+3w, accuracy AGI+50 (only called with 7)
+1000:0831,trace_projectile,Plays its sound argument, traces, hit roll; 'Hit Mondain! n damage!' or 'Missed!'
+1000:0a7a,missile_damage,roll(2..INT) times weapon bonus (8: 1.5x, 9: 2x, 10/11: 3x)
+1000:0618,spell_works,roll(1..249) < INT+160 or class 1
+1000:064a,in_spell_reach,Manhattan distance player-boss < 7
+1000:0e56,cast_spell,Spell switch; a failed handler plays sound 6 and prints 'Failed!'
+1000:0ad9,spell_prayer,'Hmmm...no effect!' (unreachable: cast_spell is never given 0)
+1000:0b07,spell_create,Creates a block in a direction; 'Done.' or 'nothing'
+1000:0be4,spell_destroy,Destroys a block in a direction; 'Done.' or 'nothing'
+1000:0cac,spell_kill,Doubles boss HP if <15000 (INTERFICIO-NUNC)
+1000:0d08,spell_magic_missile,Direction prompt, reach check, trace with sound 5
+1000:0d88,spell_blink,Moves the player to a random floor cell; 'Done.'
+# ============ gem and arena ============
+1000:0f7b,gem_at_offset,Tests whether the cell at a player offset holds gem tile 6
+1000:0fc7,near_gem,Gem in any of the 8 cells around the player
+1000:13a3,redraw_arena,19x9 grid at DS:0194 and boss tile; restarts the gem glow after a redraw
+1000:1477,animate,Per poll: hazard frames, gem glow (DS:0190/0192), boss frame (DS:0242)
+1000:1415,dir_dx,Direction to X delta (1 W -1, 2 E +1)
+1000:1447,dir_dy,Direction to Y delta (3 N -1, 4 S +1)
+1000:05b1,sign,Returns -1/0/1
+# ============ Mondain ============
+1000:186f,mondain_turn,Dormant chant roll(1..200)<17 else melee or spell; regenerates when downed with the gem intact
+1000:1664,mondain_melee,'Attacked by Mondain!', sound 3, hit roll and damage or 'Missed!'
+1000:16e0,mondain_cast,'Mondain casts <spell>', effect or 'Missed!'; resist (0xc3-(WIS+INT/2))*2
+1000:161e,mondain_hit_player,'Hit! n damage!' then sound 2
+1000:19c8,hazard_and_form,Hazard spawn, boss form change ('Mondain is dead!' / '...or is he?'), victory flag DS:024a
+1000:1565,random_sign,roll(1..255)-128 sign for the fleeing boss
+1000:1589,try_move_mondain,Moves the boss by a delta into an in-bounds floor cell
+# ============ dialogs, status and Ztats ============
+1000:0423,draw_large_frame,Outline (25,18)-(297,140) in the frame colour DS:2042
+1000:047d,clear_large_frame,Clears (22,15)-(300,143) then draw_large_frame
+1000:04a2,print_at,gotoxy then print string in the text colour
+1000:04be,draw_small_frame,Outline (34,26)-(284,124)
+1000:0518,clear_small_frame,Clears (31,23)-(287,127) then draw_small_frame
+1000:3ae2,press_space_prompt,'Press Space to continue: ' at (1,24); Space or Enter only
+1000:3b46,print_line,Prints a line in the text colour, scrolls, cursor to (1,24)
+1000:3c7c,scroll_log,Scrolls text rows 21-24 columns 0-29 up one line
+1000:45a3,draw_status,Labels Hits:/Food:/Exp.:/Coin: at column 31 rows 21-24 and the four values
+1000:4437,show_hp,HP clamped 0-9999 at (36,21); highlight colour below 100
+1000:44a2,show_food,Food clamped 0-9999 at (36,22); highlight colour below 100
+1000:450d,show_xp,XP capped at 9999 at (36,23)
+1000:4558,show_coins,Coins capped at 9999 at (36,24)
+1000:33f3,draw_right_cap,BIOS glyph 10h with bright slanted edges (titles and prompt marker)
+1000:3495,draw_left_cap,BIOS glyph 11h with bright slanted edges
+1000:3bf6,draw_bottom_band,Erases the bottom-border title band and redraws its edge lines
+1000:3c46,draw_top_band,Erases the top-border title band and redraws its edge line
+1000:418a,ready_frame,Erases both bands, clears (8,8)-(311,151), caps around the DS:0c72 title
+1000:41cf,ready_done,Erases the top band, redraws the border line, sets the arena redraw flag
+1000:420b,ready_list,Centred 'a) name' rows at column 15; a key picks an owned item else keeps the current one
+1000:4341,ready_weapon,'weapon: ' then weapons 0-15 (DS:20b8)
+1000:436e,ready_armour,'armour: ' then armour 0-5 (DS:20ac)
+1000:439b,ready_spell,'spell: ' then spells 0-10 (DS:20d8)
+1000:4161,wait_key_1500,Up to 1500 polls for the Ready key; 0 on timeout
+1000:40e9,player_level,experience / 1000 + 1
+1000:461c,ztats_dots,13 - name length dots
+1000:4645,ztats_page_break,' More ' at row 19, prompt, clears the list area
+1000:468f,ztats_cursor,Entry n: column 2 (n <= 12) or 21, row 5 + n mod 13
+1000:46ca,ztats_value,Unsigned value right-aligned in 4 with dot padding
+1000:46e5,ztats_table,Owned entries of a table with dot leader and count; readied one highlighted; pages after 26
+1000:353a,strlen_local,String length (Ztats dot leaders)
+# ============ keyboard, timing, sound, random ============
+1000:1b46,main_poll_key,Main-loop key poll (uppercased) with tick waits; retrace wait while the gem is lit
+1000:4aa5,poll_key,Key poll with blinking cursor; arrows to 1-4, F1-F10 to C9h-D2h
+1000:4b3e,draw_cursor,8x8 cursor from four shapes at DS:1fee, one phase per 3 ticks
+1000:4127,read_key_upper,Nonblocking key poll uppercased with a 3- or 1-tick delay
+1000:37c6,wait_key,Blocking key wait polling poll_key
+1000:33bb,to_lower,
+1000:33d7,to_upper,
+1000:4b8d,flush_keyboard_wrapper,
+1000:4b9d,flush_keyboard,Empties the BIOS keyboard buffer (not on model FF)
+1000:3b67,delay_ticks,Wait N BIOS ticks; 0 spins forever (victory hang)
+1000:3b80,delay_impl,Hooks INT 1Ch and counts ticks
+1000:3cf1,wait_retraces,Wait N vertical retraces (port 3DAh)
+1000:053d,play_sound,Calls play_sound_dispatch only when record sound flag 0x38 is on
+1000:3d20,play_sound_dispatch,Ids 0-9 via DS:0aa2 (routines 3d3d-3e0f not split by Ghidra); above 9 ignored
+1000:37fd,set_random_seed,Sets RNG word DS:0c70
+1000:3bcd,clock_seed,DOS time (INT 21h 2Ch) folded to 12 bits XOR 91EBh
+1000:4069,random_range,random_range(lo hi) with seed rotation, capped at 255
+1000:40a8,is_vowel,AEIOU after toupper (no callers)
+1000:40fe,screen_quadrant,Quadrant from (x>0x53 y>0x4d) (no callers)
+# ============ files ============
+1000:3e2f,load_file,fopen rb/fread/fclose with disk-prompt retry
+1000:3e85,save_file,fopen wb/fwrite/fclose with disk-prompt retry
+# ============ hardware layer (hand-written assembly) ============
+1000:3018,detect_video,BIOS model byte, 'Tandy' ROM search, INT 10h EGA check -> DS:0a7c
+1000:3f58,init_graphics,Colour roles DS:2040-2046 per adapter, CGA override, set mode
+1000:3edb,build_scanline_table,Scanline offsets and bytes-per-pixel mode for the adapter
+1000:30a0,set_mode_cga,
+1000:4a57,set_mode_tandy,INT 10h
+1000:4a7e,set_mode_ega,INT 10h
+1000:4031,flash_palette,CGA white background palette 0, or EGA/Tandy registers DS:0c5e
+1000:3ff9,restore_palette,CGA background 0 palette 1, or EGA/Tandy registers DS:0c4c
+1000:3085,set_cursor,INT 10h AH=02h
+1000:30d5,print_char,One character in a colour via INT 10h
+1000:30f2,print_string,String in a colour via BIOS (no scroll)
+1000:390f,print_number,Unsigned number right-aligned in a width with pad char and colour
+1000:39a7,print_number_char,INT 10h write character for print_number
+1000:3123,fill_rect,fill_rect(x1 y1 x2 y2 colour) all adapters
+1000:355d,draw_tile,Wrapper for draw_tile_impl
+1000:3578,draw_tile_impl,16x16 tile CX at arena cell (AX BX) offset (8 8) all adapters
+1000:3812,draw_line_to,Line wrapper over draw_line_impl
+1000:3834,draw_line,Line wrapper over draw_line_impl (frame borders)
+1000:3855,draw_line_impl,Bresenham line via put_pixel_regs
+1000:39c5,put_pixel,Set pixel colour (stack args)
+1000:39e5,put_pixel_regs,Set pixel colour (register args)
+# ============ C runtime: startup and exit ============
+1000:0000,start,C runtime startup (same sequence as GEN/OUT/SPACE/ULTIMA)
+1000:03ae,rt_parse_decimal,Startup: decimal number from the command tail
+1000:03dc,rt_fatal_error,Startup: prints an error and waits for a key
+1000:22fb,rt_return_ax,Stub returning AX (fatal-error wait loop)
+1000:2265,c_main_wrapper,Sets up stdio handles then calls main
+1000:23b3,rt_init_memory,Sizes heap/stack with DOS setblock
+1000:231a,set_critical_error_handler,INT 24h hook
+1000:2372,critical_error_handler,
+1000:24a8,exit,Flushes and closes files then _exit
+1000:28a5,_exit,Runs the exit hook then INT 21h AH=4Ch
+1000:28bf,rt_set_exit_hook,(no callers)
+# ============ C runtime: stdio ============
+1000:4c30,fopen,
+1000:4c7a,_openfile,
+1000:4ddb,fread,
+1000:4e49,fwrite,
+1000:4bbd,fclose,
+1000:5154,_filbuf,
+1000:52ee,_flsbuf,
+1000:57f8,_getbuf,
+# ============ C runtime: low-level I/O ============
+1000:4efd,open,
+1000:512f,creat,(no callers)
+1000:4eb5,close,
+1000:560f,read,Text-mode CR stripping and Ctrl-Z EOF
+1000:56d6,write,Text-mode LF to CRLF
+1000:5894,lseek,Ctrl-Z trim on seek to end
+1000:55c6,_fd_lookup,
+1000:2825,dos_call,One INT 21h call with errno check
+1000:2ec7,dos_call_cx,One INT 21h call returning CX or errno
+1000:2836,dos_close,INT 21h AH=3Eh
+1000:2844,dos_read,INT 21h AH=3Fh
+1000:287c,dos_write,INT 21h AH=40h
+1000:2858,dos_lseek,INT 21h AH=42h
+1000:2627,dos_ioctl,INT 21h AH=44h device info
+1000:5853,dos_ioctl2,INT 21h AH=44h
+1000:5865,dos_create,INT 21h AH=3Ch
+1000:5876,dos_create_new,INT 21h AH=5Bh
+1000:5883,dos_create_unique,INT 21h AH=5Ah
+1000:25bc,dos_error_to_errno,INT 21h AH=59h extended error
+1000:2618,dos_check_result,
+1000:260a,dos_clear_errno,
+# ============ C runtime: exec ============
+1000:2230,execl,Used to launch OUT.EXE
+1000:224b,execv,(no callers)
+1000:2439,execle,(no callers)
+1000:246a,execve,Finds the program then exec_loader
+1000:263b,exec_find_program,Tries the name then .COM/.EXE
+1000:26b4,exec_loader,Builds environment and command tail
+1000:2c9c,load_and_run_exe,Own EXE/COM loader
+1000:2a18,_str_helper_1,Scans a path against the CS:2a5b table (. : \ /)
+1000:2a99,_str_helper_2,Copies a path replacing or stripping its extension
+# ============ C runtime: memory and strings ============
+1000:28cc,malloc,
+1000:2963,_malloc_search,(no callers)
+1000:296f,_free_block,
+1000:29fc,free,Calls _free_block when the third arg is zero else -1 (no callers)
+1000:2f6e,sbrk,(no callers)
+1000:2f52,sbrk_wrapper_1,
+1000:2f60,sbrk_wrapper_2,(no callers)
+1000:2f7a,sbrk_core,
+1000:2edb,strcpy,
+1000:2ef0,strlen,
+1000:2f07,strncpy_z,(no callers)
+# ============ key dispatch: CS:20b1 holds 30 x {word key; word target}, searched at 209d-20ac ============
+# Verified read-only against MONDAIN.EXE. Each case calls its handler then jumps to after_command.
+1000:2129,label:key_arrow_stub,Arrow codes 1-4 -> cmd_move
+1000:2137,label:key_A_stub,cmd_attack(-1): ask for a direction
+1000:2143,label:key_8_stub,cmd_attack(3) north
+1000:214f,label:key_2_stub,cmd_attack(4) south
+1000:215b,label:key_6_stub,cmd_attack(2) east
+1000:2167,label:key_4_stub,cmd_attack(1) west
+1000:2173,label:key_B_stub,
+1000:2179,label:key_C_stub,
+1000:217e,label:key_D_stub,
+1000:2183,label:key_E_stub,
+1000:2188,label:key_F_stub,
+1000:218d,label:key_G_stub,
+1000:2192,label:key_H_stub,Also sets gem-lit flag DS:0190
+1000:219d,label:key_I_stub,
+1000:21a2,label:key_K_stub,
+1000:21a7,label:key_N_stub,
+1000:21ac,label:key_O_stub,
+1000:21b1,label:key_Q_stub,
+1000:21b6,label:key_R_stub,
+1000:21bb,label:key_S_stub,
+1000:21c0,label:key_T_stub,
+1000:21c5,label:key_U_stub,
+1000:21ca,label:key_V_stub,
+1000:21cf,label:key_X_stub,
+1000:21d4,label:key_Z_stub,cmd_ztats, sets DS:204e (redraw), redraws the row-24 marker
+1000:21eb,label:key_SPACE_stub,Also the 1500-poll idle substitute
+1000:21f0,label:key_ESC_stub,Sets DS:204c then falls into key_default
+1000:21f6,label:key_default,cmd_unknown
+1000:21f9,label:after_command,Redraw if DS:204e, hazard_and_form, victory if DS:024a, mondain_turn, then lose on HP or food <= 0

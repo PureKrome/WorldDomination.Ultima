@@ -1,6 +1,6 @@
 # MONDAIN.EXE: final encounter and exits
 
-Code addresses use segment `1000:` unless otherwise noted. Player offsets are relative to the [820-byte record](../formats.md#player-record-player1-4u1-inuseu1-820-bytes).
+Code addresses use segment `1000:` unless otherwise noted. Player offsets are relative to the [820-byte record](../formats.md#player-record-player1-4u1-inuseu1-820-bytes). Function names: [../symbols/MONDAIN.EXE.csv](../symbols/MONDAIN.EXE.csv).
 
 ## Entry and arena
 
