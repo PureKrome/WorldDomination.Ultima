@@ -18,6 +18,8 @@ internal static class MondainText
     internal const int ReadyPrompt = 0xc97, ReadyWeapon = 0xc7d, ReadyArmour = 0xc86, ReadySpell = 0xc8f;
     internal const int Ztats = 0x1f5d;
     internal const int ReadyNothing = 0xcb2, ReadyPrefixLength = 6, StealWatching = 0x447, TransactWont = 0x475;
+    internal const int ReadyTitle = 0xc72, ReadyItemSeparator = 0xc7a;
+    internal const int LabelHits = 0xcba, LabelFood = 0xcc0, LabelExperience = 0xcc6, LabelCoin = 0xccc;
 
     /// <summary>Refusal strings (117e), keyed by command letter.</summary>
     internal static int Refusal(MondainRefusal refusal) => refusal switch

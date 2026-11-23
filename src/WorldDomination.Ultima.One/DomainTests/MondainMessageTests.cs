@@ -523,6 +523,24 @@ public sealed class MondainMessageTests
         encounter.ReadyPromptFor(MondainEquipment.Armour).ShouldBe("Ready armour: ");
     }
 
+    [Fact]
+    public void StatusLabelsAndReadyList_ReadTheExecutableText()
+    {
+        // Arrange. Weapon 1 is owned.
+        byte[] player = MondainTests.Player(100, 800);
+        MondainTests.Word(player, 0x60 + 2, 1);
+        var encounter = Begin(new(4, 4), new(7, 7), 800, player);
+
+        // Act and assert.
+        encounter.HitsLabel.ShouldBe("Hits:");
+        encounter.FoodLabel.ShouldBe("Food:");
+        encounter.ExperienceLabel.ShouldBe("Exp.:");
+        encounter.CoinLabel.ShouldBe("Coin:");
+        encounter.ReadyTitle.ShouldBe(" Ready ");
+        encounter.ReadyLine(MondainEquipment.Weapon, 1).ShouldBe("b) Dagger");
+        encounter.ReadyLine(MondainEquipment.Weapon, 2).ShouldBeNull();
+    }
+
     internal static byte[] Caster(
         int spell,
         int intelligence = 0)
@@ -580,7 +598,8 @@ public sealed class MondainMessageTests
             (0x58b, "Mondain casts "), (0x59a, "magic missile!"), (0x5a9, "mind blaster!"),
             (0x5b7, "Hit!  Stats are reduced!"), (0x5d0, "psionic shock!"), (0x5fc, "Mondain is dead!"),
             (0x60d, "...or is he?"), (0xc7d, "weapon: "), (0xc86, "armour: "), (0xc8f, "spell: "),
-            (0xc97, "Ready Weapon,Armour,Spell:"), (0xcb2, "nothing"), (0xd92, "Hands"), (0xd98, "Dagger"),
+            (0xc97, "Ready Weapon,Armour,Spell:"), (0xcb2, "nothing"), (0xc72, " Ready "), (0xc7a, ") "),
+            (0xcba, "Hits:"), (0xcc0, "Food:"), (0xcc6, "Exp.:"), (0xccc, "Coin:"), (0xd92, "Hands"), (0xd98, "Dagger"),
             (0xdad, "Sword"), (0xe90, "dagger"), (0xe98, "sword"), (0xeb8, "Blink"), (0xec0, "Kill"),
             (0xec8, "Create"), (0xed0, "Missile"), (0x1db1, "West"), (0x1db6, "East"), (0x1dbb, "North"),
             (0x1dc1, "South")
