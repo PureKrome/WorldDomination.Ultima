@@ -15,6 +15,9 @@ internal sealed partial class LauncherWindow
     private long? _mondainLossClock;
     private Keys _mondainPrompt;
     private MondainEquipment? _mondainEquipment;
+    private MondainIntro? _mondainIntro;
+    private VideoAdapter _mondainAdapter;
+    private long? _mondainEndingClock;
 
     private void AdvanceMondain(OutSession overworld, OutTransfer departure)
     {
@@ -30,6 +33,11 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (_mondainIntro is { IsComplete: false })
+        {
+            return;
+        }
+
         if (_mondain.Outcome is MondainOutcome.Defeat loss)
         {
             _mondainLossClock ??= Stopwatch.GetTimestamp();
@@ -38,9 +46,25 @@ internal sealed partial class LauncherWindow
                 ResumeAfterMondain(overworld, loss);
             }
         }
+        else if (_mondain.Ending is { } ending)
+        {
+            AdvanceMondainEnding(ending);
+        }
         else if (_mondain.Outcome is null)
         {
             PollMondain(_mondain);
+        }
+    }
+
+    // 1ea8 holds the prelude until a key, then 1f31 shows the image for 75 ticks before the restart line.
+    private void AdvanceMondainEnding(MondainEnding ending)
+    {
+        _mondainEndingClock ??= Stopwatch.GetTimestamp();
+        var before = ending.Phase;
+        ending.Advance(BiosTicksSince(_mondainEndingClock.Value));
+        if (ending.Phase != before)
+        {
+            DrawFrame();
         }
     }
 
@@ -55,6 +79,8 @@ internal sealed partial class LauncherWindow
                 assets.Arena,
                 TimeProvider.System.GetLocalNow());
             _mondainAssets = assets;
+            _mondainAdapter = departure.Handoff.Adapter;
+            _mondainIntro = new MondainIntro(assets.Arena, departure.Handoff.Adapter);
             ResetMondainPollClock();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -71,6 +97,8 @@ internal sealed partial class LauncherWindow
         _mondain = null;
         _mondainAssets = null;
         _mondainLossClock = null;
+        _mondainIntro = null;
+        _mondainEndingClock = null;
         _mondainPrompt = Keys.None;
         _mondainEquipment = null;
         _outClockStart = Stopwatch.GetTimestamp();
@@ -121,7 +149,36 @@ internal sealed partial class LauncherWindow
 
     private void PressMondainKey(Keys keyData)
     {
-        if (_mondain is not { Outcome: null } encounter || (keyData & (Keys.Alt | Keys.Control)) != 0)
+        if ((keyData & (Keys.Alt | Keys.Control)) != 0)
+        {
+            return;
+        }
+
+        if (_mondainIntro is { IsComplete: false } intro)
+        {
+            // 3ae2 reads keys until Space or Enter; the arena is drawn afterwards.
+            char typed = (keyData & ~Keys.Shift) switch { Keys.Space => ' ', Keys.Enter => '\r', _ => '\0' };
+            if (intro.Press(typed))
+            {
+                ResetMondainPollClock();
+                DrawFrame();
+            }
+
+            return;
+        }
+
+        if (_mondain is { Ending: { } ending })
+        {
+            if (_mondainEndingClock is { } started && ending.Press(BiosTicksSince(started)))
+            {
+                _mondainEndingClock = Stopwatch.GetTimestamp();
+                DrawFrame();
+            }
+
+            return;
+        }
+
+        if (_mondain is not { Outcome: null } encounter)
         {
             return;
         }
@@ -280,7 +337,14 @@ internal sealed partial class LauncherWindow
             return;
         }
 
-        if (encounter.Outcome is MondainOutcome.Victory)
+        if (_mondainIntro is { IsComplete: false } intro)
+        {
+            // 1de6 runs before the first arena draw (13a3); the status panel is already on screen.
+            DrawMondainDialogFrame(
+                intro.Page!,
+                palette);
+        }
+        else if (encounter.Ending is { Phase: not MondainEndingPhase.Prelude })
         {
             var image = assets.Ending;
             for (int i = 0; i < image.Length; i++)
@@ -288,12 +352,46 @@ internal sealed partial class LauncherWindow
                 _rgb[i] = palette[image[i] == 0 ? 0 : palette.Length - 1];
             }
         }
-        else if (encounter.Outcome is null)
+        else
         {
             DrawMondainArena(
                 encounter,
                 assets.Tiles,
                 palette);
+            if (encounter.Ending is { } prelude)
+            {
+                DrawMondainDialogFrame(prelude.Dialog, palette);
+            }
+            else if (encounter.Outcome is MondainOutcome.Defeat)
+            {
+                DrawMondainDialogFrame(encounter.DefeatDialog, palette);
+            }
+        }
+    }
+
+    // 047d and 0518 clear the box in colour 0; 0423 and 04be draw the outline in the frame colour.
+    private void DrawMondainDialogFrame(
+        MondainDialog dialog,
+        ReadOnlySpan<int> palette)
+    {
+        var (left, top, right, bottom) = dialog.Clear;
+        for (int y = top; y <= bottom; y++)
+        {
+            _rgb.AsSpan(y * _frame.Width + left, right - left + 1).Fill(palette[0]);
+        }
+
+        int frame = palette[MondainColours.Frame(_mondainAdapter)];
+        (left, top, right, bottom) = dialog.Frame;
+        for (int x = left; x <= right; x++)
+        {
+            _rgb[top * _frame.Width + x] = frame;
+            _rgb[bottom * _frame.Width + x] = frame;
+        }
+
+        for (int y = top; y <= bottom; y++)
+        {
+            _rgb[y * _frame.Width + left] = frame;
+            _rgb[y * _frame.Width + right] = frame;
         }
     }
 
@@ -326,7 +424,7 @@ internal sealed partial class LauncherWindow
 
     private void DrawMondainText(Graphics graphics, ReadOnlySpan<int> palette)
     {
-        int ink = palette[^1];
+        int ink = palette[MondainColours.Text(_mondainAdapter)];
         if (_mondainLoadError is { } error)
         {
             DrawText(graphics, new(1, 1, "Cannot load the finale.", 0), ink);
@@ -336,28 +434,69 @@ internal sealed partial class LauncherWindow
                 DrawText(graphics, new(1, row, problem.Substring(start, Math.Min(38, problem.Length - start)), 0), ink);
             }
         }
-        else if (_mondain is { Outcome: MondainOutcome.Victory })
+        else if (_mondain is { Ending: { Phase: MondainEndingPhase.Restart } ending })
         {
-            DrawText(graphics, new(4, 24, "Victory. Close the window to exit.", 0), ink);
+            // 1f31 clears the whole screen, so only the restart line remains over the image.
+            DrawText(graphics, new(4, 24, ending.RestartText, 0), ink);
         }
-        else if (_mondain is { Outcome: MondainOutcome.Defeat })
+        else if (_mondain is { Ending: { Phase: MondainEndingPhase.Image } })
         {
-            DrawText(graphics, new(5, 6, "Defeated by Mondain.", 0), ink);
+            return;
         }
         else if (_mondain is { } encounter)
         {
+            if (_mondainIntro is { IsComplete: false } intro)
+            {
+                DrawMondainDialogText(
+                    graphics,
+                    palette,
+                    intro.Page!);
+                DrawText(graphics, new(1, 24, intro.Prompt, 0), ink);
+            }
+            else if (encounter.Ending is { } prelude)
+            {
+                DrawMondainDialogText(
+                    graphics,
+                    palette,
+                    prelude.Dialog);
+            }
+            else if (encounter.Outcome is MondainOutcome.Defeat)
+            {
+                DrawMondainDialogText(
+                    graphics,
+                    palette,
+                    encounter.DefeatDialog);
+            }
+
+            // 45a3 draws the status labels before the intro, so they show under the first screens.
             DrawMondainStatus(
                 graphics,
                 encounter,
-                ink);
+                palette);
         }
     }
+
+    private void DrawMondainDialogText(
+        Graphics graphics,
+        ReadOnlySpan<int> palette,
+        MondainDialog dialog)
+    {
+        int ink = palette[MondainColours.Text(_mondainAdapter)];
+        foreach (var run in dialog.Runs)
+        {
+            DrawText(graphics, new(run.Column, run.Row, run.Text, 0), run.Colour is { } colour ? palette[colour] : ink);
+        }
+    }
+
 
     private void DrawMondainStatus(
         Graphics graphics,
         MondainSession encounter,
-        int ink)
+        ReadOnlySpan<int> palette)
     {
+        int ink = palette[MondainColours.Text(_mondainAdapter)];
+        // 4437 and 44a2 switch to the low-value colour below 100.
+        int low = palette[MondainColours.Low(_mondainAdapter)];
         // 3c7c leaves the newest line on row 23 and the cursor on row 24, where an open prompt is printed.
         string? prompt = _mondainPrompt switch
         {
@@ -372,8 +511,10 @@ internal sealed partial class LauncherWindow
             DrawText(graphics, new(1, 21 + row, text[..Math.Min(text.Length, 30)], 0), ink);
         }
 
-        DrawText(graphics, new(31, 21, $"Hits {encounter.Health,4}", 0), ink);
-        DrawText(graphics, new(31, 22, $"Food {encounter.Food,4}", 0), ink);
+        DrawText(graphics, new(31, 21, "Hits", 0), ink);
+        DrawText(graphics, new(36, 21, $"{encounter.Health,4}", 0), encounter.Health < 100 ? low : ink);
+        DrawText(graphics, new(31, 22, "Food", 0), ink);
+        DrawText(graphics, new(36, 22, $"{encounter.Food,4}", 0), encounter.Food < 100 ? low : ink);
         DrawText(graphics, new(31, 23, $"Exp. {encounter.Experience,4}", 0), ink);
         DrawText(graphics, new(31, 24, $"Coin {encounter.Coins,4}", 0), ink);
         if (_mondainEquipment is { } kind)
