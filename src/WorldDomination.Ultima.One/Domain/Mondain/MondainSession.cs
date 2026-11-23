@@ -9,16 +9,17 @@ public sealed partial class MondainSession
 {
     private const int HealthOffset = 0x16, FoodOffset = 0x28, WeaponOffset = 0x2a, SpellOffset = 0x2c;
     private const int StrengthOffset = 0x18, AgilityOffset = 0x1a, StaminaOffset = 0x1c;
-    private const int CharismaOffset = 0x1e, WisdomOffset = 0x20, IntelligenceOffset = 0x22;
+    private const int WisdomOffset = 0x20, IntelligenceOffset = 0x22;
     private const int CoinsOffset = 0x24, ExperienceOffset = 0x26, DisplayLimit = 9999;
     private const int ArmourOffset = 0x2e, ClassOffset = 0x12, SpellStockOffset = 0x80;
     private const int RecoverThreshold = 500, CollapseRecovery = 25, CorneredRecovery = 5;
-    private const int SpellReach = 7, IdlePollLimit = 1500;
+    private const int SpellReach = 7, IdlePollLimit = 1500, ChantingChance = 17, ChantingMessage = 0x5df;
     private readonly OutTransfer _departure;
     private readonly MondainArena _arena;
     private readonly Func<int, int, int> _roll;
     private readonly byte[] _record, _tiles;
-    private int _idlePolls;
+    private int _idlePolls, _glow, _glowStep, _bossFrame;
+    private bool _turnPending;
 
     private MondainSession(
         OutTransfer departure,
@@ -72,13 +73,30 @@ public sealed partial class MondainSession
 
     public MondainPosition Player { get; private set; }
     public MondainPosition Boss { get; private set; }
-    // 13a3 draws boss base tile plus the animation frame; the host uses the base frame.
+    // 1477 and 13a3 draw the form's base tile (DS:0240) plus the animation frame (DS:0242).
     public int BossTile => Form switch
     {
         MondainForm.Standing => 2,
         MondainForm.Fleeing => 11,
         _ => 4
-    };
+    } + _bossFrame;
+
+    /// <summary>The tile DOS has on screen at a cell: the arena tile with the animation frames drawn by 1477.</summary>
+    public int DisplayTileAt(MondainPosition position)
+    {
+        if (position == Boss)
+        {
+            return BossTile;
+        }
+
+        if (_hazardPolls != 0 && position == _hazard)
+        {
+            // Frame n of the seven polls is tile 14 + n; the first poll draws frame 0 and the last one erases it.
+            return HazardTile + Math.Max(0, HazardPolls - 1 - _hazardPolls);
+        }
+
+        return _glow != 0 && !GemDestroyed && position == MondainArena.GemPosition ? _glow + 5 : TileAt(position);
+    }
     public int Health => Read(HealthOffset);
     public int Food => Read(FoodOffset);
     public int Experience => Read(ExperienceOffset);
@@ -90,7 +108,16 @@ public sealed partial class MondainSession
     public MondainForm Form { get; private set; }
     public bool IsActive { get; private set; }
     public bool GemDestroyed { get; private set; }
+
+    /// <summary>DS:0190, set by the first approach to the gem or by H)yperjump; zero lets proximity wake Mondain.</summary>
+    public bool GemLit => _glow != 0;
     public MondainOutcome? Outcome { get; private set; }
+
+    /// <summary>The victory sequence once Outcome is Victory; null before.</summary>
+    public MondainEnding? Ending { get; private set; }
+
+    /// <summary>The box 12ec draws over the arena when the player is defeated.</summary>
+    public MondainDialog DefeatDialog => _arena.DeathDialog();
     public bool AttackNeedsDirection => ReadiedWeapon is >= 0 and < 16
         && _arena.WeaponRange(ReadiedWeapon) > 0;
     public bool CastNeedsDirection => ReadiedSpell is 3 or 8 or 9
@@ -108,13 +135,13 @@ public sealed partial class MondainSession
             return false;
         }
 
-        AdvanceHazard();
+        Animate();
         if (++_idlePolls < IdlePollLimit)
         {
             return false;
         }
 
-        Dispatch(() => MondainAction.Passed, polled: true);
+        Dispatch(PassCommand, polled: true);
         return true;
     }
 
@@ -123,15 +150,22 @@ public sealed partial class MondainSession
     {
         if (Outcome is null)
         {
-            AdvanceHazard();
+            Animate();
         }
     }
 
     /// <summary>Dispatches a no-action turn.</summary>
-    public MondainAction Pass() => Dispatch(() => MondainAction.Passed);
+    public MondainAction Pass() => Dispatch(PassCommand);
+
+    private MondainAction PassCommand()
+    {
+        Line(MondainText.Pass);
+        return MondainAction.Passed;
+    }
 
     /// <summary>Readies an owned weapon (4341); null dismisses the selection.</summary>
     public MondainAction ReadyWeapon(int? index) => Ready(
+        MondainEquipment.Weapon,
         index,
         WeaponOffset,
         0x60,
@@ -139,6 +173,7 @@ public sealed partial class MondainSession
 
     /// <summary>Readies an owned spell (439b); null dismisses the selection.</summary>
     public MondainAction ReadySpell(int? index) => Ready(
+        MondainEquipment.Spell,
         index,
         SpellOffset,
         SpellStockOffset,
@@ -146,6 +181,7 @@ public sealed partial class MondainSession
 
     /// <summary>Readies owned armour (436e); null dismisses the selection.</summary>
     public MondainAction ReadyArmour(int? index) => Ready(
+        MondainEquipment.Armour,
         index,
         ArmourOffset,
         0x54,
@@ -166,17 +202,24 @@ public sealed partial class MondainSession
     }
 
     private MondainAction Ready(
+        MondainEquipment equipment,
         int? index,
         int selection,
         int stock,
         int count) => Dispatch(() =>
     {
+        // 420b prints the class word, then the name of the chosen item, or of the current one if the key is unusable.
+        Print(ReadyPromptFor(equipment));
         if (index is not int value || value < 0 || value >= count || Read(stock + value * sizeof(short)) == 0)
         {
+            Line(_arena.ItemName(equipment, Read(selection)) ?? string.Empty);
+            RedrawArena();
             return MondainAction.Cancelled;
         }
 
         Write(selection, value);
+        Line(_arena.ItemName(equipment, value) ?? string.Empty);
+        RedrawArena();
         return MondainAction.Readied;
     });
 
@@ -187,27 +230,54 @@ public sealed partial class MondainSession
         int tile = !target.IsInside || target == Boss ? 2 : TileAt(target);
         var action = tile switch
         {
-            MondainArena.Floor => MovePlayer(target),
-            MondainArena.Wall => MondainAction.Blocked,
+            MondainArena.Floor => MovePlayer(target, direction),
+            MondainArena.Wall => Block(),
             _ => Burn()
         };
-        IsActive |= NearGem();
+        // 0696 wakes Mondain only the first time the gem is approached, and never after H)yperjump lit it.
+        if (NearGem() && _glow == 0)
+        {
+            _glow = 1;
+            IsActive = true;
+        }
+
         return action;
     });
+
+    private MondainAction Block()
+    {
+        Line(MondainText.Blocked);
+        Play(0);
+        return MondainAction.Blocked;
+    }
 
     /// <summary>Destroys the adjacent encounter gem, not one of the four entry gems (1057).</summary>
     public MondainAction Get() => Dispatch(() =>
     {
+        Print(MondainText.GetGem);
         if (!NearGem())
         {
+            Line(MondainText.NothingHere);
+            Play(1);
             return MondainAction.NoGem;
         }
 
         IsActive = true;
         GemDestroyed = true;
+        _glow = 0;
         _tiles[MondainArena.GemPosition.Index] = MondainArena.Floor;
         // IMUL's low word is sign-extended by CWD before IDIV.
-        DamagePlayer(unchecked((short)(Health * 3)) / 4);
+        int damage = unchecked((short)(Health * 3)) / 4;
+        Print(MondainText.Ellipsis);
+        PrintNumber(damage);
+        Line(MondainText.Damage);
+        for (int hit = 0; hit < 5; hit++)
+        {
+            Play(2); // 1057 plays five hit sounds before "The Gem is DESTROYED!".
+        }
+
+        Line(MondainText.GemDestroyed);
+        DamagePlayer(damage);
         return MondainAction.GemDestroyed;
     });
 
@@ -216,48 +286,115 @@ public sealed partial class MondainSession
         && Math.Abs(Player.Y - MondainArena.GemPosition.Y) <= 1
         && Player != MondainArena.GemPosition;
 
-    private MondainAction MovePlayer(MondainPosition target)
+    private MondainAction MovePlayer(MondainPosition target, OutDirection? direction = null)
     {
+        if (direction is { } heading)
+        {
+            Line(Direction(heading));
+        }
+
         _tiles[Player.Index] = MondainArena.Floor;
         Player = target;
         _tiles[target.Index] = MondainArena.PlayerTile;
+        if (direction is not null)
+        {
+            Play(4); // 0696 steps with sound 4; Blink (0d88) plays its own.
+        }
+
         return MondainAction.Moved;
     }
 
     private MondainAction Burn()
     {
         int damage = Health / 10;
-        DamagePlayer(damage == 0 ? 1 : damage);
+        damage = damage == 0 ? 1 : damage;
+        Play(0);
+        Print(MondainText.Burned);
+        PrintNumber(damage);
+        Line(MondainText.Damage);
+        Flash(2);
+        DamagePlayer(damage);
         return MondainAction.Burned;
     }
 
     private MondainAction Dispatch(Func<MondainAction> command, bool polled = false)
     {
+        ResumeAfterZtats();
         if (Outcome is not null)
         {
             return MondainAction.Ignored;
         }
 
         _idlePolls = 0;
+        _messages.Clear();
+        _flashSound = null;
+        Stats = null;
         if (!polled)
         {
-            AdvanceHazard();
+            Animate();
         }
 
         var action = command();
+        if (action == MondainAction.Ztats)
+        {
+            // 21d4 shows the inventory screens (478e) before the redraw, 19c8 and the enemy turn (186f).
+            _turnPending = true;
+            return action;
+        }
+
+        EndTurn(action);
+        MarkPrompt();
+        return action;
+    }
+
+    /// <summary>Runs the enemy turn Z)tats postponed until its screens were dismissed; a no-op otherwise.</summary>
+    public void ResumeAfterZtats()
+    {
+        if (_turnPending)
+        {
+            _turnPending = false;
+            EndTurn(MondainAction.Ztats);
+            MarkPrompt();
+        }
+    }
+
+    private void EndTurn(MondainAction action)
+    {
         bool wonByGet = action == MondainAction.GemDestroyed && Form == MondainForm.Collapsed;
         TrySpawnHazard();
         // 19c8 updates form before the victory check, then 186f precedes the loss check.
+        var previous = Form;
         Form = BossHealth switch
         {
             <= 0 => MondainForm.Collapsed,
             <= RecoverThreshold => MondainForm.Fleeing,
             _ => MondainForm.Standing
         };
+        if (Form != previous && Form != MondainForm.Standing)
+        {
+            // 19c8 restarts the frame cycle when the body changes to fleeing or collapsed (DS:0242 = 0).
+            _bossFrame = 0;
+        }
+
+        if (Form == MondainForm.Collapsed && previous != MondainForm.Collapsed)
+        {
+            Print(MondainText.MondainDead);
+            Line(GemDestroyed ? MondainText.Empty : MondainText.OrIsHe);
+        }
+
         if (wonByGet || (GemDestroyed && Form == MondainForm.Collapsed))
         {
             Outcome = new MondainOutcome.Victory();
-            return action;
+            Ending = new MondainEnding(_arena);
+
+            // 1ea8 forces the sound flag on (DS:2090) and plays sound 5 three times under the victory box.
+            Write(SoundFlagOffset, 1);
+            for (int tone = 0; tone < 3; tone++)
+            {
+                Play(5);
+            }
+
+            return;
         }
 
         Respond();
@@ -265,10 +402,10 @@ public sealed partial class MondainSession
         {
             Write(HealthOffset, 0);
             Write(FoodOffset, 0);
+            // 138d enters 12ec, which prints the first death line before drawing the box.
+            Line(MondainText.ThouArtDead);
             Outcome = new MondainOutcome.Defeat(_departure with { Record = new PlayerRecord(_record) });
         }
-
-        return action;
     }
 
     private static MondainPosition Step(MondainPosition point, OutDirection direction) => direction switch

@@ -14,6 +14,9 @@ internal sealed partial class DungeonRun
     internal OutDirection Facing { get; private set; } = OutDirection.South;
     internal DungeonLevel Grid { get; private set; }
 
+    /// <summary>Requests an OUT play_sound (0476) id; the session gates it on the sound flag.</summary>
+    internal Action<int> Sound { get; set; } = static _ => { };
+
     internal DungeonRun(
         DungeonData data,
         (int X, int Y) entrance,

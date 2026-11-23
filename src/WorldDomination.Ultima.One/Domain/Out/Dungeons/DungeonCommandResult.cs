@@ -41,6 +41,8 @@ public enum DungeonCommandResult
     NothingToOpen,
     /// <summary>A creature emerged from the coffin.</summary>
     Ambushed,
+    /// <summary>The coffin ambush roll succeeded but 58f8 found no free cell ahead, so nothing appeared and the coffin stayed shut.</summary>
+    AmbushBlocked,
     /// <summary>The chest trap went off.</summary>
     Trapped,
     /// <summary>The container was emptied.</summary>

@@ -51,7 +51,7 @@ public sealed class SpaceFrontViewTests
         visit.EnterEncounter(1);
         FrontPoll(visit, (byte)'V');
         visit.IsFrontView.ShouldBeTrue();
-        visit.Message.ShouldBe("Enemy vessels nearby!");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.EliminateFirstNext));
         visit.CopyPixels(pixels);
         pixels[74 * 320 + 157].ShouldBe((byte)3);
 
@@ -63,7 +63,19 @@ public sealed class SpaceFrontViewTests
         visit.FrontPauseTicks.ShouldBe(ace ? 5 : 0);
         if (ace)
         {
-            visit.Message.ShouldBe("Space Ace!");
+            visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Hit));
+
+            // 21fc: a box over the cockpit, not a blank screen. The target inside it is cleared; the frame is not.
+            visit.CopyPixels(pixels);
+            pixels[74 * 320 + 157].ShouldBe((byte)0);
+            pixels[26 * 320 + 100].ShouldNotBe((byte)0);
+            pixels[60 * 320 + 9].ShouldNotBe((byte)0);
+            visit.AcePanelText.ShouldBe(
+            [
+                (11, 6, SpaceFlightFixture.Text(SpaceTexts.AceAchieved)),
+                (14, 8, SpaceFlightFixture.Text(SpaceTexts.AceRank)),
+                (15, 10, SpaceFlightFixture.Text(SpaceTexts.AceTitle))
+            ]);
             keys.ShouldBeEmpty();
             keys.Enqueue((byte)'8');
             visit.FinishFrontPause(
@@ -153,7 +165,7 @@ public sealed class SpaceFrontViewTests
         FrontPoll(visit, (byte)'V');
 
         visit.IsFrontView.ShouldBeTrue();
-        visit.Message.ShouldBe("Enemy vessels nearby!");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.EliminateFirstNext));
         visit.VesselsDestroyed.ShouldBe((short)1);
         visit.Experience.ShouldBe((short)6100);
         visit.Fuel.ShouldBe((short)311);
@@ -172,7 +184,7 @@ public sealed class SpaceFrontViewTests
 
         visit.Fuel.ShouldBe((short)1);
         visit.Speed.ShouldBe(1);
-        visit.Message.ShouldBe("Not enough fuel.");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.NotEnoughFuel));
         pixels[79 * 320 + 159].ShouldBe((byte)3);
     }
 
@@ -237,7 +249,7 @@ public sealed class SpaceFrontViewTests
         visit.Experience.ShouldBe((short)6000);
         visit.VesselsDestroyed.ShouldBe((short)19);
         visit.ShowingAce.ShouldBeFalse();
-        visit.Message.ShouldBe("Fire");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Fire));
     }
 
     [Theory]
@@ -256,7 +268,7 @@ public sealed class SpaceFrontViewTests
     {
         var visit = Start(fuel: 0);
         visit.IsFrontView.ShouldBeFalse();
-        visit.Message.ShouldBe("Out of fuel.");
+        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.NotEnoughFuel));
     }
 
     private static void FrontPoll(SpaceFlightSession visit, byte key)

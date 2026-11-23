@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class MondainTests
 {
-    private const int Data = 0x200 + 0x5970, Grid = Data + 0x194;
+    internal const int Data = 0x200 + 0x5970, Grid = Data + 0x194;
     private static readonly OutHandoff Handoff = new(VideoAdapter.Ega, 2);
 
     [Fact]
@@ -301,7 +301,7 @@ public sealed class MondainTests
         // Arrange.
         byte[] player = Player(100, 800);
         Word(player, 0x12, 1);
-        Word(player, 0x20, 30);
+        Word(player, 0x22, 30);
         Word(player, 0x86, 1);
         Word(player, 0x94, 1);
         var encounter = Start(
@@ -328,6 +328,143 @@ public sealed class MondainTests
         kill.ShouldBe(MondainAction.SpellSucceeded);
         encounter.BossHealth.ShouldBe(1540);
         encounter.IsActive.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(0, 100, MondainAction.SpellSucceeded)]
+    [InlineData(100, 0, MondainAction.SpellFailed)]
+    [InlineData(0, 41, MondainAction.SpellSucceeded)]
+    [InlineData(0, 39, MondainAction.SpellFailed)]
+    public void Cast_SpellSuccessRoll_ComparesWithIntelligencePlusA0(
+        int wisdom,
+        int intelligence,
+        MondainAction expected)
+    {
+        // Arrange. 0618 compares roll(1..249) with the word at DS:207a (Intelligence) + 0xa0.
+        byte[] player = Player(100, 800);
+        Word(player, 0x20, wisdom);
+        Word(player, 0x22, intelligence);
+        Word(player, 0x2c, 7);
+        Word(player, 0x8e, 1);
+        var calls = new List<(int Low, int High)>();
+        var encounter = Start(
+            Executable(
+                new(4, 4),
+                new(7, 5),
+                800),
+            player,
+            (low, high) =>
+            {
+                calls.Add((low, high));
+                return high == 249 ? 200 : high == 255 ? 3 : high;
+            });
+
+        // Act.
+        var action = encounter.Cast();
+
+        // Assert.
+        action.ShouldBe(expected);
+        calls[0].ShouldBe((1, 200));
+        calls[1].ShouldBe((1, 249));
+    }
+
+    [Fact]
+    public void Cast_Missile_RollsDamageOnIntelligenceInDosDrawOrder()
+    {
+        // Arrange. 0a7a rolls roll(2..[207a]); Wisdom must not matter.
+        byte[] player = Player(100, 800);
+        Word(player, 0x12, 1);
+        Word(player, 0x20, 5);
+        Word(player, 0x22, 30);
+        Word(player, 0x2c, 3);
+        Word(player, 0x86, 1);
+        var calls = new List<(int Low, int High)>();
+        var encounter = Start(
+            Executable(
+                new(4, 4),
+                new(7, 4),
+                800),
+            player,
+            (low, high) =>
+            {
+                calls.Add((low, high));
+                return high;
+            });
+
+        // Act.
+        var action = encounter.Cast(OutDirection.East);
+
+        // Assert. 1477 animates the standing boss first, then spell check, damage, hit chance and the dormant roll of 186f.
+        action.ShouldBe(MondainAction.Hit);
+        encounter.BossHealth.ShouldBe(770);
+        calls.ShouldBe([(1, 200), (1, 249), (2, 30), (1, 100), (1, 200)]);
+    }
+
+    [Theory]
+    [InlineData(300, 100)]
+    [InlineData(240, 93)]
+    public void Pass_ActiveBossCast_ResistsWithWisdomPlusHalfIntelligence(
+        int resistRoll,
+        int expectedHealth)
+    {
+        // Arrange. 16e0 tests roll(1..255) < (0xc3 - (Wisdom + Intelligence / 2)) * 2 = 250; Charisma is unused.
+        byte[] player = Player(100, 800);
+        Word(player, 0x1e, 0);
+        Word(player, 0x20, 20);
+        Word(player, 0x22, 100);
+        byte[] executable = Executable(
+            new(4, 4),
+            new(7, 4),
+            800);
+        Word(executable, Data + 0x246, 1);
+        var rolls = new Queue<int>([150, 200, 100, 3, resistRoll, 7]);
+        var encounter = Start(
+            executable,
+            player,
+            (_, _) => rolls.Dequeue());
+
+        // Act.
+        encounter.Pass();
+
+        // Assert.
+        encounter.Health.ShouldBe(expectedHealth);
+        rolls.Count.ShouldBe(resistRoll < 250 ? 0 : 1);
+    }
+
+    [Theory]
+    [InlineData(1, "Synthetic notice")]
+    [InlineData(16, "Synthetic notice")]
+    [InlineData(17, null)]
+    [InlineData(200, null)]
+    public void Pass_DormantBoss_RollsOnceAndPrintsExecutableMessageBelow17(
+        int roll,
+        string? expected)
+    {
+        // Arrange. 186f: while DS:0246 is zero, roll(1..200) < 0x11 prints the string at DS:05df.
+        byte[] executable = Executable(
+            new(4, 4),
+            new(7, 4),
+            800);
+        System.Text.Encoding.ASCII.GetBytes("Synthetic notice").CopyTo(executable, Data + 0x5df);
+        var calls = new List<(int Low, int High)>();
+        var encounter = Start(
+            executable,
+            Player(100, 800),
+            (low, high) =>
+            {
+                calls.Add((low, high));
+                return roll;
+            });
+
+        // Act.
+        encounter.Pass();
+        string? first = encounter.Messages.Count > 1 ? encounter.Messages[^1] : null;
+        encounter.Pass();
+
+        // Assert.
+        first.ShouldBe(expected);
+        // Each command polls 1477 (boss frame) and then 186f rolls once.
+        calls.ShouldBe([(1, 200), (1, 200), (1, 200), (1, 200)]);
     }
 
     [Fact]
@@ -392,7 +529,7 @@ public sealed class MondainTests
     public void Attack_SpawnedHazard_IsRemovedOnSeventhPoll()
     {
         // Arrange.
-        var rolls = new Queue<int>([35, 1, 1, 2, 2, 255]);
+        var rolls = new Queue<int>([150, 35, 1, 1, 2, 2, 255, 150, 150, 150, 150, 150, 150, 150]);
         var encounter = Start(
             Executable(
                 new(10, 5),
@@ -543,7 +680,7 @@ public sealed class MondainTests
             DateTimeOffset.UnixEpoch);
 
         // Assert.
-        reads.ShouldBe([("MONDAIN.EXE", Data + 0xf68), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        reads.ShouldBe([("MONDAIN.EXE", Data + 0x2010), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
         bundle.Ending.Length.ShouldBe(320 * 168);
         session.CastNeedsDirection.ShouldBeTrue();
         session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Fixture spell");
@@ -625,7 +762,7 @@ public sealed class MondainTests
         next.ShouldBe(2);
     }
 
-    private static MondainSession Start(
+    internal static MondainSession Start(
         byte[] executable,
         byte[] player,
         Func<int, int, int>? roll = null) => MondainSession.Start(
@@ -633,11 +770,11 @@ public sealed class MondainTests
         ReadArena(executable),
         roll ?? High);
 
-    private static int High(int _, int maximum) => maximum;
+    internal static int High(int _, int maximum) => maximum;
 
-    private static MondainArena ReadArena(byte[] executable) => MondainArena.Read(executable).ShouldNotBeNull();
+    internal static MondainArena ReadArena(byte[] executable) => MondainArena.Read(executable).ShouldNotBeNull();
 
-    private static byte[] Executable(
+    internal static byte[] Executable(
         MondainPosition player,
         MondainPosition boss,
         int bossHealth)
@@ -658,7 +795,7 @@ public sealed class MondainTests
         return exe;
     }
 
-    private static byte[] Player(int health, int food)
+    internal static byte[] Player(int health, int food)
     {
         var player = new byte[PlayerRecord.Size];
         Word(player, 0x16, health);
@@ -669,14 +806,14 @@ public sealed class MondainTests
         return player;
     }
 
-    private static void Tile(
+    internal static void Tile(
         byte[] exe,
         MondainPosition p,
         byte tile) => exe[Grid + p.X * 9 + p.Y] = tile;
 
     private static short ReadWord(PlayerRecord record, int offset) => BinaryPrimitives.ReadInt16LittleEndian(record.Bytes[offset..]);
 
-    private static void Word(
+    internal static void Word(
         byte[] bytes,
         int offset,
         int value) => BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(offset), (short)value);

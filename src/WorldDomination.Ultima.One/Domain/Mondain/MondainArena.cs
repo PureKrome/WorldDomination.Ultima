@@ -4,16 +4,18 @@ using System.Text;
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>Initial encounter data read from a caller-supplied MONDAIN executable.</summary>
-public sealed class MondainArena
+public sealed partial class MondainArena
 {
     public const int Width = 19, Height = 9;
     public const int EndingWidth = 320, EndingHeight = 168;
     internal const byte Floor = 0, Wall = 1, Block = 5, Gem = 6, PlayerTile = 20;
     internal static MondainPosition GemPosition => new(14, 4);
     private const int DataParagraphsFromCode = 0x1597 - 0x1000, WeaponRanges = 0xcd2, EndingMasks = 0x8bb;
-    private const int ArmourNames = 0xf5c;
+    private const int ArmourNames = 0xf5c, WeaponShortNames = 0xdf8, SpellNames = 0xf04, DirectionNames = 0x1dc8;
+    // The read must also cover the direction-name table and its strings (0x1db0-0x1dc7) and the Ztats strings (to 0x1fc9), the cursor shapes (0x1fee-0x200d) and the flash palette (0x0c5e).
+    private const int TextEnd = 0x2010;
     private const int HeaderSize = 0x200, DataStart = HeaderSize + DataParagraphsFromCode * 16;
-    internal const int ReadLength = DataStart + ArmourNames + 6 * sizeof(short);
+    internal const int ReadLength = DataStart + TextEnd;
     internal const int EndingSize = EndingWidth * EndingHeight / 8;
     private readonly byte[] _data;
 
@@ -44,15 +46,48 @@ public sealed class MondainArena
             ? arena : null;
     }
 
-    internal string? ItemName(MondainEquipment equipment, int index)
+    /// <summary>Reads a NUL-terminated executable string at a data-segment offset, or null if absent.</summary>
+    internal string? Message(int offset)
     {
-        int table = equipment switch
+        if (offset <= 0 || offset >= _data.Length)
+        {
+            return null;
+        }
+
+        var text = _data.AsSpan(offset, Math.Min(_data.Length - offset, 80));
+        int length = text.IndexOf((byte)0);
+        return length > 0 ? Encoding.ASCII.GetString(text[..length]) : null;
+    }
+
+    internal string? ItemName(MondainEquipment equipment, int index) => Indirect(
+        equipment switch
         {
             MondainEquipment.Weapon => 0xd72,
             MondainEquipment.Armour => ArmourNames,
-            MondainEquipment.Spell => 0xf04,
+            MondainEquipment.Spell => SpellNames,
             _ => throw new ArgumentOutOfRangeException(nameof(equipment))
-        };
+        },
+        index);
+
+    /// <summary>The lower-case weapon name printed by the Attack echo (0a0d reads the table at DS:0df8).</summary>
+    internal string? WeaponShortName(int weapon) => Indirect(WeaponShortNames, weapon);
+
+    /// <summary>A string reached through a table of word pointers (race, class, stat, vessel and gem names).</summary>
+    internal string? Name(int table, int index) => Indirect(table, index);
+
+    /// <summary>The spell name printed by the Cast echo (0ed3 reads the table at DS:0f04).</summary>
+    internal string? SpellName(int spell) => Indirect(SpellNames, spell);
+
+    /// <summary>The direction word printed after a direction prompt (DS:1dc8 indexed by the key code 1-4).</summary>
+    internal string? DirectionName(int code) => Indirect(DirectionNames, code);
+
+    private string? Indirect(int table, int index)
+    {
+        if (table + index * sizeof(short) + sizeof(short) > _data.Length || index < 0)
+        {
+            return null;
+        }
+
         int offset = Word(_data, table + index * sizeof(short));
         if (offset <= 0 || offset >= _data.Length)
         {
