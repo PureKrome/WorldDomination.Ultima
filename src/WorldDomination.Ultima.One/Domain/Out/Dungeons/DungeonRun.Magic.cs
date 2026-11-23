@@ -170,13 +170,7 @@ internal sealed partial class DungeonRun
             return DungeonCommandResult.StalledRoll;
         }
 
-        damage = record.Weapon switch
-        {
-            8 => damage * 3 / 2,
-            9 => damage * 2,
-            10 or 11 => damage * 3,
-            _ => damage
-        };
+        damage = MissileDamage(damage, record.Weapon);
         return Hit(
             record,
             target,
@@ -185,6 +179,15 @@ internal sealed partial class DungeonRun
             SpellSuccessSound,
             messages);
     }
+
+    // 12f2: the rolled damage is scaled by the readied weapon (8 x1.5, 9 x2, 10 and 11 x3).
+    internal static int MissileDamage(int damage, int weapon) => weapon switch
+    {
+        8 => damage * 3 / 2,
+        9 => damage * 2,
+        10 or 11 => damage * 3,
+        _ => damage
+    };
 
     private DungeonCommandResult MakeLadder(bool up)
     {

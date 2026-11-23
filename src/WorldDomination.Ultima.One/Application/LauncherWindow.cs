@@ -141,10 +141,10 @@ internal sealed partial class LauncherWindow : Form
     {
         Keys letter = key & ~Keys.Shift;
         bool isCommandKey = ToOutDirection(letter) is not null || ToAttackShortcut(key) is not null
-            || letter is Keys.A or Keys.E or Keys.F or Keys.Q or Keys.Space
+            || letter is Keys.A or Keys.C or Keys.E or Keys.F or Keys.Q or Keys.Space
                 or Keys.Escape or Keys.Enter or Keys.Back
             // Outside a dungeon, I, K, O, U (and G, H, V) arrive as text and run through OutSession.Interact.
-            || session.Zone == OutZone.Dungeon && letter is Keys.C or Keys.I or Keys.K or Keys.O or Keys.U;
+            || session.Zone == OutZone.Dungeon && letter is Keys.I or Keys.K or Keys.O or Keys.U;
         if (!isCommandKey)
         {
             // Ordinary printable input is dispatched by OnKeyPress, not by its key-down message.
@@ -183,12 +183,17 @@ internal sealed partial class LauncherWindow : Form
                 return false;
             }
 
-            _outCommand = DescribeAttack(session.FinishAttack(aim), session);
+            _outCommand = FinishAim(session, aim);
         }
         else if (session.Zone != OutZone.Dungeon &&
             (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
             _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)), session);
+        }
+        else if (letter == Keys.C && session.Zone != OutZone.Dungeon)
+        {
+            _ = session.BeginCast();
+            _outCommand = session.CastLine;
         }
         else if (letter == Keys.F)
         {
@@ -248,6 +253,17 @@ internal sealed partial class LauncherWindow : Form
 
         DrawFrame();
         return true;
+    }
+
+    private static string FinishAim(OutSession session, OutDirection? aim)
+    {
+        if (!session.IsCasting)
+        {
+            return DescribeAttack(session.FinishAttack(aim), session);
+        }
+
+        _ = session.FinishCast(aim);
+        return session.CastLine;
     }
 
     private static OutDirection? ToAttackShortcut(Keys key) => key switch
@@ -372,7 +388,7 @@ internal sealed partial class LauncherWindow : Form
         AdvanceOut(session);
         if (session.IsAiming)
         {
-            _outCommand = DescribeAttack(session.FinishAttack(null), session);
+            _outCommand = FinishAim(session, null);
         }
         else if (PressOutInteraction(session, key))
         {
@@ -541,12 +557,15 @@ internal sealed partial class LauncherWindow : Form
         {
             _processedOutTicks++;
             bool wasAiming = session.IsAiming;
+            bool wasCasting = session.IsCasting;
             bool wasInteracting = session.IsInteracting;
             uint before = session.Turns;
             redraw |= session.AdvanceDosTimerTick();
             if (session.Turns != before)
             {
-                _outCommand = wasInteracting ? session.InteractionText : wasAiming ? "Attack cancelled." : "Pass";
+                _outCommand = wasInteracting ? session.InteractionText
+                    : wasCasting ? session.CastLine
+                    : wasAiming ? "Attack cancelled." : "Pass";
             }
         }
 

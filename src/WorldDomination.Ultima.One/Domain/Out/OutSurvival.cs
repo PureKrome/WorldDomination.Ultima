@@ -15,7 +15,7 @@ internal sealed class OutSurvival(
     private const int SpawnChance = 0x16cc, StrengthTable = 0x3698, DamageTable = 0x368c;
     private const int ChaseChance = 0x36e8, FoodCadence = 0x36f8, WeaponRange = 0x26de;
     private const int ClockSeedBias = 0x6f1, HitSound = 2, AttackSound = 3, SwingSound = 7, FireSound = 8,
-        FireBaseDamage = 30, FireRange = 3, FireChance = 80;
+        FireBaseDamage = 30, FireRange = 3, FireChance = 80, SpellChance = 101;
     private readonly DungeonRandom _random = new(
         unchecked((ushort)(record.Seed + (DungeonRandom.ContentsSeed(time) - ClockSeedBias) % 999)));
 
@@ -298,7 +298,11 @@ internal sealed class OutSurvival(
     internal OutAttackResult FireVehicle(OutDirection direction, int waterPhase, Action<int> play) =>
         Shoot(direction, waterPhase, play, FireSound, FireRange, RollVehicleDamage(), FireChance);
 
-    // 0cf3 for the overworld: the sound argument plays on the first projectile step, hit or not.
+    // 18fc: 0cf3(dir, 7, 3, damage, 101, 0x31). The hit roll is still drawn, but 101 can never be exceeded.
+    internal OutAttackResult CastRay(OutDirection direction, int waterPhase, Action<int> play, int damage) =>
+        Shoot(direction, waterPhase, play, SwingSound, FireRange, damage, SpellChance);
+
+    // 0cf3 for the overworld:the sound argument plays on the first projectile step, hit or not.
     private OutAttackResult Shoot(
         OutDirection direction,
         int waterPhase,
