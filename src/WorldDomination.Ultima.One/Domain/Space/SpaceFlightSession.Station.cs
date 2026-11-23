@@ -10,7 +10,7 @@ public sealed partial class SpaceFlightSession
     private int _activeShip = SpaceSectorGrid.ShuttleSlot;
     private bool _selectingShip, _awaitingDockAck;
 
-    private SpaceBerth Berth(int type, int index) => _session.Sector.Berth(_assets, type, index);
+    private SpaceBerth Berth(int type, int index) => _session.Sector.Berth(type, index);
 
     private bool AtBerth(SpaceFlight flight)
     {
@@ -52,7 +52,7 @@ public sealed partial class SpaceFlightSession
         _dockArrival = true;
         if (_selectingShip)
         {
-            _session.Log.Print(Text(SpaceTexts.ChooseShip));
+            _session.Log.Print(SpaceTexts.ChooseShip);
         }
     }
 
@@ -87,7 +87,7 @@ public sealed partial class SpaceFlightSession
             Line(SpaceTexts.PortUnavailable);
         }
 
-        _session.Log.Print(Text(SpaceTexts.ChooseShip));
+        _session.Log.Print(SpaceTexts.ChooseShip);
         return true;
     }
 
@@ -109,8 +109,8 @@ public sealed partial class SpaceFlightSession
                 _session.Flight.SetPose(ship.Pose.X, ship.Pose.Y, ship.Pose.Heading);
                 Redraw();
                 _selectingShip = false;
-                _session.Log.Print(Text(SpaceTexts.InThe));
-                _session.Log.Print(_assets.Name(SpaceTexts.BerthSides, selectedBerth));
+                _session.Log.Print(SpaceTexts.InThe);
+                _session.Log.Print(SpaceTexts.BerthSides[selectedBerth]);
                 Line(SpaceTexts.ShipSuffix);
                 return true;
             }

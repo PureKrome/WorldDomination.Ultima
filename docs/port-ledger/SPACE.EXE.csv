@@ -31,17 +31,17 @@ address,size,name,status,port,note
 1000:0ffd,52,FUN_1000_0ffd,ported,SpaceFlight.LeaveFront,Rounds a scaled velocity (x1000) at the 100s and 1000s
 1000:1031,65,FUN_1000_1031,ported,SpaceFlight.LeaveFront,Rescales X velocity by speed/entry speed on leaving front view; caps at 6
 1000:1072,65,FUN_1000_1072,ported,SpaceFlight.LeaveFront,Rescales Y velocity by speed/entry speed on leaving front view; caps at 6
-1000:10b3,443,FUN_1000_10b3,ported,"SpaceFlightSession.ToggleView,SpaceSession.EnterFront,SpaceSession.LeaveFront","V: toggle front view; rejects at berth, no fuel, or enemies present; prints View inline then the refusal lines or end of line (DS:0b36..0b92, read from the EXE)"
+1000:10b3,443,FUN_1000_10b3,ported,"SpaceFlightSession.ToggleView,SpaceSession.EnterFront,SpaceSession.LeaveFront","V: toggle front view; rejects at berth, no fuel, or enemies present; prints View inline then the refusal lines or end of line (DS:0b36..0b92, ported into SpaceTexts)"
 1000:127e,115,FUN_1000_127e,ported,SpaceFlightScene.DrawScanCell,Scan glyph for a sector with enemies
 1000:12f1,88,FUN_1000_12f1,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (cross) for a station sector
 1000:1349,106,FUN_1000_1349,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (diamond) for a star sector
 1000:13b3,120,FUN_1000_13b3,ported,SpaceFlightScene.DrawPeacefulScanCell,Scan glyph (five dots) for an empty sector
 1000:142b,186,FUN_1000_142b,ported,SpaceFlightScene.DrawScanCell,Picks scan glyph: enemies > station > star > empty
-1000:14e5,343,FUN_1000_14e5,ported,"SpaceFlightSession.StartScan,SpaceFlightSession.PollScan,SpaceFlightScene.DrawScan",I: modal sector scan with 7-tick blink of current sector; prints Inform and Search (DS:0ba5) inline and ends the line on the key; title Sector Scan: at (5,4) read from the EXE; host prompt 'Press a key to return.' not in EXE
+1000:14e5,343,FUN_1000_14e5,ported,"SpaceFlightSession.StartScan,SpaceFlightSession.PollScan,SpaceFlightScene.DrawScan",I: modal sector scan with 7-tick blink of current sector; prints Inform and Search (DS:0ba5) inline and ends the line on the key; title Sector Scan: at (5,4) ported into SpaceTexts; host prompt 'Press a key to return.' not in EXE
 1000:163c,32,FUN_1000_163c,ported,"SpaceFlightSession.DispatchFlightKey,SpaceFlightSession.FireFront","F: flight view prints ""Fire?"" and the error beep (sound 1); front view runs 2252"
-1000:165c,119,FUN_1000_165c,ported,SpaceSession.SetSpeed,"Front-view digit sets speed at 4 fuel per step; prints Speed n (DS:0bca, width one) then Not enough fuel! if unpaid, read from the EXE"
+1000:165c,119,FUN_1000_165c,ported,SpaceSession.SetSpeed,"Front-view digit sets speed at 4 fuel per step; prints Speed n (DS:0bca, width one) then Not enough fuel! if unpaid, ported into SpaceTexts"
 1000:16d3,574,FUN_1000_16d3,ported,"SpaceSession.SteerFlight,SpaceSession.DamageShields,SpaceFlightSession.Steer","Prints Counter-Clockwise/Clockwise/Thrust/Retro first; no fuel prints ""No fuel!!"" and ""Wilt thou drift forever?!?""; berth steering prints ""Crunch!"" and, at zero shields, ""Thy shield is drained!"". Plays the crunch beep (sound 0) after the text"
-1000:1919,156,FUN_1000_1919,ported,"SpaceFlightSession.AimFront,SpaceFrontView.Aim","Arrow handler: flight steering or front-view aim drift for 2 fuel; prints the direction name from the DS:01c4 or DS:01e4 table, then Not enough fuel! if unpaid, read from the EXE"
+1000:1919,156,FUN_1000_1919,ported,"SpaceFlightSession.AimFront,SpaceFrontView.Aim","Arrow handler: flight steering or front-view aim drift for 2 fuel; prints the direction name from the DS:01c4 or DS:01e4 table, then Not enough fuel! if unpaid, ported into SpaceTexts"
 1000:19bd,22,FUN_1000_19bd,ported,SpaceFlightSession.Refuse,"Prints the refusal line, then plays the error beep (sound 1)"
 1000:19d3,14,FUN_1000_19d3,ported,SpaceFlightSession.RefusalText,"A: ""Attack?""; plays the error beep (sound 1)"
 1000:19e1,14,FUN_1000_19e1,ported,SpaceFlightSession.RefusalText,"B: ""Board?""; plays the error beep (sound 1)"
@@ -65,7 +65,7 @@ address,size,name,status,port,note
 1000:1c2a,432,FUN_1000_1c2a,ported,SpaceFrontView.AdvanceStars,Advances 40 stars and aim drift (warp trail modes ported); plays sound 9 at the start and again before returning
 1000:1dda,66,FUN_1000_1dda,ported,SpaceFrontView.InitializeStars,Initialises 40 stars with old positions at crosshair+3
 1000:1e1c,487,FUN_1000_1e1c,ported,SpaceFlightSession.TransferActiveShip,"Hyperjump sector step by velocity sign or heading, wraps, moves active ship to free slot at (260,90)"
-1000:2003,505,FUN_1000_2003,ported,"SpaceFlightSession.StartJump,SpaceFlightSession.FinishJumpPoll,SpaceFlightSession.CompleteJump,SpaceFrontView.DrawWarp","H: hyperjump ramp, warp passes, 100 fuel, reseed, sector transfer; prints HyperJump, the dots, Lightspeed! and the completion text overwritten from column 10, or the refusal lines, all read from the EXE"
+1000:2003,505,FUN_1000_2003,ported,"SpaceFlightSession.StartJump,SpaceFlightSession.FinishJumpPoll,SpaceFlightSession.CompleteJump,SpaceFrontView.DrawWarp","H: hyperjump ramp, warp passes, 100 fuel, reseed, sector transfer; prints HyperJump, the dots, Lightspeed! and the completion text overwritten from column 10, or the refusal lines, all ported into SpaceTexts"
 1000:21fc,86,FUN_1000_21fc,ported,"SpaceFlightSession.FireFront,SpaceFlightScene.DrawPanel,SpaceFlightSession.AcePanelText,LauncherWindow.DrawSpaceText","20th-kill Ace panel: the 0fbc/0f62 box over the cockpit with ""Thou hast achieved"", ""the rank of"", ""Space Ace!"" at text (11,6), (14,8), (15,10); then the five-tick wait and bounded acknowledgement"
 1000:2252,417,FUN_1000_2252,ported,"SpaceFrontView.Fire,SpaceSession.Fire,SpaceFlightSession.FireFront","Prints ""Fire!"", then ""Thou hast not enough fuel!"" below ten fuel; a hit prints ""Hit!!!"" and, above 20 kills, ""Thou art still a Space ace!"". Plays sound 8 (beam) after the beams are drawn and sound 2 (hit) before "Hit!!!""
 1000:23f3,344,FUN_1000_23f3,ported,SpaceFlightScene.DrawFrame,Draws the viewport border with notch dots
@@ -89,7 +89,7 @@ address,size,name,status,port,note
 1000:3741,159,FUN_1000_3741,ported,SpaceFlightSession.AtBerth,"Returns berth index matching ship X, Y and heading, else -1"
 1000:37e0,139,FUN_1000_37e0,ported,SpaceFlightSession.HandleStationKey,Finds the parked ship slot at a chosen berth
 1000:386b,280,FUN_1000_386b,ported,SpaceFlightSession.AdvanceFlight,"Flight poll: erase, exhaust, move, redraw, overlap->collision else berth->dock"
-1000:3983,59,FUN_1000_3983,ported,"SpaceSession.ToggleSound,SpaceFlightSession.DispatchFlightKey","N: toggles sound flag, prints 'Noise on/off'; prints Noise then on or off, read from the EXE"
+1000:3983,59,FUN_1000_3983,ported,"SpaceSession.ToggleSound,SpaceFlightSession.DispatchFlightKey","N: toggles sound flag, prints 'Noise on/off'; prints Noise then on or off, ported into SpaceTexts"
 1000:39be,144,FUN_1000_39be,host,,Disk prompt 'Insert Ultima I diskette' / 'Hit space to continue...' when exec fails
 1000:3a4e,144,FUN_1000_3a4e,ported,"SpaceLiftOff.Step,LauncherWindow.AdvanceSpaceLiftOff","Countdown 10..1 printed on the log row, 18 BIOS ticks per step, a key stops it after that step (read once per step, not dispatched); then a blank line and ""Thou hast lifted off!"". Runs before the first shield check; the screen is blank meanwhile"
 1000:3ade,498,FUN_1000_3ade,ported,"SpaceFlightSession.Start,SpaceFlightSession.BeginPoll,SpaceFlightSession.FinishPoll,SpaceFlightSession.DispatchKey","SPACE main: load record/banks (host), seed, draw, zero-shield check, 1500-poll key loop and dispatch"
@@ -147,8 +147,8 @@ address,size,name,status,port,note
 1000:538f,664,FUN_1000_538f,ported,"SpaceFlightScene.DrawFrame,SpaceFlightScene.ClearViewport,SpaceFlightScene.DrawScan","Fill rectangle in colour, all adapters (frame borders, viewport clear, scan panel)"
 1000:5627,28,FUN_1000_5627,ported,SpaceKeyboard.Decode,Fold ASCII lowercase to uppercase
 1000:5643,31,FUN_1000_5643,host,,"Restore text mode (port 3D8h, INT 10h) before invalid-side abort in 063a"
-1000:5662,162,FUN_1000_5662,ported,"SpaceGlyph.Pixels,SpaceMessageLog.MarkPrompt,SpaceStats.Glyphs,LauncherWindow.DrawSpaceGlyph","Prints the BIOS ► (10h, accent), draws its two slanted edges white (583a) and its straight edge accent; the (0,24) prompt marker is drawn before each key read and scrolls with its row; the bitmap is the BIOS ROM font glyph, not read from the EXE"
-1000:5704,165,FUN_1000_5704,ported,"SpaceGlyph.Pixels,SpaceStats.Glyphs,LauncherWindow.DrawSpaceGlyph","Prints the BIOS ◄ (11h, accent), draws its two slanted edges white and its straight edge accent; the bitmap is the BIOS ROM font glyph, not read from the EXE"
+1000:5662,162,FUN_1000_5662,ported,"SpaceGlyph.Pixels,SpaceMessageLog.MarkPrompt,SpaceStats.Glyphs,LauncherWindow.DrawSpaceGlyph","Prints the BIOS ► (10h, accent), draws its two slanted edges white (583a) and its straight edge accent; the (0,24) prompt marker is drawn before each key read and scrolls with its row; the bitmap is the BIOS ROM font glyph, not in SpaceTexts"
+1000:5704,165,FUN_1000_5704,ported,"SpaceGlyph.Pixels,SpaceStats.Glyphs,LauncherWindow.DrawSpaceGlyph","Prints the BIOS ◄ (11h, accent), draws its two slanted edges white and its straight edge accent; the bitmap is the BIOS ROM font glyph, not in SpaceTexts"
 1000:57a9,35,FUN_1000_57a9,ported,SpaceStats.Entry,strlen for the dot-leader padding (string length)
 1000:57cc,55,FUN_1000_57cc,ported,SpaceFlightSession.PollStats,"Blocking key wait (3-tick poll); the port polls without blocking and with no timeout, as the Ztats prompt needs; the disk prompt use is host"
 1000:5803,21,FUN_1000_5803,ported,"SpaceCombatRandom.Reseed,SpaceCombatRandom.Seed",Set RNG seed word DS:12fc

@@ -15,17 +15,14 @@ internal sealed class SpaceStats
     private const int LeftColumn = 2, RightColumn = 19, FirstRow = 5;
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, KillsOffset = 0xa6;
     private const int RaceOffset = 0x10, ClassOffset = 0x12, SexOffset = 0x14, FirstStatOffset = 0x16, StatCount = 7;
-    private const int StatNames = 0x1514, RaceNames = 0x14a6, ClassNames = 0x14ca;
     private readonly List<SpaceTextCell> _header = [];
     private readonly List<SpaceTextCell> _entries = [];
-    private readonly SpaceAssets _assets;
     private int _page;
 
-    internal SpaceStats(byte[] record, SpaceAssets assets)
+    internal SpaceStats(byte[] record)
     {
-        _assets = assets;
-        BuildHeader(record, assets);
-        BuildEntries(record, assets);
+        BuildHeader(record);
+        BuildEntries(record);
         Cells = Page();
     }
 
@@ -59,68 +56,68 @@ internal sealed class SpaceStats
         if (HasNextPage)
         {
             // 64e6: the " More " text at row 19, between the glyphs from 5662 and 5704 (see Glyphs).
-            cells.Add(new(17, 19, _assets.Text(SpaceTexts.More), SpaceTextColor.Normal));
+            cells.Add(new(17, 19, SpaceTexts.More, SpaceTextColor.Normal));
         }
 
         return cells;
     }
 
-    private void BuildHeader(byte[] record, SpaceAssets assets)
+    private void BuildHeader(byte[] record)
     {
         // 5662 and 5704 draw the arrow glyphs around the Inventory title (see Glyphs).
-        _header.Add(new(14, 0, assets.Text(SpaceTexts.Inventory), SpaceTextColor.Normal));
+        _header.Add(new(14, 0, SpaceTexts.Inventory, SpaceTextColor.Normal));
         int end = record.AsSpan().IndexOf((byte)0);
-        _header.Add(new(2, 2, assets.Text(SpaceTexts.Player) + Encoding.ASCII.GetString(record, 0, end < 0 ? record.Length : end), SpaceTextColor.Plain));
+        _header.Add(new(2, 2, SpaceTexts.Player + Encoding.ASCII.GetString(record, 0, end < 0 ? record.Length : end), SpaceTextColor.Plain));
 
         // 6237: level is experience / 1000 + 1 as a signed word.
         int level = Word(record, ExperienceOffset) / 1000 + 1;
-        string sex = assets.Text(Word(record, SexOffset) == 0 ? SpaceTexts.Male : SpaceTexts.Female);
-        string race = Known(Word(record, RaceOffset)) ? assets.Name(RaceNames, Word(record, RaceOffset)) : string.Empty;
-        string role = Known(Word(record, ClassOffset)) ? assets.Name(ClassNames, Word(record, ClassOffset)) : string.Empty;
-        _header.Add(new(2, 3, $"{assets.Text(SpaceTexts.Level)}{level.ToString(CultureInfo.InvariantCulture)}{sex}{race} {role}", SpaceTextColor.Plain));
+        string sex = Word(record, SexOffset) == 0 ? SpaceTexts.Male : SpaceTexts.Female;
+        string race = Known(Word(record, RaceOffset)) ? SpaceTexts.RaceNames[Word(record, RaceOffset)] : string.Empty;
+        string role = Known(Word(record, ClassOffset)) ? SpaceTexts.ClassNames[Word(record, ClassOffset)] : string.Empty;
+        _header.Add(new(2, 3, $"{SpaceTexts.Level}{level.ToString(CultureInfo.InvariantCulture)}{sex}{race} {role}", SpaceTextColor.Plain));
     }
 
     private static bool Known(int index) => index is >= 0 and < 4;
 
-    private void BuildEntries(byte[] record, SpaceAssets assets)
+    private void BuildEntries(byte[] record)
     {
         for (int i = 0; i < StatCount; i++)
         {
-            Entry(assets.Name(StatNames, i), Word(record, FirstStatOffset + i * sizeof(short)), SpaceTextColor.Normal);
+            Entry(SpaceTexts.StatNames[i], Word(record, FirstStatOffset + i * sizeof(short)), SpaceTextColor.Normal);
         }
 
         // The coin lines come from the decimal digits of the coin count; none of them is a page-break point.
         int coins = Word(record, CoinsOffset);
         if (coins % 10 != 0)
         {
-            Entry(assets.Text(SpaceTexts.Copper), coins % 10, SpaceTextColor.Normal);
+            Entry(SpaceTexts.Copper, coins % 10, SpaceTextColor.Normal);
         }
 
         if (coins % 100 > 9)
         {
-            Entry(assets.Text(SpaceTexts.Silver), coins % 100 / 10, SpaceTextColor.Normal);
+            Entry(SpaceTexts.Silver, coins % 100 / 10, SpaceTextColor.Normal);
         }
 
         if (coins > 99)
         {
-            Entry(assets.Text(SpaceTexts.Gold), coins / 100, SpaceTextColor.Normal);
+            Entry(SpaceTexts.Gold, coins / 100, SpaceTextColor.Normal);
         }
 
         if (Word(record, KillsOffset) != 0)
         {
-            Entry(assets.Text(SpaceTexts.Vessels), Word(record, KillsOffset), SpaceTextColor.Normal);
+            Entry(SpaceTexts.Vessels, Word(record, KillsOffset), SpaceTextColor.Normal);
         }
 
         var inventory = new OutInventory(record);
-        Inventory(inventory, OutItemKind.Armour, 0x15d2, assets);
-        Inventory(inventory, OutItemKind.Weapon, 0x13e8, assets);
-        Inventory(inventory, OutItemKind.Spell, 0x157a, assets);
-        Inventory(inventory, OutItemKind.Vehicle, 0x1618, assets);
-        Inventory(inventory, OutItemKind.Gem, 0x164e, assets);
+        Inventory(inventory, OutItemKind.Armour, SpaceTexts.ArmourNames);
+        Inventory(inventory, OutItemKind.Weapon, SpaceTexts.WeaponNames);
+        Inventory(inventory, OutItemKind.Spell, SpaceTexts.SpellNames);
+        Inventory(inventory, OutItemKind.Vehicle, SpaceTexts.VehicleNames);
+        Inventory(inventory, OutItemKind.Gem, SpaceTexts.GemNames);
     }
 
     // 6586: owned entries from index 1 (gems from 0), the readied one in red.
-    private void Inventory(OutInventory inventory, OutItemKind kind, int names, SpaceAssets assets)
+    private void Inventory(OutInventory inventory, OutItemKind kind, string[] names)
     {
         int readied = kind == OutItemKind.Gem ? -1 : inventory.Readied(kind);
         for (int index = kind == OutItemKind.Gem ? 0 : 1; index < OutInventory.Count(kind); index++)
@@ -128,7 +125,7 @@ internal sealed class SpaceStats
             int owned = inventory.Owned(kind, index);
             if (owned != 0)
             {
-                Entry(assets.Name(names, index), owned, index == readied ? SpaceTextColor.Highlight : SpaceTextColor.Normal);
+                Entry(names[index], owned, index == readied ? SpaceTextColor.Highlight : SpaceTextColor.Normal);
             }
         }
     }

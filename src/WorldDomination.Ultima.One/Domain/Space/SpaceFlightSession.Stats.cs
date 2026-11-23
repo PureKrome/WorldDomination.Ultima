@@ -6,7 +6,7 @@ public sealed partial class SpaceFlightSession
 
     /// <summary>The Ztats prompt (5ae8) and where the host draws it; shown whenever <see cref="ShowingStats"/>.</summary>
     public (int Column, int Row, string Text) StatsPrompt =>
-        (SpaceStats.PromptColumn, SpaceStats.PromptRow, Text(SpaceTexts.StatsPrompt));
+        (SpaceStats.PromptColumn, SpaceStats.PromptRow, SpaceTexts.StatsPrompt);
 
     /// <summary>Gets whether the modal Ztats screen is visible.</summary>
     public bool ShowingStats => _stats is not null;
@@ -23,7 +23,7 @@ public sealed partial class SpaceFlightSession
         Line(SpaceTexts.Ztats);
         _scene.DrawDecorBar();
         _scene.ClearRectangle(8, 8, 311, 151);
-        _stats = new(_session.RecordSnapshot(), _assets);
+        _stats = new(_session.RecordSnapshot());
     }
 
     /// <summary>

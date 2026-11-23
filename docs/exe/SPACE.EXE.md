@@ -63,10 +63,10 @@ Comparing the SPACE entry and landing-return records, only the shuttle fuel word
 
 ## Playable center-sector flight (#16)
 
-- The port needs the executable data through the Ztats texts (`DS:2640`; the retrace table ends at `DS:0cb0`)
-  and the two DOS sprite-bank prefixes described above, not the original file lengths.
-- Every message text is the NUL-terminated string at its `DS` offset in `SPACE.EXE`, read at runtime (U1-16; offsets in
-  `SpaceTexts`). Commands print inline (`535e`) or end the line (`5b4c`, which also returns the cursor to column 1): `V` prints
+- The port never reads `SPACE.EXE` at runtime (U1-16). Every value it used from the data segment is ported into source: the
+  texts and name tables through the Ztats texts (`DS:2640`) in `SpaceTexts`, and the retrace table, berth offsets, fighter hit boxes,
+  cursor frames and the three scenery patterns in `SpaceData`. Only the two DOS sprite-bank files are loaded.
+- Every message text is a constant in `SpaceTexts`, ported from the NUL-terminated string at its `DS` offset (U1-16). Commands print inline (`535e`) or end the line (`5b4c`, which also returns the cursor to column 1): `V` prints
   `View` (`DS:0b36`) then the refusal lines or an empty line end; `I` prints `Inform and Search` (`DS:0ba5`) and ends the line when
   a key closes the scan; digits print `Speed ` and the number then `Not enough fuel!` if unpaid; arrows print the name from the
   `DS:01c4` (flight) or `DS:01e4` (front) table; `H` prints `HyperJump`, the dots and `Lightspeed!`, then moves the cursor to column
@@ -90,7 +90,7 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 - The `614e` assembly takes **four** arguments, including draw versus erase. Each of seven 456-byte frames has 19 rows in each phase: CGA 4 phases × 6 row bytes, EGA 8 × 3, and Tandy 2 × 12 (`DS:1318/1324/132a`). Packed video uses OR to draw and AND with an inverted mask to erase; EGA computes the same operation from the plane-zero read with all planes enabled for the write. The live frame's signed inclusive bounds come from four word tables at `DS:01f6/0204/0212/0220`, not sprite pixels. The original frame zero has top 5 and bottom 4: it draws but cannot be hit (`2326–234c`). `F` uses the current frame and crosshair, charges ten fuel even on a miss, and on a hit updates the same record that returns to OUT.
 - The twentieth kill flushes input, waits five BIOS callbacks, then flushes again and consumes a fresh acknowledgement key or returns after 10,001 empty probes (`21fc` → `6b27` / `0f3b`). WinForms lets the message loop deliver fresh input after the second flush, then batches the bounded nonblocking probes on the next timer callback. This preserves the input order and limit, not the duration of the DOS busy loop.
 - Startup clears the center encounter word at `DS:2c30` (`0ddd–0deb`). On the combat-only parent, enemy sectors were not reachable; its internal encounter-entry seam exercised real target rendering, hit testing, attack timing, fatal transfer, and an Ace kill followed by overlap-driven Earth landing. The sector-travel layer now reaches encounters through `H`; there is no player-facing spawn command.
-- A headless read-only check passed the original `SPACE.EXE` and both matching sprite banks through the production loader for CGA, EGA, and Tandy. This verifies asset acceptance, not adapter display or an interactive fight.
+- A headless read-only check passed both matching sprite banks through the production loader for CGA, EGA, and Tandy. This verifies asset acceptance, not adapter display or an interactive fight.
 
 ### Provisional sector travel (#16)
 

@@ -127,7 +127,7 @@ internal sealed partial class LauncherWindow
         else if (_spaceLoadError is { } error)
         {
             DrawText(graphics, new(1, 1, "Could not load SPACE flight assets.", 0), normal);
-            DrawText(graphics, new(1, 3, Path.GetFileName(error), 0), normal);
+            DrawText(graphics, new(1, 3, error, 0), normal);
         }
     }
 

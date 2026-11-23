@@ -24,8 +24,8 @@ public sealed partial class SpaceFlightSession
             }
 
             // 5ae8 prints the Ztats prompt at column 1 and leaves the cursor after it; otherwise it follows the message text.
-            int column = ShowingStats ? 1 + Text(SpaceTexts.StatsPrompt).Length : _session.Log.CursorColumn;
-            return new(column, 24, [.. _assets.CursorFrame(_cursorFrame)]);
+            int column = ShowingStats ? 1 + SpaceTexts.StatsPrompt.Length : _session.Log.CursorColumn;
+            return new(column, 24, [.. SpaceData.CursorFrame(_cursorFrame)]);
         }
     }
 
@@ -41,8 +41,8 @@ public sealed partial class SpaceFlightSession
             var fuel = SpaceReadout.Of(Fuel);
             List<SpaceTextCell> cells =
             [
-                new(StatusLabelColumn, ShieldRow, Text(SpaceTexts.ShieldLabel), SpaceTextColor.Normal),
-                new(StatusLabelColumn, FuelRow, Text(SpaceTexts.FuelLabel), SpaceTextColor.Normal),
+                new(StatusLabelColumn, ShieldRow, SpaceTexts.ShieldLabel, SpaceTextColor.Normal),
+                new(StatusLabelColumn, FuelRow, SpaceTexts.FuelLabel, SpaceTextColor.Normal),
                 new(ValueColumn, ShieldRow, shield.Text, Alert(shield)),
                 new(ValueColumn, FuelRow, fuel.Text, Alert(fuel))
             ];

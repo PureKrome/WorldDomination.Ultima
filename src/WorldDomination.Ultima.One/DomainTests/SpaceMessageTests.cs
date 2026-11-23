@@ -9,15 +9,13 @@ namespace WorldDomination.Ultima.One.DomainTests;
 // SPACE message log, lift-off countdown, refusals and fatal paths (3a4e, 19bd-1a89, 16d3, 350a, 3567 and others).
 public sealed class SpaceMessageTests
 {
-    private static string Countdown => string.Concat(Enumerable.Range(1, 10).Reverse().Select(n => n + (n == 1 ? string.Empty : Text(SpaceTexts.CountdownDots))));
-
-    private static string Text(int offset) => SpaceFlightFixture.Text(offset);
+    private static string Countdown => string.Concat(Enumerable.Range(1, 10).Reverse().Select(n => n + (n == 1 ? string.Empty : SpaceTexts.CountdownDots)));
 
     [Fact]
     public void Step_NoKeys_CountsTenToOneAtEighteenTicksThenLiftsOff()
     {
         // Arrange.
-        var liftOff = new SpaceLiftOff(SpaceFlightFixture.Cga());
+        var liftOff = new SpaceLiftOff();
         var waits = new List<int>();
 
         // Act.
@@ -29,14 +27,14 @@ public sealed class SpaceMessageTests
 
         // Assert.
         waits.ShouldBe([18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 0]);
-        liftOff.Lines.ShouldBe(["", Countdown, Text(SpaceTexts.LiftedOff), ""]);
+        liftOff.Lines.ShouldBe(["", Countdown, SpaceTexts.LiftedOff, ""]);
     }
 
     [Fact]
     public void Step_KeyOnThirdStep_StopsAfterThatStepWithoutWaiting()
     {
         // Arrange.
-        var liftOff = new SpaceLiftOff(SpaceFlightFixture.Cga());
+        var liftOff = new SpaceLiftOff();
         int reads = 0;
 
         // Act.
@@ -47,14 +45,14 @@ public sealed class SpaceMessageTests
 
         // Assert.
         reads.ShouldBe(3);
-        liftOff.Lines.ShouldBe(["", "10" + Text(SpaceTexts.CountdownDots) + "9" + Text(SpaceTexts.CountdownDots) + "8" + Text(SpaceTexts.CountdownDots), Text(SpaceTexts.LiftedOff), ""]);
+        liftOff.Lines.ShouldBe(["", "10" + SpaceTexts.CountdownDots + "9" + SpaceTexts.CountdownDots + "8" + SpaceTexts.CountdownDots, SpaceTexts.LiftedOff, ""]);
     }
 
     [Fact]
     public void Start_AfterLiftOff_KeepsTheCountdownInTheMessageLog()
     {
         // Arrange.
-        var liftOff = new SpaceLiftOff(SpaceFlightFixture.Cga());
+        var liftOff = new SpaceLiftOff();
         while (!liftOff.IsComplete)
         {
             liftOff.Step(() => 0);
@@ -64,32 +62,32 @@ public sealed class SpaceMessageTests
         var visit = Start(Departure(), liftOff);
 
         // Assert.
-        visit.MessageLines.ShouldBe(["", Countdown, Text(SpaceTexts.LiftedOff), ""]);
+        visit.MessageLines.ShouldBe(["", Countdown, SpaceTexts.LiftedOff, ""]);
     }
 
     [Theory]
-    [InlineData('A', 0xc26)]
-    [InlineData('B', 0xc2e)]
-    [InlineData('C', 0xc35)]
-    [InlineData('D', 0xc3b)]
-    [InlineData('E', 0xc41)]
-    [InlineData('G', 0xc48)]
-    [InlineData('K', 0xc4d)]
-    [InlineData('O', 0xc54)]
-    [InlineData('Q', 0xc5a)]
-    [InlineData('R', 0xc60)]
-    [InlineData('S', 0xc67)]
-    [InlineData('T', 0xc6e)]
-    [InlineData('U', 0xc78)]
-    [InlineData('X', 0xc80)]
-    [InlineData('f', 0xbc4)]
-    [InlineData('F', 0xbc4)]
-    [InlineData('x', 0xc80)]
-    [InlineData('J', 0xb31)]
-    [InlineData('1', 0xb31)]
-    [InlineData('\r', 0xb31)]
-    [InlineData('\u001b', 0xb31)]
-    public void FinishPoll_FlightViewRejectedKey_PrintsTheDosRefusal(char key, int offset)
+    [InlineData('A', "Attack?")]
+    [InlineData('B', "Board?")]
+    [InlineData('C', "Cast?")]
+    [InlineData('D', "Drop?")]
+    [InlineData('E', "Enter?")]
+    [InlineData('G', "Get?")]
+    [InlineData('K', "Klimb?")]
+    [InlineData('O', "Open?")]
+    [InlineData('Q', "Quit?")]
+    [InlineData('R', "Ready?")]
+    [InlineData('S', "Steal?")]
+    [InlineData('T', "Transact?")]
+    [InlineData('U', "Unlock?")]
+    [InlineData('X', "X-it?")]
+    [InlineData('f', "Fire?")]
+    [InlineData('F', "Fire?")]
+    [InlineData('x', "X-it?")]
+    [InlineData('J', "Huh?")]
+    [InlineData('1', "Huh?")]
+    [InlineData('\r', "Huh?")]
+    [InlineData('\u001b', "Huh?")]
+    public void FinishPoll_FlightViewRejectedKey_PrintsTheDosRefusal(char key, string expected)
     {
         // Arrange.
         var visit = Start(Departure());
@@ -98,7 +96,6 @@ public sealed class SpaceMessageTests
         SpaceFlightSessionTests.Poll(visit, (byte)key);
 
         // Assert.
-        string expected = SpaceFlightFixture.Text(offset);
         visit.Message.ShouldBe(expected);
         visit.MessageLines[^2].ShouldBe(expected);
         visit.Fuel.ShouldBe((short)321);
@@ -118,8 +115,8 @@ public sealed class SpaceMessageTests
 
         // Assert.
         visit.IsFrontView.ShouldBeTrue();
-        quit.ShouldBe(SpaceFlightFixture.Text(0xc5a));
-        visit.Message.ShouldBe(SpaceFlightFixture.Text(0xb31));
+        quit.ShouldBe("Quit?");
+        visit.Message.ShouldBe(SpaceTexts.Huh);
     }
 
     [Fact]
@@ -134,7 +131,7 @@ public sealed class SpaceMessageTests
         SpaceFlightSessionTests.Poll(visit, 3);
 
         // Assert.
-        visit.MessageLines.ShouldBe([Text(0x19b), Text(0x1ad), Text(0x1b7), ""]);
+        visit.MessageLines.ShouldBe([SpaceTexts.SteerNames[1], SpaceTexts.SteerNames[2], SpaceTexts.SteerNames[3], ""]);
         visit.Fuel.ShouldBe((short)(321 - 2 - 2 - 5));
     }
 
@@ -148,7 +145,7 @@ public sealed class SpaceMessageTests
         SpaceFlightSessionTests.Poll(visit, 4);
 
         // Assert.
-        visit.MessageLines.ShouldBe([Text(0x1be), Text(SpaceTexts.NoFuel), Text(SpaceTexts.DriftForever), ""]);
+        visit.MessageLines.ShouldBe([SpaceTexts.SteerNames[4], SpaceTexts.NoFuel, SpaceTexts.DriftForever, ""]);
         visit.Fuel.ShouldBe((short)0);
     }
 
@@ -162,7 +159,7 @@ public sealed class SpaceMessageTests
         session.SteerFlight(3, atBerth: true);
 
         // Assert.
-        session.Log.Lines.ShouldBe([Text(0x1b7), Text(SpaceTexts.Crunch), Text(SpaceTexts.ShieldDrained), ""]);
+        session.Log.Lines.ShouldBe([SpaceTexts.SteerNames[3], SpaceTexts.Crunch, SpaceTexts.ShieldDrained, ""]);
         session.PendingReturn.ShouldNotBeNull();
     }
 
@@ -176,7 +173,7 @@ public sealed class SpaceMessageTests
         session.SteerFlight(3, atBerth: true);
 
         // Assert.
-        session.Log.Lines.ShouldBe(["", Text(0x1b7), Text(SpaceTexts.Crunch), ""]);
+        session.Log.Lines.ShouldBe(["", SpaceTexts.SteerNames[3], SpaceTexts.Crunch, ""]);
         session.Shields.ShouldBe((short)70);
         session.PendingReturn.ShouldBeNull();
     }
@@ -192,7 +189,7 @@ public sealed class SpaceMessageTests
         session.ResolveCollision((0, 0));
 
         // Assert.
-        session.Log.Lines[^2].ShouldBe(Text(SpaceTexts.StarMelt));
+        session.Log.Lines[^2].ShouldBe(SpaceTexts.StarMelt);
         session.PendingReturn.ShouldNotBeNull();
         session.FatalReadout.ShouldBe(new(new("   0", true), new("   0", true)));
     }
@@ -209,16 +206,16 @@ public sealed class SpaceMessageTests
         session.ResolveCollision((0, 0));
 
         // Assert.
-        session.Log.Lines[^2].ShouldBe(Text(SpaceTexts.Crunch));
+        session.Log.Lines[^2].ShouldBe(SpaceTexts.Crunch);
         session.Shields.ShouldBe((short)(400 - 105));
         session.Flight.VelocityX.ShouldBe(1);
         session.PendingReturn.ShouldBeNull();
     }
 
     [Theory]
-    [InlineData(0, SpaceTexts.LandedSafely, 0)]
+    [InlineData(0, SpaceTexts.LandedSafely, "")]
     [InlineData(2, SpaceTexts.ShuttlesOnly, SpaceTexts.ShuttlesOnlyNext)]
-    public void ResolveEarthApproach_PrintsTheLandingOrHeatShieldText(int ship, int firstOffset, int secondOffset)
+    public void ResolveEarthApproach_PrintsTheLandingOrHeatShieldText(int ship, string first, string second)
     {
         // Arrange.
         var session = new SpaceSession(SpaceFlightFixture.Cga(), Departure().Departure) { ShipType = ship };
@@ -227,8 +224,7 @@ public sealed class SpaceMessageTests
         session.ResolveEarthApproach(3, 3, 84, 51, overlap: true);
 
         // Assert.
-        string first = Text(firstOffset), second = Text(secondOffset);
-        if (secondOffset == 0)
+        if (second.Length == 0)
         {
             session.Log.Lines.ShouldBe(["", "", first, ""]);
         }
@@ -250,8 +246,8 @@ public sealed class SpaceMessageTests
         session.TakeEnemyHit();
 
         // Assert.
-        session.Log.Lines[^2].ShouldBe(Text(fatal ? SpaceTexts.ShieldDrained : SpaceTexts.YouveBeenHit));
-        session.Log.Lines.ShouldContain(Text(SpaceTexts.YouveBeenHit));
+        session.Log.Lines[^2].ShouldBe(fatal ? SpaceTexts.ShieldDrained : SpaceTexts.YouveBeenHit);
+        session.Log.Lines.ShouldContain(SpaceTexts.YouveBeenHit);
         (session.PendingReturn is not null).ShouldBe(fatal);
     }
 
@@ -275,8 +271,8 @@ public sealed class SpaceMessageTests
 
         // Assert.
         shot.ShouldBe((SpaceShot)expected);
-        session.Log.Lines.Contains(Text(SpaceTexts.Hit)).ShouldBeTrue();
-        session.Log.Lines.Contains(Text(SpaceTexts.StillAce)).ShouldBe(stillAce);
+        session.Log.Lines.Contains(SpaceTexts.Hit).ShouldBeTrue();
+        session.Log.Lines.Contains(SpaceTexts.StillAce).ShouldBe(stillAce);
     }
 
     [Fact]
@@ -292,7 +288,7 @@ public sealed class SpaceMessageTests
 
         // Assert.
         serviced.ShouldBeFalse();
-        session.Log.Lines.ShouldBe([Text(SpaceTexts.Docked), Text(SpaceTexts.VacuumFirst), Text(SpaceTexts.VacuumNext), ""]);
+        session.Log.Lines.ShouldBe([SpaceTexts.Docked, SpaceTexts.VacuumFirst, SpaceTexts.VacuumNext, ""]);
         session.FatalReadout.ShouldNotBeNull();
     }
 
@@ -300,8 +296,8 @@ public sealed class SpaceMessageTests
     public void FinishPoll_DockingWithoutCoins_WaitsExactlyFifteenHundredPollsThenEndsTheLine()
     {
         // Arrange.
-        var visit = Start(Departure(coins: 499), berth: true);
-        SpaceFlightSessionTests.Poll(visit, 3);
+        var visit = Start(Departure(coins: 499));
+        SpaceFlightSessionTests.FlyToBerth(visit);
         int guard = 0;
         while (visit.PollTicks != 3 && guard++ < 60)
         {
@@ -320,8 +316,8 @@ public sealed class SpaceMessageTests
 
         // Assert.
         waiting.ShouldBe(1500);
-        beforeEnd.ShouldEndWith(Text(SpaceTexts.NoFeeSecond) + "|" + Text(SpaceTexts.NoFeeThird));
-        visit.MessageLines.ShouldBe([Text(SpaceTexts.NoFeeFirst), Text(SpaceTexts.NoFeeSecond), Text(SpaceTexts.NoFeeThird), ""]);
+        beforeEnd.ShouldEndWith(SpaceTexts.NoFeeSecond + "|" + SpaceTexts.NoFeeThird);
+        visit.MessageLines.ShouldBe([SpaceTexts.NoFeeFirst, SpaceTexts.NoFeeSecond, SpaceTexts.NoFeeThird, ""]);
         visit.PollTicks.ShouldBe(SpaceFlightSession.TimerTicksPerPoll);
     }
 
@@ -329,8 +325,8 @@ public sealed class SpaceMessageTests
     public void FinishPoll_DockingWithShipChoice_RepromptsAfterTimeoutAndNamesTheChosenSide()
     {
         // Arrange.
-        var visit = Start(Departure(), berth: true);
-        SpaceFlightSessionTests.Poll(visit, 3);
+        var visit = Start(Departure());
+        SpaceFlightSessionTests.FlyToBerth(visit);
         int guard = 0;
         while (visit.PollTicks != 3 && guard++ < 60)
         {
@@ -350,10 +346,10 @@ public sealed class SpaceMessageTests
         SpaceFlightSessionTests.Poll(visit, 1);
 
         // Assert.
-        prompt.ShouldBe(Text(SpaceTexts.ChooseShip));
-        afterTimeout.ShouldEndWith(Text(SpaceTexts.ChooseShip) + "|" + Text(SpaceTexts.ChooseShip));
-        notAvailable.ShouldContain(Text(SpaceTexts.PortUnavailable));
-        visit.MessageLines.ShouldContain(Text(SpaceTexts.InThe) + Text(0xe02) + Text(SpaceTexts.ShipSuffix));
+        prompt.ShouldBe(SpaceTexts.ChooseShip);
+        afterTimeout.ShouldEndWith(SpaceTexts.ChooseShip + "|" + SpaceTexts.ChooseShip);
+        notAvailable.ShouldContain(SpaceTexts.PortUnavailable);
+        visit.MessageLines.ShouldContain(SpaceTexts.InThe + SpaceTexts.BerthSides[0] + SpaceTexts.ShipSuffix);
         visit.PollTicks.ShouldBe(SpaceFlightSession.TimerTicksPerPoll);
     }
 
@@ -401,8 +397,8 @@ public sealed class SpaceMessageTests
         SpaceFlightSessionTests.Poll(visit, (byte)'V');
 
         // Assert.
-        noise.ShouldBe(Text(SpaceTexts.Noise) + Text(SpaceTexts.NoiseOn));
-        visit.MessageLines[^2].ShouldBe(Text(SpaceTexts.View));
+        noise.ShouldBe(SpaceTexts.Noise + SpaceTexts.NoiseOn);
+        visit.MessageLines[^2].ShouldBe(SpaceTexts.View);
     }
 
     [Fact]
@@ -416,7 +412,7 @@ public sealed class SpaceMessageTests
 
         // Assert.
         visit.MessageLines.ShouldBe(
-            [Text(SpaceTexts.HyperJump), Text(SpaceTexts.HyperJumpFront), Text(SpaceTexts.HyperJumpFrontNext), string.Empty]);
+            [SpaceTexts.HyperJump + SpaceTexts.EmptyRefusal, SpaceTexts.HyperJumpFront, SpaceTexts.HyperJumpFrontNext, string.Empty]);
     }
 
     [Fact]
@@ -434,9 +430,9 @@ public sealed class SpaceMessageTests
         FrontPoll(visit, (byte)' ');
 
         // Assert.
-        speed.ShouldBe(Text(SpaceTexts.Speed) + "3");
-        aim.ShouldBe(Text(0x1ce));
-        visit.Message.ShouldBe(Text(SpaceTexts.Center));
+        speed.ShouldBe(SpaceTexts.Speed + "3");
+        aim.ShouldBe(SpaceTexts.AimNames[1]);
+        visit.Message.ShouldBe(SpaceTexts.Center);
     }
 
     [Fact]
@@ -451,9 +447,9 @@ public sealed class SpaceMessageTests
         visit.PollScan(() => (byte)' ', blinkElapsed: false);
 
         // Assert.
-        whileScanning.ShouldBe(Text(SpaceTexts.Scan));
-        visit.MessageLines[^2].ShouldBe(Text(SpaceTexts.Scan));
-        visit.ScanTitle.ShouldBe((5, 4, Text(SpaceTexts.ScanTitle)));
+        whileScanning.ShouldBe(SpaceTexts.Scan);
+        visit.MessageLines[^2].ShouldBe(SpaceTexts.Scan);
+        visit.ScanTitle.ShouldBe((5, 4, SpaceTexts.ScanTitle));
     }
 
     private static void FrontPoll(SpaceFlightSession visit, byte key)
@@ -462,10 +458,10 @@ public sealed class SpaceMessageTests
         visit.FinishFrontPoll(() => key, () => { });
     }
 
-    private static SpaceFlightSession Start(FlightSetup setup, SpaceLiftOff? liftOff = null, bool berth = false) =>
+    private static SpaceFlightSession Start(FlightSetup setup, SpaceLiftOff? liftOff = null) =>
         SpaceFlightSession.Start(
             setup.Departure,
-            () => SpaceFlightFixture.Assets(setup.Departure.Transfer.Handoff.Adapter, berth),
+            () => SpaceFlightFixture.Assets(setup.Departure.Transfer.Handoff.Adapter),
             out _,
             liftOff: liftOff).ShouldNotBeNull();
 

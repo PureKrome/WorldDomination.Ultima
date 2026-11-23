@@ -17,30 +17,14 @@ internal sealed partial class LauncherWindow
     private bool _spaceFrontStarted;
     private int _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
     private SpaceLiftOff? _spaceLiftOff;
-    private SpaceAssets? _spaceAssets;
 
     // 3a4e: one countdown step per 18 BIOS ticks (none after a key), then flight starts.
-    private void AdvanceSpaceLiftOff(OutSpaceDeparture departure)
+    private void AdvanceSpaceLiftOff()
     {
         long now = Stopwatch.GetTimestamp();
         if (_spaceLiftOff is null)
         {
-            // The countdown text is read from SPACE.EXE (U1-16), so the executable is opened before the first step.
-            try
-            {
-                _spaceAssets = SpaceAssets.Load(departure.Transfer.Handoff.Adapter, _outAssets.ReadAsset);
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            {
-                // Keep the pending transfer and do not retry per timer tick or silently resume OUT.
-                _spaceLoadError = ex.Message;
-                Text = "Ultima I - SPACE asset load error";
-                _spaceKeys.Clear();
-                DrawFrame();
-                return;
-            }
-
-            _spaceLiftOff = new(_spaceAssets);
+            _spaceLiftOff = new();
             Text = "Ultima I - SPACE";
         }
         else if (BiosTicksSince(_spaceClock) < _spaceLiftOff.WaitTicks)
@@ -70,7 +54,7 @@ internal sealed partial class LauncherWindow
         {
             if (_spaceLiftOff is not { IsComplete: true })
             {
-                AdvanceSpaceLiftOff(departure);
+                AdvanceSpaceLiftOff();
                 return;
             }
 
@@ -288,7 +272,7 @@ internal sealed partial class LauncherWindow
         {
             _space = SpaceFlightSession.Start(
                 departure,
-                () => _spaceAssets!,
+                () => SpaceAssets.Load(handoff.Adapter, _outAssets.ReadAsset),
                 out var immediateReturn,
                 liftOff: _spaceLiftOff);
             if (immediateReturn is not null)
@@ -323,7 +307,6 @@ internal sealed partial class LauncherWindow
 
         _space = null;
         _spaceLiftOff = null;
-        _spaceAssets = null;
         _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
         _spaceScanClock = null;
         _spaceKeys.Clear();

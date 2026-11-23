@@ -27,10 +27,10 @@ public sealed partial class SpaceFlightSession
         _assets = assets;
         _scene = new(assets);
         _clock = clock;
-        _grid = new(session.RecordSeed, assets);
+        _grid = new(session.RecordSeed);
         _session.Sector = _grid[SpaceSectorGrid.Home];
         _random = new(SpaceCombatRandom.Seed(unchecked((ushort)session.RecordSeed), clock.GetLocalNow()));
-        _front = new(assets, _scene, _random, session.Play);
+        _front = new(_scene, _random, session.Play);
         _front.InitializeStars();
         SaveActiveShip();
         Redraw();
@@ -81,11 +81,8 @@ public sealed partial class SpaceFlightSession
         _scene.CopyPixels(pixels);
     }
 
-    // The game text at a SPACE.EXE data-segment offset (U1-16).
-    private string Text(int offset) => _assets.Text(offset);
-
-    // 5b4c: print the EXE text and end the line.
-    private void Line(int offset) => _session.Log.PrintLine(Text(offset));
+    // 5b4c: print the text and end the line.
+    private void Line(string text) => _session.Log.PrintLine(text);
 
     // SPACE 386b then 6a3f: advance first, and only then sample the keyboard.
     /// <summary>Advances map-view flight and samples one DOS key before the two-tick wait.</summary>
@@ -189,14 +186,14 @@ public sealed partial class SpaceFlightSession
     // 3983: "Noise " then on or off, ending the line.
     private void ToggleSound()
     {
-        _session.Log.Print(Text(SpaceTexts.Noise));
+        _session.Log.Print(SpaceTexts.Noise);
         Line(_session.ToggleSound() ? SpaceTexts.NoiseOn : SpaceTexts.NoiseOff);
     }
 
     // 19bd: print the refusal, then the error beep (sound 1).
-    private void Refuse(int offset)
+    private void Refuse(string text)
     {
-        Line(offset);
+        Line(text);
         _session.Play(SpaceSounds.Error);
     }
 

@@ -11,19 +11,16 @@ public sealed class SpaceSectorTravelTests
     [Fact]
     public void Grid_WordSeedAndDosDrawOrder_ProduceExpectedFeaturesAndBerths()
     {
-        // Arrange.
-        var assets = SpaceFlightFixture.Assets(VideoAdapter.Cga);
-
         // Act.
-        var grid = new SpaceSectorGrid(0, assets);
-        var wrappedSeed = new SpaceSectorGrid(16384, assets);
+        var grid = new SpaceSectorGrid(0);
+        var wrappedSeed = new SpaceSectorGrid(16384);
 
         // Assert.
         var first = grid[(0, 0)];
         first.Enemies.ShouldBe(2);
         first.Station.ShouldBe((106, 51));
-        first.Ships[0].ShouldBe(new SpaceStationShip(0, new(106, 63, SpaceHeading.Right), 1000, 1000));
-        first.Ships[1].ShouldBe(new SpaceStationShip(2, new(121, 63, SpaceHeading.Left), 2500, 5000));
+        first.Ships[0].ShouldBe(new SpaceStationShip(0, new(89, 52, SpaceHeading.Right), 1000, 1000));
+        first.Ships[1].ShouldBe(new SpaceStationShip(2, new(124, 52, SpaceHeading.Left), 2500, 5000));
         first.Ships[2].ShouldBeNull();
         first.Ships[3].ShouldBeNull();
         wrappedSeed[(0, 0)].Hazard.ShouldBe((103, 54));
@@ -59,8 +56,8 @@ public sealed class SpaceSectorTravelTests
         exactFuel.FinishFrontPoll(UnexpectedKey, () => flushes++);
 
         // Assert.
-        mapRejection.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.HyperJumpFrontNext));
-        shortFuel.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.NotEnoughFuel));
+        mapRejection.ShouldBe(SpaceTexts.HyperJumpFrontNext);
+        shortFuel.Message.ShouldBe(SpaceTexts.NotEnoughFuel);
         shortFuel.SectorPosition.ShouldBe((3, 3));
         shortFuel.Fuel.ShouldBe((short)99);
         before.ShouldBe(((short)100, (3, 3)));
@@ -114,7 +111,7 @@ public sealed class SpaceSectorTravelTests
         // Act.
         SpaceFlightSessionTests.Poll(visit, 1);
         SpaceFlightSessionTests.Poll(visit, 3);
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 1; i++)
         {
             SpaceFlightSessionTests.Poll(visit, 0);
         }
@@ -127,9 +124,9 @@ public sealed class SpaceSectorTravelTests
         }
 
         // Assert.
-        pixels[91 * 320 + 170].ShouldBe((byte)3);
+        pixels[91 * 320 + 178].ShouldBe((byte)3);
         pixels[100 * 320 + 200].ShouldBe((byte)0);
-        visit.Message.ShouldBe(SpaceFlightFixture.Text(SpaceTexts.Docked));
+        visit.Message.ShouldBe(SpaceTexts.Docked);
         visit.Fuel.ShouldBe((short)1000);
         visit.Shields.ShouldBe((short)1000);
         SpaceFlightSessionTests.Poll(visit, 4);
@@ -163,10 +160,12 @@ public sealed class SpaceSectorTravelTests
     public void Hyperjump_SeededEnemyAndWestwardLoop_PersistKillAndReturnThroughEarth()
     {
         // Arrange.
-        var visit = Start(1000, seed: 1, firstHitBox: new(-13, 2, 8, 8));
+        var visit = Start(1000, seed: 1);
         var west = visit.Grid[(2, 3)];
         SpaceFlightSessionTests.Poll(visit, (byte)'V');
         JumpWest(visit);
+        // A frame-6 fighter: the DOS frame-0 hit box is empty (top 5, bottom 4), so only grown frames can be hit.
+        visit.EnterEncounter(west.Enemies, frame: 6);
 
         // Act.
         PollFront(visit, (byte)'F');
@@ -178,7 +177,7 @@ public sealed class SpaceSectorTravelTests
 
         var home = visit.SectorPosition;
         PollFront(visit, (byte)'V');
-        for (int i = 0; i < 181 && visit.PendingReturn is null; i++)
+        for (int i = 0; i < 185 && visit.PendingReturn is null; i++)
         {
             SpaceFlightSessionTests.Poll(visit, 0);
         }
@@ -209,8 +208,8 @@ public sealed class SpaceSectorTravelTests
         }
 
         // 2192-2215: the completion text overwrites from column 10 of the row that held the title, dots and Lightspeed.
-        string row = SpaceFlightFixture.Text(SpaceTexts.HyperJump) + SpaceFlightFixture.Text(SpaceTexts.HyperJumpDots) + SpaceFlightFixture.Text(SpaceTexts.Lightspeed);
-        visit.Message.ShouldBe(row[..9] + SpaceFlightFixture.Text(SpaceTexts.HyperJumpDone));
+        string row = SpaceTexts.HyperJump + SpaceTexts.HyperJumpDots + SpaceTexts.Lightspeed;
+        visit.Message.ShouldBe(row[..9] + SpaceTexts.HyperJumpDone);
     }
 
     private static void PollFront(SpaceFlightSession visit, byte key)
@@ -231,8 +230,7 @@ public sealed class SpaceSectorTravelTests
 
     private static SpaceFlightSession Start(
         short fuel,
-        short seed = 0,
-        SpaceHitBox? firstHitBox = null)
+        short seed = 0)
     {
         var bytes = new byte[PlayerRecord.Size];
         SpaceFlightFixture.Word(bytes, 0x16, 123);
@@ -248,7 +246,7 @@ public sealed class SpaceSectorTravelTests
         var departure = new OutSpaceDeparture(new(new(VideoAdapter.Cga, 4), new PlayerRecord(bytes)));
         return SpaceFlightSession.Start(
             departure,
-            () => SpaceFlightFixture.Assets(VideoAdapter.Cga, firstHitBox: firstHitBox),
+            () => SpaceFlightFixture.Assets(VideoAdapter.Cga),
             out _,
             new JumpClock()).ShouldNotBeNull();
     }

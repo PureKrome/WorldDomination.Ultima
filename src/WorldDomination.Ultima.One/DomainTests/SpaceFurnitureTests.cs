@@ -60,13 +60,13 @@ public sealed class SpaceFurnitureTests
     {
         // Arrange.
         var visit = Start(654, 321);
-        var frames = new List<byte>();
+        var frames = new List<string>();
 
         // Act.
         for (int i = 0; i < 5; i++)
         {
             SpaceFlightSessionTests.Poll(visit, 0);
-            frames.Add(visit.Cursor!.Rows[0]);
+            frames.Add(Convert.ToHexString([.. visit.Cursor!.Rows]));
         }
 
         SpaceFlightSessionTests.Poll(visit, (byte)'N');
@@ -75,13 +75,13 @@ public sealed class SpaceFurnitureTests
 
         // Assert.
         frames.ShouldBe([
-            SpaceFlightFixture.CursorRow(0, 0),
-            SpaceFlightFixture.CursorRow(1, 0),
-            SpaceFlightFixture.CursorRow(2, 0),
-            SpaceFlightFixture.CursorRow(3, 0),
-            SpaceFlightFixture.CursorRow(0, 0)]);
+            "663C186666183C66",
+            "3C1866242466183C",
+            "1866243C3C246618",
+            "6624181818183C66",
+            "663C186666183C66"]);
         afterKey.ShouldBeNull();
-        visit.Cursor!.Rows[0].ShouldBe(SpaceFlightFixture.CursorRow(1, 0));
+        Convert.ToHexString([.. visit.Cursor!.Rows]).ShouldBe("3C1866242466183C");
         visit.Cursor.Row.ShouldBe(24);
         visit.Cursor.Column.ShouldBe(1);
     }
@@ -115,8 +115,8 @@ public sealed class SpaceFurnitureTests
         // Assert.
         cells.ShouldBe(
         [
-            new(31, 21, SpaceFlightFixture.Text(SpaceTexts.ShieldLabel), SpaceTextColor.Normal),
-            new(31, 22, SpaceFlightFixture.Text(SpaceTexts.FuelLabel), SpaceTextColor.Normal),
+            new(31, 21, SpaceTexts.ShieldLabel, SpaceTextColor.Normal),
+            new(31, 22, SpaceTexts.FuelLabel, SpaceTextColor.Normal),
             new(36, 21, "1000", SpaceTextColor.Normal),
             new(36, 22, "  99", SpaceTextColor.Highlight)
         ]);
