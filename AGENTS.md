@@ -31,6 +31,7 @@ Prefer PowerShell on Windows; do not require Python.
 | Agent roles, model tiers, per-tool wrappers | [docs/agents/README.md](docs/agents/README.md) |
 | Original EXE behavior (by address) | [docs/exe/](docs/exe/), [docs/symbols/](docs/symbols/) |
 | Reading Ghidra output, naming symbols | [docs/how-the-docs-link.md](docs/how-the-docs-link.md), [docs/reading-decompiled-code.md](docs/reading-decompiled-code.md), [docs/ghidra-setup.md](docs/ghidra-setup.md) |
+| Which EXE functions are ported, and which are not yet | [docs/port-ledger/](docs/port-ledger/README.md) |
 | File/byte formats, game files, state, program flow | [docs/formats.md](docs/formats.md), [docs/game-files.md](docs/game-files.md), [docs/state-inventory.md](docs/state-inventory.md), [docs/program-flow.md](docs/program-flow.md) |
 | Scope and milestones | [docs/roadmap.md](docs/roadmap.md) |
 | M2 and M3 enhancements (planned, not started) | [docs/enhancements.md](docs/enhancements.md) |
