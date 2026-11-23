@@ -301,6 +301,11 @@ public sealed partial class OutSession
             'V' => Refuse(OutText.ViewQuery), // 7b4c: DS:1637 and sound 1.
             _ => throw new InvalidOperationException("Not an immediate interaction.")
         });
+        if (command == 'Z')
+        {
+            CommandLine = OutStatsPage.Title; // bfe6 ends the command line with ac0a before drawing; ab39 prompts under it.
+        }
+
         if (!IsInteracting && !IsDeparting)
         {
             CommandLine = _dialogue.Message;

@@ -23,7 +23,7 @@ address,size,name,status,port,note
 1000:12f2,95,magic_missile_damage,ported,"DungeonRun.MagicMissile, DungeonRun.MissileDamage, OutSession.ResolveSpell",random(1 Int) with weapon 8/9/10/11 multipliers; dungeon and outdoor (18fc) callers ported
 1000:1351,87,loot_dungeon_container,ported,DungeonRun.Loot,Clears item and awards random(3 level^2+9) coins
 1000:13a8,941,cast_spell_effect,ported,"DungeonRun.ApplySpell, DungeonRun.Cast","All spell effects ported; success sound 5 and failure sound 6 played (attack spells play 5 from 0953 on a hit); the incantation (DS:2b56) ends the Cast line, the effect texts (DS:02ee, 02fe, 030a, 0319, 02e1/02e8 with 02d8, 032a) are lines of their own"
-1000:1769,403,cast_prayer,partial,"DungeonRun.Cast, OutSession.Pray","Overworld prayer ported (incantation, HP then food to 15 with Shazam!, 25% removal of a monster in 8194 range, else no effect with sound 6; the removal does not touch the spawn count, as in DOS); dungeon prayer (random 1-10 with 4->5) ported without the incantation line; flash tile 0x31 and stat redraw absent"
+1000:1769,403,cast_prayer,partial,"DungeonRun.Cast, OutSession.Pray","Overworld prayer ported (incantation, HP then food to 15 with Shazam!, 25% removal of a monster in 8194 range, else no effect with sound 6; the removal does not touch the spawn count, as in DOS); dungeon prayer (random 1-10 with 4->5) prints the incantation line first; the 8194 range and first-object scan match DOS; only the flash of tile 0x31 over the removed monster (a5b4) is absent"
 1000:18fc,259,FUN_1000_18fc,ported,"OutSession.BeginCast, OutSession.FinishCast, OutSession.ResolveSpell, OutSurvival.CastRay",Direction prompt; class 1 (Cleric) always succeeds else random(1 100) < Wisdom+50; Magic Missile (12f2) or Kill (9999) ray via 0cf3 (range 3 chance 101 sound 7) after sound 5; Failed! with sound 6; other key prints Nothing and returns the charge; timeout draws the rolls and shoots nothing; ray animation absent
 1000:19ff,229,cmd_cast,ported,"DungeonRun.Cast, OutSession.BeginCast","Every zone ported: town and castle Cast -- Hmmmm... no effect! with sound 6; overworld prayer 1769, used-up spell sound 6, Magic Missile and Kill 18fc, other spells Failed dungeon spell only with the charge spent; the dungeon Cast line is DS:038e, the spell name and its incantation; zone 4 not modelled"
 1000:1ae4,220,FUN_1000_1ae4,ported,OutSession.DropAtCastle,"Castle tiles 3/4/5 after a pence drop: Shazam! + sound 5, then attribute (random 1-6, capped 99), weapon (random 1-15, 10+ pence) or 3 food per pence; other tiles Ok!"
@@ -135,9 +135,9 @@ address,size,name,status,port,note
 1000:5d34,125,steal_armour,ported,InteriorVisit.Find,"random(1,5) armour; 'Thou dost find' with 'a ' only for armour 5; count capped at 255"
 1000:5db1,158,cmd_steal,ported,"OutSession.Steal, InteriorVisit.Steal",Counters 0x37/0x39/0x3b in towns and castles; 'Steal - nothing here!' and outdoor/dungeon 'Steal?' with sound 1
 1000:5e4f,29,FUN_1000_5e4f,host,LauncherWindow.DrawOutInteraction,clears shop/tavern message box
-1000:5e6c,28,FUN_1000_5e6c,partial,OutDialogue.Acknowledge,purchase box message DS:0da6 not reproduced; port acknowledges with item name
-1000:5e88,28,FUN_1000_5e88,partial,OutDialogue.Acknowledge,sale box message DS:0dac not reproduced; port acknowledges with item name
-1000:5ea4,37,FUN_1000_5ea4,partial,OutDialogue.NoMoney,"Thou canst not afford it! (DS:0db2) placed at column 8, row 9 with sound 1"
+1000:5e6c,28,FUN_1000_5e6c,ported,"OutDialogue.Offer,OutDialogue.Transport,OutDialogue.Pause","Clears the window (5e4f) and places Sold! (DS:0da6) at column 18, row 9, then waits for a key (2141)"
+1000:5e88,28,FUN_1000_5e88,ported,"OutDialogue.Offer,OutDialogue.Pause","Clears the window (5e4f) and places Done! (DS:0dac) at column 18, row 9, then waits for a key (2141)"
+1000:5ea4,37,FUN_1000_5ea4,ported,OutDialogue.NoMoney,"Clears the window, places Thou canst not afford it! (DS:0db2) at column 8, row 9, plays sound 1 and waits for a key"
 1000:5ec9,660,FUN_1000_5ec9,ported,"OutTavern.AfterDrink,OutTavern.Tip","Seduced screen and tips 1-8 (tip 2 adds wench./lecher. from DS:3a8c, tip 8 is the two-page Mondain story) ported verbatim (#120); each screen waits for a key"
 1000:616f,45,FUN_1000_616f,ported,InteriorVisit.IsCourtier,2355 at the offset is a courtier (0x32)
 1000:619c,144,FUN_1000_619c,ported,InteriorVisit.CourtierAdjacent,Any of the eight neighbours holds a courtier
@@ -166,7 +166,7 @@ address,size,name,status,port,note
 1000:769d,155,quest_reward_strength,ported,OutSession.RewardScreen,"(99-Str)/8 min 1; DS:1361, the amount, DS:137b, an s and DS:1382 placed at (8,8) and (10,9)"
 1000:7738,367,quest_reward_gem,ported,"OutSession.RewardScreen, InteriorVisit.GrantStoreroomAllowance",gem by continent; storeroom 9; DS:1390 and the per-continent texts (DS:13ab..152e) placed at their columns and rows
 1000:78af,159,king_check_quest,ported,OutSession.TransactKing,
-1000:794e,457,king_transact,partial,"OutSession.TransactKing, OutSession.PayKing","rules ported; sound 1 on not that much played; every text (DS:156a..161d, 03df, 03e4) ported verbatim (#120) as the command line and the lines under it"
+1000:794e,457,king_transact,ported,"OutSession.TransactKing, OutSession.PayKing","rules, texts (DS:156a..161d, 03df, 03e4) and lines under the command line ported verbatim (#120); sound 1 with Thou hast not that much!; hit point and coin redraw (bc8f, bdb0) is the host stat panel"
 1000:7b17,53,cmd_transact,ported,OutSession.Transact,Transact? with sound 1 outside a town or castle
 1000:7b4c,23,cmd_view,ported,OutSession.Interact,"View? + sound 1; takes a turn"
 1000:7b63,206,unlock_dungeon_chest,ported,"DungeonRun.Unlock,DungeonRun.Loot","Unlock chest, trap text on its own row with sound 2, and chest - none here! with sound 1"
@@ -264,7 +264,7 @@ address,size,name,status,port,note
 1000:a9fe,30,FUN_1000_a9fe,host,LauncherWindow.DrawText,BIOS write char for a966
 1000:aa22,26,FUN_1000_aa22,unused,,Stack-arg plot entry sharing aa3c tail; no callers or references found
 1000:aa3c,250,FUN_1000_aa3c,ported,DungeonView,Pixel plot by adapter; DungeonView/host write palette indices
-1000:ab39,100,FUN_1000_ab39,partial,"OutDialogue.AcknowledgeKing,OutDialogue.StatsPage",Space/Enter wait ported; DOS text 'Press Space to continue: ' shown as 'Space or Enter to continue.'
+1000:ab39,100,FUN_1000_ab39,ported,"OutDialogue.KingScreen,OutDialogue.StatsPage","Shared by the king screens, be9d and the end of bfe6: prints Press Space to continue: (DS:19d2) at column 1, row 24 (OutText.ContinuePrompt), accepts only Space or Enter, then clears the row"
 1000:ab9d,109,FUN_1000_ab9d,ported,OutSession.DrawSkull,"95 rows x 4 words from DS:1a14, MSB first, in the [3a70] colour"
 1000:ac0a,33,FUN_1000_ac0a,ported,"OutSession.CommandLine, OutSession.MessageRows, OutMessageArea.Line","Prints a line, scrolls (add3) and returns the cursor to column 1, row 24: the command line (which keeps the prompt marker beside it) and TurnMessages (no marker) are the finished lines, the prompt is the open row 24"
 1000:ac2b,25,FUN_1000_ac2b,ported,"OutSession.AdvanceDosTimerTick,OutSession.AdvanceDeath","Wait N INT 1Ch ticks; modelled for main poll (3 ticks) and death (80 + 1/step). Delays in other callers (81fc,a81d,0cf3,4bd6,7738) not verified"
@@ -316,11 +316,11 @@ address,size,name,status,port,note
 1000:bdb0,75,FUN_1000_bdb0,ported,"OutRecord.Earn,LauncherWindow.DrawFrame",Coin clamp 9999 and display at col 36 row 24
 1000:bdfb,121,FUN_1000_bdfb,ported,LauncherWindow.DrawFrame,"Status labels DS:26c6..26d8 at column 31 rows 21-24, values at column 36 in DS:3a76"
 1000:be74,41,FUN_1000_be74,ported,OutStatsPage.Line,Dot leaders pad names to 13 columns
-1000:be9d,74,FUN_1000_be9d,ported,"OutStatsPage.Page,OutDialogue.StatsPage",Page break after 26 entries with the More marker (DS:3962) at row 19; Space or Enter continues
+1000:be9d,74,FUN_1000_be9d,ported,"OutStatsPage.Page,OutDialogue.StatsPage","Page break after 26 entries with the More marker (DS:3962) at row 19, then ab39 (prompt DS:19d2 at row 24, Space or Enter only)"
 1000:bee7,59,FUN_1000_bee7,ported,OutStatsPage.Page,Two 13-row columns at columns 2 and 21 from row 5
 1000:bf22,27,FUN_1000_bf22,ported,OutStatsPage.Line,Value printed four wide padded with dots (unsigned word)
 1000:bf3d,169,FUN_1000_bf3d,ported,"OutStatsPage.Entries,LauncherWindow.DrawFrame",Nonzero entries in DOS order; the readied one uses colour slot DS:3a74
-1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats","Command line Ztats; Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; fixed texts ported verbatim (#120), race, class and attribute names read from the EXE (#74); title ornaments drawn as triangle glyphs; the final strip refill (100,0)-(0xdc,6) plus the line at y 7 repaints the 3ad7 border's own pixels and is not reproduced"
+1000:bfe6,713,cmd_ztats,ported,"OutStatsPage.Header,OutStatsPage.Entries,OutDialogue.Stats","Command line Ztats; ends the line (ac0a) and ends with ab39 (prompt DS:19d2, Space or Enter); Inventory title; Player: name and A Level N sex race class lines; Enemy vessels label; fixed texts ported verbatim (#120), race, class and attribute names read from the EXE (#74); title ornaments drawn as triangle glyphs; the final strip refill (100,0)-(0xdc,6) plus the line at y 7 repaints the 3ad7 border's own pixels and is not reproduced"
 1000:c2af,61,tile_at,ported,OutSurvival.TileAt,
 1000:c2ec,48,view_to_map_x,ported,"OutSession.ViewTile,OutMap.Wrap",(playerX-9+col) mod 168
 1000:c31c,48,view_to_map_y,ported,"OutSession.ViewTile,OutMap.Wrap",(playerY-4+row) mod 156

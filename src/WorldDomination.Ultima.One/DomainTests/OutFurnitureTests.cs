@@ -75,9 +75,10 @@ public sealed class OutFurnitureTests
         var session = Start();
         session.Interact('Z').ShouldBeTrue();
 
-        // Act and assert. cmd_ztats leaves "Ztats" on the line being typed, with the cursor after it.
-        session.MessageRows[3].ShouldBe("Ztats");
-        session.CursorCell.ShouldBe((1 + "Ztats".Length, 24));
+        // Act and assert. cmd_ztats ends the Ztats line (ac0a); ab39 prints DS:19d2 on row 24 with the cursor after it.
+        session.MessageRows[2].ShouldBe("Ztats");
+        session.MessageRows[3].ShouldBe(OutText.ContinuePrompt);
+        session.CursorCell.ShouldBe((1 + OutText.ContinuePrompt.Length, 24));
         session.Interact(' ').ShouldBeTrue();
         session.CursorCell.ShouldBe((1, 24));
     }

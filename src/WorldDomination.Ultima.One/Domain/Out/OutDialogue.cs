@@ -140,10 +140,11 @@ internal sealed class OutDialogue(
     }
 
     private string? StatsPage(IReadOnlyList<OutTextCell> header, IReadOnlyList<OutStatsPage.Entry> entries, int page) => Ask(
-        OutStatsPage.Title,
+        OutText.ContinuePrompt, // be9d and the end of bfe6 call ab39 under the finished Ztats line.
         key => key is not (' ' or '\r') ? null : (page + 1) * PageSize < entries.Count
             ? StatsPage(header, entries, page + 1) : OutStatsPage.Title,
-        cells: OutStatsPage.Page(header, entries, page));
+        cells: OutStatsPage.Page(header, entries, page),
+        ownLine: true);
 
     // 7377: "Transact" and DS:12a5 stay on the command line; B keeps "Transact-Buy" and adds DS:0237, S keeps
     // "Transact-" and adds DS:12d8, any other key puts DS:12b2 after "Transact".
@@ -471,11 +472,11 @@ internal sealed class OutDialogue(
         _ => message);
 
     /// <summary>
-    /// ab39 (the king's screens) accepts only Space or Enter; the texts are placed at their columns and rows (21e7).
+    /// ab39 (the king's screens) prints DS:19d2 at column 1, row 24 and accepts only Space or Enter; the texts are placed at their columns and rows (21e7).
     /// The command line stays on <paramref name="line"/>.
     /// </summary>
     internal string? KingScreen(IEnumerable<OutTextCell> cells, string line, Action? complete = null) => Ask(
-        "",
+        OutText.ContinuePrompt,
         key =>
         {
             if (key is not (' ' or '\r'))

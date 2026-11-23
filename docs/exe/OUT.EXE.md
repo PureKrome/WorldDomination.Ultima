@@ -211,7 +211,7 @@ reproduce that. The port exposes the text as `OutSession.MoveText`.
   (`1738`), "n " (`1746`) before a vowel (`b900` on the `DS:277e` name) or a space, then the name; names over 11
   characters go on the next line. `0953`/`0aa7` print the name with " killed!" (`01be`) or, for the Kill spell
   (damage 10000), " destroyed!" (`01b2`), then "Thou dost find: " and the coin lines.
-- Z)tats (`bfe6`, #74): the command line reads "Ztats" (`DS:3969`). Outdoors-and-dungeon alike it clears the view
+- Z)tats (`bfe6`, #74): the command line reads "Ztats" (`DS:3969`, ended with `ac0a`). Outdoors-and-dungeon alike it clears the view
   (`a074(8,8,0x137,0x97)`), hides the dungeon Level and facing labels (`ad9d`, `ad4d`) and draws " Inventory "
   (`DS:396f`) between ornaments at columns 13 and 25 of row 0. Row 2, column 2 reads "Player: " (`397b`) and the
   name; row 3 reads "A Level " (`3984`), the level (`experience / 1000 + 1`), " Male " or " Female " (`398d`/`3994`),
@@ -221,8 +221,8 @@ reproduce that. The port exposes the text as `OutSession.MoveText`.
   entry *i* of a page at column 2 (21 from the 14th) and row 5 + *i* mod 13; `be74` pads the name with dots to 13
   characters and `bf22` prints the unsigned value four wide with dots. The readied entry uses colour slot `DS:3a74`
   (EGA 12, CGA 1) instead of `3a76` (EGA 11, CGA 3). After 26 entries `be9d` shows " More " (`DS:3962`) between
-  ornaments at columns 16 and 23 of row 19, waits for a key, clears rows 5 and below and restarts the index. The port
-  draws the ornaments as triangle glyphs (the DOS ones are drawn from characters 0x10/0x11 plus lines) and waits for
+  ornaments at columns 16 and 23 of row 19, calls `ab39`, then `ad4d` and clears (`a074(8,0x27,0x137,0x97)`) rows 5 and below and restarts the index. `ab39` is shared: `bfe6` calls it after the last page, `be9d` at every page break and the king screens (#131) as well. The port
+  draws the ornaments as triangle glyphs (the DOS ones are drawn from characters 0x10/0x11 plus lines) and prints "Press Space to continue: " (`DS:19d2`) on row 24 under the finished "Ztats" line and waits for
   Space or Enter. The Ready menu (`b9e2`, `ba63`) uses the same clear and " Ready " (`DS:267e`) title at column 16,
   then one row per owned item at column 15, row 10 − *n*/2 + *k*: the lowercase letter, `DS:2686` and the name.
 - `bc20` prints "Ready Weapon,Armour,Spell:" (`DS:26a3`), clears from column 7 and leaves "Ready ". `bb99`, `bbc6`
@@ -373,6 +373,8 @@ record, write `inuse.u1`, `execl`. The missing-gem branch calls the acknowledgem
 returning to the command loop. See [the provisional port](#provisional-campaign-port-14).
 
 ### Town supplies, Ready and transport — provisional #11
+
+Shop boxes (ledger rows `5e6c` Sold! `DS:0da6`, `5e88` Done! `DS:0dac`, `5ea4` Thou canst not afford it! `DS:0db2` with sound 1): each clears the window (`5e4f`), places its text with `21e7` (column 18, 18, 8; row 9) and waits in `2141`.
 
 - **T)ransact** (`7b17`, `7377`) reads the TCD cell underfoot, including the hidden counter markers
   `0x36`–`0x3e`; adjacency to a visible NPC is not the trigger. Food (`6de3`) is sold in lots
@@ -716,7 +718,7 @@ ask("Dost thou offer pence or service: ");
 Quests live in the record at **`0x3a + 2 × castle`** (so `0x3c`–`0x4a`; slot `0x3a` is never used).
 `−1` = in progress, `1` = done but not yet reported, `0` = none.
 The throne marker, not the king actor's position, is the transaction gate. `7526`, `769d`
-and `7738` mutate the record before waiting in `ab39` for Space or Enter.
+and `7738` mutate the record before waiting in `ab39`: it prints "Press Space to continue: " (`DS:19d2`) at column 1, row 24, waits for Space or Enter and clears the row.
 
 ### The eight quests
 

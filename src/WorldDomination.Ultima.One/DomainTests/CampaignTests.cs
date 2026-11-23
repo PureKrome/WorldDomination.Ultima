@@ -147,6 +147,8 @@ public sealed class CampaignTests
         // Act.
         Keys(session, "TS");
         var request = session.InteractionCells.ToArray();
+        string requestPrompt = session.InteractionText;
+        var requestCursor = session.CursorCell;
         string[] lines = [.. session.TurnMessages];
         Keys(session, " ");
         int pending = Read(session, Quest1);
@@ -159,6 +161,8 @@ public sealed class CampaignTests
 
         // Assert.
         lines.ShouldBe([OutText.OfferFirst, OutText.OfferSecond]);
+        requestPrompt.ShouldBe(OutText.ContinuePrompt); // ab39: DS:19d2 at column 1, row 24.
+        requestCursor.ShouldBe((1 + OutText.ContinuePrompt.Length, 24));
         pending.ShouldBe(-1);
         request.Length.ShouldBe(4);
         request[0].ShouldBe(new OutTextCell(0xb, 6, OutText.FindFirst, OutTextColor.Normal));

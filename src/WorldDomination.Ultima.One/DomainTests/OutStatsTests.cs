@@ -27,7 +27,7 @@ public sealed class OutStatsTests
         var cells = session.InteractionCells;
 
         // Assert.
-        session.InteractionText.ShouldBe("Ztats");
+        session.InteractionText.ShouldBe(OutText.ContinuePrompt); // ab39 at the end of bfe6: DS:19d2 under the Ztats line.
         cells.ShouldContain(new OutTextCell(13, 0, "►", OutTextColor.Plain));
         cells.ShouldContain(new OutTextCell(14, 0, " Inventory ", OutTextColor.Plain));
         cells.ShouldContain(new OutTextCell(25, 0, "◄", OutTextColor.Plain));
@@ -95,6 +95,7 @@ public sealed class OutStatsTests
         // Act.
         _ = session.Interact('Z');
         var first = session.InteractionCells.ToArray();
+        string pageBreakPrompt = session.InteractionText;
         _ = session.Interact('x');
         bool stillOpen = session.IsInteracting;
         _ = session.Interact(' ');
@@ -104,6 +105,7 @@ public sealed class OutStatsTests
         // Assert.
         first.Count(cell => cell.Row >= 5 && cell.Row < 18).ShouldBe(26);
         first.ShouldContain(new OutTextCell(16, 19, "►", OutTextColor.Plain));
+        pageBreakPrompt.ShouldBe(OutText.ContinuePrompt); // be9d calls ab39 as well.
         first.ShouldContain(new OutTextCell(17, 19, " More ", OutTextColor.Plain));
         first.Count(cell => cell.Column == 21).ShouldBe(13);
         stillOpen.ShouldBeTrue();

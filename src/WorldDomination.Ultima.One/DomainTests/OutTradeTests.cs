@@ -227,6 +227,30 @@ public sealed class OutTradeTests
         Read(sold, 0x2a).ShouldBe(0);
     }
 
+    [Fact]
+    public void Interact_WeaponPurchaseThenSale_PlacesSoldAndDoneAtColumnEighteenRowNine()
+    {
+        // Arrange. 5e6c places DS:0da6 and 5e88 places DS:0dac at column 18, row 9 of the cleared window.
+        var player = InteriorDataFixture.Player(39, 39);
+        Word(player, 0x1e, 24);
+        Word(player, 0x22, 25);
+        Word(player, 0x24, 500);
+        Word(player, 0xaa, 0);
+        var session = Start(player, GrassMap(), 0x3a);
+        _ = session.Enter();
+
+        // Act.
+        Keys(session, "TBC");
+        string[] sold = [.. session.InteractionLines];
+        Keys(session, " ");
+        Keys(session, "TSC");
+        string[] done = [.. session.InteractionLines];
+
+        // Assert.
+        sold.Last().ShouldBe(new string(' ', 0x12) + OutText.SoldBang);
+        done.Last().ShouldBe(new string(' ', 0x12) + OutText.DoneBang);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(14)]
@@ -331,10 +355,12 @@ public sealed class OutTradeTests
 
         // Act.
         Keys(session, "TBF");
+        string[] box = [.. session.InteractionLines];
         int[] sounds = [.. session.TakeSounds()];
 
         // Assert.
         sounds.ShouldBe([1]);
+        box.Last().ShouldBe(new string(' ', 8) + OutText.NotAfford); // 5ea4: column 8, row 9.
     }
 
     [Theory]

@@ -222,6 +222,7 @@ internal static class OutText
     internal const string AhPrefix = "Ah, "; // DS:1543.
     internal const string QuestDone = "!  Thou hast"; // DS:1548.
     internal const string QuestDoneSecond = "completed thy quest."; // DS:1555.
+    internal const string ContinuePrompt = "Press Space to continue: "; // DS:19d2.
     internal const string TransactKing = "Transact with king"; // DS:156a.
     internal const string NotHere = "He is not here!"; // DS:157d.
     internal const string Rejects = "He rejects thine offer!"; // DS:158d.
