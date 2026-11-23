@@ -20,7 +20,7 @@ public sealed partial class SpaceFlightSession
     public short VesselsDestroyed => _session.Kills;
 
     /// <summary>Gets the retrace count between the stars and targeting stages of a front poll.</summary>
-    public int FrontRetraces => _assets.Retraces(Speed);
+    public int FrontRetraces => SpaceData.Retraces(Speed);
 
     /// <summary>Gets the BIOS callbacks to wait for the current attack or presentation.</summary>
     public int FrontPauseTicks => ShowingAce && !AwaitingAceAcknowledgement ? 5 : _enemyFiring ? 2 : 0;
@@ -31,9 +31,9 @@ public sealed partial class SpaceFlightSession
     /// <summary>The three lines inside the Ace panel as (text column, text row, text), from 21fc.</summary>
     public IReadOnlyList<(int Column, int Row, string Text)> AcePanelText =>
     [
-        (11, 6, Text(SpaceTexts.AceAchieved)),
-        (14, 8, Text(SpaceTexts.AceRank)),
-        (15, 10, Text(SpaceTexts.AceTitle))
+        (11, 6, SpaceTexts.AceAchieved),
+        (14, 8, SpaceTexts.AceRank),
+        (15, 10, SpaceTexts.AceTitle)
     ];
 
     /// <summary>Gets whether the Ace panel has entered its bounded DOS acknowledgement poll.</summary>
@@ -41,14 +41,14 @@ public sealed partial class SpaceFlightSession
 
     internal (int X, int Y) FighterPosition => _front.FighterPosition;
 
-    // Starts an encounter with an already spawned fighter for combat fixtures.
-    internal void EnterEncounter(int enemies)
+    // Starts an encounter with an already spawned fighter (at the given growth frame) for combat fixtures.
+    internal void EnterEncounter(int enemies, int frame = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(enemies);
         _session.Enemies = enemies;
         if (enemies != 0)
         {
-            _front.SpawnFighter();
+            _front.SpawnFighter(frame);
         }
         else
         {
@@ -163,7 +163,7 @@ public sealed partial class SpaceFlightSession
     // 10b3: "View" is printed inline, then either the refusal lines or the end of the line.
     private void ToggleView()
     {
-        _session.Log.Print(Text(SpaceTexts.View));
+        _session.Log.Print(SpaceTexts.View);
         if (IsFrontView)
         {
             if (_session.Enemies != 0)
@@ -242,7 +242,7 @@ public sealed partial class SpaceFlightSession
     // 165c: "Speed " and the number, the end of the line, then the fuel refusal if the change is not paid.
     private void SetSpeed(int speed)
     {
-        _session.Log.Print(Text(SpaceTexts.Speed));
+        _session.Log.Print(SpaceTexts.Speed);
         _session.Log.Print(speed);
         Line(SpaceTexts.EndLine);
         if (!_session.SetSpeed(speed))
@@ -254,7 +254,7 @@ public sealed partial class SpaceFlightSession
     // 1919: the direction's name (DS:01e4 table), then the fuel refusal if the drift is not paid.
     private void AimFront(SpaceCommand command, byte key)
     {
-        _session.Log.PrintLine(_assets.Name(SpaceTexts.AimNames, key));
+        _session.Log.PrintLine(SpaceTexts.AimNames[key]);
         if (!_session.SpendAimFuel())
         {
             Line(SpaceTexts.NotEnoughFuel);

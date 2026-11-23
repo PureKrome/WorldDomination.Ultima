@@ -27,17 +27,17 @@ internal sealed partial class SpaceFlightScene
         DrawFrame();
         if (home)
         {
-            DrawPattern(60, 75, 21, 18, 0x7fa, _pixelsPerByte == 4 ? [0, 1, 1, 2, 3] : [0, 1, 1, 10, 7]);
+            DrawPattern(60, 75, 21, 18, SpaceData.EarthPattern, _pixelsPerByte == 4 ? [0, 1, 1, 2, 3] : [0, 1, 1, 10, 7]);
         }
 
         if (sector.Hazard is (not 0, _) hazard)
         {
-            DrawPattern(hazard.X, hazard.Y, 19, 18, 0x22e, _pixelsPerByte == 4 ? [0, 3, 2] : [0, 14, 12]);
+            DrawPattern(hazard.X, hazard.Y, 19, 18, SpaceData.HazardPattern, _pixelsPerByte == 4 ? [0, 3, 2] : [0, 14, 12]);
         }
 
         if (sector.Station is (not 0, _) station)
         {
-            DrawPattern(station.X, station.Y, 20, 20, 0x4da, [0, White]);
+            DrawPattern(station.X, station.Y, 20, 20, SpaceData.StationPattern, [0, White]);
         }
     }
 
@@ -74,13 +74,13 @@ internal sealed partial class SpaceFlightScene
         }
     }
 
-    private void DrawPattern(int x, int y, int width, int height, int offset, ReadOnlySpan<int> colors)
+    private void DrawPattern(int x, int y, int width, int height, ReadOnlySpan<byte> pattern, ReadOnlySpan<int> colors)
     {
         for (int row = 0; row < height; row++)
         {
             for (int col = 0; col < width; col++)
             {
-                int color = colors[_assets.ReadWord(offset + (row * width + col) * sizeof(short))];
+                int color = colors[pattern[row * width + col]];
                 if (color != 0)
                 {
                     Pixel(x + col, y + row, color);

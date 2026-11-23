@@ -1,7 +1,6 @@
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 internal sealed class SpaceFrontView(
-    SpaceAssets assets,
     SpaceFlightScene scene,
     SpaceCombatRandom random,
     Action<int>? play = null)
@@ -178,11 +177,11 @@ internal sealed class SpaceFrontView(
         return false;
     }
 
-    internal void SpawnFighter()
+    internal void SpawnFighter(int frame = 0)
     {
         // 254b: 5fff clamps the upper bound to 255, even though the caller passes 280.
         _fighter = (random.Next(40, 255), random.Next(40, 120));
-        _frame = 0;
+        _frame = frame;
     }
 
     internal void StartJump()
@@ -227,7 +226,7 @@ internal sealed class SpaceFrontView(
     private void BeginAttack()
     {
         int roll = random.Next(1, 255);
-        var box = assets.FighterHitBox(_frame);
+        var box = SpaceData.FighterHitBox(_frame);
         _attackOrigin = (_fighter.X + box.Right / 2, _fighter.Y + box.Bottom);
         _attackEnd = roll switch
         {
@@ -277,7 +276,7 @@ internal sealed class SpaceFrontView(
         var shot = session.Fire(
             (short)(_aim.X - _fighter.X),
             (short)(_aim.Y - _fighter.Y),
-            _fighter.X == 0 ? null : assets.FighterHitBox(_frame));
+            _fighter.X == 0 ? null : SpaceData.FighterHitBox(_frame));
         if (shot == SpaceShot.Hit)
         {
             RemoveHitFighter(session.Enemies);
