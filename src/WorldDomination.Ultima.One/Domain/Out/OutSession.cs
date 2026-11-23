@@ -249,7 +249,7 @@ public sealed partial class OutSession
 
     private bool CanDispatch => !IsDead && !IsAiming && !IsInteracting && !IsDeparting;
 
-    /// <summary>Dispatches B, X, R, Z, T and castle G/U, or supplies a DOS key byte to a prompt.</summary>
+    /// <summary>Dispatches B, X, R, Z, T, S and castle G/U, or supplies a DOS key byte to a prompt.</summary>
     public bool Interact(char key)
     {
         if (IsInteracting)
@@ -263,7 +263,7 @@ public sealed partial class OutSession
         }
 
         char command = char.ToUpperInvariant(key);
-        if (!CanDispatch || (command is not ('B' or 'X' or 'R' or 'Z' or 'T') &&
+        if (!CanDispatch || (command is not ('B' or 'X' or 'R' or 'Z' or 'T' or 'S') &&
             !(Zone == OutZone.Castle && command is 'G' or 'U')))
         {
             return false;
@@ -275,7 +275,13 @@ public sealed partial class OutSession
             'B' => Board(),
             'X' => Disembark(),
             'T' => Transact(),
-            'G' => _interior?.Get(_record, _survival.Random, _itemNames),
+            'S' => Steal(),
+            'G' => _interior?.Get(
+                _record,
+                _survival.Random,
+                _itemNames,
+                _turnMessages,
+                Play),
             'U' => _interior?.Unlock(),
             _ => throw new InvalidOperationException("Not an immediate interaction.")
         });
@@ -339,6 +345,23 @@ public sealed partial class OutSession
         return "Disembarked.";
     }
 
+    private string Steal()
+    {
+        if (_interior is null)
+        {
+            // 5db1 outside a town or castle: DS:0235 after "Steal", with sound 1.
+            Play(1);
+            return "Steal?";
+        }
+
+        return _interior.Steal(
+            _record,
+            _survival.Random,
+            _itemNames,
+            _turnMessages,
+            Play);
+    }
+
     private string? Transact()
     {
         if (_interior is { Zone: OutZone.Castle } castle)
@@ -349,6 +372,11 @@ public sealed partial class OutSession
         if (_interior is not { Zone: OutZone.Town } visit)
         {
             return "Not in a town.";
+        }
+
+        if (visit.Alerted)
+        {
+            return "None will talk to thee!"; // 7377 checks [ad46] before the counter: DS:1272, no sound.
         }
 
         if (visit.CounterTile is < OutShops.FirstCounter or > OutShops.LastCounter)

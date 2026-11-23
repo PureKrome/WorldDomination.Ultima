@@ -241,7 +241,8 @@ public sealed class CampaignTests
             session.Food.ShouldBe(beforeGet);
         }
 
-        session.InteractionText.ShouldBe("No storeroom allowance.");
+        session.InteractionText.ShouldBe("Get");
+        session.TurnMessages.Take(2).ShouldBe(["Thou hast not the king's", "permission!"]); // 5469.
         session.Food.ShouldBe(afterNine);
     }
 
