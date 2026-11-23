@@ -698,13 +698,30 @@ internal sealed partial class LauncherWindow : Form
                 DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);
                 DrawText(graphics, new(31, 24, $"Coin {outSession.Coins,4}", 0), palette[^1]);
-                if (outSession.DungeonFloor is { } floor)
+                if (outSession.DungeonFloor is { } floor && !outSession.HidesDungeonLabels)
                 {
                     DrawText(graphics, new(16, 0, $"Level {floor}", 0), palette[^1]);
                     DrawText(graphics, new(16, 19, $"{outSession.DungeonFacing}", 0), palette[^1]);
                 }
 
-                if (outSession.IsInteracting && outSession.InteractionLines.Count > 0)
+                if (outSession.InteractionCells.Count > 0)
+                {
+                    // bfe6 and b9e2 clear the view and place text; colours follow DS:3a70, 3a74 and 3a76 (b2ae).
+                    bool cga = gen.Adapter == VideoAdapter.Cga;
+                    using var clear = new SolidBrush(ToColor(palette[0]));
+                    graphics.FillRectangle(clear, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
+                    foreach (var cell in outSession.InteractionCells)
+                    {
+                        int rgb = cell.Color switch
+                        {
+                            OutTextColor.Readied => palette[cga ? 1 : 0xc],
+                            OutTextColor.Normal => palette[cga ? 3 : 0xb],
+                            _ => palette[^1]
+                        };
+                        DrawText(graphics, new(cell.Column, cell.Row, cell.Text, 0), rgb);
+                    }
+                }
+                else if (outSession.IsInteracting && outSession.InteractionLines.Count > 0)
                 {
                     DrawOutInteraction(
                         graphics,
