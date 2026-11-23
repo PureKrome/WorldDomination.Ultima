@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -6,24 +5,25 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public class LauncherTests
 {
     [Fact]
-    public void Read_WrongLayoutTruncatedOrInvalidRowPointers_ThrowsInvalidDataException()
+    public void LogoPixel_SplitsBetweenLeftAndRightTablesAtOriginalColumn()
     {
         // Arrange.
-        var valid = TestExecutable();
-        var invalidRowPointers = TestExecutable();
-        WriteWord(invalidRowPointers, 0x40d0 + 0x4320, 0xffff);
+        var rows = Enumerable.Range(0, LauncherAssets.LogoRows).ToArray();
 
         // Act.
-        var notExecutable = Record.Exception(() => LauncherAssets.Read("not an executable"u8));
-        var truncatedEarly = Record.Exception(() => LauncherAssets.Read(valid.AsSpan(0, 0x4000)));
-        var truncatedLate = Record.Exception(() => LauncherAssets.Read(valid.AsSpan(0, 0x8000)));
-        var badRows = Record.Exception(() => LauncherAssets.Read(invalidRowPointers));
+        var fizzleLeft = rows.Select(row => LauncherAssets.LogoPixel(row, 198, fizzle: true));
+        var fizzleRight = rows.Select(row => LauncherAssets.LogoPixel(row, 199, fizzle: true));
+        var curtainRight = rows.Select(row => LauncherAssets.LogoPixel(row, 198, fizzle: false));
 
         // Assert.
-        notExecutable.ShouldBeOfType<InvalidDataException>();
-        truncatedEarly.ShouldBeOfType<InvalidDataException>();
-        truncatedLate.ShouldBeOfType<InvalidDataException>();
-        badRows.ShouldBeOfType<InvalidDataException>();
+        LauncherData.LogoLeft.Length.ShouldBe(64);
+        LauncherData.LogoRight.Length.ShouldBe(64);
+        LauncherData.LogoLeft.ShouldAllBe(row => row.Length == 199);
+        LauncherData.LogoRight.ShouldAllBe(row => row.Length == 76);
+        fizzleLeft.ShouldBe(rows.Select(row => LauncherData.LogoLeft[row][198] == '*'));
+        fizzleRight.ShouldBe(rows.Select(row => LauncherData.LogoRight[row][0] == '*'));
+        curtainRight.ShouldBe(rows.Select(row => LauncherData.LogoRight[row][0] == '*'));
+        LauncherAssets.LogoPixel(1, 274, fizzle: false).ShouldBeFalse(); // The NUL terminator is never lit.
     }
 
     [Fact]
@@ -34,24 +34,112 @@ public class LauncherTests
         NextPhase(session, LauncherPhase.LogoPause);
 
         // Act.
-        var fizzle = new[] { Pixel(session, 89, 51), Pixel(session, 218, 20), Pixel(session, 219, 20), Pixel(session, 218, 83) };
+        var fizzle = new[] { Pixel(session, 89, 51), Pixel(session, 218, 21), Pixel(session, 219, 21), Pixel(session, 219, 71) };
         NextPhase(session, LauncherPhase.Presents);
         NextPhase(session, LauncherPhase.FirstIntro);
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         session.Tick();
         var phaseAfterKey = session.Phase;
         session.Tick();
-        var curtain = new[] { Pixel(session, 218, 20), Pixel(session, 219, 20), Pixel(session, 218, 83) };
+        var curtain = new[] { Pixel(session, 218, 21), Pixel(session, 219, 71), Pixel(session, 218, 81) };
+        NextPhase(session, LauncherPhase.Credits);
+        byte middle = Pixel(session, 219, 71);
 
         // Assert.
-        fizzle[0].ShouldBe((byte)9);
+        fizzle[0].ShouldBe((byte)9); // Cell zero is unreachable in the LFSR and is plotted explicitly.
         fizzle[1].ShouldBe((byte)9); // Last pixel of the left table.
         fizzle[2].ShouldBe((byte)9); // First pixel of the right table.
-        fizzle[3].ShouldBe((byte)0); // Fizzle only covers 62 rows.
+        fizzle[3].ShouldBe((byte)0); // Fizzle reads the right table from column 199, the curtain from 198.
         phaseAfterKey.ShouldBe(LauncherPhase.Curtain);
         curtain[0].ShouldBe((byte)9);
         curtain[1].ShouldBe((byte)0);
         curtain[2].ShouldBe((byte)9); // Curtain paints both ends before the middle.
+        middle.ShouldBe((byte)9);
+    }
+
+    [Fact]
+    public void Palette_MatchesPortedRegisters()
+    {
+        // Arrange.
+        var session = Start(VideoAdapter.Ega);
+
+        // Act.
+        var normal = session.Palette.ToArray();
+        var castle = LauncherAssets.Palette(VideoAdapter.Ega, castle: true).ToArray();
+
+        // Assert.
+        normal[1].ShouldBe(0x0000AA);
+        normal[15].ShouldBe(0xFFFFFF);
+        castle[1].ShouldBe(0x005555); // DS:49BC register 0x18.
+        castle[3].ShouldBe(0xFFFFFF);
+    }
+
+    [Fact]
+    public void Text_UsesPortedDosLines()
+    {
+        // Arrange.
+        var session = Start();
+
+        // Act.
+        var loading = new LauncherSession(VideoAdapter.Ega).Text.Select(line => (line.Column, line.Row, line.Value)).ToArray();
+
+        // Assert.
+        loading.ShouldBe(
+        [
+            (16, 8, "Ultima I"),
+            (8, 11, "The First Age of Darkness"),
+            (0, 21, "Copyright (C) 1987 Origin Systems, Inc."),
+        ]);
+        session.Text.ShouldBeEmpty();
+        LauncherData.FirstIntro[1].Value.ShouldBe("   selling personal computer");
+        LauncherData.InitialRandomSeed.ShouldBe((ushort)0);
+    }
+
+
+    [Theory]
+    [InlineData(0x0d, 0, true)]
+    [InlineData(0x20, 0, true)]
+    [InlineData(0, 0x4b, true)]
+    [InlineData(0, 0x4d, true)]
+    [InlineData(0, 0x48, true)]
+    [InlineData(0, 0x50, true)]
+    [InlineData(0, 0x3b, true)]
+    [InlineData(0, 0x44, true)]
+    [InlineData(0, 0x3a, false)]
+    [InlineData(0, 0x45, false)]
+    [InlineData(0, 0x47, false)]
+    [InlineData(0, 0x49, false)]
+    [InlineData(0, 0x52, false)]
+    [InlineData(0, 0x00, false)]
+    public void IsAccepted_FollowsPollKeyFilter(int ascii, int scan, bool expected)
+    {
+        // Arrange.
+        var key = new DosKey((byte)ascii, (byte)scan);
+
+        // Act.
+        bool accepted = key.IsAccepted;
+
+        // Assert.
+        accepted.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void PressKey_IgnoredExtendedKey_DoesNotSkipIntro()
+    {
+        // Arrange.
+        var session = Start();
+        NextPhase(session, LauncherPhase.FirstIntro);
+
+        // Act.
+        session.PressKey(new DosKey(0, 0x47));
+        session.Tick();
+        var afterIgnored = session.Phase;
+        session.PressKey(new DosKey(0, 0x3b));
+        session.Tick();
+
+        // Assert.
+        afterIgnored.ShouldBe(LauncherPhase.FirstIntro);
+        session.Phase.ShouldBe(LauncherPhase.Curtain);
     }
 
     [Fact]
@@ -62,7 +150,7 @@ public class LauncherTests
         NextPhase(session, LauncherPhase.LogoPause);
 
         // Act.
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         Advance(session, 4);
         int textDuringWait = session.Text.Count;
         session.Tick();
@@ -88,13 +176,13 @@ public class LauncherTests
     {
         // Arrange.
         var session = Start(originalArgument: "c-custom");
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         NextPhase(session, LauncherPhase.Curtain);
         NextPhase(session, LauncherPhase.Credits);
         var creditLines = session.Text.ToList();
 
         // Act.
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         Advance(session, 59);
         var handoffBeforeLastTick = session.Handoff;
         session.Tick();
@@ -121,7 +209,7 @@ public class LauncherTests
         NextPhase(session, LauncherPhase.Castle);
         byte[] firstRow = session.Pixels[..4].ToArray();
         byte[] interleavedRow = session.Pixels.Slice(320, 4).ToArray();
-        session.PressKey();
+        session.PressKey(DosKey.Enter);
         Advance(session, 2);
         var phaseDuringDelay = session.Phase;
         session.Tick();
@@ -158,9 +246,9 @@ public class LauncherTests
         var firstFlagPixels = new[] { Pixel(session, 0, 1), Pixel(session, 1, 1) };
         Advance(session, 3);
         // Seed zero starts with sprite indices 1, 1, 2, 1.
-        var firstFrame = new[] { Pixel(session, 124, 55), Pixel(session, 197, 55) };
+        var firstFrame = new[] { FlagBlock(session, 123), FlagBlock(session, 196) };
         Advance(session, 3);
-        var secondFrame = new[] { Pixel(session, 124, 55), Pixel(session, 125, 55), Pixel(session, 197, 55) };
+        var secondFrame = new[] { FlagBlock(session, 123), FlagBlock(session, 196) };
         Advance(session, 293);
         var phaseBeforeFizzle = session.Phase;
         session.Tick();
@@ -170,10 +258,10 @@ public class LauncherTests
         secondIntroPhase.ShouldBe(LauncherPhase.SecondIntro);
         phaseBeforeSecondIntroEnds.ShouldBe(LauncherPhase.SecondIntro);
         castlePhase.ShouldBe(LauncherPhase.Castle);
-        castleBlue.ShouldBe(0xFFFFFF);
+        castleBlue.ShouldBe(0x005555);
         firstFlagPixels.ShouldBe(new byte[] { 10, 11 });
-        firstFrame.ShouldBe(new byte[] { 10, 10 });
-        secondFrame.ShouldBe(new byte[] { 11, 10, 10 });
+        firstFrame.ShouldBe([ExpectedFlag(1), ExpectedFlag(1)]);
+        secondFrame.ShouldBe([ExpectedFlag(2), ExpectedFlag(1)]);
         phaseBeforeFizzle.ShouldBe(LauncherPhase.Castle);
         session.Phase.ShouldBe(LauncherPhase.Fizzle);
         session.Palette[1].ShouldBe(normalBlue);
@@ -184,7 +272,7 @@ public class LauncherTests
     public void Start_CastleCannotBeDecoded_RemainsLoading()
     {
         // Arrange.
-        var session = new LauncherSession(LauncherAssets.Read(TestExecutable()), VideoAdapter.Ega, "C");
+        var session = new LauncherSession(VideoAdapter.Ega, "C");
         int loadingText = session.Text.Count;
         byte loadingPixel = Pixel(session, 112, 58);
 
@@ -220,47 +308,19 @@ public class LauncherTests
         pixels[^1].ShouldBe((byte)3);
     }
 
-    private static byte[] TestExecutable()
-    {
-        const int ds = 0x40d0;
-        var bytes = new byte[ds + 0x4a00];
-        "MZ"u8.CopyTo(bytes);
-        WriteWord(bytes, 8, 0x20);
-        new byte[] { 0xB8, 0xED, 0x03, 0x8E, 0xD8 }.CopyTo(bytes, 0x200);
-        for (int y = 0; y < 64; y++)
-        {
-            WriteWord(bytes, ds + 0x3262 + y * 2, 0x1000);
-            WriteWord(bytes, ds + 0x4320 + y * 2, 0x1100);
-        }
-        bytes.AsSpan(ds + 0x1000, 199).Fill((byte)' ');
-        bytes.AsSpan(ds + 0x1100, 76).Fill((byte)' ');
-        bytes[ds + 0x1000 + 198] = (byte)'*';
-        bytes[ds + 0x1100] = (byte)'*';
-
-        for (int frame = 0; frame < 3; frame++)
-        {
-            bytes[ds + 0x124 + 0x40 * frame + frame] = 1;
-        }
-
-        bytes[ds + 0x49aa + 1] = 1;
-        bytes[ds + 0x49bc + 1] = 0x3f;
-        foreach (int offset in new[] { 0x26e, 0x277, 0x291, 0x453e, 0x44b2, 0x44cf, 0x44ec, 0x4509, 0x4524, 0x43c0, 0x43e7, 0x440a, 0x441f })
-        {
-            "Fixture"u8.CopyTo(bytes.AsSpan(ds + offset));
-        }
-
-        return bytes;
-    }
-
-    private static void WriteWord(byte[] bytes, int offset, ushort value) =>
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(offset), value);
-
     private static LauncherSession Start(VideoAdapter adapter = VideoAdapter.Ega, string? originalArgument = null, byte[]? castle = null)
     {
-        var session = new LauncherSession(LauncherAssets.Read(TestExecutable()), adapter, originalArgument);
+        var session = new LauncherSession(adapter, originalArgument);
         session.Start(castle ?? new byte[session.Adapter == VideoAdapter.Cga ? 16_384 : 32_000]);
         return session;
     }
+
+    private static byte[] FlagBlock(LauncherSession session, int x0) =>
+        [.. Enumerable.Range(0, 49).Select(i => Pixel(session, x0 + i % 7, 55 + i / 7))];
+
+    // The ported 8x8 frames (DS:0124) drawn as 7x7 with EGA colours 10 (lit) and 11 (clear).
+    private static byte[] ExpectedFlag(int frame) =>
+        [.. Enumerable.Range(0, 49).Select(i => LauncherAssets.FlagPixel(frame, i % 7, i / 7) ? (byte)10 : (byte)11)];
 
     private static byte Pixel(LauncherSession session, int x, int y) => session.Pixels[y * 320 + x];
 

@@ -22,6 +22,10 @@ How they hand off to each other: [program-flow.md](program-flow.md).
 
 ### Original DOS assets
 
+The port never reads the executables: their text and data are ported into
+source ([U1-16](decisions.md#ultima-i-mvp-decision-register)), and startup only checks that all five
+are present. The rest of this section applies to the data files below.
+
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known
 DOS layouts. Trailing bytes are tolerated if the required data still passes

@@ -33,9 +33,56 @@ Source inspection confirms the host wiring for the following subset:
 | `G` | Get the encounter gem (`218d` → `1057`). |
 | `R`, then `W` / `A` / `S`, then an item letter | Ready a weapon, armour, or spell (`21b6` → `43c8`, `420b`). Only nonzero inventory entries can be selected. |
 | Space | Pass (`21eb` → `0551`). |
+| `B` `D` `E` `F` `H` `K` `O` `Q` `S` `T` `U` `V` `X` | Refusals (`2173`–`21cf` → `1194`–`124e`, via `117e`). `S` and `T` print two lines. `H` also sets the gem-lit flag `DS:0190` (`2192`). |
+| `I` | Inform and Search (`219d` → `1124`); the hint depends on whether the gem is destroyed. |
+| `N` | Noise on/off: toggles the record sound flag at `+0x38` (`21a7` → `0576`). |
+| Any other key, Escape | "Huh?" (`21f6` → `055f`); the unmatched-key path takes a turn like every other command. |
+| `Z` | Ztats (`21d4` → `478e`), see below. The screens come first; then the redraw flag `DS:204e` is handled and the enemy turn (`19c8`, `186f`) runs, so the port postpones the turn until the last screen is dismissed (`MondainSession.ResumeAfterZtats`). |
 
-Escape is accepted as a non-direction reply to an open prompt, not an exit. Other DOS commands are
-not mapped to speculative host actions.
+Escape is accepted as a non-direction reply to an open prompt; at the command line it prints "Huh?" (`21f0`).
+
+### Animation (`1477`)
+
+Every main-loop poll, and every poll inside a direction prompt, runs `1477`. (1) The hazard counter `DS:0130` draws tile `14 + n` at the hazard cell and increments; at 6 it erases the cell and the counter returns to -1. (2) When the gem is lit (`DS:0190` is nonzero) it adds `DS:0192` to it (1 sets the step to 1, above 4 sets it to -1) and draws tile `DS:0190 + 5` at (14, 4). `13a3` resets both to 1 after every full redraw while it is lit; Ready and Get set that redraw flag. (3) The boss tile is the base `DS:0240` (2 standing, 11 fleeing, 4 collapsed) plus `DS:0242`: standing draws `roll(1..200) < 100` every poll, fleeing cycles 0, 1, 2. `19c8` sets `DS:0242` to 0 when the body becomes fleeing or collapsed. `MondainSession.DisplayTileAt` returns the tile DOS has on screen; the standing roll is a real draw from the encounter's random stream.
+
+### Ztats (`478e`)
+
+The screen clears the arena area (8,8)-(311,151) and prints, in this order: the title " Inventory " at column 14 between two pointer glyphs (`33f3` at column 13, `3495` at column 25); "Player: <name>" at (2, 2) and "A Level n Male|Female <race> <class>" at (2, 3), both in the bright colour (`DS:2040`); then the nonzero entries, each placed by `468f` (column 2, or 21 from the 14th entry, row 5 + n mod 13) as the name, `13 - length` dots (`461c`) and the count right-aligned in 4 with dot padding (`46ca`, `390f`). The order of the entries is the seven statistics (`+0x16`..`+0x22`), copper pence, silver pieces and gold crowns from the coin word (`+0x24`), enemy vessels (`+0xa6`), armour 1-5, weapons 1-15, spells 1-10, vehicles 1-7 and gems 0-3 (`46e5`). The readied armour, weapon, spell and vehicle use the highlight colour (`DS:2044`). Level is experience / 1000 + 1 (`40e9`). After 26 entries `4645` shows " More " at (16..23, 19), waits for Space or Enter (`3ae2`) and clears the list area below row 4; the header stays. The last screen also waits for Space or Enter. `MondainStats` builds the screens; the host shows one at a time.
+
+### Sounds (`053d`, `3d20`)
+
+`053d(n)` calls `3d20(n)` only while the record word `+0x38` (`DS:2090`) is nonzero; N)oise (`0576`) toggles it and plays nothing itself. `3d20` ignores `n > 9` and calls the routine at `DS:0aa2 + 2n`. The ten routines (`3d3d`–`3e0f`, not split by Ghidra) are the same PC-speaker pulse lists as OUT's table at `DS:24ca` (buzz, click, three sweeps, two warbles, rise, fall, last sweep), so the port queues the ids and the host plays them with `OutSounds`. The calls, in the order each command makes them:
+
+| Id | Where |
+|---|---|
+| 0 | Blocked move (`0696`, after "Blocked!"); the burn (`0696`, before the flash and "Burned!") |
+| 1 | Unknown key (`055f`), every refusal (`117e`), range-0 weapon "?" (`0a55`), Get with no gem (`1057`) |
+| 2 | After "n damage!" for the burn (`0696`), a projectile hit (`0831`), a boss hit (`161e`); five times in `1057` before "The Gem is DESTROYED!" |
+| 3 | Boss melee, after "Attacked by Mondain!" (`1664`) |
+| 4 | A step (`0696`) |
+| 5 | Magic missile shot (`0831` argument), Create and Destroy success (`0b07`, `0be4`) before "Done.", Kill (`0cac`) after its lines, Blink (`0d88`) before "Done.", each boss spell after its name (`16e0`), three times under the victory box (`1ea8`, which first sets `DS:2090` to 1) |
+| 6 | A refused Create/Destroy/Missile direction (`0b31`, `0c0e`, `0d32`), a failed handler (`0e56`, before "Failed!"), used-up spell and a spell with no handler (`0f1e`, `0f66`) |
+| 7 | The shot of a readied weapon (`0a0d` → `09c0` → `0944` → `0831`) |
+
+Pass (`0551`) and N)oise play nothing. The prayer handler `0ad9` (sound 6) is unreachable.
+
+### Message area
+
+`3b46` prints a string in the text colour, `3c7c` scrolls the four-row area (rows 21-24, columns 0-29) up one line and the cursor returns to (1, 24). `30f2` prints without scrolling. The port keeps this area in `MondainSession.Log`; `MondainSession.Messages` holds the lines the last command printed. All text is read from the executable at its data-segment offset (`MondainText`); the direction words come from the pointer table at `DS:1dc8`, so the loader reads through `DS:1dd0`. Numbers use `390f` at width 1, as unsigned words.
+
+| Command | Lines printed (DOS order) |
+|---|---|
+| Move (`0696`) | direction word; or `Blocked!`; or `Burned! n damage!` |
+| Attack (`0a0d`, `09c0`, `0831`) | `Attack with <weapon>` then `: <direction>` (or `nothing`, or `?` for a range-0 weapon), then `Hit Mondain! n damage!` or `Missed!` |
+| Cast (`0ed3`, `0e56`) | `Cast <spell>` then the handler's lines; `You've used up that spell!` when the stock is zero; `Failed!` after any handler that returns zero, or for a spell with no handler |
+| Get (`1057`) | `Get (Gem)` then `... n damage!` and `The Gem is DESTROYED!`, or `..'tis nothing here!` |
+| Boss turn (`186f`, `1664`, `16e0`, `161e`) | `Attacked by Mondain!` then `Hit! n damage!` or `Missed!`; or `Mondain casts <spell>` then the effect line or `Missed!`; the dormant chanting line |
+| Form change (`19c8`) | `Mondain is dead!` followed on the same line by `...or is he?` (gem intact) or nothing |
+| Death (`12ec`) | `THOU ART DEAD!` before the box |
+
+### Intro and dialogs
+
+`1f85` calls `1de6` after the status panel is drawn (`45a3`) and before the first arena draw (`13a3`). It shows four screens (`1b9b`, `1caf`, `1d53`, `1d94`), each in the large frame (`047d` clears (22,15)-(300,143), `0423` draws the outline (25,18)-(297,140)) and each followed by `3ae2`, which prints "Press Space to continue: " at (1, 24) and accepts only Space or Enter. Screen 1 draws the four gem holes as character 4 at columns 12, 17, 22, 27 on row 7: colours 2, 1, 1, 3 on CGA and 12, 10, 9, 15 otherwise. The death (`12ec`) and victory boxes use the small frame (`0518` clears (31,23)-(287,127), `04be` outlines (34,26)-(284,124)). Text colour (`DS:2046`) is 3 on CGA and 11 otherwise, the frame colour (`DS:2042`) 2 and 1, and the low-value colour (`DS:2044`) 1 and 12 (`3f58`).
 
 ## Victory and loss
 
@@ -43,11 +90,11 @@ Attacking Mondain or approaching the gem activates the encounter. Proximity cove
 
 **Victory requires both destroying the gem and defeating Mondain.** With the gem intact, reaching zero boss HP downs him (`19c8`), allowing later regeneration (`186f`). After destroying the gem, defeating him sets the victory flag (`1b29`). Destroying the gem while he is still down also sets it (`1119`).
 
-Victory (`220d` → `1f31`) shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
+Victory (`220d` → `1f31`) first runs the prelude `1ea8`: the collapsed boss tile (4) stays on the arena, the small dialog frame is drawn and "THOU ART VICTORIOUS!" is printed at (11, 8), with three sound-5 calls after forcing the sound flag on. After `3b67(10)` and a keyboard flush it polls for a key (up to 10,000 polls). Then `1f31` clears the screen and shows an ending image. The `0x1a40`-byte `NIF.BIN` read (`1f4b–1f53`)
 and sequential bit expansion (`1e03`) establish a packed 320×168 1-bpp image without a consumed header.
 The executable's `DS:08bb` mask table supplies the bit order (high bit first in the supported file).
 Foreground is index 3 on CGA and 15 otherwise. The restart prompt leads to an indefinite loop
-(`1f7e` → `3b67`, loop at `3b71–3b73`). **Victory does not write `inuse.u1` or return to OUT.**
+(`1f7e` → `3b67`, loop at `3b71–3b73`): 75 ticks after the image it prints "Press CONTROL-ALT-DEL to Restart" at (4, 24). **Victory does not write `inuse.u1` or return to OUT.**
 
 With nonpositive HP or food (`2219–222a`), the loss handler zeros both (`138d`), writes all 820 bytes (`1367`), and launches OUT with the original arguments plus `M` (`1380`). If launching returns, it waits and retries. This is a death handoff, not a saved win.
 
@@ -63,19 +110,31 @@ With nonpositive HP or food (`2219–222a`), the loss handler zeros both (`138d`
 
 ## Port status and remaining parity gaps
 
-Before starting the encounter, the host's bounded asset loader reads through
-the arena's equipment pointer tables and uses the DOS read spans for the
-two tile banks and ending image. A load failure leaves the departure pending and shows
+MONDAIN.EXE is never read at runtime: its strings, name tables, start state (player, boss, health, grid), weapon
+ranges, ending masks, cursor shapes and flash registers are ported into `MondainText` and `MondainData` (DS offsets
+in the comments). Before starting the encounter, the host's bounded asset loader reads only
+the DOS read spans for the
+two tile banks (`*MOND.BIN`, `*TILES.BIN`) and `NIF.BIN`. A load failure leaves the departure pending and shows
 an error in place; it does not resume OUT. OUT input and timer ticks stay suspended during the encounter.
 Victory leaves the ending in the current window. Defeat alone resumes the same OUT session with the typed
 death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome writes a file in the port.
 
 The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and the roll recurrence (`4069`),
-but not the exact DOS random-call sequence: idle boss animation calls, sound and retrace waits, and prompt
-timing are not reproduced. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
-model the gem-lit retrace variant (`1b46`). The arena uses base boss and hazard tiles; DOS intro, flashes,
-gem and boss animation, victory prelude, and exact status and prompt layout are not implemented. The host
-also omits non-core commands such as Inform, Noise, and Ztats, and the DOS failed-launch retry dialogue.
+and the per-poll random call of the boss animation (`1477`), but not retrace waits or prompt
+timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
+model the gem-lit retrace variant (`1b46`). Screen furniture follows `33f3`/`3495` (caps, also the `►` prompt marker, which `3c7c` scrolls with the text),
+`3bf6`/`3c46` (title bands), `4b3e` (cursor: four shapes at `DS:1fee`, one phase per three ticks) and `4031`/`3ff9`
+(flash for the length of the sound it wraps: sound 2 for the burn, sound 5 for Psionic shock). The OUT frame under
+the bands is not drawn by the host yet. The host
+answers every key of the command table, and plays the sounds above through the OUT speaker player, but omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
 No DOS runtime comparison or WinForms smoke check was run.
+
+## Player stat words used in combat
+
+The player record is loaded at `DS:2058`, so `DS:2078` is Wisdom (`+0x20`) and `DS:207a` is Intelligence (`+0x22`).
+Spell success (`0618`, read at `062b`) is `roll(1..249) < Intelligence + 0xa0` or class 1. Missile damage (`0a7a`, read
+at `0a80`) is `roll(2..Intelligence)`. Mondain's resisted cast (`16e0`, `1732–173f`) uses
+`(0xc3 - (Wisdom + Intelligence / 2)) * 2`. While the encounter is dormant (`DS:0246` is zero) `186f` draws
+`roll(1..200)` first and, below 17, prints the string at `DS:05df`; it then returns without a boss action.

@@ -17,14 +17,26 @@ public sealed class SpaceSession
     internal const int JumpCost = 100;
     private const int KillExperience = 100, AceKills = 20, EnemyDamage = 321;
     private const int SoundOffset = 0x38;
-    private const short MaximumExperience = 9999;
+    private const short MaximumExperience = 9999, MaximumCoins = 9999;
     private readonly OutTransfer _departure;
     private readonly byte[] _record;
+    private readonly List<int> _sounds = [];
+
+    private readonly Lazy<SpaceAssets> _assets;
 
     /// <summary>Starts aboard the shuttle and checks the initial shields as SPACE does before the key loop.</summary>
-    public SpaceSession(OutSpaceDeparture departure)
+    internal SpaceSession(SpaceAssets assets, OutSpaceDeparture departure)
+        : this(() => assets, departure, new())
     {
+    }
+
+    // The assets load on first use: a fatal start returns to OUT without opening the flight banks.
+    internal SpaceSession(Func<SpaceAssets> loadAssets, OutSpaceDeparture departure, SpaceMessageLog log)
+    {
+        ArgumentNullException.ThrowIfNull(loadAssets);
         ArgumentNullException.ThrowIfNull(departure);
+        _assets = new(loadAssets);
+        Log = log;
         _departure = departure.Transfer;
         _record = _departure.Record.Bytes.ToArray();
         Fuel = ReadWord(ShuttleFuelOffset);
@@ -41,6 +53,15 @@ public sealed class SpaceSession
     /// <summary>Gets the completed SPACE-to-OUT transfer, or null while in SPACE.</summary>
     public OutTransfer? PendingReturn { get; private set; }
 
+    /// <summary>Gets the HP and food shown in the shield and fuel slots on the fatal path (62d8, 6343), or null.</summary>
+    public SpaceFatalReadout? FatalReadout { get; private set; }
+
+    internal SpaceMessageLog Log { get; }
+    internal bool ExperienceShown { get; private set; }
+
+    // The flight banks, loaded on first use.
+    internal SpaceAssets Assets => _assets.Value;
+
     internal int ShipType { get; set; } = Shuttle;
     internal bool FrontView { get; set; }
     internal int Speed { get; private set; } = InitialSpeed;
@@ -51,6 +72,25 @@ public sealed class SpaceSession
     internal short RecordSeed => ReadWord(0x32);
     internal short Experience => ReadWord(ExperienceOffset);
     internal short Kills => ReadWord(KillsOffset);
+    internal byte[] RecordSnapshot() => _record.ToArray();
+
+    // 0411: requests sound effect id (through 5d26) only while the record's sound flag (0x38) is non-zero.
+    internal void Play(int id)
+    {
+        if (ReadWord(SoundOffset) != 0)
+        {
+            _sounds.Add(id);
+        }
+    }
+
+    /// <summary>Returns and clears the sound ids requested since the last call, in DOS order.</summary>
+    public IReadOnlyList<int> TakeSounds()
+    {
+        int[] sounds = [.. _sounds];
+        _sounds.Clear();
+        return sounds;
+    }
+
     internal bool ToggleSound()
     {
         short enabled = (short)(ReadWord(SoundOffset) == 0 ? 1 : 0);
@@ -58,12 +98,13 @@ public sealed class SpaceSession
         return enabled != 0;
     }
 
-    // SPACE 350a: first feature, then Earth, then ordinary collision damage and reverse velocity.
+    // SPACE 350a: first feature (2665), then Earth (2731), then ordinary collision damage and reverse velocity.
     internal void ResolveCollision((int X, int Y) sector)
     {
         var (x, y) = Sector.Hazard;
         if (x != 0 && Math.Abs(Flight.X - x) < LandingRadius && Math.Abs(Flight.Y - y) < LandingRadius)
         {
+            Log.PrintLine(SpaceTexts.StarMelt);
             Return(fatal: true, clearReserve: false);
             return;
         }
@@ -75,17 +116,26 @@ public sealed class SpaceSession
         }
     }
 
+    // SPACE 350a and 16d3: "Crunch!" and sound 0, then floor(shields / 4) + 5 damage.
     private bool DamageShields()
     {
+        Log.PrintLine(SpaceTexts.Crunch);
+        Play(SpaceSounds.Crunch);
         int damage = Shields / ShieldDamageDivisor + ShieldDamageBase;
         Shields = (short)Math.Max(0, Shields - damage);
-        if (Shields == 0)
+        return DrainCheck();
+    }
+
+    private bool DrainCheck()
+    {
+        if (Shields != 0)
         {
-            Return(fatal: true, clearReserve: false);
-            return true;
+            return false;
         }
 
-        return false;
+        Log.PrintLine(SpaceTexts.ShieldDrained);
+        Return(fatal: true, clearReserve: false);
+        return true;
     }
 
     // SPACE 3be1: exact zero, not a signed <= comparison.
@@ -100,7 +150,7 @@ public sealed class SpaceSession
     // SPACE 16d3–1775: the station approach is resolved by 3741 before steering can spend fuel.
     internal bool SteerFlight(byte key, bool atBerth)
     {
-        if (PendingReturn is not null || FrontView || Fuel == 0)
+        if (PendingReturn is not null || FrontView)
         {
             return false;
         }
@@ -114,6 +164,15 @@ public sealed class SpaceSession
         };
         if (cost == 0)
         {
+            return false;
+        }
+
+        // 16d3 prints the command name (DS:01c4 table) before anything else, even with no fuel.
+        Log.PrintLine(SpaceTexts.SteerNames[key]);
+        if (Fuel == 0)
+        {
+            Log.PrintLine(SpaceTexts.NoFuel);
+            Log.PrintLine(SpaceTexts.DriftForever);
             return false;
         }
 
@@ -152,13 +211,13 @@ public sealed class SpaceSession
     }
 
     // SPACE 31d7 -> 0f25: attack death preserves the stored shuttle reserve.
+    // 32e4: the text, then sound 2.
     internal void TakeEnemyHit()
     {
+        Log.PrintLine(SpaceTexts.YouveBeenHit);
+        Play(SpaceSounds.Hit);
         Shields = (short)Math.Max(0, Shields - EnemyDamage);
-        if (Shields == 0)
-        {
-            Return(fatal: true, clearReserve: false);
-        }
+        DrainCheck();
     }
 
     internal void SpendJumpFuel() => Fuel -= JumpCost;
@@ -202,7 +261,20 @@ public sealed class SpaceSession
         short kills = unchecked((short)(Kills + 1));
         WriteWord(KillsOffset, kills);
         Enemies--;
-        return kills == AceKills ? SpaceShot.Ace : SpaceShot.Hit;
+        Play(SpaceSounds.Hit); // 2352: the sound comes before the text.
+        Log.PrintLine(SpaceTexts.Hit);
+        ExperienceShown = true; // 63ae prints the capped experience at (36,23).
+        if (kills == AceKills)
+        {
+            return SpaceShot.Ace;
+        }
+
+        if (kills > AceKills)
+        {
+            Log.PrintLine(SpaceTexts.StillAce);
+        }
+
+        return SpaceShot.Hit;
     }
 
     // SPACE 3951 -> 350a -> 2731. The flight renderer supplies the overlap; this is only the Earth branch.
@@ -221,7 +293,16 @@ public sealed class SpaceSession
             return;
         }
 
-        Return(fatal: ShipType != Shuttle, clearReserve: ShipType != Shuttle);
+        if (ShipType == Shuttle)
+        {
+            Log.PrintLine(SpaceTexts.LandedSafely);
+            Return(fatal: false, clearReserve: false);
+            return;
+        }
+
+        Log.PrintLine(SpaceTexts.ShuttlesOnly);
+        Log.PrintLine(SpaceTexts.ShuttlesOnlyNext);
+        Return(fatal: true, clearReserve: true);
     }
 
     // SPACE 35df–3656. Call only after station contact has been resolved; ship selection follows separately.
@@ -232,8 +313,13 @@ public sealed class SpaceSession
             return false;
         }
 
+        // 3567 prints the welcome line before either refusal. The caller waits for an acknowledgement (62af) and
+        // ends the refusal line after the coin refusal.
+        Log.PrintLine(SpaceTexts.Docked);
         if (ReadWord(ArmorOffset) < MinimumDockingArmor)
         {
+            Log.PrintLine(SpaceTexts.VacuumFirst);
+            Log.PrintLine(SpaceTexts.VacuumNext);
             Return(fatal: true, clearReserve: false);
             return false;
         }
@@ -241,10 +327,14 @@ public sealed class SpaceSession
         short coins = ReadWord(CoinsOffset);
         if (coins < DockingCost)
         {
+            Log.PrintLine(SpaceTexts.NoFeeFirst);
+            Log.PrintLine(SpaceTexts.NoFeeSecond);
+            Log.Print(SpaceTexts.NoFeeThird);
             return false;
         }
 
-        WriteWord(CoinsOffset, (short)(coins - DockingCost));
+        // SPACE 63f9 clamps the coins after the docking cost is paid and before they are printed.
+        WriteWord(CoinsOffset, Math.Min((short)(coins - DockingCost), MaximumCoins));
         (Fuel, Shields) = Capacity(ShipType);
         return true;
     }
@@ -274,8 +364,11 @@ public sealed class SpaceSession
 
         if (fatal)
         {
+            // 0f25 zeroes HP and food, then 62d8 and 6343 print them (clamped to 0-9999, red below 100) in the
+            // Shld and Fuel slots just before OUT is launched.
             WriteWord(HitPointsOffset, 0);
             WriteWord(FoodOffset, 0);
+            FatalReadout = new(SpaceReadout.Of(ReadWord(HitPointsOffset)), SpaceReadout.Of(ReadWord(FoodOffset)));
         }
 
         PendingReturn = _departure with { Record = new PlayerRecord(_record) };

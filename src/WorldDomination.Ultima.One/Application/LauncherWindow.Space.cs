@@ -15,6 +15,33 @@ internal sealed partial class LauncherWindow
     private long _spaceClock, _spacePolls;
     private long? _spaceScanClock;
     private bool _spaceFrontStarted;
+    private int _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
+    private SpaceLiftOff? _spaceLiftOff;
+
+    // 3a4e: one countdown step per 18 BIOS ticks (none after a key), then flight starts.
+    private void AdvanceSpaceLiftOff()
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (_spaceLiftOff is null)
+        {
+            _spaceLiftOff = new();
+            Text = "Ultima I - SPACE";
+        }
+        else if (BiosTicksSince(_spaceClock) < _spaceLiftOff.WaitTicks)
+        {
+            return;
+        }
+
+        _spaceLiftOff.Step(ReadSpaceKey);
+        _spaceClock = now;
+        if (_spaceLiftOff.IsComplete)
+        {
+            // The key reader flushes the buffer when it returns a key (6b37).
+            _spaceKeys.Clear();
+        }
+
+        DrawFrame();
+    }
 
     private void AdvanceSpace(OutSession overworld, OutSpaceDeparture departure)
     {
@@ -25,6 +52,12 @@ internal sealed partial class LauncherWindow
 
         if (_space is null)
         {
+            if (_spaceLiftOff is not { IsComplete: true })
+            {
+                AdvanceSpaceLiftOff();
+                return;
+            }
+
             StartSpace(overworld, departure);
             return;
         }
@@ -35,21 +68,32 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (_space.ShowingStats)
+        {
+            AdvanceSpaceStats(overworld, _space);
+            return;
+        }
+
         if (_space.IsFrontView)
         {
             AdvanceSpaceFront(overworld, _space);
             return;
         }
 
-        long polls = BiosTicksSince(_spaceClock) / SpaceFlightSession.TimerTicksPerPoll;
         bool redraw = false;
-        while (_spacePolls < polls)
+        while (BiosTicksSince(_spaceClock) >= (_spacePolls + 1) * _space.PollTicks)
         {
             _spacePolls++;
             redraw |= _space.FinishPoll();
             if (_space.ShowingScan)
             {
                 _spaceScanClock = Stopwatch.GetTimestamp();
+                DrawFrame();
+                return;
+            }
+
+            if (_space.ShowingStats)
+            {
                 DrawFrame();
                 return;
             }
@@ -66,6 +110,14 @@ internal sealed partial class LauncherWindow
             {
                 ResumeAfterSpace(overworld, returned);
                 return;
+            }
+
+            if (_space.PollTicks != _spacePollTicks)
+            {
+                // Docking waits (62af) poll every three BIOS ticks, not two: restart the tick count.
+                _spacePollTicks = _space.PollTicks;
+                _spaceClock = Stopwatch.GetTimestamp();
+                _spacePolls = 0;
             }
         }
 
@@ -91,6 +143,34 @@ internal sealed partial class LauncherWindow
             _spaceKeys.Clear();
             _spaceScanClock = null;
             _spaceClock = now;
+            _spacePolls = 0;
+            if (!space.IsFrontView)
+            {
+                space.BeginPoll(ReadSpaceKey);
+                if (space.PendingReturn is { } returned)
+                {
+                    ResumeAfterSpace(overworld, returned);
+                    return;
+                }
+            }
+        }
+
+        DrawFrame();
+    }
+
+    // 662f: the Ztats screen waits for Space or Enter and nothing else runs meanwhile.
+    private void AdvanceSpaceStats(OutSession overworld, SpaceFlightSession space)
+    {
+        if (!space.PollStats(ReadSpaceAckKey))
+        {
+            return;
+        }
+
+        if (!space.ShowingStats)
+        {
+            _spaceKeys.Clear();
+            _spaceFrontStarted = false;
+            _spaceClock = Stopwatch.GetTimestamp();
             _spacePolls = 0;
             if (!space.IsFrontView)
             {
@@ -162,6 +242,12 @@ internal sealed partial class LauncherWindow
             _spaceScanClock = _spaceClock;
         }
 
+        if (space.ShowingStats)
+        {
+            DrawFrame();
+            return;
+        }
+
         if (!space.IsFrontView)
         {
             _spacePolls = 0;
@@ -187,7 +273,8 @@ internal sealed partial class LauncherWindow
             _space = SpaceFlightSession.Start(
                 departure,
                 () => SpaceAssets.Load(handoff.Adapter, _outAssets.ReadAsset),
-                out var immediateReturn);
+                out var immediateReturn,
+                liftOff: _spaceLiftOff);
             if (immediateReturn is not null)
             {
                 ResumeAfterSpace(overworld, immediateReturn);
@@ -213,7 +300,14 @@ internal sealed partial class LauncherWindow
     private void ResumeAfterSpace(OutSession overworld, OutTransfer returned)
     {
         overworld.ResumeFromTransfer(returned);
+        if (_space is not null)
+        {
+            _speaker.Play(_space.TakeSounds());
+        }
+
         _space = null;
+        _spaceLiftOff = null;
+        _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
         _spaceScanClock = null;
         _spaceKeys.Clear();
         _outClockStart = Stopwatch.GetTimestamp();
@@ -274,48 +368,11 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        _speaker.Play(_space.TakeSounds());
         _space.CopyPixels(_spacePixels);
         for (int i = 0; i < _spacePixels.Length; i++)
         {
             _rgb[i] = palette[_spacePixels[i]];
-        }
-    }
-
-    private void DrawSpaceText(Graphics graphics, int foreground)
-    {
-        if (_space is { } space)
-        {
-            if (space.ShowingAce)
-            {
-                DrawText(graphics, new(13, 8, "Rank achieved:", 0), foreground);
-                DrawText(graphics, new(15, 10, space.Message, 0), foreground);
-                return;
-            }
-
-            if (space.ShowingScan)
-            {
-                DrawText(graphics, new(8, 4, "Sector Scan:", 0), foreground);
-                DrawText(graphics, new(1, 23, "Press a key to return.", 0), foreground);
-                return;
-            }
-
-            string controls = space.IsFrontView ? "Arrows  1-8  F: fire  H: jump  I: scan"
-                : "Arrows: steer  V: view  I: scan";
-            DrawText(graphics, new(1, 19, controls, 0), foreground);
-            if (space.IsFrontView)
-            {
-                DrawText(graphics, new(1, 20,
-                    $"Speed {space.Speed}   XP {space.Experience}   Vessels {space.VesselsDestroyed}", 0), foreground);
-            }
-
-            var (x, y) = space.SectorPosition;
-            DrawText(graphics, new(1, 21, $"Fuel {space.Fuel}  Shields {space.Shields}  ({x},{y})", 0), foreground);
-            DrawText(graphics, new(1, 23, space.Message, 0), foreground);
-        }
-        else if (_spaceLoadError is { } error)
-        {
-            DrawText(graphics, new(1, 1, "Could not load SPACE flight assets.", 0), foreground);
-            DrawText(graphics, new(1, 3, Path.GetFileName(error), 0), foreground);
         }
     }
 }

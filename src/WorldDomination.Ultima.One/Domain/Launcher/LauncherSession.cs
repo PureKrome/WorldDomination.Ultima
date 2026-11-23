@@ -16,7 +16,6 @@ public sealed class LauncherSession
     public const int Height = 200;
     public const double TicksPerSecond = 18.2065;
 
-    private readonly LauncherAssets _assets;
     private readonly string? _originalArgument;
     private readonly byte[] _pixels = new byte[Width * Height];
     private readonly List<ScreenText> _text = [];
@@ -29,7 +28,7 @@ public sealed class LauncherSession
     public LauncherPhase Phase { get; private set; } = LauncherPhase.Loading;
     public GenHandoff? Handoff { get; private set; }
     public ReadOnlySpan<byte> Pixels => _pixels;
-    public ReadOnlySpan<int> Palette => _assets.Palette(Adapter, Phase == LauncherPhase.Castle);
+    public ReadOnlySpan<int> Palette => LauncherAssets.Palette(Adapter, Phase == LauncherPhase.Castle);
     public ReadOnlyCollection<ScreenText> Text { get; }
 
     private bool IsCga => Adapter == VideoAdapter.Cga;
@@ -37,16 +36,15 @@ public sealed class LauncherSession
     private byte IntroColor => IsCga ? (byte)3 : (byte)11;
     private byte TextColor => IsCga ? (byte)3 : (byte)15;
 
-    public LauncherSession(LauncherAssets assets, VideoAdapter adapter, string? originalArgument = null)
+    public LauncherSession(VideoAdapter adapter, string? originalArgument = null)
     {
         if (adapter is not (VideoAdapter.Cga or VideoAdapter.Ega or VideoAdapter.Tandy))
         {
             throw new ArgumentOutOfRangeException(nameof(adapter));
         }
 
-        _assets = assets;
         _originalArgument = originalArgument;
-        _randomSeed = assets.InitialRandomSeed;
+        _randomSeed = LauncherData.InitialRandomSeed;
         Adapter = originalArgument is ['C' or 'c', ..] ? VideoAdapter.Cga : adapter;
         Text = _text.AsReadOnly();
 
@@ -56,7 +54,7 @@ public sealed class LauncherSession
             _pixels.AsSpan((58 + y) * Width + 112, 89).Fill(bandColor);
             _pixels.AsSpan((74 + y) * Width + 112, 89).Fill(bandColor);
         }
-        Write(assets.Loading, TextColor);
+        Write(LauncherData.Loading, TextColor);
     }
 
     public void Start(ReadOnlySpan<byte> castleFile)
@@ -70,9 +68,9 @@ public sealed class LauncherSession
         BeginFizzle();
     }
 
-    public void PressKey()
+    public void PressKey(DosKey key)
     {
-        if (Phase is not (LauncherPhase.Curtain or LauncherPhase.Credits or LauncherPhase.Complete))
+        if (key.IsAccepted && Phase is not (LauncherPhase.Curtain or LauncherPhase.Credits or LauncherPhase.Complete))
         {
             _keyPending = true;
         }
@@ -101,7 +99,7 @@ public sealed class LauncherSession
                     return false;
                 }
 
-                Write(_assets.LogoCaption, IntroColor);
+                Write(LauncherData.LogoCaption, IntroColor);
                 Enter(LauncherPhase.Presents, 45);
                 return true;
 
@@ -112,7 +110,7 @@ public sealed class LauncherSession
                 }
 
                 _text.Clear();
-                Write(_assets.FirstIntro, IntroColor);
+                Write(LauncherData.FirstIntro, IntroColor);
                 Enter(LauncherPhase.FirstIntro, 75);
                 return true;
 
@@ -129,7 +127,7 @@ public sealed class LauncherSession
                 else if (Phase == LauncherPhase.FirstIntro)
                 {
                     _text.Clear();
-                    Write(_assets.SecondIntro, IntroColor);
+                    Write(LauncherData.SecondIntro, IntroColor);
                     Enter(LauncherPhase.SecondIntro, 75);
                 }
                 else
@@ -174,7 +172,7 @@ public sealed class LauncherSession
                 }
                 if (_curtainRow == 32)
                 {
-                    Write(_assets.Credits, TextColor);
+                    Write(LauncherData.Credits, TextColor);
                     Enter(LauncherPhase.Credits, 60);
                 }
                 return true;
@@ -236,7 +234,7 @@ public sealed class LauncherSession
 
     private void PlotLogo(int row, int column, bool fizzle)
     {
-        if (_assets.LogoPixel(row, column, fizzle))
+        if (LauncherAssets.LogoPixel(row, column, fizzle))
         {
             _pixels[(20 + row) * Width + 20 + column] = LogoColor;
         }
@@ -259,7 +257,7 @@ public sealed class LauncherSession
         {
             for (int x = 0; x < 7; x++)
             {
-                _pixels[(55 + y) * Width + x0 + x] = _assets.FlagPixel(frame, x, y)
+                _pixels[(55 + y) * Width + x0 + x] = LauncherAssets.FlagPixel(frame, x, y)
                     ? (IsCga ? (byte)2 : (byte)10)
                     : (IsCga ? (byte)1 : (byte)11);
             }

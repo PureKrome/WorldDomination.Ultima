@@ -16,10 +16,9 @@ and the installed Steam DOS build. The generated exports are local; see
 | `1000:16dc` | With a nonempty roster, keys `1`–`4` select the corresponding occupied slot immediately (no Enter). Other keys and unavailable slots are ignored, except Esc, which returns to the menu. With zero openable slots, Enter enters creation with index 0 and Esc returns to the menu. |
 | `1000:1643` | Passes the video (`C`, `E` or `T`) and **one-based** slot digit to OUT. The port emits `OutHandoff` with the adapter and slot, rereads that slot from the active save directory, and loads the adapter's tiles and map separately from the asset directory. |
 
-The port reads menu strings from the local `GEN.EXE` as data. The supported
-Steam layout has a `0x200`-byte MZ header and initialized data starting
-`0x4260` bytes into the load image. The port needs the referenced strings and
-their NUL terminators, not the rest of the executable. The menu and roster coordinates follow the
+The port does not read `GEN.EXE` at runtime (decision U1-16). Every menu, prompt, label and the race, sex and
+class name tables (DS:013c, DS:0160) are ported verbatim into `GenData` (`Domain/Gen/GenData.cs`), each with its
+DS offset; the data segment starts `0x4260` bytes into the load image after the `0x200`-byte MZ header. The menu and roster coordinates follow the
 listing; the host reuses its existing text renderer, so DOS font, cursor and
 frame decoration are not pixel-exact.
 

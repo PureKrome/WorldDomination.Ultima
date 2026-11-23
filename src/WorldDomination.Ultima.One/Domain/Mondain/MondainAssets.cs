@@ -21,19 +21,12 @@ public sealed class MondainAssets
     public MondainTiles Tiles { get; }
     public ReadOnlySpan<byte> Ending => _ending;
 
-    /// <summary>Reads only the supported executable and selected video assets through the caller's asset reader.</summary>
+    /// <summary>Reads only the selected video assets and the ending image through the caller's asset reader.</summary>
     public static MondainAssets Load(VideoAdapter adapter, Func<string, int, byte[]> readFile)
     {
         ArgumentNullException.ThrowIfNull(readFile);
-        const string executable = "MONDAIN.EXE", endingFile = "NIF.BIN";
-        byte[] file = readFile(executable, MondainArena.ReadLength);
-        if (file.Length < MondainArena.ReadLength)
-        {
-            throw new InvalidDataException($"{executable}: truncated arena tables.");
-        }
-
-        var arena = MondainArena.Read(file)
-            ?? throw new InvalidDataException($"{executable}: unsupported arena layout.");
+        const string endingFile = "NIF.BIN";
+        var arena = MondainArena.Original();
         var names = MondainTiles.FileNames(adapter);
         var sizes = MondainTiles.FileSizes(adapter);
         byte[] mondain = readFile(names.Mondain, sizes.Mondain);
@@ -42,7 +35,7 @@ public sealed class MondainAssets
             adapter,
             mondain,
             tileFile) ?? throw new InvalidDataException($"{names.Mondain} / {names.Tiles}: truncated tile bank.");
-        var ending = arena.DecodeEnding(readFile(endingFile, MondainArena.EndingSize))
+        var ending = MondainArena.DecodeEnding(readFile(endingFile, MondainArena.EndingSize))
             ?? throw new InvalidDataException($"{endingFile}: truncated ending image.");
         return new(arena, tiles, ending);
     }

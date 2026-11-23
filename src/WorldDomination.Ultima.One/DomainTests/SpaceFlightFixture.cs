@@ -6,75 +6,14 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 internal static class SpaceFlightFixture
 {
-    internal static SpaceAssets Assets(
-        VideoAdapter adapter,
-        bool berthInFlightPath = false,
-        bool emptyFirstHitInterval = false,
-        SpaceHitBox? firstHitBox = null)
-    {
-        var image = Executable(berthInFlightPath, emptyFirstHitInterval);
-        if (firstHitBox is { } box)
-        {
-            const int data = 0x74d0;
-            Word(image, data + 0x212, box.Left);
-            Word(image, data + 0x220, box.Right);
-            Word(image, data + 0x1f6, box.Top);
-            Word(image, data + 0x204, box.Bottom);
-        }
+    // The sprite banks are synthetic (the real .BIN files are never in the repository); every other SPACE value
+    // is the ported DOS data (SpaceTexts, SpaceData).
+    internal static SpaceAssets Assets(VideoAdapter adapter) =>
+        SpaceAssets.Load(adapter, (name, size) => name.EndsWith("FIGHT.BIN", StringComparison.Ordinal)
+            ? FighterBank(adapter, size)
+            : Bank(adapter, size));
 
-        return SpaceAssets.Load(adapter, (name, size) => name switch
-        {
-            "SPACE.EXE" => image,
-            _ when name.EndsWith("FIGHT.BIN", StringComparison.Ordinal) => FighterBank(adapter, size),
-            _ => Bank(adapter, size)
-        });
-    }
-
-    internal static byte[] Executable(bool berthInFlightPath = false, bool emptyFirstHitInterval = false)
-    {
-        const int data = 0x74d0;
-        var file = new byte[39824];
-        Word(file, 0, 0x5a4d);
-        Word(file, 8, 32);
-        file[0x200] = 0xb8;
-        Word(file, 0x201, 0x72d);
-        Word(file, data + 0x22e, 1);
-        Word(file, data + 0x4da, 1);
-        for (int frame = 0; frame < 7; frame++)
-        {
-            // Synthetic, increasing hit box; deliberately independent of the one-pixel test sprite.
-            Word(file, data + 0x1f6 + 2 * frame, (short)(5 + frame));
-            Word(file, data + 0x204 + 2 * frame, (short)(6 + frame));
-            Word(file, data + 0x212 + 2 * frame, 1);
-            Word(file, data + 0x220 + 2 * frame, 2);
-        }
-
-        if (emptyFirstHitInterval)
-        {
-            Word(file, data + 0x204, 4);
-            Word(file, data + 0x220, 5);
-        }
-
-        for (int speed = 1; speed <= 8; speed++)
-        {
-            Word(file, data + 0xc9e + 2 * speed, (short)(9 - speed));
-        }
-        // One Earth pixel in the shuttle's path; the rest of the pattern is transparent.
-        Word(file, data + 0x7fa + 2 * (21 * 15 + 20), 1);
-        for (int i = 0; i < 12; i++)
-        {
-            Word(file, data + 0xaee + 2 * i, (short)(i * 3));
-            Word(file, data + 0xb06 + 2 * i, 12);
-        }
-
-        if (berthInFlightPath)
-        {
-            Word(file, data + 0xaee + 6, 50);
-            Word(file, data + 0xb06 + 6, -10);
-        }
-
-        return file;
-    }
+    internal static SpaceAssets Cga() => Assets(VideoAdapter.Cga);
 
     private static byte[] Bank(VideoAdapter adapter, int size)
     {

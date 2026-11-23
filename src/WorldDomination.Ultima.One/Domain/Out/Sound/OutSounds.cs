@@ -3,7 +3,10 @@ namespace WorldDomination.Ultima.One.Domain.Out.Sound;
 /// <summary>
 /// The ten sound routines OUT reaches through <c>play_sound</c> (1000:0476) and the jump table at
 /// DS:24ca (1000:ae48). Each one bit-bangs the PC speaker through port 61h with
-/// <c>dec/jnz</c> delay loops, so a routine is fully described by its pulse list.
+/// <c>dec/jnz</c> delay loops, so a routine is fully described by its pulse list. SPACE's table (5d43-5e15, reached
+/// through 5d26 and DS:1152) decodes to the same ten routines, so SPACE plays through this class too (see
+/// <c>SpaceSounds</c>). MONDAIN's table at DS:0aa2 (code 3d3d-3e0f) holds the same ten routines, so its requests
+/// are played through this class too.
 /// </summary>
 public static class OutSounds
 {
