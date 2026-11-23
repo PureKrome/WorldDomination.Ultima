@@ -112,11 +112,11 @@ address,size,name,status,port,note
 1000:50c6,485,enter_landmark,partial,"OutSession.VisitLandmark,OutSession.LandmarkGain",rules ported; inscription (4ea2) absent; sound 5 on gain and 6 + 'Hmmmm...no effect!' absent; gain text paraphrased
 1000:52ab,303,cmd_enter,partial,"OutSession.Enter,OutSession.TryEnterLocation",sound 1 on nothing-to-enter absent; 'Entering... The city of' prefix not shown
 1000:53da,143,cmd_fire,todo,,F)ire not ported: cannons (frigate) / lasers (aircar) range-8 attack via 1072; 'Fire - not here' + sound 1; F takes no turn
-1000:5469,41,FUN_1000_5469,partial,InteriorVisit.Get,'Thou hast not the king's permission!' paraphrased as 'No storeroom allowance.'; sound 1 absent
+1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1
 1000:5492,35,FUN_1000_5492,ported,InteriorVisit.Get,storeroom armour: allowance-1 then steal_armour(0)
 1000:54b5,35,FUN_1000_54b5,ported,InteriorVisit.Get,storeroom weapon
 1000:54d8,35,FUN_1000_54d8,ported,InteriorVisit.Get,storeroom food
-1000:54fb,85,castle_get_item,ported,InteriorVisit.Get,' - nothing here!' paraphrased
+1000:54fb,85,castle_get_item,ported,InteriorVisit.Get,Counter dispatch; 'Get - nothing here!'
 1000:5550,74,cmd_get,partial,"OutSession.Interact,InteriorVisit.Get",castle path ported; G in town/overworld/dungeon (not-here msg + sound 1 + turn) not dispatched
 1000:559a,23,cmd_hyperjump,todo,,H)yperjump: 'HyperJump?' + sound 1 + turn; H key ignored by port
 1000:55b1,154,dungeon_search,ported,"DungeonRun.Search,LauncherWindow.DescribeDungeonCommand",
@@ -129,11 +129,11 @@ address,size,name,status,port,note
 1000:59d7,311,cmd_open,partial,DungeonRun.Open,dungeon coffin ported; ' - none here!' sound 1 absent; O outside dungeon (not-here + sound 1 + turn) not dispatched
 1000:5b0e,70,save_selected_player,ported,"OutSession.Save,OutRecord.Snapshot,PlayerSlotStorage.UpdateSlot",host shows 'Game saved.'
 1000:5b54,54,cmd_quit,partial,"OutSession.Save,LauncherWindow.PressOutKey",'Quit - only allowed outdoors!' shown but sound 1 absent
-1000:5b8a,112,steal_caught_check,todo,,steal caught check absent: caught if alerted or roll<38; else thief safe; else caught if roll<=77; 'Oh no! Thou wert caught!' sets ad46
-1000:5bfa,192,steal_weapon,partial,InteriorVisit.Get,only storeroom (param 0) path; S)teal path absent; 'Thou dost find a(n)' text paraphrased
-1000:5cba,122,steal_food,partial,InteriorVisit.Get,only storeroom path (2-31 food); S)teal path absent; text paraphrased
-1000:5d34,125,steal_armour,partial,InteriorVisit.Get,only storeroom path (armour 1-5); S)teal path absent; text paraphrased
-1000:5db1,158,cmd_steal,todo,,S)teal at counters 0x37/0x39/0x3b in town/castle not ported; S key ignored
+1000:5b8a,112,steal_caught_check,ported,InteriorVisit.Caught,"One random(1,255): alerted or <38 caught; thief or >77 escapes; 'Oh no!  Thou wert caught!' sets the alert"
+1000:5bfa,192,steal_weapon,ported,InteriorVisit.Find,"random(1,15) weapon; 'Thou dost find a(n)' with b900 vowel test and the nine-character line break; count capped at 255"
+1000:5cba,122,steal_food,ported,InteriorVisit.Find,"random(2,31) food; 'Thou dost find N bags of' / 'food!'"
+1000:5d34,125,steal_armour,ported,InteriorVisit.Find,"random(1,5) armour; 'Thou dost find' with 'a ' only for armour 5; count capped at 255"
+1000:5db1,158,cmd_steal,ported,"OutSession.Steal, InteriorVisit.Steal",Counters 0x37/0x39/0x3b in towns and castles; 'Steal - nothing here!' and outdoor/dungeon 'Steal?' with sound 1
 1000:5e4f,29,FUN_1000_5e4f,host,LauncherWindow.DrawOutInteraction,clears shop/tavern message box
 1000:5e6c,28,FUN_1000_5e6c,partial,OutDialogue.Acknowledge,purchase box message DS:0da6 not reproduced; port acknowledges with item name
 1000:5e88,28,FUN_1000_5e88,partial,OutDialogue.Acknowledge,sale box message DS:0dac not reproduced; port acknowledges with item name
@@ -160,7 +160,7 @@ address,size,name,status,port,note
 1000:7034,30,FUN_1000_7034,ported,OutShops.TransportPrice,
 1000:7052,125,FUN_1000_7052,ported,OutDialogue.Transport,transport offer line
 1000:70cf,680,FUN_1000_70cf,ported,"OutShops.TransportStock,OutShops.TransportClosed,OutShops.AcceptsShuttleChoice,OutDialogue.Transport",'Closed for the day.' / used-stuff text paraphrased; shuttle fuel/shields 1000
-1000:7377,413,transact_shop,partial,"OutSession.Transact,OutDialogue.Transact",tavern (0x3d) unsupported; 'None will talk to thee!' alert check absent; sound 1 on 'not by a counter' absent
+1000:7377,413,transact_shop,partial,"OutSession.Transact, OutDialogue.Transact",'None will talk to thee!' when alerted ported; tavern (0x3d) unsupported (#68); sound 1 on 'not by a counter' absent
 1000:7526,315,king_give_quest,ported,OutSession.RequestQuest,quest target/monster texts paraphrased
 1000:767d,32,king_on_quest,ported,OutSession.RequestQuest,
 1000:769d,155,quest_reward_strength,ported,OutSession.RewardQuest,(99-Str)/8 min 1; text paraphrased
@@ -298,7 +298,7 @@ address,size,name,status,port,note
 1000:b7cd,133,FUN_1000_b7cd,ported,"OutSession.Move,OutSession.DrawView",East scroll of view cache; port recomputes view
 1000:b852,50,FUN_1000_b852,ported,OutSession.Move,X-1 with wrap 0->167 and Y shifted by 77 at the seam
 1000:b884,124,FUN_1000_b884,ported,"OutSession.Move,OutSession.DrawView",West scroll of view cache; port recomputes view
-1000:b900,65,FUN_1000_b900,todo,,"is_vowel for a/an article in messages from 04af, 50c6 (You find a(n)), 5bfa (Thou dost find a(n)), 873d (Thief stole a(n)); port messages omit names/articles"
+1000:b900,65,FUN_1000_b900,partial,InteriorVisit.IsVowel,"Used by 5bfa; 04af, 50c6 and 873d messages still omit names/articles (#72)"
 1000:b941,21,player_level,ported,"OutSurvival,OutDialogue.Stats",experience/1000+1
 1000:b956,41,continent_of,ported,OutMap.Continent,
 1000:b97f,58,FUN_1000_b97f,ported,OutSession.AdvanceDosTimerTick,"Key read then wait 3 ticks if empty, 1 after key (NoKeyWait); key read itself is host"
