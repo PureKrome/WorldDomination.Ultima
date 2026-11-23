@@ -234,7 +234,7 @@ public sealed partial class MondainSession
                 break;
             default:
                 Line(MondainText.PsionicShock);
-                Play(5);
+                Flash(5);
                 landed = Roll(1, 200) > 140;
                 if (landed)
                 {

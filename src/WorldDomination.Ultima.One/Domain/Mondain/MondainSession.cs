@@ -312,7 +312,7 @@ public sealed partial class MondainSession
         Print(MondainText.Burned);
         PrintNumber(damage);
         Line(MondainText.Damage);
-        Play(2);
+        Flash(2);
         DamagePlayer(damage);
         return MondainAction.Burned;
     }
@@ -327,6 +327,7 @@ public sealed partial class MondainSession
 
         _idlePolls = 0;
         _messages.Clear();
+        _flashSound = null;
         Stats = null;
         if (!polled)
         {
@@ -342,6 +343,7 @@ public sealed partial class MondainSession
         }
 
         EndTurn(action);
+        MarkPrompt();
         return action;
     }
 
@@ -352,6 +354,7 @@ public sealed partial class MondainSession
         {
             _turnPending = false;
             EndTurn(MondainAction.Ztats);
+            MarkPrompt();
         }
     }
 

@@ -15,7 +15,7 @@ address,size,name,status,port,note
 1000:05db,61,FUN_1000_05db,ported,"MondainSession.PollDirectionPrompt,LauncherWindow.ReplyToMondainPrompt",Direction prompt: polls key while animating (1477) every 3 ticks
 1000:0618,50,FUN_1000_0618,ported,MondainSession.SpellWorks,Spell success roll(1..249) < INT(0x22)+160 or class 1
 1000:064a,76,FUN_1000_064a,ported,MondainSession.InSpellReach,Manhattan distance player-boss < 7
-1000:0696,411,FUN_1000_0696,partial,MondainSession.Move,"Move/Blocked/Burned and gem wake (only while DS:0190 is zero) ported; direction word, ""Blocked!"" and ""Burned! n damage!"" printed; sound 4 on a step, 0 when blocked, 0 then 2 around the burn; the burn flash (4031/3ff9) is not modelled"
+1000:0696,411,FUN_1000_0696,partial,MondainSession.Move,"Move/Blocked/Burned and gem wake (only while DS:0190 is zero) ported; direction word, ""Blocked!"" and ""Burned! n damage!"" printed; sound 4 on a step, 0 when blocked, 0 then 2 around the burn; the burn flash (4031/3ff9) lasts as long as sound 2 (MondainSession.FlashSound)"
 1000:0831,275,FUN_1000_0831,ported,MondainSession.Trace,"Projectile trace + hit roll ported; ""Hit Mondain! n damage!"" and ""Missed!"" printed; plays its sound argument first (7 weapon, 5 missile) and 2 after a hit"
 1000:0944,124,FUN_1000_0944,ported,MondainSession.Attack,Weapon attack params (range table 0xcd2; STR+3w dmg; AGI+50 acc). Non-7 branch is dead (only caller passes 7)
 1000:09c0,77,FUN_1000_09c0,ported,MondainSession.Attack,"Direction word echoed; a refused direction prints ""nothing"""
@@ -117,8 +117,8 @@ address,size,name,status,port,note
 1000:3123,664,FUN_1000_3123,host,LauncherWindow.DrawMondainEquipment,fill_rect(x1;y1;x2;y2;colour) for CGA/Tandy/EGA video memory
 1000:33bb,28,FUN_1000_33bb,host,LauncherWindow.ReplyToMondainPrompt,tolower; used by Ready list (420b); host matches Keys case-insensitively
 1000:33d7,28,FUN_1000_33d7,host,LauncherWindow.PressMondainKey,toupper; used for command and prompt keys; host Keys are case-insensitive
-1000:33f3,162,FUN_1000_33f3,partial,MondainStats,"Right-pointing triangle glyph at a text cell: the Ztats title brackets are drawn as a text glyph; the command prompt marker at (0,24) and the frame are not drawn"
-1000:3495,165,FUN_1000_3495,partial,MondainStats,Left-pointing triangle glyph closing a frame title: drawn as a text glyph for the Ztats titles; the Ready title is not drawn
+1000:33f3,162,FUN_1000_33f3,ported,"MondainCaps.Pixels,MondainStatsPage.Caps,MondainSession.LogMarks,LauncherWindow.DrawMondainCap","Right-pointing cap at a text cell: BIOS glyph 0x10 in the frame colour, two Bresenham lines in the bright colour and an edge at x=0; drawn as pixels for the Ztats and Ready titles and the (0;24) prompt marker. The glyph comes from the BIOS ROM 8x8 font, not the EXE"
+1000:3495,165,FUN_1000_3495,ported,"MondainCaps.Pixels,MondainStatsPage.Caps,LauncherWindow.DrawMondainCap","Left-pointing cap closing a frame title: BIOS glyph 0x11 in the frame colour, two Bresenham lines in the bright colour and an edge at x=7; drawn as pixels for the Ztats and Ready titles. The glyph comes from the BIOS ROM 8x8 font, not the EXE"
 1000:353a,35,FUN_1000_353a,host,MondainStats,strlen helper (Origin code); Ztats pads names with string length
 1000:355d,27,FUN_1000_355d,ported,LauncherWindow.DrawMondainArena,Wrapper for the tile blitter 3578
 1000:3578,590,FUN_1000_3578,ported,"MondainTiles.Pixel,LauncherWindow.DrawMondainArena",Blit 16x16 tile CX at arena cell (AX;BX) offset (8;8) for CGA/Tandy/EGA layouts
@@ -136,45 +136,45 @@ address,size,name,status,port,note
 1000:3b67,25,FUN_1000_3b67,host,LauncherWindow.BiosTicksSince,delay_ticks; zero arg spins forever (victory hang); host leaves ending displayed
 1000:3b80,59,FUN_1000_3b80,host,LauncherWindow.BiosTicksSince,delay_impl: hook INT 1Ch and count timer ticks
 1000:3bcd,41,FUN_1000_3bcd,ported,MondainRandom.Seed,Fold DOS local time (INT 21h 2Ch) into 12-bit seed (xor 0x91eb)
-1000:3bf6,80,FUN_1000_3bf6,todo,,Erase bottom-border title band (0x50-0xd8; y 0x98-0x9f) and redraw border lines; host draws no frame
-1000:3c46,54,FUN_1000_3c46,todo,,Erase top-border title band (0x50-0xd8; y 0-8) and redraw border line; host draws no frame
-1000:3c7c,117,FUN_1000_3c7c,ported,MondainSession.Line,Scrolls the 4-line message area (rows 21-24; cols 0-29) up one line; MondainSession.Log
+1000:3bf6,80,FUN_1000_3bf6,partial,LauncherWindow.DrawMondainBand,"Erase bottom-border title band (0x50-0xd8; y 0x99-0x9e in the frame colour) and draw lines at y 0x98 and 0x9f in the bright colour: drawn for Ready and Ztats. The surrounding OUT frame is not drawn by the host yet"
+1000:3c46,54,FUN_1000_3c46,partial,LauncherWindow.DrawMondainBand,"Erase top-border title band (0x50-0xd8; y 0-8 in the frame colour) and draw the line at y 7 in the bright colour: drawn for Ready; the Ztats call (478e with DS:204a = 3) never runs since 204a is only set to 5. The surrounding OUT frame is not drawn by the host yet"
+1000:3c7c,117,FUN_1000_3c7c,ported,MondainSession.Line,Scrolls the 4-line message area (rows 21-24; cols 0-29) up one line; MondainSession.Log. Column 0 scrolls too, so the prompt markers climb (MondainSession.LogMarks)
 1000:3cf1,47,FUN_1000_3cf1,host,,Wait N vertical retraces (port 3DAh); used by gem-lit poll variant 1b46 which host does not model
 1000:3d20,29,FUN_1000_3d20,ported,"OutSounds.Pulses,MondainSession.Play","Sound-effect dispatcher: 10 PC-speaker effects via DS:0aa2 (code 3d3d-3e0f, not split by Ghidra); the routines decode identically to OUT's DS:24ca table, so the host plays them through OutSounds"
 1000:3e2f,86,FUN_1000_3e2f,host,MondainAssets.Load,"Load file ""rb"" via fopen/fread/fclose with disk-prompt retry (125c); host reads assets and shows error instead"
 1000:3e85,86,FUN_1000_3e85,host,MondainOutcome.Defeat,"Save file ""wb"" with retry (used by loss write 12ec); host passes the record to OUT in memory, no file write"
 1000:3edb,125,FUN_1000_3edb,host,,Build scanline offset table and bytes-per-pixel mode for the adapter
-1000:3f58,161,FUN_1000_3f58,partial,"MondainColours,LauncherWindow.DrawMondainText","init_graphics: colour roles DS:2040-2046 (text, frame, low value) per adapter in MondainColours; video mode set by the host"
-1000:3ff9,56,FUN_1000_3ff9,todo,,Restore normal background/palette after a screen flash (used by 0696; 16e0); host has no flash
-1000:4031,56,FUN_1000_4031,todo,,Screen flash: white CGA background or EGA palette DS:0c4c (used by 0696; 16e0); not reproduced
+1000:3f58,161,FUN_1000_3f58,ported,"MondainColours,LauncherWindow.DrawMondainText","init_graphics: colour roles DS:2040-2046 (text, frame, low value) per adapter in MondainColours; video mode set by the host; the DS:2048 CGA override (argument C) is the CGA adapter, DS:0a7e has no reader"
+1000:3ff9,56,FUN_1000_3ff9,ported,"LauncherWindow.AdvanceMondainFurniture,LauncherWindow.MondainPalette","Restore the normal palette after a screen flash (CGA background 0 and palette 1; EGA/Tandy registers DS:0c4c): the host drops the flash palette when the sound of the flashing command ends"
+1000:4031,56,FUN_1000_4031,ported,"MondainArena.FlashPalette,MondainSession.FlashSound,LauncherWindow.MondainPalette","Screen flash: CGA white background and palette 0, or EGA/Tandy registers DS:0c5e (inverted colours); used by 0696 around sound 2 and by 0831 around sound 5 of Psionic shock. Shown for the sound length only when the sound flag is on. Tandy registers are decoded as EGA colours (unverified)"
 1000:4069,63,FUN_1000_4069,ported,"MondainRandom.Next,MondainSession.Roll",random_range(lo;hi) with seed rotation and cap at 255
 1000:40a8,65,FUN_1000_40a8,unused,,is_vowel (toupper then AEIOU); no callers or references
 1000:40e9,21,FUN_1000_40e9,ported,MondainStats,Player level = experience / 1000 + 1
 1000:40fe,41,FUN_1000_40fe,unused,,Map quadrant from (x>0x53; y>0x4d); no callers or references
 1000:4127,58,FUN_1000_4127,host,LauncherWindow.PressMondainKey,Non-blocking key poll uppercased with 3- or 1-tick delay
 1000:4161,41,FUN_1000_4161,partial,LauncherWindow.ReplyToMondainPrompt,Waits up to 1500 polls for the Ready class key; timeout returns 0 (prints nothing); host prompt never times out
-1000:418a,69,FUN_1000_418a,partial,LauncherWindow.DrawMondainEquipment,"Ready menu frame: erase titles, clear (8;8)-(311;151), draw "" Ready "" border title; host clears area but draws no title"
-1000:41cf,60,FUN_1000_41cf,partial,LauncherWindow.FinishMondainCommand,After Ready: erase top title band; redraw border line; set arena redraw flag; host redraws but has no frame
+1000:418a,69,FUN_1000_418a,ported,"LauncherWindow.DrawMondainReadyFrame,LauncherWindow.DrawMondainEquipment","Ready menu frame: erase both title bands, clear (8;8)-(311;151), caps at columns 16 and 24 with the string at DS:0c72 between them (MondainSession.ReadyTitle)"
+1000:41cf,60,FUN_1000_41cf,partial,LauncherWindow.FinishMondainCommand,After Ready: erase top title band; redraw border line; set arena redraw flag; host redraws; the band restore has nothing to restore because the OUT frame is not drawn by the host yet
 1000:420b,310,FUN_1000_420b,ported,"MondainSession.ReadyLine,LauncherWindow.DrawMondainEquipment","Ready list: centred 'a) name' rows at col 15; key picks owned item else keeps current; prints item name. Host lists the EXE rows (letter, DS:0c7a, name) centred at col 15; the 418a border title is separate"
 1000:4341,45,FUN_1000_4341,ported,MondainSession.ReadyWeapon,"Prints ""weapon: "" and readies one of weapons 0-15 (DS:20b8) into 2082; prints the chosen or current name"
 1000:436e,45,FUN_1000_436e,ported,MondainSession.ReadyArmour,"Prints ""armour: "" and readies one of armour 0-5 (DS:20ac) into 2086; prints the chosen or current name"
 1000:439b,45,FUN_1000_439b,ported,MondainSession.ReadySpell,"Prints ""spell: "" and readies one of spells 0-10 (DS:20d8) into 2084; prints the chosen or current name"
 1000:43c8,111,FUN_1000_43c8,ported,"MondainSession.CancelReady,MondainSession.ReadyPromptFor","Ready command (R): prompt text from the EXE, W/A/S dispatch else ""Ready nothing"""
-1000:4437,107,FUN_1000_4437,partial,"MondainSession.DamagePlayer,LauncherWindow.DrawMondainStatus",Clamp HP 0-9999 and print at (36;21); colour switches to highlight when HP < 100; host lacks low-value colour
-1000:44a2,107,FUN_1000_44a2,partial,LauncherWindow.DrawMondainStatus,Clamp food 0-9999 and print at (36;22); highlight colour when food < 100; host lacks low-value colour
+1000:4437,107,FUN_1000_4437,ported,"MondainSession.DamagePlayer,LauncherWindow.DrawMondainStatus",Clamp HP 0-9999 and print at (36;21); colour switches to the highlight role (DS:2044) when HP < 100
+1000:44a2,107,FUN_1000_44a2,ported,LauncherWindow.DrawMondainStatus,Clamp food 0-9999 and print at (36;22); highlight role (DS:2044) when food < 100
 1000:450d,75,FUN_1000_450d,ported,LauncherWindow.DrawMondainStatus,Clamp experience to 9999 and print at (36;23)
 1000:4558,75,FUN_1000_4558,ported,LauncherWindow.DrawMondainStatus,Clamp coin to 9999 and print at (36;24)
 1000:45a3,121,FUN_1000_45a3,ported,"MondainSession.MondainSession,LauncherWindow.DrawMondainStatus",Draw status labels Hits:/Food:/Exp.:/Coin: at col 31 rows 21-24 and the four values; labels read from DS:0cba-0ccc via MondainSession.HitsLabel etc
 1000:461c,41,FUN_1000_461c,ported,MondainStats,"Ztats: N dots as leader (13 - name length, none if negative)"
-1000:4645,74,FUN_1000_4645,partial,MondainStats,"Ztats: "" More "" title at (16-23,19), Press Space wait, clear the list area for the next page (header stays); the bottom border band is not drawn"
+1000:4645,74,FUN_1000_4645,partial,MondainStats,"Ztats: "" More "" title at (16-23,19), Press Space wait, clear the list area for the next page (header stays); the bottom band is erased and the caps are drawn as pixels (MondainStatsPage.Caps)"
 1000:468f,59,FUN_1000_468f,ported,MondainStats,"Ztats: entry N at column 2 (N <= 12) or 21, row 5 + N mod 13"
 1000:46ca,27,FUN_1000_46ca,ported,MondainStats,Ztats: unsigned value right-aligned in 4 with dot padding
 1000:46e5,169,FUN_1000_46e5,ported,MondainStats,"Ztats: owned entries of a table with name, dot leader and count; readied item in the highlight colour; page break after 26 entries"
-1000:478e,713,FUN_1000_478e,partial,"MondainSession.Ztats,MondainStats,LauncherWindow.PressMondainKey","Ztats (Z via CS:20b1): ""Ztats"" echo, Inventory title, name, level, sex, race, class, stats, coins, vessels, armour, weapons, spells, vehicles, gems in two columns with More pages; the top border title band is not restored and the enemy turn runs before the screens instead of after"
+1000:478e,713,FUN_1000_478e,partial,"MondainSession.Ztats,MondainStats,LauncherWindow.PressMondainKey","Ztats (Z via CS:20b1): ""Ztats"" echo, Inventory title, name, level, sex, race, class, stats, coins, vessels, armour, weapons, spells, vehicles, gems in two columns with More pages; the top band restore is not drawn (no OUT frame) and the enemy turn runs before the screens instead of after"
 1000:4a57,39,FUN_1000_4a57,host,,Set Tandy video mode (INT 10h)
 1000:4a7e,39,FUN_1000_4a7e,host,,Set EGA video mode (INT 10h)
 1000:4aa5,153,FUN_1000_4aa5,host,LauncherWindow.PressMondainKey,"Key poll with blinking cursor; maps arrows to 1-4 and F1-F10 to 0xc9-0xd2, flushes buffer; host maps Keys arrows"
-1000:4b3e,79,FUN_1000_4b3e,todo,,Toggle the 8x8 blinking text cursor block at the cursor position; host draws no cursor
+1000:4b3e,79,FUN_1000_4b3e,ported,"MondainArena.CursorShape,LauncherWindow.DrawMondainCursor","Blinking 8x8 cursor at the text position of a key wait: four shapes at DS:1fee (set bits in the text colour; the rest black), phase advancing every 3 BIOS ticks; shown after the prompt text, at (1;24) when idle and at (15;24) for the Ready item pick"
 1000:4b8d,16,FUN_1000_4b8d,host,,flush_keyboard wrapper (used by ending 1ea8)
 1000:4b9d,32,FUN_1000_4b9d,host,,flush_keyboard: empty BIOS keyboard buffer (not on model FF)
 1000:4bbd,115,FUN_1000_4bbd,runtime,,fclose

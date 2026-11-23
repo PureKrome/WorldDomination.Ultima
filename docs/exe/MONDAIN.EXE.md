@@ -120,7 +120,10 @@ death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome wri
 The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and the roll recurrence (`4069`),
 and the per-poll random call of the boss animation (`1477`), but not retrace waits or prompt
 timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
-model the gem-lit retrace variant (`1b46`). Screen flashes and the exact status layout are not implemented. The host
+model the gem-lit retrace variant (`1b46`). Screen furniture follows `33f3`/`3495` (caps, also the `►` prompt marker, which `3c7c` scrolls with the text),
+`3bf6`/`3c46` (title bands), `4b3e` (cursor: four shapes at `DS:1fee`, one phase per three ticks) and `4031`/`3ff9`
+(flash for the length of the sound it wraps: sound 2 for the burn, sound 5 for Psionic shock). The OUT frame under
+the bands is not drawn by the host yet. The host
 answers every key of the command table, and plays the sounds above through the OUT speaker player, but omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.

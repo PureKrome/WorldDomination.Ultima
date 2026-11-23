@@ -35,6 +35,11 @@ internal sealed partial class LauncherWindow
             return;
         }
 
+        if (AdvanceMondainFurniture())
+        {
+            DrawFrame();
+        }
+
         if (_mondainIntro is { IsComplete: false } || _mondainStats is not null)
         {
             return;
@@ -83,6 +88,8 @@ internal sealed partial class LauncherWindow
             _mondainAssets = assets;
             _mondainAdapter = departure.Handoff.Adapter;
             _mondainIntro = new MondainIntro(assets.Arena, departure.Handoff.Adapter);
+            _mondainCursorClock = Stopwatch.GetTimestamp();
+            _mondainFlashUntil = 0;
             ResetMondainPollClock();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -354,12 +361,18 @@ internal sealed partial class LauncherWindow
             _mondainStatsPage = 0;
         }
 
+        if (_mondain is { } encounter)
+        {
+            StartMondainFlash(encounter);
+        }
+
         ResetMondainPollClock();
         DrawFrame();
     }
 
     private void DrawMondainPixels(ReadOnlySpan<int> palette)
     {
+        palette = MondainPalette(palette);
         Array.Fill(_rgb, palette[0]);
         if (_mondain is not { } encounter || _mondainAssets is not { } assets)
         {
@@ -367,9 +380,12 @@ internal sealed partial class LauncherWindow
         }
 
         _speaker.Play(encounter.TakeSounds());
-        if (_mondainStats is not null)
+        if (_mondainStats is { } stats)
         {
-            // 478e clears the arena area (8,8)-(311,151); the inventory is text only.
+            // 478e clears the arena area (8,8)-(311,151); the inventory is text over the title caps and band.
+            DrawMondainStatsFrame(palette, stats.Pages[_mondainStatsPage]);
+            DrawMondainPromptMarks(palette, encounter);
+            DrawMondainCursor(palette, encounter);
             return;
         }
 
@@ -379,6 +395,7 @@ internal sealed partial class LauncherWindow
             DrawMondainDialogFrame(
                 intro.Page!,
                 palette);
+            DrawMondainCursor(palette, encounter);
         }
         else if (encounter.Ending is { Phase: not MondainEndingPhase.Prelude })
         {
@@ -401,6 +418,26 @@ internal sealed partial class LauncherWindow
             else if (encounter.Outcome is MondainOutcome.Defeat)
             {
                 DrawMondainDialogFrame(encounter.DefeatDialog, palette);
+            }
+
+            if (_mondainEquipment is not null)
+            {
+                DrawMondainReadyFrame(palette);
+            }
+
+            DrawMondainPromptMarks(palette, encounter);
+            DrawMondainCursor(palette, encounter);
+        }
+    }
+
+    // 33f3 at the start of each main-loop pass: the ► marker at column 0 of the message rows that carry one.
+    private void DrawMondainPromptMarks(ReadOnlySpan<int> palette, MondainSession encounter)
+    {
+        for (int row = 0; row < encounter.LogMarks.Count; row++)
+        {
+            if (encounter.LogMarks[row])
+            {
+                DrawMondainCap(palette, new(0, 21 + row, true));
             }
         }
     }
@@ -460,6 +497,7 @@ internal sealed partial class LauncherWindow
 
     private void DrawMondainText(Graphics graphics, ReadOnlySpan<int> palette)
     {
+        palette = MondainPalette(palette);
         int ink = palette[MondainColours.Text(_mondainAdapter)];
         if (_mondainLoadError is { } error)
         {
@@ -596,8 +634,8 @@ internal sealed partial class LauncherWindow
         MondainEquipment kind,
         int ink)
     {
-        using var fill = new SolidBrush(Color.Black);
-        graphics.FillRectangle(fill, 8, 8, 304, 144);
+        // 418a draws " Ready " between the caps; the area itself is cleared with the pixels.
+        DrawText(graphics, new(17, 0, encounter.ReadyTitle, 0), ink);
         // 420b centres the owned rows around row 10 at column 15.
         var lines = Enumerable.Range(0, 16).Select(index => encounter.ReadyLine(kind, index)).OfType<string>().ToList();
         for (int shown = 0; shown < lines.Count; shown++)
