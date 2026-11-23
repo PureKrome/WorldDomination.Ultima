@@ -7,14 +7,8 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 internal sealed class OutTavern(OutRecord record, DungeonRandom random, OutExecutable executable, OutDialogue dialogue)
 {
     internal const byte Counter = 0x3d;
-    private const int BannerRow = 4, WisdomAttribute = 5, MinimumWisdom = 5, TipChance = 0x4b;
+    private const int WisdomAttribute = 5, MinimumWisdom = 5, TipChance = 0x4b;
     private const string Nothing = "nothing", Ale = "ale";
-
-    // 32f8 draws the name at row 4, column 14/11/13/13/-/12/10/11 for the town layouts 2..9 (layout 6 has no pub).
-    private static readonly (int Layout, int Column, int Text)[] Banners =
-    [
-        (2, 0xe, 0x7ec), (3, 0xb, 0x7f8), (4, 0xd, 0x80a), (5, 0xd, 0x819), (7, 0xc, 0x828), (8, 10, 0x836), (9, 0xb, 0x84a)
-    ];
 
     // 5ec9 cases 1..7 (case 0 is the seduction, case 8 the Mondain story): column, row, text offset.
     private static readonly (int Column, int Row, int Text)[][] Tips =
@@ -127,25 +121,7 @@ internal sealed class OutTavern(OutRecord record, DungeonRandom random, OutExecu
     private List<(int Column, int Row, string Text)> Texts((int Column, int Row, int Text)[] items) =>
         [.. items.Select(item => (item.Column, item.Row, executable.TextAt(item.Text)))];
 
-    // The window is rows 4.. of the frame; each text sits at its column and row, so rows are padded with blanks.
-    private List<string> Lines(InteriorVisit visit, IEnumerable<(int Column, int Row, string Text)> items)
-    {
-        var rows = new SortedDictionary<int, string>();
-        foreach (var (layout, column, text) in Banners)
-        {
-            if (layout == visit.LayoutIndex)
-            {
-                rows[BannerRow] = new string(' ', column) + executable.TextAt(text);
-            }
-        }
-
-        foreach (var (column, row, text) in items)
-        {
-            string line = rows.TryGetValue(row, out string? existing) ? existing : "";
-            rows[row] = line.Length == 0 ? new string(' ', column) + text : line + text;
-        }
-
-        int last = rows.Count == 0 ? BannerRow - 1 : rows.Keys.Max();
-        return [.. Enumerable.Range(BannerRow, last - BannerRow + 1).Select(row => rows.GetValueOrDefault(row, ""))];
-    }
+    // Each text sits at its column and row under the 32f8 pub banner, so rows are padded with blanks.
+    private List<string> Lines(InteriorVisit visit, IEnumerable<(int Column, int Row, string Text)> items) =>
+        OutBanners.Compose([.. OutBanners.Resolve(executable, OutBanners.Shop(Counter, visit.LayoutIndex)), .. items]);
 }

@@ -116,6 +116,9 @@ courtier (`0x32`) among the eight neighbours, `5ec9(0)` shows the seduction, coi
 (`DS:3a98`, not Charisma) drops by one (a result of 4 is put back to 5); then `random_range(1,255) < 75` draws
 `random_range(11,89)/10` as tip 1-8 (8 is the two-page Mondain story). Selling shows "We have plenty of booze
 already!", no coins shows "Thou art broke!"; the command line ends on "ale" or "nothing" and no sound plays.
+Since #71 every shop transaction also shows its name (`2f3b`, `2ff6`, `30c0`, `31b1`, `3240`, `32f8`: the frame is
+redrawn at the B/S key and the name placed at row 4, the list starting at row 6 or 7), and a landmark shows its
+`4ea2` inscription above the result; the position tables are `OutBanners`.
 Banner (`32f8`), seduction, tip and story texts are read from OUT.EXE at runtime; every screen waits for a key
 where DOS polls once (`2141`) or, for the story pages, loops on `c5bc`.
 
