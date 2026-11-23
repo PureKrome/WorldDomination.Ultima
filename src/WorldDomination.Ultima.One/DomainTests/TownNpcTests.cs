@@ -13,7 +13,8 @@ public sealed class TownNpcTests
     private const int Location = 9, Layout = 2, Data = 0xd680, ActorTable = 0x31dc;
     private const byte WorldX = 71, WorldY = 80;
     private const int Bard = 0x13, Guard = 0x11;
-    private static readonly string[] TownTexts = ["Iolo stole something!", "Iolo the Bard sings:", "Ho eyoh he hum!"];
+    private static readonly string[] TownTexts =
+        [OutMessageFixture.Text(0x443), OutMessageFixture.Text(0x476), OutMessageFixture.Text(0x48b)];
 
     [Fact]
     public void Pass_TownBard_SkipsEntryTurnThenWandersWithStepSound()
@@ -63,8 +64,8 @@ public sealed class TownNpcTests
 
         // Assert.
         daggers.ShouldBeLessThan(40);
-        messages.ShouldContain("Iolo stole something!");
-        messages.ShouldContain("Iolo the Bard sings:");
+        messages.ShouldContain(OutMessageFixture.Text(0x443));
+        messages.ShouldContain(OutMessageFixture.Text(0x476));
         messages.ShouldAllBe(message => TownTexts.Contains(message));
         Pixel(session, 18, 17).ShouldBe((byte)(Bard % 16));
     }
@@ -81,7 +82,7 @@ public sealed class TownNpcTests
         string[] messages = [];
         var sounds = new List<int>();
         session.TakeSounds();
-        for (int i = 0; i < 20 && messages.Length == 0; i++)
+        for (int i = 0; i < 20 && results.LastOrDefault() != OutAttackResult.Hit; i++)
         {
             results.Add(session.BeginAttack(OutDirection.East));
             sounds.AddRange(session.TakeSounds());
@@ -93,9 +94,10 @@ public sealed class TownNpcTests
         results[^1].ShouldBe(OutAttackResult.Hit);
         sounds.Take(results.Count - 1).ShouldAllBe(sound => sound == 7); // Each missed swing: 2b6d sound 7 only.
         sounds.Skip(results.Count - 1).Take(2).ShouldBe([7, 2]); // The hit: sound 7, then sound 2.
-        messages[0].ShouldMatch(@"^Hit Guard! [ \d]\d damage!$"); // 2b6d: DS:04e0, DS:04ec, a966 width 2, DS:01d8.
-        messages[1].ShouldBe("Attacked by guard!");
-        messages[2].ShouldMatch(@"^(Missed!|Hit!\.\.\.\d+ damage!)$");
+        string Escaped(int offset) => System.Text.RegularExpressions.Regex.Escape(OutMessageFixture.Text(offset));
+        messages[0].ShouldMatch("^" + Escaped(0x4e0) + Escaped(0x4ec) + @"[ \d]\d" + Escaped(0x1d8) + "$"); // 2b6d: DS:04e0, DS:04ec, a966 width 2, DS:01d8.
+        messages[1].ShouldBe(OutMessageFixture.Text(0x4c5));
+        messages[2].ShouldMatch("^(" + Escaped(0x1e1) + "|" + Escaped(0x4d8) + @"\d+" + Escaped(0x1d8) + ")$");
         messages.Length.ShouldBe(3);
     }
 
@@ -113,7 +115,7 @@ public sealed class TownNpcTests
 
         // Assert. 19ff zones 1 and 2: DS:0385 + DS:034c ("Cast -- Hmmmm... no effect!") and sound 6.
         result.ShouldBe(OutCastResult.NoEffect);
-        session.CastLine.ShouldBe("Cast -- Hmmmm... no effect!");
+        session.CastLine.ShouldBe(OutMessageFixture.Text(0x385) + OutMessageFixture.Text(0x34c));
         session.TakeSounds().Take(1).ShouldBe([6]);
         session.Turns.ShouldBe(before + 1);
     }
@@ -136,7 +138,7 @@ public sealed class TownNpcTests
 
         // Assert. 2b6d grants the key only for a jester in zone 2.
         result.ShouldBe(OutAttackResult.Killed);
-        messages.ShouldNotContain("Thou hast found a key!");
+        messages.ShouldNotContain(OutMessageFixture.Text(0x533));
     }
 
     private static OutSession Start(Action<byte[]> patch, byte[]? player = null, byte[]? layouts = null)

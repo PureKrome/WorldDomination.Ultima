@@ -5,27 +5,27 @@ address,size,name,status,port,note
 1000:03e9,88,load_player,ported,"OutSession.Start, OutSession.ResumeFromTransfer",Loads selected playerN.u1 (820 bytes); inuse.u1 resume replaced by in-process transfer
 1000:0441,53,load_tiles,ported,"OutTileSet.FileName, OutSession.StartOverworld",Adapter-specific tile file load
 1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerPlayer.Play",Gated on sound flag; sounds 0 to 7 are requested at their DOS points (see each caller); only F)ire and D)rop (todo) and the tavern are missing
-1000:048a,37,blocked_message,ported,"OutSession.Move, LauncherWindow.DescribeMove",Sound 0 played; DS:37ae message text paraphrased by host
+1000:048a,37,blocked_message,ported,"OutSession.Move, OutSession.BlockedText",Sound 0 played; DS:37ae message and the 04af monster text read from the EXE; the line reaches the host as OutSession.CommandLine
 1000:04af,440,can_move_overworld,partial,"OutSession.CheckMovement,OutSession.BlockedText",Checks/order/sound 0 ported; blocked messages (DS:37ae) and Blocked by a(n) name ported (#72); tile 0x2f extra handling (add3) not reproduced
 1000:066f,203,cmd_move,ported,"OutSession.Move, InteriorVisit.Move, OutSession.NavigateDungeon",Zone dispatch; step sound 4 for vehicle<3; continent despawn; seam Y shift
 1000:0742,31,FUN_1000_0742,ported,"OutExecutable.MonsterName,OutSession.BlockedText",Used by the monster attack lines (81fc) and the blocked message (04af)
 1000:0761,397,award_coins,partial,"OutRecord.Earn,OutText.CoinLines","Dungeon breakdown after Thou dost find: ported (#72); the overworld kill call (nonzero column) is not printed because the Killed the lines belong to #56"
 1000:08ee,57,quest_kill_check,ported,"DungeonRun.MonsterKilled, OutSession.OnDungeonMonsterKilled",Quest kill check for types 9/14/19/24 before rewards
-1000:0953,599,attack_dungeon_cell,partial,DungeonRun.Hit,Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; text paraphrased
+1000:0953,599,attack_dungeon_cell,ported,DungeonRun.Hit,"Hit/miss terrain rules damage kill coins XP respawn ported; hit sound (2 weapon / 5 spell) played once the hit lands; Missed! (DS:01e1), Hit! and damage, killed/destroyed (DS:01be/01b2) and the 0761 coin lines read from the EXE"
 1000:0baa,168,find_dungeon_target,ported,DungeonRun.FindTarget,Range scan stops at wall/secret/field/door; monster on door counts
 1000:0c52,161,dungeon_attack,ported,DungeonRun.Attack,Target then damage random(2 Str+8*weapon) and Agility+50 chance ported; sound 7 played before the target search
-1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget",Ray/hit/kill/coins/XP ported; sound 7 (8 for F)ire) on the first step and 2 on a wound or kill played; projectile animation absent; Missed/Hit/Killed the <name> and damage text not shown
+1000:0cf3,756,FUN_1000_0cf3,partial,"OutSurvival.AttackMonster, OutSurvival.FindTarget","Ray/hit/kill/coins/XP ported; sound 7 (8 for F)ire) on the first step and 2 on a wound or kill played; projectile animation absent; Miss! (DS:01f1), Missed the/Hit the/Killed the <name>, the damage and the 0761 coin lines (with the name length) read from the EXE"
 1000:0fef,131,FUN_1000_0fef,ported,"OutSurvival.RollWeaponDamage, OutSurvival.RollVehicleDamage",Weapon branch (param 7) and cmd_fire branch (range 3 chance 80 damage 30+random(1 vehicle*10) drawn after the direction) ported
-1000:1072,80,FUN_1000_1072,ported,"OutSession.BeginAttack, OutSession.BeginFire, OutSession.FinishAttack, OutSession.PollWithoutKey","Direction prompt and 1500-poll timeout ported for Attack (sound 7) and Fire (sound 8); host shows Fire cannons: / Fire lasers: instead of the DOS direction-name line"
-1000:10c2,115,cmd_attack,partial,"OutSession.BeginAttack, OutSession.AttackRefusal, DungeonRun.Attack","Zero-range refusal (Attack with <weapon>? from DS:2804, sound 1) and town/castle attacks via 0cf3->2b6d ported; the host direction prompt is not the DOS Attack with <weapon> - <direction> line"
+1000:1072,80,FUN_1000_1072,ported,"OutSession.BeginAttack, OutSession.BeginFire, OutSession.FinishAttack, OutSession.PollWithoutKey","Direction prompt and 1500-poll timeout ported for Attack (sound 7) and Fire (sound 8); the line is DS:0228/DS:0bd0 text, the DS:37d4 direction name or DS:0220 (OutSession.CommandLine)"
+1000:10c2,115,cmd_attack,ported,"OutSession.BeginAttack, OutSession.AttackRefusal, DungeonRun.Attack","Zero-range refusal (Attack with <weapon>? from DS:2804, sound 1), the Attack with <weapon>: <direction> line and town/castle attacks via 0cf3->2b6d ported; the dungeon line ends at the weapon (0c52)"
 1000:1135,88,exec_with_player,host,"OutSession.CaptureTransfer, OutSession.PendingSpaceDeparture, OutSession.PendingMondainDeparture",inuse.u1 write + execl replaced by in-process SPACE/MONDAIN handoff
-1000:118d,357,cmd_board,partial,"OutSession.Board, OutSession.BoardTimeMachine","Tile 11-18 boarding/vehicle mapping/gem check ported; Board?, X-it thy craft first! and Nothing to Board! with sound 1 ported; Mount/Board prefix and DS:028d text paraphrased"
+1000:118d,357,cmd_board,ported,"OutSession.Board, OutSession.BoardTimeMachine","Tile 11-18 boarding/vehicle mapping/gem check ported; Board?, X-it thy craft first! and Nothing to Board! with sound 1; Mount (tiles 11 and 12) or Board and the DS:29ae name; the missing-gem screen places DS:028d, 02aa and 02c7 at column 6, rows 7 to 9"
 1000:12f2,95,magic_missile_damage,ported,"DungeonRun.MagicMissile, DungeonRun.MissileDamage, OutSession.ResolveSpell",random(1 Int) with weapon 8/9/10/11 multipliers; dungeon and outdoor (18fc) callers ported
 1000:1351,87,loot_dungeon_container,ported,DungeonRun.Loot,Clears item and awards random(3 level^2+9) coins
-1000:13a8,941,cast_spell_effect,partial,"DungeonRun.ApplySpell, DungeonRun.Cast","All spell effects ported; success sound 5 and failure sound 6 played (attack spells play 5 from 0953 on a hit); the incantation line (DS:2b56) is printed outdoors but not by the dungeon cast, whose host lines are not the DOS ones"
+1000:13a8,941,cast_spell_effect,ported,"DungeonRun.ApplySpell, DungeonRun.Cast","All spell effects ported; success sound 5 and failure sound 6 played (attack spells play 5 from 0953 on a hit); the incantation (DS:2b56) ends the Cast line, the effect texts (DS:02ee, 02fe, 030a, 0319, 02e1/02e8 with 02d8, 032a) are lines of their own"
 1000:1769,403,cast_prayer,partial,"DungeonRun.Cast, OutSession.Pray","Overworld prayer ported (incantation, HP then food to 15 with Shazam!, 25% removal of a monster in 8194 range, else no effect with sound 6; the removal does not touch the spawn count, as in DOS); dungeon prayer (random 1-10 with 4->5) ported without the incantation line; flash tile 0x31 and stat redraw absent"
-1000:18fc,259,FUN_1000_18fc,ported,"OutSession.BeginCast, OutSession.FinishCast, OutSession.ResolveSpell, OutSurvival.CastRay","Direction prompt; class 1 (Cleric) always succeeds else random(1 100) < Wisdom+50; Magic Missile (12f2) or Kill (9999) ray via 0cf3 (range 3 chance 101 sound 7) after sound 5; Failed! with sound 6; other key prints Nothing and returns the charge; timeout draws the rolls and shoots nothing; ray animation and hit text absent"
-1000:19ff,229,cmd_cast,partial,"DungeonRun.Cast, OutSession.BeginCast","Every zone ported: town and castle Cast -- Hmmmm... no effect! with sound 6; overworld prayer 1769, used-up spell sound 6, Magic Missile and Kill 18fc, other spells Failed dungeon spell only with the charge spent; dungeon host lines are not the DOS Cast line; zone 4 not modelled"
+1000:18fc,259,FUN_1000_18fc,ported,"OutSession.BeginCast, OutSession.FinishCast, OutSession.ResolveSpell, OutSurvival.CastRay",Direction prompt; class 1 (Cleric) always succeeds else random(1 100) < Wisdom+50; Magic Missile (12f2) or Kill (9999) ray via 0cf3 (range 3 chance 101 sound 7) after sound 5; Failed! with sound 6; other key prints Nothing and returns the charge; timeout draws the rolls and shoots nothing; ray animation absent
+1000:19ff,229,cmd_cast,ported,"DungeonRun.Cast, OutSession.BeginCast","Every zone ported: town and castle Cast -- Hmmmm... no effect! with sound 6; overworld prayer 1769, used-up spell sound 6, Magic Missile and Kill 18fc, other spells Failed dungeon spell only with the charge spent; the dungeon Cast line is DS:038e, the spell name and its incantation; zone 4 not modelled"
 1000:1ae4,220,FUN_1000_1ae4,ported,OutSession.DropAtCastle,"Castle tiles 3/4/5 after a pence drop: Shazam! + sound 5, then attribute (random 1-6, capped 99), weapon (random 1-15, 10+ pence) or 3 food per pence; other tiles Ok!"
 1000:1bc0,310,FUN_1000_1bc0,ported,"OutSession.DropPence,OutSession.DropInTown","Pence prompt; none / not that much (sound 1); town tile 3 hits +3/2 per pence, 16/255 random spell (Alakazot!), Shazam! + sound 5; other Ok!"
 1000:1cf6,63,FUN_1000_1cf6,ported,OutDialogue.DropItem,Drop item window: modelled as OutDialogue lines (host draws the generic window)
@@ -34,7 +34,7 @@ address,size,name,status,port,note
 1000:1edf,366,FUN_1000_1edf,ported,OutDialogue.DropItem,"Armour list, decrement, readied armour (0x2e) cleared when the last one goes; none for bad key"
 1000:204d,175,cmd_drop,ported,"OutSession.Drop,OutDialogue.Drop","Towns/castles: Drop Pence,Weapon,Armour: menu, nothing for other keys; elsewhere Drop? with sound 1; takes a turn"
 1000:20fc,69,load_town_people,ported,InteriorVisit.Create,Copies 15 actor slots from DS:31dc + layout*0x78
-1000:2141,39,FUN_1000_2141,host,"OutDialogue.Acknowledge, OutDialogue.AcknowledgeCampaign",10001-poll key wait replaced by explicit key acknowledgement (documented in OUT.EXE.md)
+1000:2141,39,FUN_1000_2141,host,"OutDialogue.Pause, OutDialogue.Wait, OutDialogue.Landmark",10001-poll key wait replaced by explicit key acknowledgement (documented in OUT.EXE.md)
 1000:2168,90,FUN_1000_2168,host,LauncherWindow.DrawOutInteraction,Draws dialog frame lines and sets cursor; host draws its own interaction panel
 1000:21c2,37,FUN_1000_21c2,host,LauncherWindow.DrawOutInteraction,Clears dialog area then draws frame (2168)
 1000:21e7,28,FUN_1000_21e7,host,LauncherWindow.DrawOutInteraction,Print string at text position; host renders prompt lines
@@ -53,7 +53,7 @@ address,size,name,status,port,note
 1000:286b,227,guard_step,ported,InteriorVisit.MoveGuard,Town and castle guard approach (x first; dist<13); sound 4 on step
 1000:294e,293,guard_attack,ported,InteriorVisit.GuardAttack,"Hit roll, damage random(2 HP/128+15), 'Attacked by guard!', 'Missed!'/'Hit!...N damage!' and sounds 7/2"
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
-1000:2b6d,529,town_attack,partial,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, alert, king immunity, kill XP and castle-only jester key ported; Missed! for a miss or empty cell is the host result text; actors outside the six-entry table at CS:2cae are ignored although DOS damages them"
+1000:2b6d,529,town_attack,ported,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, Missed! (DS:01e1) for a miss or an empty cell, alert, king immunity, kill XP and castle-only jester key ported; actors outside the six-entry table at CS:2cae are ignored although DOS damages them"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
 1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) read from the EXE and shown above the list from the B/S key, list row 7 or 6"
 1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) read from the EXE and shown above the list
@@ -83,7 +83,7 @@ address,size,name,status,port,note
 1000:3c64,42,sign,ported,Math.Sign,Used by DungeonRun.Act and InteriorVisit.Approach
 1000:3c8e,45,facing_dx,ported,DungeonRun.Delta,Facing to dx
 1000:3cbb,45,facing_dy,ported,DungeonRun.Delta,Facing to dy
-1000:3ce8,124,draw_compass,ported,LauncherWindow.DrawFrame,Facing name shown under the dungeon view (host text)
+1000:3ce8,124,draw_compass,ported,"OutSession.DungeonFacingLabel, LauncherWindow.DrawFrame","Facing name read from DS:0863..087b and drawn from column 17; the arrow glyphs (a3ea, a48c) are not drawn"
 1000:3d6c,137,draw_cell_with_monster,ported,DungeonView.DrawActor,Wall/door as front wall; ladder under monster at depth+1; then monster
 1000:3df5,276,draw_dungeon_cell,ported,DungeonView.DrawCell,Terrain dispatch then coffin/chest at depth+1
 1000:3f19,51,draw_right_side,ported,DungeonView.DrawSide,Right side by cell type
@@ -94,7 +94,7 @@ address,size,name,status,port,note
 1000:40d4,72,view_depth,ported,DungeonView.Draw,depth loop capped at 5
 1000:411c,46,side_is_wall,ported,"DungeonView.DrawSideAndEdge,DungeonLevel.StopsSight",solid = not open/ladder/field
 1000:414a,1051,draw_dungeon_view,ported,"DungeonView.Draw,DungeonView.DrawCorridor",incl. doorway front wall and monster flank 4420-44f7
-1000:456d,91,draw_level_label,ported,LauncherWindow.DrawFrame,host draws 'Level n' on top line; column approximate (DOS number at col 23)
+1000:456d,91,draw_level_label,ported,"OutSession.DungeonLevelLabel, LauncherWindow.DrawFrame","DS:0883 with the level two wide at column 23, drawn from column 16; the arrow glyphs (a3ea, a48c) are not drawn"
 1000:45c8,58,seed_dungeon_layout,ported,DungeonLevel..ctor,reseed entranceX*5+Y*3+level*17+seed
 1000:4602,351,spawn_dungeon_monster,ported,"DungeonRun.Spawn,DungeonRun.Populate",
 1000:4761,727,generate_dungeon_level,ported,"DungeonLevel..ctor,DungeonRun.Generate","terrain, blocks, clock-seeded items, ladders, 3 spawns"
@@ -104,7 +104,7 @@ address,size,name,status,port,note
 1000:4b16,93,move_forward,ported,"DungeonRun.Forward,OutSession.NavigateDungeon",sound 0 on block; 'Forward - path blocked!'
 1000:4b73,53,dungeon_move,ported,"OutSession.NavigateDungeon,LauncherWindow.ToDungeonCommand",
 1000:4bb0,38,enter_dungeon,ported,"OutSession.TryEnterDungeon,DungeonRun..ctor","level 1 (1,1) facing south bonus 0"
-1000:4bd6,481,princess_reward,ported,"OutSession.RescuePrincess,OutSession.PlaceTimeMachine",text paraphrased; DOS names princess via table DS:31cc and port uses castle name
+1000:4bd6,481,princess_reward,ported,"OutSession.RescuePrincess, OutSession.PlaceTimeMachine",Rewards and time machine placement ported; the DS:08c8..097f texts are placed at their columns and rows (two rows lower when not ready for time travel) and the princess is named by the DS:31cc table
 1000:4dbf,164,enter_castle,ported,"InteriorVisit.Create,InteriorVisit.RollKeyFit,OutSession.TryEnterInterior",per-visit state (key/alert/storeroom) reset by new visit
 1000:4e63,63,enter_town,ported,"InteriorVisit.Create,OutSession.TryEnterInterior","start (19,17); ad48 tavern counter clear: every visit starts with InteriorVisit.Drinks = 0"
 1000:4ea2,467,FUN_1000_4ea2,ported,"OutBanners.Inscription,OutSession.VisitLandmark","Inscription texts (DS:099e-0b59) read from the EXE and shown above the result at their DOS rows; frame flash is a host matter"
@@ -121,13 +121,13 @@ address,size,name,status,port,note
 1000:559a,23,cmd_hyperjump,ported,OutSession.Interact,"HyperJump? + sound 1; takes a turn"
 1000:55b1,154,dungeon_search,ported,"DungeonRun.Search,LauncherWindow.DescribeDungeonCommand",
 1000:564b,172,cmd_inform,ported,"OutSession.Inform,OutSession.NavigateDungeon,DungeonRun.Search","Outside a dungeon: the city of <town>, castle/landmark/dungeon name, You are at sea / in the woods / in the lands + continent; takes a turn"
-1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon",exit HP bonus capped 9999; bonus text paraphrased
+1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon","exit HP bonus capped 9999; the K-Limb up to level line and the bonus text (DS:0b8d, 0cbf, 0cc5, line break above 999) read from the EXE"
 1000:57df,59,climb_down,ported,"DungeonRun.Climb,LauncherWindow.DescribeDungeonCommand",
 1000:581a,163,cmd_klimb,ported,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1: K-Limb what?, or K-Limb then Thou must face the ladder! on its own row"
 1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,LauncherWindow.PressOutText",'Noise on/off'
 1000:58f8,223,spawn_monster_at,ported,DungeonRun.Populate,bounded 50-try type draw; open/ladder + empty check in DungeonRun.Open
 1000:59d7,311,cmd_open,ported,"DungeonRun.Open,OutSession.Interact,LauncherWindow.DescribeDungeonCommand","Dungeon coffin ported; Open? + sound 1 outside a dungeon; Open coffin - none here! plays sound 1; a coffin ambush roll onto a door/field spawns nothing silently (58f8), no sound"
-1000:5b0e,70,save_selected_player,ported,"OutSession.Save,OutRecord.Snapshot,PlayerSlotStorage.UpdateSlot",host shows 'Game saved.'
+1000:5b0e,70,save_selected_player,ported,"OutSession.Save,OutRecord.Snapshot,PlayerSlotStorage.UpdateSlot","Quit - saving game...saved. (DS:0d44, 0d2e, 0d3d) is the command line; a save failure is shown by the host only"
 1000:5b54,54,cmd_quit,ported,"OutSession.Save,LauncherWindow.PressOutKey",Quit - only allowed outdoors! shown with sound 1
 1000:5b8a,112,steal_caught_check,ported,InteriorVisit.Caught,"One random(1,255): alerted or <38 caught; thief or >77 escapes; 'Oh no!  Thou wert caught!' sets the alert"
 1000:5bfa,192,steal_weapon,ported,InteriorVisit.Find,"random(1,15) weapon; 'Thou dost find a(n)' with b900 vowel test and the nine-character line break; count capped at 255"
@@ -137,36 +137,36 @@ address,size,name,status,port,note
 1000:5e4f,29,FUN_1000_5e4f,host,LauncherWindow.DrawOutInteraction,clears shop/tavern message box
 1000:5e6c,28,FUN_1000_5e6c,partial,OutDialogue.Acknowledge,purchase box message DS:0da6 not reproduced; port acknowledges with item name
 1000:5e88,28,FUN_1000_5e88,partial,OutDialogue.Acknowledge,sale box message DS:0dac not reproduced; port acknowledges with item name
-1000:5ea4,37,FUN_1000_5ea4,partial,"OutShops.NoMoney,OutDialogue.Priced",Thou canst not afford it! paraphrased Not enough coins.; sound 1 played
+1000:5ea4,37,FUN_1000_5ea4,partial,OutDialogue.NoMoney,"Thou canst not afford it! (DS:0db2) placed at column 8, row 9 with sound 1"
 1000:5ec9,660,FUN_1000_5ec9,ported,"OutTavern.AfterDrink,OutTavern.Tip","Seduced screen and tips 1-8 (tip 2 adds wench./lecher. from DS:3a8c, tip 8 is the two-page Mondain story) read from the EXE at runtime; each screen waits for a key"
 1000:616f,45,FUN_1000_616f,ported,InteriorVisit.IsCourtier,2355 at the offset is a courtier (0x32)
 1000:619c,144,FUN_1000_619c,ported,InteriorVisit.CourtierAdjacent,Any of the eight neighbours holds a courtier
 1000:622c,391,FUN_1000_622c,ported,"OutTavern.Transact,OutTavern.AfterDrink","1 coin per drink; Stamina/4 < drinks (DS:ad48) with a courtier adjacent halves coins and costs 1 Wisdom (DS:3a98, not Charisma; 4 is bumped back to 5); then random_range(1,255) < 75 draws random_range(11,89)/10 as the tip; Sell and broke screens; no sounds"
 1000:63b3,33,FUN_1000_63b3,ported,"OutShops.EquipmentPrice,OutShops.WeaponPrice",weapon buy price
 1000:63d4,30,FUN_1000_63d4,ported,"OutShops.EquipmentPrice,OutShops.WeaponPrice",weapon sell price
-1000:63f2,476,FUN_1000_63f2,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Offer",sell weapons; 'Thou hast no weaponry to sell!' paraphrased
+1000:63f2,476,FUN_1000_63f2,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Offer","sell weapons; DS:1164 placed under the banner, the weapon sold named at the cursor and DS:0da6/0dac window; list letters are lowercase with DS:0417"
 1000:65ce,143,FUN_1000_65ce,ported,OutDialogue.Offer,weapon offer line
 1000:665d,404,FUN_1000_665d,ported,"OutShops.WeaponStock,OutShops.TradeEquipment,OutDialogue.Shop",stock tiers by turns and layout parity
 1000:67f1,27,FUN_1000_67f1,ported,OutShops.EquipmentPrice,armour buy price
 1000:680c,23,FUN_1000_680c,ported,OutShops.EquipmentPrice,armour sell price
-1000:6823,453,FUN_1000_6823,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Offer",sell armour; 'no armour to sell' paraphrased
+1000:6823,453,FUN_1000_6823,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Offer","sell armour; DS:1186 placed under the banner, the armour sold named at the cursor"
 1000:69e8,143,FUN_1000_69e8,ported,OutDialogue.Offer,armour offer line
 1000:6a77,309,FUN_1000_6a77,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Shop",3 or 5 armours by turns
 1000:6bac,27,FUN_1000_6bac,ported,OutShops.EquipmentPrice,spell price
 1000:6bc7,140,FUN_1000_6bc7,ported,OutDialogue.Offer,spell offer line
-1000:6c53,400,FUN_1000_6c53,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Offer",wizard extra spells; 'we don't buy spells' paraphrased
-1000:6de3,373,FUN_1000_6de3,ported,"OutShops.BuyFood,OutDialogue.FoodQuantity",'Used food? No thanks!' paraphrased
+1000:6c53,400,FUN_1000_6c53,ported,"OutShops.EquipmentStock,OutShops.TradeEquipment,OutDialogue.Offer",wizard extra spells; DS:11a5 placed two rows under the banner (spells are never bought back)
+1000:6de3,373,FUN_1000_6de3,ported,"OutShops.BuyFood, OutDialogue.Food","DS:11c3 for selling; DS:11da, 11f2, 11f9 and 1213 placed for buying, the lots read at the cursor and DS:1225 after them"
 1000:6f58,220,FUN_1000_6f58,ported,"OutShops.DeliverTransport,OutSession.BuyTransport",row-first 3x3 search; DOS has no no-tile/off-map refusal (port adds one; entry counts make it rare)
 1000:7034,30,FUN_1000_7034,ported,OutShops.TransportPrice,
 1000:7052,125,FUN_1000_7052,ported,OutDialogue.Transport,transport offer line
-1000:70cf,680,FUN_1000_70cf,ported,"OutShops.TransportStock,OutShops.TransportClosed,OutShops.AcceptsShuttleChoice,OutDialogue.Transport",'Closed for the day.' / used-stuff text paraphrased; shuttle fuel/shields 1000
+1000:70cf,680,FUN_1000_70cf,ported,"OutShops.TransportStock,OutShops.TransportClosed,OutShops.AcceptsShuttleChoice,OutDialogue.Transport","DS:1255 closed, DS:1231/1249 used-stuff refusal and the vehicle list at column 12; shuttle fuel/shields 1000"
 1000:7377,413,transact_shop,ported,"OutSession.Transact, OutDialogue.Transact",None will talk to thee! when alerted; Transact then Thou art not by a counter! with sound 1; every counter incl. the tavern (0x3d)
-1000:7526,315,king_give_quest,ported,OutSession.RequestQuest,quest target/monster texts paraphrased
+1000:7526,315,king_give_quest,ported,OutSession.RequestQuest,Quest texts (DS:12df..134e) and the target name placed at their columns and rows; the monster name is DS:12f1..131d
 1000:767d,32,king_on_quest,ported,OutSession.RequestQuest,
-1000:769d,155,quest_reward_strength,ported,OutSession.RewardQuest,(99-Str)/8 min 1; text paraphrased
-1000:7738,367,quest_reward_gem,ported,"OutSession.RewardQuest,InteriorVisit.GrantStoreroomAllowance",gem by continent; storeroom 9; text paraphrased
+1000:769d,155,quest_reward_strength,ported,OutSession.RewardScreen,"(99-Str)/8 min 1; DS:1361, the amount, DS:137b, an s and DS:1382 placed at (8,8) and (10,9)"
+1000:7738,367,quest_reward_gem,ported,"OutSession.RewardScreen, InteriorVisit.GrantStoreroomAllowance",gem by continent; storeroom 9; DS:1390 and the per-continent texts (DS:13ab..152e) placed at their columns and rows
 1000:78af,159,king_check_quest,ported,OutSession.TransactKing,
-1000:794e,457,king_transact,partial,"OutSession.TransactKing,OutSession.PayKing",rules ported; sound 1 on not that much played; texts paraphrased
+1000:794e,457,king_transact,partial,"OutSession.TransactKing, OutSession.PayKing","rules ported; sound 1 on not that much played; every text (DS:156a..161d, 03df, 03e4) read from the EXE as the command line and the lines under it"
 1000:7b17,53,cmd_transact,ported,OutSession.Transact,Transact? with sound 1 outside a town or castle
 1000:7b4c,23,cmd_view,ported,OutSession.Interact,"View? + sound 1; takes a turn"
 1000:7b63,206,unlock_dungeon_chest,ported,"DungeonRun.Unlock,DungeonRun.Loot","Unlock chest, trap text on its own row with sound 2, and chest - none here! with sound 1"

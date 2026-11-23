@@ -218,7 +218,7 @@ public sealed class OutSaveTests : IDisposable
 
         // Assert.
         entry.ShouldBe(new OutEnterResult.Entered(zone, "QA Interior"));
-        refusal.ShouldBe("Only allowed outdoors.");
+        refusal.ShouldBe(OutMessageFixture.Text(0xd44) + OutMessageFixture.Text(0xd4c));
         whileInside.ShouldBe(original);
         backupWhileInside.ShouldBeFalse();
         exit.ShouldBe(OutMoveResult.ExitedInterior);
@@ -276,7 +276,7 @@ public sealed class OutSaveTests : IDisposable
         var save = session.Save();
 
         // Assert.
-        refusal.ShouldBe(attemptInside ? "Only allowed outdoors." : null);
+        refusal.ShouldBe(attemptInside ? OutMessageFixture.Text(0xd44) + OutMessageFixture.Text(0xd4c) : null);
         whileInside.ShouldBe(original);
         backupWhileInside.ShouldBeFalse();
         exit.ShouldBe(DungeonCommandResult.Exited);
@@ -330,7 +330,7 @@ public sealed class OutSaveTests : IDisposable
         // Assert.
         kill.ShouldBe(DungeonCommandResult.Killed);
         kills.ShouldBe([4]);
-        indoorSave.ShouldBe("Only allowed outdoors.");
+        indoorSave.ShouldBe(OutMessageFixture.Text(0xd44) + OutMessageFixture.Text(0xd4c));
         whileInside.ShouldBe(original);
         indoorBackup.ShouldBeFalse();
         indoorHealth.ShouldBe(150);

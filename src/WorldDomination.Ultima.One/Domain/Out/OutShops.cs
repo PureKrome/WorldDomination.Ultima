@@ -2,11 +2,15 @@ using WorldDomination.Ultima.One.Domain.Out.Interiors;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
+/// <summary>What a purchase did; the texts come from the dialogue.</summary>
+internal enum OutPurchase { Bought, NoMoney, Nothing }
+
+/// <summary>A vehicle sale: the result, the host notice when the port cannot place it, and the delivery once the window closes.</summary>
+internal readonly record struct OutTransportSale(OutPurchase Result, string? Problem = null, Action? Complete = null);
+
 internal sealed class OutShops(OutRecord record)
 {
     internal const byte FirstCounter = 0x36, LastCounter = 0x3e;
-    internal const string Nothing = "None.";
-    internal const string NoMoney = "Not enough coins.";
     internal const int FoodPerLot = 10;
     private const int AdvancedStockTurn = 3000;
     private const int TransportLimit = 15;
@@ -16,22 +20,22 @@ internal sealed class OutShops(OutRecord record)
 
     internal int FoodPrice => 5 - record.Intelligence / 20;
 
-    internal string BuyFood(int lots)
+    internal OutPurchase BuyFood(int lots)
     {
         int price = unchecked((short)(FoodPrice * lots));
         if (lots == 0)
         {
-            return Nothing;
+            return OutPurchase.Nothing;
         }
 
         if (price < 0 || price > record.Coins)
         {
-            return NoMoney;
+            return OutPurchase.NoMoney;
         }
 
         record.TransactCoins(-price);
         record.AddPurchasedFood(lots * FoodPerLot);
-        return FormattableString.Invariant($"Bought {lots * FoodPerLot} food.");
+        return OutPurchase.Bought;
     }
 
     internal static OutItemKind? EquipmentAt(byte counter) => counter switch

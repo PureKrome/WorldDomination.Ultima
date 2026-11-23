@@ -188,33 +188,34 @@ internal sealed partial class LauncherWindow : Form
         else if (session.Zone != OutZone.Dungeon &&
             (letter == Keys.A || ToAttackShortcut(key) is not null))
         {
-            _outCommand = DescribeAttack(session.BeginAttack(ToAttackShortcut(key)), session);
+            _ = session.BeginAttack(ToAttackShortcut(key));
+            _outCommand = session.CommandLine;
         }
         else if (letter == Keys.C && session.Zone != OutZone.Dungeon)
         {
             _ = session.BeginCast();
-            _outCommand = session.CastLine;
+            _outCommand = session.CommandLine;
         }
         else if (letter == Keys.F)
         {
-            var fire = session.BeginFire();
-            _outCommand = fire == OutAttackResult.CannotAttack ? session.FireRefusal : DescribeAttack(fire, session);
+            _ = session.BeginFire();
+            _outCommand = session.CommandLine;
         }
         else if (letter == Keys.E)
         {
+            // The two host-only notices are for cases the port does not run; DOS has no text for them.
             _outCommand = session.Enter() switch
             {
-                OutEnterResult.Entered or OutEnterResult.Landmark => "Entering...", // 52ab: DS:0bb0 + DS:0bb6.
                 OutEnterResult.OtherLocation => "Location not supported.",
                 OutEnterResult.Unavailable unavailable => unavailable.Problem,
-                _ => "Enter?" // DS:0bb0 + DS:0235.
+                _ => session.CommandLine
             };
         }
         else if (letter == Keys.Q)
         {
             string? problem = session.Save();
-            _outCommand = session.Zone != OutZone.Overworld ? "Quit - only allowed outdoors!"
-                : problem is null ? "Game saved." : "Save failed.";
+            // Save failed is host-only: DOS has no failure text for 5b0e.
+            _outCommand = problem is not null && session.Zone == OutZone.Overworld ? "Save failed." : session.CommandLine;
             if (problem is not null && session.Zone == OutZone.Overworld)
             {
                 DrawFrame();
@@ -229,23 +230,20 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (session.Zone == OutZone.Dungeon && ToDungeonCommand(letter) is { } command)
         {
-            _outCommand = DescribeDungeonCommand(session.NavigateDungeon(command), command, session);
+            _outCommand = DungeonCommandLine(session, session.NavigateDungeon(command));
         }
         else if (session.Zone == OutZone.Dungeon && ToAttackShortcut(key) is not null)
         {
-            _outCommand = DescribeDungeonCommand(
-                session.NavigateDungeon(DungeonCommand.Attack),
-                DungeonCommand.Attack,
-                session);
+            _outCommand = DungeonCommandLine(session, session.NavigateDungeon(DungeonCommand.Attack));
         }
         else if (session.Zone != OutZone.Dungeon && ToOutDirection(key) is { } direction)
         {
-            var moved = session.Move(direction);
-            _outCommand = session.MoveText ?? DescribeMove(moved, direction);
+            _ = session.Move(direction);
+            _outCommand = session.CommandLine;
         }
         else if (letter == Keys.Space && session.Pass())
         {
-            _outCommand = "Pass";
+            _outCommand = session.CommandLine;
         }
         else
         {
@@ -258,13 +256,16 @@ internal sealed partial class LauncherWindow : Form
 
     private static string FinishAim(OutSession session, OutDirection? aim)
     {
-        if (!session.IsCasting)
+        if (session.IsCasting)
         {
-            return DescribeAttack(session.FinishAttack(aim), session);
+            _ = session.FinishCast(aim);
+        }
+        else
+        {
+            _ = session.FinishAttack(aim);
         }
 
-        _ = session.FinishCast(aim);
-        return session.CastLine;
+        return session.CommandLine;
     }
 
     private static OutDirection? ToAttackShortcut(Keys key) => key switch
@@ -274,17 +275,6 @@ internal sealed partial class LauncherWindow : Form
         Keys.D8 or Keys.NumPad8 => OutDirection.North,
         Keys.D2 or Keys.NumPad2 => OutDirection.South,
         _ => null
-    };
-
-    private static string DescribeAttack(OutAttackResult result, OutSession session) => result switch
-    {
-        OutAttackResult.AwaitingDirection => session.IsFiring ? session.FirePrompt : "Attack - direction?",
-        OutAttackResult.CannotAttack => session.AttackRefusal,
-        OutAttackResult.NoTarget => "Nothing there.",
-        OutAttackResult.Missed => "Missed.",
-        OutAttackResult.Hit => "Hit.",
-        OutAttackResult.Killed => "Killed.",
-        _ => "Attack cancelled."
     };
 
     private static DungeonCommand? ToDungeonCommand(Keys key) => key switch
@@ -303,44 +293,9 @@ internal sealed partial class LauncherWindow : Form
         _ => null
     };
 
-    private static string DescribeDungeonCommand(
-        DungeonCommandResult result,
-        DungeonCommand command,
-        OutSession session) => result switch
-    {
-        DungeonCommandResult.Moved => "Forward",
-        DungeonCommandResult.Blocked => "Forward - path blocked!",
-        DungeonCommandResult.Turned when command == DungeonCommand.TurnLeft => "Turn left",
-        DungeonCommandResult.Turned when command == DungeonCommand.TurnRight => "Turn right",
-        DungeonCommandResult.Turned => "Turn around",
-        DungeonCommandResult.FoundDoor => "Thou dost find a secret door!",
-        DungeonCommandResult.FoundNothing => "Nothing.",
-        DungeonCommandResult.NoLadder => "K-Limb what?", // DS:0cdc + DS:0ce3.
-        DungeonCommandResult.FaceLadder => "K-Limb", // 581a: DS:0cdc, then DS:0cea on its own line.
-        DungeonCommandResult.AmbushBlocked => "Open coffin", // 59d7: 58f8 spawns nothing and prints nothing.
-        DungeonCommandResult.Ascended or DungeonCommandResult.Exited => $"Up to level {session.DungeonFloor ?? 0}",
-        DungeonCommandResult.Descended => $"Down to level {session.DungeonFloor}",
-        DungeonCommandResult.Passed => "Pass",
-        DungeonCommandResult.CannotAttack => session.AttackRefusal,
-        DungeonCommandResult.NoTarget => "Nothing there.",
-        DungeonCommandResult.Missed => "Missed.",
-        DungeonCommandResult.Hit => "Hit!",
-        DungeonCommandResult.Killed => "Killed!",
-        DungeonCommandResult.NothingToOpen when command == DungeonCommand.Unlock => "Unlock chest - none here!", // 7b63: DS:163d, DS:0d20.
-        DungeonCommandResult.NothingToOpen => "Open coffin - none here!", // 59d7: DS:0d18, DS:0d20.
-        DungeonCommandResult.Ambushed => "Open coffin", // 59d7: 58f8 spawns the monster silently.
-        DungeonCommandResult.Trapped => "Unlock chest", // 7b63: the trap text follows on its own line.
-        DungeonCommandResult.Looted => "Thou dost find treasure!",
-        DungeonCommandResult.NoSpell => "Out of that spell.",
-        DungeonCommandResult.SpellFailed => "Spell failed.",
-        DungeonCommandResult.NoSpellEffect => "No effect.",
-        DungeonCommandResult.LadderCreated => "Ladder created!",
-        DungeonCommandResult.Teleported => "Teleported!",
-        DungeonCommandResult.FieldCreated => "Force field created!",
-        DungeonCommandResult.FieldDestroyed => "Force field destroyed!",
-        DungeonCommandResult.StalledRoll => "Damage roll cannot finish.",
-        _ => ""
-    };
+    // The command words are DOS texts (OutSession.CommandLine); only the stalled damage roll is a host notice.
+    private static string DungeonCommandLine(OutSession session, DungeonCommandResult result) =>
+        result == DungeonCommandResult.StalledRoll ? "Damage roll cannot finish." : session.CommandLine;
 
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
@@ -397,11 +352,11 @@ internal sealed partial class LauncherWindow : Form
         }
         else if (char.ToUpperInvariant(key) == 'N' && session.ToggleSound() is { } soundOn)
         {
-            _outCommand = soundOn ? "Noise on" : "Noise off"; // OUT strings 1d48:0d0c and 0d0f.
+            _outCommand = session.CommandLine; // 58bd: DS:0d05 and DS:0d0c or DS:0d0f.
         }
         else if (session.UnknownKey(key))
         {
-            _outCommand = "Huh?";
+            _outCommand = session.CommandLine; // 6883: DS:16c6.
         }
         else
         {
@@ -446,14 +401,6 @@ internal sealed partial class LauncherWindow : Form
         Keys.Up => OutDirection.North,
         Keys.Down => OutDirection.South,
         _ => null
-    };
-
-    private static string DescribeMove(OutMoveResult result, OutDirection direction) => result switch
-    {
-        OutMoveResult.Moved => direction.ToString(),
-        OutMoveResult.InteriorBlocked => "Blocked!",
-        OutMoveResult.ExitedInterior => string.Empty,
-        _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 
     private static char? ToGenControl(Keys keyData) => keyData switch
@@ -557,9 +504,7 @@ internal sealed partial class LauncherWindow : Form
             redraw |= session.AdvanceDosTimerTick();
             if (session.Turns != before)
             {
-                _outCommand = wasInteracting ? session.InteractionText
-                    : wasCasting ? session.CastLine
-                    : wasAiming ? "Attack cancelled." : "Pass";
+                _outCommand = wasInteracting ? session.InteractionText : session.CommandLine;
             }
         }
 
@@ -694,14 +639,18 @@ internal sealed partial class LauncherWindow : Form
                         DrawText(graphics, new(1, row++, message[..Math.Min(message.Length, 29)], 0), palette[^1]);
                     }
                 }
-                DrawText(graphics, new(31, 21, $"Hits {outSession.HitPoints,4}", 0), palette[^1]);
-                DrawText(graphics, new(31, 22, $"Food {outSession.Food,4}", 0), palette[^1]);
-                DrawText(graphics, new(31, 23, $"Exp. {outSession.Experience,4}", 0), palette[^1]);
-                DrawText(graphics, new(31, 24, $"Coin {outSession.Coins,4}", 0), palette[^1]);
-                if (outSession.DungeonFloor is { } floor && !outSession.HidesDungeonLabels)
+                // bdfb: the DS:26c6.. labels at column 31 and the four-wide values at column 36 (bc8f, bcfa, bd65, bdb0).
+                int[] values = [outSession.HitPoints, outSession.Food, outSession.Experience, outSession.Coins];
+                for (int i = 0; i < values.Length; i++)
                 {
-                    DrawText(graphics, new(16, 0, $"Level {floor}", 0), palette[^1]);
-                    DrawText(graphics, new(16, 19, $"{outSession.DungeonFacing}", 0), palette[^1]);
+                    DrawText(graphics, new(31, 21 + i, outSession.StatusLabels[i], 0), palette[^1]);
+                    DrawText(graphics, new(36, 21 + i, $"{values[i],4}", 0), palette[^1]);
+                }
+
+                if (outSession.DungeonLevelLabel is { } level && outSession.DungeonFacingLabel is { } facing && !outSession.HidesDungeonLabels)
+                {
+                    DrawText(graphics, new(16, 0, level, 0), palette[^1]);
+                    DrawText(graphics, new(17, 19, facing, 0), palette[^1]);
                 }
 
                 if (outSession.InteractionCells.Count > 0)

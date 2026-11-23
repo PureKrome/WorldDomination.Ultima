@@ -90,6 +90,56 @@ public sealed class OutTradeTests
     }
 
     [Fact]
+    public void Interact_FoodShopBuy_PlacesTheOfferTextsAndPrintsTheLotsAtTheCursor()
+    {
+        // Arrange. 6de3 places DS:11da, DS:11f9 and DS:1213 under the banner and reads the lots at column 15.
+        var player = InteriorDataFixture.Player(39, 39);
+        Word(player, 0x24, 500);
+        var session = Start(player, GrassMap(), 0x38);
+        _ = session.Enter();
+        int food = session.Food;
+
+        // Act.
+        Keys(session, "TB");
+        string[] offer = [.. session.InteractionLines];
+        Keys(session, "3");
+        string typing = session.InteractionText;
+        Keys(session, "\r");
+        string[] window = [.. session.InteractionLines];
+        string line = session.InteractionText;
+        Keys(session, " ");
+
+        // Assert. 5e6c clears the window and places DS:0da6 at column 18, row 9; "packs food" follows the lots.
+        offer.ShouldContain(text => text.Contains(OutMessageFixture.Text(0x11da), StringComparison.Ordinal)
+            && text.Contains(OutMessageFixture.Text(0x11f2), StringComparison.Ordinal));
+        offer.ShouldContain(text => text.EndsWith(OutMessageFixture.Text(0x11f9), StringComparison.Ordinal));
+        offer.ShouldContain(text => text.EndsWith(OutMessageFixture.Text(0x1213), StringComparison.Ordinal));
+        typing.ShouldEndWith("3");
+        window.Last().ShouldBe(new string(' ', 0x12) + OutMessageFixture.Text(0xda6));
+        line.ShouldEndWith("3" + OutMessageFixture.Text(0x1225));
+        session.Food.ShouldBe(food + 30);
+        session.IsInteracting.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Interact_FoodShopSell_PrintsTheUsedFoodRefusalThenNothing()
+    {
+        // Arrange. 6de3 places DS:11c3 at column 9 and prints DS:0220 at the cursor.
+        var player = InteriorDataFixture.Player(39, 39);
+        var session = Start(player, GrassMap(), 0x38);
+        _ = session.Enter();
+
+        // Act.
+        Keys(session, "TS");
+        string[] window = [.. session.InteractionLines];
+        Keys(session, " ");
+
+        // Assert.
+        window.ShouldContain(new string(' ', 9) + OutMessageFixture.Text(0x11c3));
+        session.InteractionText.ShouldEndWith(OutMessageFixture.Text(0x220));
+    }
+
+    [Fact]
     public void Interact_ReadyAndStats_UseOwnedIndicesWithoutSpendingInventory()
     {
         // Arrange.
@@ -228,8 +278,11 @@ public sealed class OutTradeTests
         // Assert.
         entered.ShouldBeOfType<OutEnterResult.Entered>();
         north.ShouldBe(OutMoveResult.Moved);
-        offers.Count(line => line.Length > 1 && line[1] == ')').ShouldBe(parkedCount == 14 ? 1 : 4);
-        offers.ShouldContain("F) QA Shuttle 1260");
+        offers.Count(line => line.Contains(OutMessageFixture.Text(0x1183), StringComparison.Ordinal)).ShouldBe(parkedCount == 14 ? 1 : 4);
+        // 7052: the letter at column 12, DS:0417 and the name, then DS:1183 and the price four wide at column 23.
+        offers.ShouldContain(
+            (new string(' ', 12) + "f" + OutMessageFixture.Text(0x417) + "QA Shuttle").PadRight(0x17)
+            + OutMessageFixture.Text(0x1183) + "1260");
         stillWaiting.ShouldBeTrue();
         Read(beforeAcknowledgement, 0x24).ShouldBe(668);
         Read(beforeAcknowledgement, 0xa2).ShouldBe(0);
@@ -248,7 +301,7 @@ public sealed class OutTradeTests
         tickWhilePending.ShouldBeFalse();
         saveWhilePending.ShouldBe("OUT is suspended at the SPACE handoff.");
         session.Turns.ShouldBe(boardingTurn);
-        session.InteractionText.ShouldBe("Shuttle boarded. No SPACE yet.");
+        session.InteractionText.ShouldBe(OutMessageFixture.Text(0x270) + "QA Shuttle");
     }
 
     private static void AssertDeparture(
@@ -292,18 +345,18 @@ public sealed class OutTradeTests
     }
 
     [Theory]
-    [InlineData(2999, 2100, 0, 0x11, 'F', "None.")]
-    [InlineData(3001, 1259, 0, 0x11, 'F', "Not enough coins.")]
-    [InlineData(3001, 2100, 0, 0x22, 'F', "None.")]
-    [InlineData(3001, 2100, 14, 0x11, 'A', "None.")]
-    [InlineData(3001, 2100, 14, 0x22, 'F', "Nothing available.")]
+    [InlineData(2999, 2100, 0, 0x11, 'F', true)]
+    [InlineData(3001, 1259, 0, 0x11, 'F', true)]
+    [InlineData(3001, 2100, 0, 0x22, 'F', true)]
+    [InlineData(3001, 2100, 14, 0x11, 'A', true)]
+    [InlineData(3001, 2100, 14, 0x22, 'F', false)]
     public void Interact_DeniedTransportSelection_ChangesOnlyTheTurn(
         uint turns,
         int coins,
         int parkedCount,
         byte packedTerrain,
         char choice,
-        string message)
+        bool nothingPrinted)
     {
         // Arrange.
         byte[] player = ShuttleBuyer(turns, coins, parkedCount);
@@ -323,7 +376,9 @@ public sealed class OutTradeTests
         }
 
         // Assert.
-        session.InteractionText.ShouldBe(message);
+        // 7377 leaves "Transact-Buy: " on the line; 70cf prints DS:0220 after it, but not for the closed shop.
+        string line = (OutMessageFixture.Text(0x1269) + OutMessageFixture.Text(0x12a5)).PadRight(12)[..12] + OutMessageFixture.Text(0x237);
+        session.InteractionText.ShouldBe(nothingPrinted ? line + OutMessageFixture.Text(0x220) : line);
         session.CaptureTransfer().Record.Bytes.ToArray().ShouldBe(expected);
         session.PendingSpaceDeparture.ShouldBeNull();
     }

@@ -156,10 +156,10 @@ public sealed class OverworldSurvivalTests
         session.HitPoints.ShouldBe(148);
         session.TurnMessages.ShouldBe(
         [
-            "QA long archer attacks!",
-            "Missed!",
-            "QA imp attacks! Hit!",
-            " 2 damage"
+            "QA long archer" + OutMessageFixture.Text(0x16e0),
+            OutMessageFixture.Text(0x1e1),
+            "QA imp" + OutMessageFixture.Text(0x16e0) + OutMessageFixture.Text(0x16ea),
+            " 2" + OutMessageFixture.Text(0x20c)
         ]);
         session.TakeSounds().ShouldBe([3, 3, 2]); // 81fc: sound 3 per attack, sound 2 on the hit.
     }
@@ -178,7 +178,8 @@ public sealed class OverworldSurvivalTests
 
         // Assert.
         session.HitPoints.ShouldBe(144);
-        session.TurnMessages.ShouldBe(["QA long archer attacks!", "Hit!  6 damage"]); // a966 pads to two digits.
+        session.TurnMessages.ShouldBe(
+            ["QA long archer" + OutMessageFixture.Text(0x16e0), OutMessageFixture.Text(0x1ac) + " 6" + OutMessageFixture.Text(0x20c)]); // a966 pads to two digits.
     }
 
     [Fact]
@@ -196,7 +197,7 @@ public sealed class OverworldSurvivalTests
 
         // Assert.
         session.HitPoints.ShouldBe(150);
-        session.TurnMessages.ShouldBe(["QA imp attacks! Missed!"]);
+        session.TurnMessages.ShouldBe(["QA imp" + OutMessageFixture.Text(0x16e0) + " " + OutMessageFixture.Text(0x1e1)]);
     }
 
     [Fact]
@@ -354,9 +355,9 @@ public sealed class OverworldSurvivalTests
     }
 
     [Theory]
-    [InlineData(4, "Fire cannons: ")]
-    [InlineData(5, "Fire lasers: ")]
-    public void BeginFire_Vehicle_PromptsForDirectionAndTimeoutSpendsTheTurn(int vehicle, string prompt)
+    [InlineData(4, 0xbdc)]
+    [InlineData(5, 0xbe6)]
+    public void BeginFire_Vehicle_PromptsForDirectionAndTimeoutSpendsTheTurn(int vehicle, int promptOffset)
     {
         // Arrange. 53da prints DS:0bd0 plus DS:0bdc or DS:0be6, then 1072 waits like A)ttack.
         var session = Start(Player(vehicle));
@@ -368,7 +369,7 @@ public sealed class OverworldSurvivalTests
 
         // Assert.
         result.ShouldBe(OutAttackResult.AwaitingDirection);
-        session.FirePrompt.ShouldBe(prompt);
+        session.FirePrompt.ShouldBe(OutMessageFixture.Text(0xbd0) + OutMessageFixture.Text(promptOffset));
         session.IsAiming.ShouldBeFalse();
         session.IsFiring.ShouldBeFalse();
         session.Turns.ShouldBe(StartingTurns + 1);
@@ -437,7 +438,7 @@ public sealed class OverworldSurvivalTests
 
         // Assert. 53da prints DS:0bd0 + DS:0bd6 ("Fire what?") and plays sound 1.
         result.ShouldBe(OutAttackResult.CannotAttack);
-        session.FireRefusal.ShouldBe("Fire what?");
+        session.FireRefusal.ShouldBe(OutMessageFixture.Text(0xbd0) + OutMessageFixture.Text(0xbd6));
         session.IsAiming.ShouldBeFalse();
         session.TakeSounds().ShouldBe([1]);
         session.Turns.ShouldBe(StartingTurns + 1);
@@ -579,9 +580,9 @@ public sealed class OverworldSurvivalTests
         (view[first], view[last]).ShouldBe(((byte)15, (byte)15));
         view.Count(pixel => pixel != 0).ShouldBe(2);
         deathSounds.ShouldBe([2, 2, 2]);
-        atDeath.ShouldBe(["QA Walker, thou art dead"]);
+        atDeath.ShouldBe(["QA Walker" + OutMessageFixture.Text(0x39fa)]);
         beforePause.ShouldBe(atDeath);
-        afterPause.ShouldBe(["QA Walker, thou art dead", "Attempting resurrection!"]);
+        afterPause.ShouldBe(["QA Walker" + OutMessageFixture.Text(0x39fa), OutMessageFixture.Text(0x3a0a)]);
         session.IsDead.ShouldBeFalse();
         recoverySounds.ShouldBe([5]);
         session.TurnMessages.ShouldBe(afterPause); // Left on screen until the next command.

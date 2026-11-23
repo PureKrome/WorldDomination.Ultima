@@ -8,7 +8,9 @@ internal sealed class OutTavern(OutRecord record, DungeonRandom random, OutExecu
 {
     internal const byte Counter = 0x3d;
     private const int WisdomAttribute = 5, MinimumWisdom = 5, TipChance = 0x4b;
-    private const string Nothing = "nothing", Ale = "ale";
+    private string Nothing => executable.TextAt(OutText.NoneLower);
+
+    private string Ale => executable.TextAt(0x113f);
 
     // 5ec9 cases 1..7 (case 0 is the seduction, case 8 the Mondain story): column, row, text offset.
     private static readonly (int Column, int Row, int Text)[][] Tips =
@@ -41,7 +43,7 @@ internal sealed class OutTavern(OutRecord record, DungeonRandom random, OutExecu
             // 622c's non-'B' branch: DS:1143 and DS:115b on rows 8 and 9, then DS:0220 on the command line.
             return dialogue.TavernScreen(
                 Nothing,
-                Lines(visit, [(8, 8, "We have plenty of booze"), (0x11, 9, "already!")]),
+                Lines(visit, Texts([(8, 8, 0x1143), (0x11, 9, 0x115b)])),
                 () => Nothing);
         }
 
@@ -50,7 +52,7 @@ internal sealed class OutTavern(OutRecord record, DungeonRandom random, OutExecu
             // No sound: the shared refusal sound is played by 5ea4, which the tavern does not use.
             return dialogue.TavernScreen(
                 Nothing,
-                Lines(visit, [(0xc, 7, "Thou art broke!"), (8, 10, "Come back when thou hast"), (10, 11, "some money to spend.")]),
+                Lines(visit, Texts([(0xc, 7, 0x10d0), (8, 10, 0x10e0), (10, 11, 0x10f9)])),
                 () => Nothing);
         }
 
@@ -58,7 +60,7 @@ internal sealed class OutTavern(OutRecord record, DungeonRandom random, OutExecu
         visit.Drinks++;
         return dialogue.TavernScreen(
             Ale,
-            Lines(visit, [(8, 7, "The tavern keeper sayeth:"), (9, 10, "Here, have a cold one!")]),
+            Lines(visit, Texts([(8, 7, 0x110e), (9, 10, 0x1128)])),
             () => AfterDrink(visit));
     }
 

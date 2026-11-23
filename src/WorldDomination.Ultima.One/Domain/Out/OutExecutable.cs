@@ -59,6 +59,9 @@ internal sealed class OutExecutable(byte[] data)
         return Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]);
     }
 
+    /// <summary>The string a pointer table entry refers to, as passed to a043; empty when out of range.</summary>
+    internal string TableText(int table, int index) => TextAt(Word(table, index));
+
     private string? Text(int table, int index)
     {
         var bytes = FromPointer(table, index);

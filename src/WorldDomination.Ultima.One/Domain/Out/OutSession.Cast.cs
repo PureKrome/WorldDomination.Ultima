@@ -14,7 +14,11 @@ public sealed partial class OutSession
     public bool IsCasting => _castSpell >= 0;
 
     /// <summary>The command line of the last C)ast step (19ff: DS:038e plus the spell name, or DS:0385).</summary>
-    public string CastLine { get; private set; } = string.Empty;
+    public string CastLine
+    {
+        get => CommandLine;
+        private set => CommandLine = value;
+    }
 
     /// <summary>
     /// Starts C)ast in a town, a castle or outdoors (cmd_cast, 19ff), optionally with a direction for
@@ -30,14 +34,14 @@ public sealed partial class OutSession
         BeforeKeyCommand();
         if (Zone != OutZone.Overworld)
         {
-            CastLine = "Cast -- Hmmmm... no effect!"; // DS:0385 and DS:034c.
+            CastLine = Text(OutText.CastDash) + Text(OutText.PrayerIgnored); // DS:0385 and DS:034c.
             Play(SpellFailureSound);
             AfterCommand();
             return OutCastResult.NoEffect;
         }
 
         int spell = _record.Inventory.Readied(OutItemKind.Spell);
-        CastLine = $"Cast {_itemNames.Get(OutItemKind.Spell, spell)}";
+        CastLine = Text(OutText.CastWord) + _itemNames.Get(OutItemKind.Spell, spell);
         if (spell == PrayerSpell)
         {
             var prayer = Pray();
@@ -47,7 +51,7 @@ public sealed partial class OutSession
 
         if (_record.Inventory.Owned(OutItemKind.Spell, spell) == 0)
         {
-            _turnMessages.Add("You've used up that spell!"); // DS:0394.
+            _turnMessages.Add(Text(OutText.UsedUp)); // DS:0394.
             Play(SpellFailureSound);
             AfterCommand();
             return OutCastResult.UsedUp;
@@ -56,13 +60,13 @@ public sealed partial class OutSession
         _record.Inventory.ChangeOwned(OutItemKind.Spell, spell, -1);
         if (spell is not (MissileSpell or KillSpell))
         {
-            _turnMessages.Add("Failed, dungeon spell only!"); // DS:03af.
+            _turnMessages.Add(Text(OutText.DungeonSpellOnly)); // DS:03af.
             Play(SpellFailureSound);
             AfterCommand();
             return OutCastResult.DungeonSpellOnly;
         }
 
-        CastLine += ": "; // 18fc prints DS:0237 and waits for the direction.
+        CastLine += Text(OutText.ColonSpace); // 18fc prints DS:0237 and waits for the direction.
         _polls = 0;
         IsAiming = true;
         _castSpell = spell;
@@ -93,13 +97,13 @@ public sealed partial class OutSession
     {
         if (aim is not { } direction && !timedOut)
         {
-            CastLine += "Nothing"; // DS:01e9; the charge is returned.
+            CastLine += Text(OutText.Nothing); // DS:01e9; the charge is returned.
             _record.Inventory.ChangeOwned(OutItemKind.Spell, spell, 1);
             return OutCastResult.Nothing;
         }
 
         CastLine += _itemNames.DirectionName(aim is { } named ? (int)named : 0);
-        string incantation = spell == MissileSpell ? "\"DELCIO-ERE-UI\" " : "\"INTERFICIO-NUNC!\" "; // DS:0360, DS:0371.
+        string incantation = Text(spell == MissileSpell ? OutText.MissileIncantation : OutText.KillIncantation); // DS:0360, DS:0371.
         int damage = KillDamage;
         if (spell == MissileSpell)
         {
@@ -116,7 +120,7 @@ public sealed partial class OutSession
             || _survival.Random.Next(1, 100) < _record.Wisdom + CastBonus;
         if (!succeeds)
         {
-            _turnMessages.Add(incantation + "Failed!"); // DS:032a.
+            _turnMessages.Add(incantation + Text(OutText.SpellFailed)); // DS:032a.
             Play(SpellFailureSound);
             return OutCastResult.Failed;
         }
@@ -128,7 +132,7 @@ public sealed partial class OutSession
             return OutCastResult.NoTarget;
         }
 
-        return _survival.CastRay(ray, _waterPhase, Play, damage) switch
+        return _survival.CastRay(ray, _waterPhase, _turnMessages, Play, damage) switch
         {
             OutAttackResult.Hit => OutCastResult.Hit,
             OutAttackResult.Killed => OutCastResult.Killed,
@@ -154,19 +158,19 @@ public sealed partial class OutSession
 
         if (_survival.Random.Next(1, 100) < PrayerBanishChance && BanishNearbyMonster())
         {
-            _turnMessages.Add("Monster removed!"); // DS:033b.
+            _turnMessages.Add(Text(OutText.MonsterRemoved)); // DS:033b.
             Play(SpellSound);
             return OutCastResult.Banished;
         }
 
-        _turnMessages.Add("Hmmmm... no effect!"); // DS:034c.
+        _turnMessages.Add(Text(OutText.PrayerIgnored)); // DS:034c.
         Play(SpellFailureSound);
         return OutCastResult.PrayerIgnored;
     }
 
     private OutCastResult Blessed()
     {
-        _turnMessages.Add(" Shazam!"); // DS:0332.
+        _turnMessages.Add(Text(OutText.ShazamSpaced)); // DS:0332.
         Play(SpellSound);
         return OutCastResult.Blessed;
     }
