@@ -11,7 +11,6 @@ internal sealed partial class LauncherWindow
     private MondainSession? _mondain;
     private MondainAssets? _mondainAssets;
     private string? _mondainLoadError;
-    private string _mondainCommand = string.Empty;
     private long _mondainClock, _mondainPolls;
     private long? _mondainLossClock;
     private Keys _mondainPrompt;
@@ -162,6 +161,12 @@ internal sealed partial class LauncherWindow
                 Keys.C => encounter.Cast(),
                 Keys.G => encounter.Get(),
                 Keys.Space => encounter.Pass(),
+                Keys.I => encounter.Inform(),
+                Keys.N => encounter.Noise(),
+                // Z)tats (478e) is not ported here yet; DOS answers it, so it must not read as "Huh?".
+                Keys.Z => MondainAction.Ignored,
+                _ when MondainRefusalFor(key) is { } refusal => encounter.Refuse(refusal),
+                _ when IsMondainTypedKey(key) => encounter.Unrecognized(),
                 _ => MondainAction.Ignored
             };
             if (result != MondainAction.Ignored)
@@ -170,6 +175,31 @@ internal sealed partial class LauncherWindow
             }
         }
     }
+
+    // The 13 refusal entries of the table at CS:20b1.
+    private static MondainRefusal? MondainRefusalFor(Keys key) => key switch
+    {
+        Keys.B => MondainRefusal.Board,
+        Keys.D => MondainRefusal.Drop,
+        Keys.E => MondainRefusal.Enter,
+        Keys.F => MondainRefusal.Fire,
+        Keys.H => MondainRefusal.Hyperjump,
+        Keys.K => MondainRefusal.Klimb,
+        Keys.O => MondainRefusal.Open,
+        Keys.Q => MondainRefusal.Quit,
+        Keys.S => MondainRefusal.Steal,
+        Keys.T => MondainRefusal.Transact,
+        Keys.U => MondainRefusal.Unlock,
+        Keys.V => MondainRefusal.View,
+        Keys.X => MondainRefusal.Xit,
+        _ => null
+    };
+
+    // Any DOS keystroke that is not in the table prints "Huh?" (055f); bare modifiers are not keystrokes.
+    private static bool IsMondainTypedKey(Keys key) => key is Keys.Escape or Keys.Enter or Keys.Back or Keys.Tab
+        or >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or >= Keys.NumPad0 and <= Keys.NumPad9
+        or >= Keys.F1 and <= Keys.F10 or >= Keys.Oem1 and <= Keys.Oem102 or Keys.Multiply or Keys.Add
+        or Keys.Subtract or Keys.Decimal or Keys.Divide;
 
     private static OutDirection? MondainAttackShortcut(Keys key) => key switch
     {
@@ -206,7 +236,7 @@ internal sealed partial class LauncherWindow
             };
             if (_mondainEquipment is null && (direction is not null || IsMondainPromptReply(key)))
             {
-                FinishMondainCommand(encounter.ReadyWeapon(null));
+                FinishMondainCommand(encounter.CancelReady());
             }
             else
             {
@@ -233,26 +263,11 @@ internal sealed partial class LauncherWindow
     private static bool IsMondainPromptReply(Keys key) => key is Keys.Escape or Keys.Space or Keys.Enter or Keys.Back
         or >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or >= Keys.NumPad0 and <= Keys.NumPad9;
 
+    // The session's Log is the DOS message area; the command result needs no host text.
     private void FinishMondainCommand(MondainAction action)
     {
         _mondainPrompt = Keys.None;
         _mondainEquipment = null;
-        _mondainCommand = action switch
-        {
-            MondainAction.Burned => "Burned.",
-            MondainAction.Hit => "Hit Mondain.",
-            MondainAction.NoGem => "No gem within reach.",
-            MondainAction.GemDestroyed => "The gem is destroyed!",
-            MondainAction.Unstocked => "No spell charges.",
-            MondainAction.SpellFailed => "The spell failed.",
-            MondainAction.SpellSucceeded => "The spell took effect.",
-            _ => action.ToString()
-        };
-        if (_mondain?.EnemyMessage is { } enemyMessage)
-        {
-            _mondainCommand = enemyMessage;
-        }
-
         ResetMondainPollClock();
         DrawFrame();
     }
@@ -343,14 +358,20 @@ internal sealed partial class LauncherWindow
         MondainSession encounter,
         int ink)
     {
-        string prompt = _mondainPrompt switch
+        // 3c7c leaves the newest line on row 23 and the cursor on row 24, where an open prompt is printed.
+        string? prompt = _mondainPrompt switch
         {
-            Keys.A => "Attack - direction?",
-            Keys.C => "Cast - direction?",
-            Keys.R => _mondainEquipment is { } equipment ? $"Ready {equipment}:" : "Ready: Weapon, Armour, Spell?",
-            _ => _mondainCommand
+            Keys.A => encounter.AttackPrompt,
+            Keys.C => encounter.CastPrompt,
+            Keys.R => encounter.ReadyPromptFor(_mondainEquipment),
+            _ => null
         };
-        DrawText(graphics, new(1, 21, prompt, 0), ink);
+        for (int row = 0; row < encounter.Log.Count; row++)
+        {
+            string text = row == encounter.Log.Count - 1 && prompt is not null ? prompt : encounter.Log[row];
+            DrawText(graphics, new(1, 21 + row, text[..Math.Min(text.Length, 30)], 0), ink);
+        }
+
         DrawText(graphics, new(31, 21, $"Hits {encounter.Health,4}", 0), ink);
         DrawText(graphics, new(31, 22, $"Food {encounter.Food,4}", 0), ink);
         DrawText(graphics, new(31, 23, $"Exp. {encounter.Experience,4}", 0), ink);

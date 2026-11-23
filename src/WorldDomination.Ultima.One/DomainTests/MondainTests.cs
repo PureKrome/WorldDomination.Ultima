@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class MondainTests
 {
-    private const int Data = 0x200 + 0x5970, Grid = Data + 0x194;
+    internal const int Data = 0x200 + 0x5970, Grid = Data + 0x194;
     private static readonly OutHandoff Handoff = new(VideoAdapter.Ega, 2);
 
     [Fact]
@@ -457,7 +457,7 @@ public sealed class MondainTests
 
         // Act.
         encounter.Pass();
-        string? first = encounter.EnemyMessage;
+        string? first = encounter.Messages.Count > 1 ? encounter.Messages[^1] : null;
         encounter.Pass();
 
         // Assert.
@@ -678,7 +678,7 @@ public sealed class MondainTests
             DateTimeOffset.UnixEpoch);
 
         // Assert.
-        reads.ShouldBe([("MONDAIN.EXE", Data + 0xf68), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        reads.ShouldBe([("MONDAIN.EXE", Data + 0x1dd0), (mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
         bundle.Ending.Length.ShouldBe(320 * 168);
         session.CastNeedsDirection.ShouldBeTrue();
         session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Fixture spell");
@@ -760,7 +760,7 @@ public sealed class MondainTests
         next.ShouldBe(2);
     }
 
-    private static MondainSession Start(
+    internal static MondainSession Start(
         byte[] executable,
         byte[] player,
         Func<int, int, int>? roll = null) => MondainSession.Start(
@@ -768,11 +768,11 @@ public sealed class MondainTests
         ReadArena(executable),
         roll ?? High);
 
-    private static int High(int _, int maximum) => maximum;
+    internal static int High(int _, int maximum) => maximum;
 
-    private static MondainArena ReadArena(byte[] executable) => MondainArena.Read(executable).ShouldNotBeNull();
+    internal static MondainArena ReadArena(byte[] executable) => MondainArena.Read(executable).ShouldNotBeNull();
 
-    private static byte[] Executable(
+    internal static byte[] Executable(
         MondainPosition player,
         MondainPosition boss,
         int bossHealth)
@@ -793,7 +793,7 @@ public sealed class MondainTests
         return exe;
     }
 
-    private static byte[] Player(int health, int food)
+    internal static byte[] Player(int health, int food)
     {
         var player = new byte[PlayerRecord.Size];
         Word(player, 0x16, health);
@@ -804,14 +804,14 @@ public sealed class MondainTests
         return player;
     }
 
-    private static void Tile(
+    internal static void Tile(
         byte[] exe,
         MondainPosition p,
         byte tile) => exe[Grid + p.X * 9 + p.Y] = tile;
 
     private static short ReadWord(PlayerRecord record, int offset) => BinaryPrimitives.ReadInt16LittleEndian(record.Bytes[offset..]);
 
-    private static void Word(
+    internal static void Word(
         byte[] bytes,
         int offset,
         int value) => BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(offset), (short)value);

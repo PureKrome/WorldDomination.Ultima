@@ -17,7 +17,23 @@ public sealed partial class MondainSession
         IsActive = true;
         int weapon = Read(WeaponOffset);
         int range = weapon is >= 0 and < 16 ? _arena.WeaponRange(weapon) : 0;
-        return range <= 0 || direction is null ? MondainAction.Cancelled : Trace(
+        Print(MondainText.AttackWith);
+        Print(_arena.WeaponShortName(weapon) ?? string.Empty);
+        if (range <= 0)
+        {
+            Line(MondainText.WeaponQuestion);
+            return MondainAction.Cancelled;
+        }
+
+        Print(MondainText.Colon);
+        if (direction is null)
+        {
+            Line(MondainText.Nothing);
+            return MondainAction.Cancelled;
+        }
+
+        Line(Direction(direction.Value));
+        return Trace(
             direction.Value,
             range,
             Roll(2, Read(StrengthOffset) + weapon * 3),
@@ -48,6 +64,9 @@ public sealed partial class MondainSession
                 }
 
                 ChangeBossHealth(-damage);
+                Print(MondainText.HitMondain);
+                PrintNumber(damage);
+                Line(MondainText.Damage);
                 return MondainAction.Hit;
             }
 
@@ -57,6 +76,7 @@ public sealed partial class MondainSession
             }
         }
 
+        Line(MondainText.Missed);
         return MondainAction.Missed;
     }
 
@@ -104,7 +124,7 @@ public sealed partial class MondainSession
             // 187a-189c: while dormant, one roll(1,200) below 17 prints the chanting message.
             if (Roll(1, 200) < ChantingChance)
             {
-                EnemyMessage = _arena.Message(ChantingMessage);
+                Line(ChantingMessage);
             }
 
             return;
@@ -119,9 +139,15 @@ public sealed partial class MondainSession
         int distance = Player.DistanceTo(Boss);
         if (distance == 1 && Form == MondainForm.Standing)
         {
+            // 1664: "Attacked by Mondain!" precedes the hit roll.
+            Line(MondainText.Attacked);
             if (Roll(1, 255) <= (185 - Read(StaminaOffset) / 2 + Read(ArmourOffset) * 8) * 2)
             {
-                DamagePlayer(Health / 32 + Roll(1, 20));
+                HitPlayer(Health / 32 + Roll(1, 20));
+            }
+            else
+            {
+                Line(MondainText.Missed);
             }
         }
         else if (distance < SpellReach && Roll(1, 255) < 128 && Form == MondainForm.Standing)
@@ -136,18 +162,25 @@ public sealed partial class MondainSession
 
     private void EnemyCast()
     {
+        bool landed;
+        Print(MondainText.Casts);
         switch (Roll(1, 238) % 3)
         {
             case 0:
-                if (Roll(1, 255) < (195 - (Read(WisdomOffset) + Read(IntelligenceOffset) / 2)) * 2)
+                Line(MondainText.MagicMissile);
+                landed = Roll(1, 255) < (195 - (Read(WisdomOffset) + Read(IntelligenceOffset) / 2)) * 2;
+                if (landed)
                 {
-                    DamagePlayer(Roll(1, 100));
+                    HitPlayer(Roll(1, 100));
                 }
 
                 break;
             case 1:
-                if (Roll(1, 200) > 140)
+                Line(MondainText.MindBlaster);
+                landed = Roll(1, 200) > 140;
+                if (landed)
                 {
+                    Line(MondainText.StatsReduced);
                     for (int offset = StrengthOffset; offset <= IntelligenceOffset; offset += sizeof(short))
                     {
                         int stat = Read(offset);
@@ -156,15 +189,31 @@ public sealed partial class MondainSession
                 }
 
                 break;
-            case 2:
-                if (Roll(1, 200) > 140)
+            default:
+                Line(MondainText.PsionicShock);
+                landed = Roll(1, 200) > 140;
+                if (landed)
                 {
                     int damage = Health / 32;
-                    DamagePlayer(damage > 255 ? damage - 254 : damage);
+                    HitPlayer(damage > 255 ? damage - 254 : damage);
                 }
 
                 break;
         }
+
+        if (!landed)
+        {
+            Line(MondainText.Missed);
+        }
+    }
+
+    // 161e: "Hit! n damage!", then the hit points are reduced and redrawn.
+    private void HitPlayer(int damage)
+    {
+        Print(MondainText.HitPlayer);
+        PrintNumber(damage);
+        Line(MondainText.Damage);
+        DamagePlayer(damage);
     }
 
     private void MoveBoss()
