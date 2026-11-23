@@ -46,7 +46,9 @@ The issue is closed in step 5, so it does not wait for `main` to be pushed.
 
 Run these as parallel subagents, each in its role and each independent of the author. They read
 the worktree and report pass or fail with findings; they do not edit it. Give each one the issue,
-the worktree path and the squashed commit (`git show main..HEAD`).
+the worktree path and the squashed commit (`git show main..HEAD`). Run every final check at the
+[standard tier](agents/README.md#model-tiers) (Sonnet in Claude Code), even for a role whose
+default is light.
 
 | Check | Role | Passes when |
 |---|---|---|
