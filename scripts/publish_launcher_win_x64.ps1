@@ -8,8 +8,17 @@ if (!$IsWindows) {
     throw 'Publish the launcher on Windows.'
 }
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+$exeName = 'WorldDomination.Ultima.Launcher.Application.exe'
 if (Test-Path -LiteralPath $output) {
-    throw "Publish output must be a new directory: $output"
+    # A previous publish of this script (an empty folder, or one holding just this exe) is replaced. Anything else is refused, never deleted.
+    $item = Get-Item -LiteralPath $output -Force
+    $existing = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $output -Force) } else { $null }
+    $isPreviousPublish = $item.PSIsContainer -and !($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+        ($existing.Count -eq 0 -or ($existing.Count -eq 1 -and $existing[0].Name -ceq $exeName -and !$existing[0].PSIsContainer))
+    if (!$isPreviousPublish) {
+        throw "Publish output must be a new directory or a previous publish (an empty folder or one holding just $exeName): $output"
+    }
+    Remove-Item -LiteralPath $output -Recurse -Force
 }
 
 # Trimmed, compressed, self-contained single file. Trim warnings are errors (Directory.Build.props), so a dirty trim fails here.
@@ -18,7 +27,6 @@ dotnet publish $project --configuration Release --runtime win-x64 --self-contain
     -p:PublishSingleFile=true -p:PublishTrimmed=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=None -p:DebugSymbols=false --output $output
 
-$exeName = 'WorldDomination.Ultima.Launcher.Application.exe'
 $entries = @(Get-ChildItem -LiteralPath $output -Force)
 if ($entries.Count -ne 1 -or $entries[0].Name -cne $exeName -or $entries[0].PSIsContainer -or
     ($entries[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {

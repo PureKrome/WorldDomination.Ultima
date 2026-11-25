@@ -7,3 +7,4 @@ work/
 /analysis/ghidra-out/
 *.rep/
 *.gpr
+/output/
