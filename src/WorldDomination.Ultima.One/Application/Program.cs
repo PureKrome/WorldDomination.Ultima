@@ -1,12 +1,16 @@
+using System.Runtime.InteropServices;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Application;
 
-internal static class Program
+internal static partial class Program
 {
     private const string Usage = """
         Usage: WorldDomination.Ultima.One.Application [--game-dir <path>] [--save-dir <path>] [--video cga|ega|tandy] [original argument]
+               WorldDomination.Ultima.One.Application --check [--game-dir <path>] [--save-dir <path>]
+
+        --check prints one JSON object describing whether the game can start, then exits (0 ready, 1 not ready, 2 bad arguments). It opens no window.
 
         --game-dir is for assets only and applies to this run. Without it the game folder in settings.json is used, then the Steam default.
         Saves default to %LOCALAPPDATA%\WorldDomination.Ultima\One\Saves.
@@ -16,6 +20,11 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Contains("--check"))
+        {
+            return RunCheck(args);
+        }
+
         ApplicationConfiguration.Initialize();
         System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
 
@@ -52,6 +61,78 @@ internal static class Program
             return 1;
         }
     }
+
+    private static int RunCheck(string[] args)
+    {
+        // This is a WinExe: attach to the parent console so output works when started from a console. A redirected pipe or file is inherited as is.
+        const uint AttachParentProcess = 0xFFFFFFFF;
+        AttachConsole(AttachParentProcess);
+        try
+        {
+            var (commandLineDirectory, saveDirectory, _, originalArgument) = ParseOptions(args.Where(arg => arg != "--check").ToArray());
+            if (args.Contains("--video") || originalArgument is not null)
+            {
+                throw new ArgumentException("--check cannot be combined with --video or an original argument.");
+            }
+
+            string? settingsPath = SettingsLocation.Resolve(SettingsEnvironment.Current());
+            var settings = new GameSettingsService(new FileSettingsStore(), settingsPath);
+            var result = GameCheck.Run(
+                settings,
+                commandLineDirectory,
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steamapps\common\Ultima I"),
+                saveDirectory,
+                settingsPath);
+            WriteStandardOutput(result.ToJson() + Environment.NewLine);
+            return result.ExitCode;
+        }
+        catch (ArgumentException ex)
+        {
+            WriteStandardError($"{ex.Message}{Environment.NewLine}{Usage}{Environment.NewLine}");
+            return 2;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            WriteStandardError(ex.Message + Environment.NewLine);
+            return 1;
+        }
+    }
+
+    private static void WriteStandardOutput(string text) => Write(OrConsole(Console.OpenStandardOutput()), text);
+
+    private static void WriteStandardError(string text) => Write(OrConsole(Console.OpenStandardError()), text);
+
+    // A WinExe started from a console without a redirect has no standard handles, even after AttachConsole, so .NET hands back
+    // Stream.Null. Write straight to the attached console instead; with no console at all the text is dropped.
+    private static Stream OrConsole(Stream stream)
+    {
+        if (stream != Stream.Null)
+        {
+            return stream;
+        }
+
+        try
+        {
+            return new FileStream(@"\\.\CONOUT$", FileMode.Open, FileAccess.Write);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Stream.Null;
+        }
+    }
+
+    private static void Write(Stream stream, string text)
+    {
+        using (stream)
+        {
+            stream.Write(new System.Text.UTF8Encoding(false).GetBytes(text));
+            stream.Flush();
+        }
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AttachConsole(uint processId);
 
     private static (string? Directory, string SaveDirectory, VideoAdapter Adapter, string? OriginalArgument) ParseOptions(string[] args)
     {

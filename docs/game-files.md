@@ -32,6 +32,45 @@ files and `CASTLE.4` / `CASTLE.16` (`GameFileInspection` in the Domain project).
 under the largest minimum size any loader needs; trailing bytes are accepted. Any problem is shown in the
 startup box and exits with code 1.
 
+### Check mode (`--check`)
+
+`--check` runs the same game-folder choice (see below) and save-folder choice as a normal start, then the proof-of-purchase and file checks above, and
+prints the result. It opens no window, plays no intro and writes no file (not even the save folder). The separate launcher (U1-10) runs the game
+exe this way and reads the result; it never references game code. It works from the WinForms exe: output goes to the redirected or inherited
+standard output (`& exe --check | Out-String` works, and so does a parent console). Only `--game-dir` and `--save-dir` may be combined with it.
+
+Exit code: `0` ready, `1` not ready (or a folder that cannot be read), `2` bad arguments (a message goes to stderr, nothing to stdout).
+
+Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later versions may add properties; read the ones you know.
+
+| Property | Type | Meaning |
+|---|---|---|
+| `schemaVersion` | number | Always `1` for this shape. |
+| `game` | string | `ultima1`. |
+| `ready` | bool | True when no executable and no data file is missing or too short. |
+| `gameDirectory` | string | The full path that was checked. |
+| `gameDirectorySource` | string | `commandLine`, `settings` or `default`. |
+| `saveDirectory` | string | The full save path (`--save-dir` or the [U1-07](decisions.md#u1-07-m1-save-storage) default). Not checked or created. |
+| `settingsPath` | string or null | Where `settings.json` is looked for (U1-09), or null when the OS gives no per-user folder. |
+| `missingExecutables` | string list | The proof-of-purchase EXEs not found. |
+| `files` | list | One entry per data file that is not ok: `name`, `state` (`missing` or `tooShort`), `size` (0 when missing) and `minimumSize`. |
+
+```json
+{
+  "schemaVersion": 1,
+  "game": "ultima1",
+  "ready": false,
+  "gameDirectory": "D:\\Games\\Ultima I",
+  "gameDirectorySource": "settings",
+  "saveDirectory": "C:\\Users\\Me\\AppData\\Local\\WorldDomination.Ultima\\One\\Saves",
+  "settingsPath": "C:\\Users\\Me\\Documents\\Games\\world-domination.ultima\\ultima1\\settings.json",
+  "missingExecutables": ["MONDAIN.EXE"],
+  "files": [
+    { "name": "MAP.BIN", "state": "tooShort", "size": 3, "minimumSize": 13104 }
+  ]
+}
+```
+
 ### Game settings (`settings.json`)
 
 The game reads one optional file, `settings.json`, from the per-user data root

@@ -3,6 +3,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>$(TargetFramework)-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- Needed only by the generated P/Invoke stub for AttachConsole (check mode).-->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>..\..\..\assets\branding\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
