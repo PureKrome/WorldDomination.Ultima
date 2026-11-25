@@ -11,13 +11,17 @@ public static class LauncherAssets
 
     public static string CastleFileName(VideoAdapter adapter) => adapter == VideoAdapter.Cga ? "CASTLE.4" : "CASTLE.16";
 
+    private const int CgaBankSize = 0x2000, CgaRowBytes = LauncherSession.Width / 4;
+
+    internal static int CastleFileSize(VideoAdapter adapter) => adapter == VideoAdapter.Cga
+        ? CgaBankSize + LauncherSession.Height / 2 * CgaRowBytes
+        : LauncherSession.Height * (LauncherSession.Width / 2);
+
     internal static byte[] DecodeCastle(ReadOnlySpan<byte> file, VideoAdapter adapter)
     {
         bool cga = adapter == VideoAdapter.Cga;
-        const int cgaBankSize = 0x2000, cgaRowBytes = LauncherSession.Width / 4;
-        int expected = cga
-            ? cgaBankSize + LauncherSession.Height / 2 * cgaRowBytes
-            : LauncherSession.Height * (LauncherSession.Width / 2);
+        const int cgaBankSize = CgaBankSize, cgaRowBytes = CgaRowBytes;
+        int expected = CastleFileSize(adapter);
         if (file.Length < expected)
         {
             throw new InvalidDataException($"{CastleFileName(adapter)} must contain at least {expected} bytes (found {file.Length}).");

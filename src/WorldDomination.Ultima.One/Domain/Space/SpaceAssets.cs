@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 /// <summary>Read-only sprite banks for the supported DOS SPACE flight; the SPACE executable is never read.</summary>
 public sealed class SpaceAssets
 {
-    private const int FlightBankSize = 7296, FightBankSize = 3192;
+    internal const int FlightBankSize = 7296, FightBankSize = 3192;
     private readonly byte[] _ships, _fighters;
 
     private SpaceAssets(VideoAdapter adapter, byte[] ships, byte[] fighters)

@@ -28,6 +28,13 @@ internal static class Program
         {
             var (directory, saveDirectory, adapter, originalArgument) = ParseOptions(args);
             ProofOfPurchase.Require(directory);
+            var files = GameFileInspection.Inspect(directory);
+            if (!files.IsOk)
+            {
+                MessageBox.Show(files.ToMessage(), "Ultima I - startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return 1;
+            }
+
             var storage = new PlayerSlotStorage(saveDirectory, directory);
             var session = new LauncherSession(adapter, originalArgument);
             using var window = new LauncherWindow(session, directory, storage);

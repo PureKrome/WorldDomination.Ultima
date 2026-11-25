@@ -26,6 +26,12 @@ The port never reads the executables: their text and data are ported into
 source ([U1-16](decisions.md#ultima-i-mvp-decision-register)), and startup only checks that all five
 are present. The rest of this section applies to the data files below.
 
+Startup also inspects the 20 data files that CGA, EGA and Tandy need, whatever `--video` selects: the `.BIN`
+files and `CASTLE.4` / `CASTLE.16` (`GameFileInspection` in the Domain project). The player files
+(`PLAYER1.U1`–`PLAYER4.U1`, `inuse.u1`) are saves, not game data, and are not checked. Each file is ok, missing or too short, where too short means
+under the largest minimum size any loader needs; trailing bytes are accepted. Any problem is shown in the
+startup box and exits with code 1.
+
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known
 DOS layouts. Trailing bytes are tolerated if the required data still passes
