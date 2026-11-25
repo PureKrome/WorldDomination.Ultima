@@ -87,6 +87,9 @@ public sealed partial class GameRunner
         ProcessedOutTicks = 0;
     }
 
+    /// <summary>Asks the host to redraw the scene now (after the overlay closes or the character is edited, when nothing else would).</summary>
+    public void RedrawScene() => _host.Redraw();
+
     /// <summary>Sets what the host draws that depends on the clock; call it before each compose.</summary>
     public void PrepareFrame()
     {

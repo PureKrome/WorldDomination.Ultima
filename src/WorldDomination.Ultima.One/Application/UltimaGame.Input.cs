@@ -55,8 +55,14 @@ internal sealed partial class UltimaGame
         // A key the router handles makes no character, as ProcessCmdKey returning true stopped the WinForms KeyPress.
         // SDL sends the key-down before its text, so each key-down decides for the text event that follows it.
         // The overlay key is the physical key left of 1 whatever it types on this layout, so it reaches the router as Oem3.
-        var key = _overlayKeys.Map((int)e.Key, MonoGameKeyMap.ToHostKey((int)e.Key), OverlayKeyDown());
-        _suppressText = _input.PressKey(new HostKeyEvent(key, CurrentModifiers()));
+        var press = _overlayKeys.KeyDown((int)e.Key, MonoGameKeyMap.ToHostKey((int)e.Key), OverlayKeyDown());
+        if (press.Toggle && _input.PressOverlayKey())
+        {
+            _suppressText = true; // The toggle took the key; its character is not typed. In GEN name entry it declines and types.
+            return;
+        }
+
+        _suppressText = _input.PressKey(new HostKeyEvent(press.Key, CurrentModifiers()));
     }
 
     private GameOverlay CreateOverlay(OverlaySetup setup)
@@ -96,17 +102,14 @@ internal sealed partial class UltimaGame
     private static bool OverlayKeyDown() =>
         SdlNative.IsScancodeDown(SdlNative.ScancodeGrave) ?? Keyboard.GetState().IsKeyDown(Keys.OemTilde);
 
-    // Edge-detected once per update, before the game advances: a press toggles the overlay (which pauses or resumes the game),
-    // a held key does not repeat. In GEN name entry the router declines the key and it types its character instead.
+    // The key-down event toggles first (a tap shorter than one frame never shows in this poll); this once-per-update sample, before the game
+    // advances, catches layouts where the event was not recognised. The mapper lets only one of them toggle per press, and a held key not at all.
     private void PollOverlayKey()
     {
-        bool down = OverlayKeyDown();
-        if (down && !_overlayKeyWasDown)
+        if (_overlayKeys.Poll(OverlayKeyDown()))
         {
             _ = _input.PressOverlayKey();
         }
-
-        _overlayKeyWasDown = down;
     }
 
     private void OnTextInput(object? sender, TextInputEventArgs e)

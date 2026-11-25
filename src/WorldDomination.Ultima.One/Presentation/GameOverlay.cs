@@ -182,6 +182,7 @@ public sealed partial class GameOverlay
         IsOpen = false;
         Version++;
         _runner.Resume();
+        _runner.RedrawScene(); // The frame shows what changed while the overlay was up (edits, options).
     }
 
     /// <summary>Handles a key-down while the overlay is open. The overlay takes every key, so this always returns true.</summary>

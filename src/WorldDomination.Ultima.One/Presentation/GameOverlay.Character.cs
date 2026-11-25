@@ -119,6 +119,7 @@ public sealed partial class GameOverlay
         {
             case CharacterEditResult.Applied:
                 SetStatus(CharacterUnsavedNote, isError: false);
+                _runner.RedrawScene(); // The status panel and the overlay backdrop show the new values.
                 break;
             case CharacterEditResult.Rejected rejected:
                 SetStatus(rejected.Errors[0], isError: true);

@@ -64,9 +64,9 @@ public sealed class OverlayKeyMapperTests
 
         // Act.
         var released = mapper.Map(OemPipe, HostKey.F5, graveDown: false);
-        var next = mapper.Map(Back, HostKey.Back, graveDown: true);
+        var next = mapper.Map(OemPipe, HostKey.None, graveDown: true);
 
-        // Assert. After release the old code is an ordinary key; the next press claims the first key-down again.
+        // Assert. After release the old code is an ordinary key; the next press claims the first unused key-down again.
         released.ShouldBe(HostKey.F5);
         next.ShouldBe(HostKey.Oem3);
     }
@@ -82,5 +82,113 @@ public sealed class OverlayKeyMapperTests
 
         // Assert.
         key.ShouldBe(HostKey.Back);
+    }
+
+    [Fact]
+    public void Map_NonUsLayout_AKeyTheGameUsesPumpedFirstIsNotClaimed()
+    {
+        // Arrange.
+        var mapper = new OverlayKeyMapper();
+
+        // Act. Back arrives in the same frame, before the grave key's own event.
+        var back = mapper.Map(Back, HostKey.Back, graveDown: true);
+        var grave = mapper.Map(OemPipe, HostKey.None, graveDown: true);
+
+        // Assert.
+        back.ShouldBe(HostKey.Back);
+        grave.ShouldBe(HostKey.Oem3);
+    }
+
+    [Fact]
+    public void KeyDown_AShortTap_TogglesOnceEvenWhenThePollNeverSeesItDown()
+    {
+        // Arrange.
+        var mapper = new OverlayKeyMapper();
+
+        // Act. The key is already up again when the event is handled and when the update polls.
+        var press = mapper.KeyDown(Tilde, HostKey.Oem3, graveDown: false);
+        bool polled = mapper.Poll(graveDown: false);
+
+        // Assert.
+        press.ShouldBe(new OverlayKeyResult(HostKey.Oem3, true));
+        polled.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void KeyDown_AHeldKeyWithRepeats_TogglesOnce()
+    {
+        // Arrange.
+        var mapper = new OverlayKeyMapper();
+
+        // Act.
+        var first = mapper.KeyDown(Tilde, HostKey.Oem3, graveDown: true);
+        var repeat = mapper.KeyDown(Tilde, HostKey.Oem3, graveDown: true);
+        bool polled = mapper.Poll(graveDown: true);
+        var again = mapper.KeyDown(Tilde, HostKey.Oem3, graveDown: true);
+
+        // Assert. Every repeat still routes as the overlay key, but only the first toggles.
+        first.Toggle.ShouldBeTrue();
+        repeat.ShouldBe(new OverlayKeyResult(HostKey.Oem3, false));
+        again.ShouldBe(new OverlayKeyResult(HostKey.Oem3, false));
+        polled.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Poll_AfterTheEventInTheSameFrame_DoesNotToggleAgain()
+    {
+        // Arrange.
+        var mapper = new OverlayKeyMapper();
+        mapper.KeyDown(Tilde, HostKey.Oem3, graveDown: true).Toggle.ShouldBeTrue();
+
+        // Act.
+        bool polled = mapper.Poll(graveDown: true);
+
+        // Assert.
+        polled.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Poll_BeforeTheEventInTheSameFrame_TogglesAndTheEventDoesNot()
+    {
+        // Arrange. A non-US layout the poll catches; the event arrives under its own code.
+        var mapper = new OverlayKeyMapper();
+
+        // Act.
+        bool polled = mapper.Poll(graveDown: true);
+        var press = mapper.KeyDown(OemPipe, HostKey.None, graveDown: true);
+
+        // Assert. The event is still swallowed as the overlay key.
+        polled.ShouldBeTrue();
+        press.ShouldBe(new OverlayKeyResult(HostKey.Oem3, false));
+    }
+
+    [Fact]
+    public void Poll_AfterReleaseAndAFreshPress_TogglesAgain()
+    {
+        // Arrange.
+        var mapper = new OverlayKeyMapper();
+        mapper.Poll(graveDown: true).ShouldBeTrue();
+
+        // Act.
+        bool held = mapper.Poll(graveDown: true);
+        mapper.Poll(graveDown: false);
+        bool next = mapper.Poll(graveDown: true);
+
+        // Assert.
+        held.ShouldBeFalse();
+        next.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void KeyDown_ADifferentKeyInTheSameFrame_IsNotClaimedAndDoesNotToggle()
+    {
+        // Arrange.
+        var mapper = new OverlayKeyMapper();
+
+        // Act.
+        var back = mapper.KeyDown(Back, HostKey.Back, graveDown: true);
+
+        // Assert.
+        back.ShouldBe(new OverlayKeyResult(HostKey.Back, false));
     }
 }

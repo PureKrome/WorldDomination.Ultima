@@ -23,6 +23,22 @@ public sealed class GameOverlayTests
     }
 
     [Fact]
+    public void Close_RedrawsTheGameFrameOnceAndOnlyWhenItWasOpen()
+    {
+        // Arrange.
+        using var harness = new OverlayHarness();
+        harness.Overlay.Open();
+        int redraws = harness.Redraws;
+
+        // Act.
+        harness.Overlay.Close();
+        harness.Overlay.Close();
+
+        // Assert.
+        (harness.Redraws - redraws).ShouldBe(1);
+    }
+
+    [Fact]
     public void Open_PausesTheRunnerAndCloseResumesIt()
     {
         // Arrange.

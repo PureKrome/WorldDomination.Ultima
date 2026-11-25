@@ -120,6 +120,27 @@ public sealed class GameOverlayCharacterTests
     }
 
     [Fact]
+    public void LeftAndRight_AnAppliedEditRedrawsTheFrameAndABlockedOneDoesNot()
+    {
+        // Arrange.
+        using var harness = WithCharacter(out _);
+        harness.Overlay.Open();
+        harness.Overlay.PressKey(K(HostKey.Tab));
+        int redraws = harness.Redraws;
+
+        // Act.
+        harness.Overlay.PressKey(K(HostKey.Right));
+        int afterEdit = harness.Redraws;
+        harness.Overlay.PressKey(K(HostKey.Left));
+        harness.Overlay.PressKey(K(HostKey.Left));
+        int afterClamp = harness.Redraws;
+
+        // Assert. Right and the first Left change the value; the second Left is at the minimum and edits nothing.
+        (afterEdit - redraws).ShouldBe(1);
+        (afterClamp - afterEdit).ShouldBe(1);
+    }
+
+    [Fact]
     public void LeftAndRight_ChangeTheSelectedValueInMemoryAndWriteNothing()
     {
         // Arrange.

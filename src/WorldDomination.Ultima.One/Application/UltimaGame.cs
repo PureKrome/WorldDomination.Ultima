@@ -37,10 +37,10 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private SpriteBatch? _batch;
     private Texture2D? _frame, _strip, _overlayFrame;
     private int _overlayShownVersion = -1;
-    private bool _overlayKeyWasDown;
     private readonly OverlayKeyMapper _overlayKeys = new();
     private int _stripWidth;
     private bool _suppressText;
+    private bool _applyingWindow;
 
     public UltimaGame(LauncherSession session, string gameDirectory, PlayerSlotStorage storage, OverlaySetup setup)
     {
@@ -116,14 +116,27 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     // Window size and full screen apply through the GraphicsDeviceManager: full screen is borderless at the desktop size, and leaving it returns to the chosen window size.
     private void ApplyWindow()
     {
-        _graphics.IsFullScreen = _display.Fullscreen;
-        _graphics.PreferredBackBufferWidth = _display.Fullscreen ? DesktopWidth : _display.WindowWidth;
-        _graphics.PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight;
-        _graphics.ApplyChanges();
+        _applyingWindow = true; // ApplyChanges raises ClientSizeChanged, possibly with intermediate bounds; those are not the user resizing.
+        try
+        {
+            _graphics.IsFullScreen = _display.Fullscreen;
+            _graphics.PreferredBackBufferWidth = _display.Fullscreen ? DesktopWidth : _display.WindowWidth;
+            _graphics.PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight;
+            _graphics.ApplyChanges();
+        }
+        finally
+        {
+            _applyingWindow = false;
+        }
     }
 
     private void Resized()
     {
+        if (_applyingWindow)
+        {
+            return;
+        }
+
         var bounds = Window.ClientBounds;
         if (bounds.Width > 0 && bounds.Height > 0
             && (bounds.Width != _graphics.PreferredBackBufferWidth || bounds.Height != _graphics.PreferredBackBufferHeight))
