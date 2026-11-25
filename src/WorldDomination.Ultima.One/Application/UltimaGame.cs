@@ -56,6 +56,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _runner = new GameRunner(session, _scene, TimeProvider.System, this, _input, _speaker, _outAssets.ReadAsset);
         _display = setup.DisplayAudio();
         _overlay = CreateOverlay(setup);
+        _overlay.Slots = storage;
         _input.Overlay = _overlay;
         _graphics = new GraphicsDeviceManager(this)
         {

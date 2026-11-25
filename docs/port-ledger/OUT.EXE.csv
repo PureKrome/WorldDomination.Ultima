@@ -299,7 +299,7 @@ address,size,name,status,port,note
 1000:b852,50,FUN_1000_b852,ported,OutSession.Move,X-1 with wrap 0->167 and Y shifted by 77 at the seam
 1000:b884,124,FUN_1000_b884,ported,"OutSession.Move,OutSession.DrawView",West scroll of view cache; port recomputes view
 1000:b900,65,FUN_1000_b900,ported,OutText.IsVowel,Used by 04af and 50c6 and 5bfa and 873d
-1000:b941,21,player_level,ported,"OutSurvival,OutDialogue.Stats",experience/1000+1
+1000:b941,21,player_level,ported,"OutSurvival,OutDialogue.Stats,SlotCharacter",experience/1000+1
 1000:b956,41,continent_of,ported,OutMap.Continent,
 1000:b97f,58,FUN_1000_b97f,ported,OutSession.AdvanceDosTimerTick,"Key read then wait 3 ticks if empty, 1 after key (NoKeyWait); key read itself is host"
 1000:b9b9,41,FUN_1000_b9b9,ported,"OutDialogue.Ready,OutSession.PollWithoutKey",1500 empty polls timeout for Ready and attack direction

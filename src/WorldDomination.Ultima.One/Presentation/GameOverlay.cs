@@ -1,5 +1,6 @@
 using System.Globalization;
 using WorldDomination.Ultima.One.Domain.Options;
+using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Presentation;
 
@@ -78,6 +79,21 @@ public sealed class GameOverlay
     /// <summary>Gets a value indicating whether <see cref="Status"/> reports a failure.</summary>
     public bool StatusIsError { get; private set; }
 
+    /// <summary>
+    /// Gets or sets the save slots the "Save slots" page reads (auto-decision #163). Null hides the page. Opening or browsing the page only
+    /// reads: <see cref="PlayerSlotStorage.ReadSummary"/> writes nothing.
+    /// </summary>
+    public PlayerSlotStorage? Slots { get; set; }
+
+    /// <summary>Gets the page the overlay shows.</summary>
+    public OverlayPage Page { get; private set; }
+
+    /// <summary>Gets the selected slot on the "Save slots" page, 1 to <see cref="PlayerSlotStorage.SlotCount"/>.</summary>
+    public int SelectedSlot { get; private set; } = 1;
+
+    /// <summary>Gets the slot summaries read when the "Save slots" page was last shown, empty until then.</summary>
+    public IReadOnlyList<SlotSummary> SlotSummaries { get; private set; } = [];
+
     /// <summary>Gets the option lines in descriptor order.</summary>
     public IReadOnlyList<OverlayRow> Rows => _descriptor is null ? [] : [.. _descriptor.Options.Select(Row)];
 
@@ -90,6 +106,7 @@ public sealed class GameOverlay
         }
 
         IsOpen = true;
+        Page = OverlayPage.Options;
         Status = string.Empty;
         StatusIsError = false;
         Version++;
@@ -114,6 +131,17 @@ public sealed class GameOverlay
     /// <returns>True.</returns>
     public bool PressKey(HostKeyEvent key)
     {
+        if (Slots is not null && key.Bare is HostKey.Tab or HostKey.PageDown or HostKey.PageUp)
+        {
+            TogglePage();
+            return true;
+        }
+
+        if (Page == OverlayPage.SaveSlots)
+        {
+            return PressSlotKey(key);
+        }
+
         int count = _descriptor?.Options.Count ?? 0;
         switch (key.Bare)
         {
@@ -131,6 +159,46 @@ public sealed class GameOverlay
                 break;
             case HostKey.Right or HostKey.Enter when count > 0:
                 Change(1);
+                break;
+            default:
+                return true;
+        }
+
+        Version++;
+        return true;
+    }
+
+    // Tab, Page Down and Page Up switch between the options and the "Save slots" page. Each time the page is shown the slots are read again.
+    private void TogglePage()
+    {
+        if (Page == OverlayPage.SaveSlots)
+        {
+            Page = OverlayPage.Options;
+        }
+        else
+        {
+            Page = OverlayPage.SaveSlots;
+            SlotSummaries = [.. Enumerable.Range(1, PlayerSlotStorage.SlotCount).Select(Slots!.ReadSummary)];
+        }
+
+        Version++;
+    }
+
+    private bool PressSlotKey(HostKeyEvent key)
+    {
+        switch (key.Bare)
+        {
+            case HostKey.Escape:
+                Close();
+                return true;
+            case HostKey.Up:
+                SelectedSlot = (SelectedSlot + PlayerSlotStorage.SlotCount - 2) % PlayerSlotStorage.SlotCount + 1;
+                break;
+            case HostKey.Down:
+                SelectedSlot = SelectedSlot % PlayerSlotStorage.SlotCount + 1;
+                break;
+            case >= HostKey.D1 and <= HostKey.D4:
+                SelectedSlot = key.Bare - HostKey.D0;
                 break;
             default:
                 return true;

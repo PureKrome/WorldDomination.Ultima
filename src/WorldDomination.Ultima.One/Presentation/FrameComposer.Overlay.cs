@@ -6,7 +6,7 @@ public sealed partial class FrameComposer
     private const int PanelFill = 0x0000aa, PanelBorder = 0xffffff, SelectionBar = 0x5555ff;
     private const int TitleColor = 0xffff55, TextColor = 0xffffff, GreyColor = 0x8c8cb4, NoteColor = 0xaaaaaa;
     private const int GoodColor = 0x55ff55, BadColor = 0xff5555;
-    private const string Title = "OPTIONS", Help1 = "Up/Down: select    Left/Right or Enter: change", Help2 = "Esc or ~: close and continue";
+    private const string Title = "OPTIONS", Help1 = "Up/Down: select    Left/Right or Enter: change", Help2 = "Esc or ~: close and continue", SlotsHint = "Tab: save slots";
 
     /// <summary>Gets the 640 x 400 overlay that <see cref="ComposeOverlay"/> draws into.</summary>
     public OverlayBuffer Overlay { get; } = new();
@@ -62,6 +62,11 @@ public sealed partial class FrameComposer
 
     private static List<PanelLine> PanelLines(GameOverlay overlay)
     {
+        if (overlay.Page == OverlayPage.SaveSlots)
+        {
+            return SlotLines(overlay);
+        }
+
         var lines = new List<PanelLine> { Plain(0, Title, TitleColor), Plain(0, string.Empty, TextColor) };
         if (overlay.Unavailable is { } reason)
         {
@@ -79,6 +84,11 @@ public sealed partial class FrameComposer
         lines.Add(Plain(0, string.Empty, TextColor));
         lines.Add(Plain(0, Help1, NoteColor));
         lines.Add(Plain(0, Help2, NoteColor));
+        if (overlay.Slots is not null)
+        {
+            lines.Add(Plain(0, SlotsHint, NoteColor));
+        }
+
         lines.Add(Plain(0, Fit(overlay.Status, InnerColumns), overlay.StatusIsError ? BadColor : GoodColor));
         return lines;
     }

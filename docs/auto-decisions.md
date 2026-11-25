@@ -288,3 +288,28 @@ later option or a later live reload only registers a handler. To make "next star
 (`--video` still wins for that run).
 
 - [ ] Approved
+
+## #163: Save slots page in the overlay
+
+M2-Q6 picked a "Save slots" panel in the `~` overlay (also on GEN's Continue screen, where the overlay already opens). Open: how the page is reached,
+what it shows and which texts it uses.
+
+- **Reached with Tab (or Page Up or Page Down) from the options page; Tab (or those keys) again returns; Esc or `~` closes the overlay from either page. The page
+  lists the four slots with a selection bar and shows the details of the selected slot below. Up and Down, or 1 to 4, select. It is read again each time the page is shown.** (picked)
+- b. A "Save slots" row at the end of the options list that Enter opens.
+- c. A separate key for the page.
+
+**Why Tab:** the options list is a flat descriptor-driven menu with a fixed set of rows (#162 adds more), and a page is not an option; a row would mix a page link into
+the option rows and the `Rows` the tests and #162 read. Tab is unused in every program the overlay covers (the overlay takes every key while open), and a hint line
+`Tab: save slots` on the options page makes it discoverable. The page only appears when the host gives the overlay a `PlayerSlotStorage` (`GameOverlay.Slots`).
+
+**Pure read.** `PlayerSlotStorage.ReadSummary` goes through the existing roster read (`ReadSlot`), so empty, usable and unusable are by exactly the GEN roster rules
+(`SaveSlot.Read`: size, name bytes), plus the file's last write time. Nothing creates, replaces, backs up or touches a file; tests assert the bytes, the write time and the folder listing are unchanged.
+
+**Level.** Shown, because the formula is traced: OUT `player_level` at `1000:b941` (listing.asm) is `IDIV` of the word at `DS:3a9e` (record `0x26`, experience) by `0x3e8` plus one, a signed division, so level = experience / 1000 + 1 as the game prints it on Z)tats (`A Level `). MONDAIN `1000:40e9` and SPACE `1000:6237` repeat it.
+
+**Alive.** Hit points above zero and food above zero, the game's own death test (`CheckDeath`, [formats](formats.md)); a dead character shows the verbatim `, thou art dead` line (`DS:39fa`) after the name.
+
+**Wording.** Game strings are used wherever the game has them; the host-only labels are listed in the D3 note of [bugs and differences](bugs_and_differences.md#deliberate-port-differences) as pending approval.
+
+- [ ] Approved

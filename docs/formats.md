@@ -114,7 +114,7 @@ All values are 16-bit little-endian words unless noted. View, diff and edit a sa
 | `0x20` | word | Wisdom | stat names |
 | `0x22` | word | Intelligence | stat names; Mind whipper |
 | `0x24` | word | **Coins, counted in copper**: /100 = gold crowns, /10 % 10 = silver pieces, % 10 = copper pence | `cmd_ztats` |
-| `0x26` | word | Experience (level = exp / 1000 + 1) | `player_level` |
+| `0x26` | word | Experience (level = exp / 1000 + 1, signed `IDIV` by `0x3e8` then `INC`, OUT `1000:b941`) | `player_level` |
 | `0x28` | word | **Food** (death at < 1) | main loop; `consume_food` |
 | `0x2a` | word | Readied weapon (index into weapons) | `cmd_attack` |
 | `0x2c` | word | Readied spell (index into spells) | `cmd_ztats` |

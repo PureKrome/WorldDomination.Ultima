@@ -59,6 +59,8 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Linux, macOS (arm64, x64) and Windows single-file publishes (#157, `publish_game.ps1`, unsigned on Linux and ad-hoc signed on macOS). Open: manual Windows, Linux and macOS smoke.
 - [x] **In-game overlay** (#161): the `~` options overlay with pause and auto-save, see [enhancements.md](enhancements.md#overlay-key). The video adapter applies on the next start.
 - [x] **Display and audio live options** (#162): window size, full screen, fit or whole-number scaling, 4:3 or square pixels, volume and mute, descriptor-driven and applied live; see [enhancements.md](enhancements.md#3-higher-resolution). Open: manual check on Windows, Linux and macOS.
+- [x] **In-game overlay** (#161): the `~` options overlay with pause and auto-save, see [enhancements.md](enhancements.md#overlay-key). The video adapter applies on the next start; the display and audio options (#162) register live handlers later.
+- [x] **Save slot details** (#163): the "Save slots" page of the overlay (Tab from the options), a read-only decoding of each slot with level, see [enhancements.md](enhancements.md#5-save-slot-details).
 
 ## Tooling ideas
 

@@ -13,17 +13,17 @@ internal static class OutStatsPage
 
     private const string Ztats = "Ztats"; // DS:3969.
     private const string Inventory = " Inventory "; // DS:396f.
-    private const string PlayerLabel = "Player: "; // DS:397b.
-    private const string LevelLabel = "A Level "; // DS:3984.
-    private const string Male = " Male "; // DS:398d.
-    private const string Female = " Female "; // DS:3994.
-    private const string Copper = "Copper pence."; // DS:399d.
-    private const string Silver = "Silver pieces"; // DS:39ab.
-    private const string Gold = "Gold crowns.."; // DS:39b9.
+    internal const string PlayerLabel = "Player: "; // DS:397b.
+    internal const string LevelLabel = "A Level "; // DS:3984.
+    internal const string Male = " Male "; // DS:398d.
+    internal const string Female = " Female "; // DS:3994.
+    internal const string Copper = "Copper pence."; // DS:399d.
+    internal const string Silver = "Silver pieces"; // DS:39ab.
+    internal const string Gold = "Gold crowns.."; // DS:39b9.
     private const string Enemy = "Enemy vessels"; // DS:39c7.
     private const string More = " More "; // DS:3962.
     private const string Ready = " Ready "; // DS:267e.
-    private const string Separator = ") "; // DS:2686.
+    internal const string Separator = ") "; // DS:2686.
     private const int StatCount = 7;
 
     internal readonly record struct Entry(string Text, bool Readied);

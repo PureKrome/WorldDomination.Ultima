@@ -39,7 +39,7 @@ These apply to every enhancement below.
 | 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | **M3**, first: holds the toggles for the rest |
 | 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | **M3**: stage 1 first; later stages as wanted |
 | 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2 |
-| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; cheapest win |
+| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; built (#163) |
 | 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | **M3**, after #5 |
 | 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
 | 8 | [Quest log](#8-quest-log) | No | Sidecar format | **M3**, after #6 (same sidecar) |
@@ -439,6 +439,12 @@ does not record play time.
 **Notes:** this is the cheapest enhancement because the record layout is already documented and
 `tools/U1Save.cs` already decodes it. Derived values such as "level" must use the game's own formula.
 Pure read: selecting a slot must not write anything.
+
+**Built (#163).** A "Save slots" page in the `~` overlay, reached with Tab (or Page Up or Page Down) from the options and shown on every screen the overlay opens on, GEN's Continue screen included
+([auto-decisions.md](auto-decisions.md#163-save-slots-page-in-the-overlay)). It lists the four slots and shows the selected slot's details: name, level, race, class, sex, hit points, food, experience, coins,
+the six stats, weapons, armour and spells owned, gems, quests done and in progress, alive or dead, and the file's modified time. Level is `experience / 1000 + 1`, traced to OUT `player_level` (`1000:b941`).
+`SlotCharacter` and `SlotSummary` (Domain, `PlayerSlotStorage.ReadSummary`) decode the record read-only; a slot is empty, usable or unusable by exactly the GEN roster rules, and an unusable one shows the roster's problem text.
+Opening or browsing the page writes nothing (tests assert bytes, write time and folder listing are unchanged). Item names and the Z)tats/status words are the verbatim OUT strings; the few host-only labels are listed as pending approval in D3 of [bugs and differences](bugs_and_differences.md#deliberate-port-differences).
 
 ---
 
