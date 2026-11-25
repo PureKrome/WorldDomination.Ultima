@@ -85,6 +85,21 @@ public sealed class UltimaOneGame(
         }
     }
 
+    /// <summary>True when "Skip this menu" is on for this game (the launcher's own settings).</summary>
+    public bool SkipOptionsMenu => launcherSettingsFile.Read().SkipOptionsMenuOf(GameCatalog.UltimaOneId);
+
+    /// <summary>Saves "Skip this menu" to the launcher's settings; other keys are kept, and an unreadable file is never overwritten.</summary>
+    public SaveResult SaveSkipOptionsMenu(bool skip)
+    {
+        var (launcher, unreadable) = launcherSettingsFile.ReadChecked();
+        return unreadable
+            ? new SaveResult.Failed("Launcher settings file can't be read. Fix or delete it, then try again.")
+            : launcherSettingsFile.Save(launcher.WithSkipOptionsMenu(GameCatalog.UltimaOneId, skip));
+    }
+
+    /// <summary>Loads the options menu from the descriptor beside the port program and the game's <c>settings.json</c>.</summary>
+    public OptionsMenu LoadOptionsMenu() => OptionsMenu.Load(OptionsMenu.DescriptorPathFor(ResolvePort().Path), settingsFile);
+
     /// <summary>
     /// Saves the chosen game folder (null clears it so detection applies again) to the game's <c>settings.json</c> and the chosen port program
     /// (null clears it so the default beside the launcher applies) to the launcher's. Both files are read and the port path checked before
@@ -93,7 +108,7 @@ public sealed class UltimaOneGame(
     public SaveResult Save(string? folder, string? portProgram)
     {
         // Never overwrite a file that exists but cannot be read: the player's comments, typos or other keys would be lost.
-        var (current, gameUnreadable) = settingsFile.ReadChecked();
+        var (_, gameUnreadable) = settingsFile.ReadChecked();
         if (gameUnreadable)
         {
             return new SaveResult.Failed("Settings file can't be read. Fix or delete it, then try again.");
@@ -111,7 +126,7 @@ public sealed class UltimaOneGame(
             return new SaveResult.Failed("The port program must be a full path.");
         }
 
-        var gameSaved = settingsFile.Save(current with { GameDirectory = string.IsNullOrWhiteSpace(folder) ? null : folder });
+        var gameSaved = settingsFile.SaveGameDirectory(folder);
         if (gameSaved is SaveResult.Failed)
         {
             return gameSaved;

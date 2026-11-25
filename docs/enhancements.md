@@ -119,7 +119,7 @@ To be recorded as a revision of [U1-02](decisions.md):
 
 **Today:** the DOS intro runs inside the game ([U1-05](decisions.md)). The game reads an optional
 `settings.json` ([game-files.md](game-files.md#game-settings-settingsjson)), which the
-[launcher](#launcher-finding-games) edits (`gameDirectory` only). `--save-dir` and `--video cga|ega|tandy`
+[launcher](#launcher-finding-games) edits (the game folder and every option of the descriptor, #159). `--save-dir` and `--video cga|ega|tandy`
 stay CLI-only; `--game-dir` overrides the file for one run.
 
 ### Flow (owner's direction, 2026-11-22)
@@ -256,7 +256,22 @@ The launcher has its own settings file (see the first version below). Chiefly **
   the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
   Detection is Windows only for now.
 - Start runs the port program with `--game-dir <folder>` and leaves it running.
-- Not built yet: the options menu, "Skip this menu", the rotating banner (copyright is an open point on #22), Linux and macOS detection.
+- Not built yet: the rotating banner (copyright is an open point on #22), Linux and macOS detection.
+
+**Options menu and "Skip this menu" (#159, [U1-10](decisions.md#decisions-for-m2-and-m3)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the
+game; when "Skip this menu" is on for it the game starts straight away (with `--game-dir`), otherwise its options menu opens first, and Start in that menu starts
+the game. An **Options** button on the game's row always opens the menu, skipped or not (it works even when the game is not ready, so the folder can be fixed).
+
+- The menu is a dialog with one control per option of the game's descriptor (`ultima1.options.json`, read from beside the port program; see
+  [game-files.md](game-files.md#options-descriptor-ultima1optionsjson)): a check box for `bool`, a drop-down for `choice`, a number box for `int`, and for
+  `folder` the current path, a folder picker and "Use automatic detection". `launcherOnly` options (the game folder) are editable here; the overlay will grey them out.
+- There is no Save button: every change is written at once to the game's `settings.json` through `SettingsWriter` (unknown keys kept, an unreadable file never
+  overwritten; a failure is shown in the dialog and nothing changes). Choosing an option's default removes its value from the file, since a missing value means the default.
+- A missing or invalid descriptor shows the reason in place of the options ("Options are not available: ultima1.options.json was not found beside the port program.");
+  "Skip this menu" and Start still work.
+- Below the options, a **Skip this menu** check box is saved at once to the launcher's own `settings.json` as `games.ultima1.skipOptionsMenu` (`true`; off removes the key; unknown keys kept).
+  A note says to use Options on the game list to see the menu again. Start in the menu is off when the game is not ready.
+- The cog's Settings dialog stays (game folder and port program); its game-folder save now also goes through `SettingsWriter`.
 - Published as a trimmed, compressed, self-contained win-x64 single file with `scripts/publish_launcher_win_x64.ps1`. It expects the game exe
   (`WorldDomination.Ultima.One.Application.exe`) in the same folder.
 

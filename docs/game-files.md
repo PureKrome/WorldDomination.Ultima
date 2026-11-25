@@ -130,7 +130,7 @@ A descriptor with a duplicate id, a missing label, kind or scope, a default that
 the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
 (`folder`, `launcherOnly`) and `video` (`choice`, `liveWithReload`, default `ega`).
 
-The launcher's `SettingsFile.Save` still rewrites the whole file from `GameSettings`, so every descriptor option must also exist on `GameSettings` until #159 moves the launcher onto `SettingsWriter`.
+The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, so a missing or invalid descriptor disables the launcher's options menu with a reason.
 
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known

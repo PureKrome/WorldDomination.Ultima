@@ -13,12 +13,17 @@ internal sealed class MainWindow : Window
     private readonly TextBlock _status = new() { Text = "Checking...", VerticalAlignment = VerticalAlignment.Center, MinWidth = 110 };
     private readonly Border _info = Circle("i");
     private readonly Button _start = new() { Content = "Start", IsEnabled = false, MinWidth = 70 };
+    private readonly LauncherFlow _flow;
+    private readonly Button _options = new() { Content = "Options" };
+    private readonly Button _settings = new() { Content = "⚙", FontSize = 18, Padding = new Thickness(8, 2) };
     private int _refreshId;
+    private bool _busy;
     private bool _canStart;
 
     public MainWindow(UltimaOneGame game)
     {
         _game = game;
+        _flow = new LauncherFlow(id => id == GameCatalog.UltimaOneId && game.SkipOptionsMenu);
         Title = "WorldDomination Ultima";
         Width = 760;
         SizeToContent = SizeToContent.Height;
@@ -58,10 +63,13 @@ internal sealed class MainWindow : Window
 
     private Border PlayableRow(GameEntry entry)
     {
-        var settings = new Button { Content = "⚙", FontSize = 18, Padding = new Thickness(8, 2) };
-        ToolTip.SetTip(settings, "Settings");
-        settings.Click += async (_, _) =>
+        _settings.Click += async (_, _) =>
         {
+            if (_busy)
+            {
+                return;
+            }
+
             var dialog = new SettingsWindow(_game, entry.Title);
             if (await dialog.ShowDialog<bool>(this))
             {
@@ -69,23 +77,88 @@ internal sealed class MainWindow : Window
             }
         };
 
-        _start.Click += async (_, _) =>
-        {
-            // Off the UI thread (folder probes can block); disabled until the start call returns so a double click cannot launch twice.
-            _start.IsEnabled = false;
-            string? error = await Task.Run(_game.Start);
-            if (error is not null)
-            {
-                _status.Text = error;
-            }
+        ToolTip.SetTip(_settings, "Settings");
+        ToolTip.SetTip(_options, "Open the options menu, even when it is skipped");
+        _options.Click += async (_, _) => await RunFlowAsync(entry, openOptions: true);
 
-            _start.IsEnabled = _canStart;
-        };
+        // Skip set: straight to starting. Otherwise the options menu opens first (U1-10).
+        _start.Click += async (_, _) => await RunFlowAsync(entry, openOptions: false);
 
         _info.IsVisible = false;
-        return Row(entry.Title, _status, _info, settings, _start);
+        return Row(entry.Title, _status, _info, _options, _settings, _start);
     }
 
+    // Runs the flow from the game list to its end: shows the options menu when that is the step, then starts the game when asked to.
+    // The row's buttons stay off for the whole run, so no click can reach the flow out of order; the status is refreshed only after it is back on the list.
+    private async Task RunFlowAsync(GameEntry entry, bool openOptions)
+    {
+        if (_busy || _flow.Step != FlowStep.GameList)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        bool changed = false;
+        try
+        {
+            if (openOptions)
+            {
+                _flow.OpenOptions(entry.Id);
+            }
+            else
+            {
+                _flow.Choose(entry.Id);
+            }
+
+            if (_flow.Step == FlowStep.OptionsMenu)
+            {
+                var dialog = new OptionsWindow(_game, entry.Title, _canStart);
+                if (await dialog.ShowDialog<bool>(this))
+                {
+                    _flow.StartFromMenu();
+                }
+
+                changed = dialog.Changed;
+            }
+
+            if (_flow.Step == FlowStep.Starting)
+            {
+                // Off the UI thread (folder probes can block).
+                string? error = _canStart ? await Task.Run(_game.Start) : "The game is not ready to start.";
+                if (error is not null)
+                {
+                    _status.Text = error;
+                }
+            }
+        }
+        finally
+        {
+            switch (_flow.Step)
+            {
+                case FlowStep.OptionsMenu:
+                    _flow.CloseMenu();
+                    break;
+                case FlowStep.Starting:
+                    _flow.Finish();
+                    break;
+            }
+
+            SetBusy(false);
+        }
+
+        if (changed)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        _options.IsEnabled = !busy;
+        _settings.IsEnabled = !busy;
+        _start.IsEnabled = !busy && _canStart;
+    }
     private static Border ComingSoonRow(GameEntry entry) =>
         Row(
             entry.Title,

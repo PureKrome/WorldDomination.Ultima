@@ -55,7 +55,7 @@ Status of what's done: [game-files.md](game-files.md).
 
 ## Host
 
-- [x] **Launcher** (#22): [first version](enhancements.md#launcher-finding-games). Open: options menu, "Skip this menu", banner, Linux and macOS detection.
+- [x] **Launcher** (#22, #159): [first version and options menu](enhancements.md#launcher-finding-games), including "Skip this menu" and the Options action. Open: banner, Linux and macOS detection.
 
 ## Tooling ideas
 

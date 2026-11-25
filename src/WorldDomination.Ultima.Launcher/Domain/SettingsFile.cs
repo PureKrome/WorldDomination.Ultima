@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Options;
 
 namespace WorldDomination.Ultima.Launcher.Domain;
 
@@ -15,11 +16,31 @@ public abstract record SaveResult
 }
 
 /// <summary>
-/// The game's <c>settings.json</c> (U1-09). The launcher writes it here (this still rewrites the whole file from <see cref="GameSettings"/>, until #159 moves it onto <c>SettingsWriter</c>); the game writes only through <c>SettingsWriter</c>. The path and the schema are the game's own
+/// The game's <c>settings.json</c> (U1-09). The launcher and the game both write it only through <see cref="SettingsWriter"/> (temp file, then replace; keys
+/// this code does not know are kept; a file that cannot be read is never overwritten). The path and the schema are the game's own
 /// (<see cref="SettingsLocation"/>, <see cref="GameSettings"/>), compiled into this project from the game's source.
 /// </summary>
 public sealed class SettingsFile(string? filePath)
 {
+    internal static readonly OptionsDescriptor GameDirectoryDescriptor = new()
+    {
+        SchemaVersion = OptionsDescriptor.CurrentSchemaVersion,
+        Game = GameCatalog.UltimaOneId,
+        Options =
+        [
+            new OptionDescriptor
+            {
+                Id = "gameDirectory",
+                Label = "Game directory",
+                Kind = OptionKind.Folder,
+                Scope = OptionScope.LauncherOnly
+            }
+        ]
+    };
+
+    private readonly SettingsWriter _writer = SettingsWriter.ForDisk(filePath);
+    private readonly object _writeLock = new();
+
     /// <summary>The path of the file, or null when the OS gives no per-user folder.</summary>
     public string? FilePath { get; } = filePath;
 
@@ -53,44 +74,39 @@ public sealed class SettingsFile(string? filePath)
         }
     }
 
-    /// <summary>Writes the file atomically: a temp file in the same folder, then a replace. Creates missing folders.</summary>
-    public SaveResult Save(GameSettings settings)
+    /// <summary>The file text, or null when there is no file or it cannot be read.</summary>
+    public string? ReadText()
     {
         if (FilePath is null)
         {
-            return new SaveResult.Failed("This system has no per-user folder to keep settings in.");
+            return null;
         }
 
-        string? folder = Path.GetDirectoryName(FilePath);
-        if (folder is null)
-        {
-            return new SaveResult.Failed("The settings path has no folder.");
-        }
-
-        string temp = Path.Combine(folder, $"{SettingsLocation.FileName}.{Guid.NewGuid():N}.tmp");
         try
         {
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(temp, settings.ToJson());
-            File.Move(temp, FilePath, overwrite: true);
-            return new SaveResult.Saved();
+            return File.Exists(FilePath) ? File.ReadAllText(FilePath) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            TryDelete(temp);
-            return new SaveResult.Failed($"The settings could not be saved: {ex.Message}");
+            return null;
         }
     }
 
-    private static void TryDelete(string file)
+    /// <summary>Saves the game folder (null or blank removes it, so detection applies again). Every other key is kept.</summary>
+    public SaveResult SaveGameDirectory(string? folder) =>
+        SaveOptions(GameDirectoryDescriptor, new Dictionary<string, OptionValue?> { ["gameDirectory"] = string.IsNullOrWhiteSpace(folder) ? null : new OptionValue.Text(folder) });
+
+    /// <summary>Saves option values through <see cref="SettingsWriter"/>, one write at a time; a null value removes the property so the default applies.</summary>
+    public SaveResult SaveOptions(OptionsDescriptor descriptor, IReadOnlyDictionary<string, OptionValue?> changes)
     {
-        try
+        // Writes are one at a time (a write reads the file, changes it and replaces it), so two quick changes cannot lose an update.
+        lock (_writeLock)
         {
-            File.Delete(file);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Leaving a stray temp file is harmless; the original error is what matters.
+            return _writer.Write(descriptor, changes) switch
+            {
+                WriteResult.Failed failed => new SaveResult.Failed(failed.Reason),
+                _ => new SaveResult.Saved()
+            };
         }
     }
 }

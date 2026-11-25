@@ -31,6 +31,19 @@ public sealed record LauncherSettings
         return this with { Games = games };
     }
 
+    /// <summary>True when the player turned on "Skip this menu" for the game (U1-10); false when unset.</summary>
+    public bool SkipOptionsMenuOf(string gameId) =>
+        Games is not null && Games.TryGetValue(gameId, out var game) && game?.SkipOptionsMenu == true;
+
+    /// <summary>A copy with the game's "Skip this menu" set; off removes the key, so unset and off are the same. Other games and unknown keys are kept.</summary>
+    public LauncherSettings WithSkipOptionsMenu(string gameId, bool skip)
+    {
+        var games = Games is null ? [] : new Dictionary<string, LauncherGameSettings>(Games);
+        var current = games.TryGetValue(gameId, out var existing) && existing is not null ? existing : new LauncherGameSettings();
+        games[gameId] = current with { SkipOptionsMenu = skip ? true : null };
+        return this with { Games = games };
+    }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static LauncherSettings? TryParse(string json)
     {
@@ -54,6 +67,10 @@ public sealed record LauncherGameSettings
     /// <summary>The port program the player chose (a full path), or null for the default beside the launcher.</summary>
     [JsonPropertyName("executablePath")]
     public string? ExecutablePath { get; init; }
+
+    /// <summary>True to start the game without showing its options menu; null (the default) shows it. The Options action always opens it.</summary>
+    [JsonPropertyName("skipOptionsMenu")]
+    public bool? SkipOptionsMenu { get; init; }
 
     /// <summary>Keys this version does not know, kept so saving does not drop them.</summary>
     [JsonExtensionData]

@@ -1,0 +1,218 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using WorldDomination.Ultima.Launcher.Domain;
+using WorldDomination.Ultima.One.Domain.Options;
+
+namespace WorldDomination.Ultima.Launcher.Application;
+
+/// <summary>
+/// A game's options menu (U1-10): one control per option of the game's descriptor, a "Skip this menu" check box, Start and Close. Every change is saved
+/// at once, so there is no Save button. Closes with true when Start was pressed; <see cref="Changed"/> says whether an option was saved.
+/// </summary>
+internal sealed class OptionsWindow : Window
+{
+    private readonly UltimaOneGame _game;
+    private readonly StackPanel _options = new() { Spacing = 12 };
+    private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
+    private readonly CheckBox _skip = new() { Content = "Skip this menu", IsEnabled = false };
+    private OptionsMenu? _menu;
+    private bool _reverting;
+
+    public OptionsWindow(UltimaOneGame game, string title, bool canStart)
+    {
+        _game = game;
+        Title = $"Options - {title}";
+        Width = 560;
+        SizeToContent = SizeToContent.Height;
+        CanResize = false;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        _options.Children.Add(new TextBlock { Text = "Loading..." });
+
+        var start = new Button { Content = "Start", IsDefault = true, IsEnabled = canStart };
+        start.Click += (_, _) => Close(true);
+        var close = new Button { Content = "Close", IsCancel = true };
+        close.Click += (_, _) => Close(false);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        buttons.Children.AddRange([start, close]);
+
+        var content = new StackPanel { Spacing = 12, Margin = new Thickness(16) };
+        content.Children.Add(_options);
+        content.Children.Add(_skip);
+        content.Children.Add(new TextBlock { Text = "To see this menu again, use Options on the game list.", Foreground = Brushes.Gray });
+        content.Children.Add(_error);
+        content.Children.Add(buttons);
+        Content = content;
+
+        // Reading the descriptor and the files can block, so it is done off the UI thread after the window opens.
+        Opened += async (_, _) =>
+        {
+            (_menu, bool skip) = await Task.Run(() => (_game.LoadOptionsMenu(), _game.SkipOptionsMenu));
+            Build(_menu);
+            _skip.IsChecked = skip;
+            _skip.IsEnabled = true;
+            _skip.IsCheckedChanged += async (_, _) =>
+            {
+                if (!_reverting)
+                {
+                    await SaveSkipAsync();
+                }
+            };
+        };
+    }
+
+    /// <summary>True when an option was saved (the game folder may have changed), so the caller refreshes the game's status.</summary>
+    public bool Changed { get; private set; }
+
+    private void Build(OptionsMenu menu)
+    {
+        _options.Children.Clear();
+        if (menu.DisabledReason is not null)
+        {
+            _options.Children.Add(new TextBlock { Text = menu.DisabledReason, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap });
+            return;
+        }
+
+        foreach (var option in menu.Options)
+        {
+            var row = new StackPanel { Spacing = 4 };
+            if (option.Kind != OptionKind.Bool)
+            {
+                row.Children.Add(new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold });
+            }
+
+            row.Children.Add(Editor(menu, option));
+            _options.Children.Add(row);
+        }
+    }
+
+    private Control Editor(OptionsMenu menu, OptionDescriptor option)
+    {
+        var value = menu.ValueOf(option.Id);
+        switch (option.Kind)
+        {
+            case OptionKind.Bool:
+                var box = new CheckBox { Content = option.Label, IsChecked = value is OptionValue.Bool { Value: true } };
+                box.IsCheckedChanged += async (_, _) =>
+                {
+                    if (!_reverting && !await SetAsync(option, new OptionValue.Bool(box.IsChecked == true)))
+                    {
+                        Revert(() => box.IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true });
+                    }
+                };
+                return box;
+            case OptionKind.Choice:
+                var choices = option.Choices ?? [];
+                var combo = new ComboBox { ItemsSource = choices.Select(choice => choice.Label).ToList() };
+                combo.SelectedIndex = choices.ToList().FindIndex(choice => value is OptionValue.Text text && choice.Value == text.Value);
+                combo.SelectionChanged += async (_, _) =>
+                {
+                    if (!_reverting && combo.SelectedIndex >= 0
+                        && !await SetAsync(option, new OptionValue.Text(choices[combo.SelectedIndex].Value)))
+                    {
+                        Revert(() => combo.SelectedIndex = choices.ToList().FindIndex(choice => menu.ValueOf(option.Id) is OptionValue.Text text && choice.Value == text.Value));
+                    }
+                };
+                return combo;
+            case OptionKind.Int:
+                var number = new NumericUpDown
+                {
+                    Minimum = option.Min ?? int.MinValue,
+                    Maximum = option.Max ?? int.MaxValue,
+                    Increment = 1,
+                    FormatString = "0",
+                    Value = value is OptionValue.Int integer ? integer.Value : null
+                };
+                number.ValueChanged += async (_, e) =>
+                {
+                    if (!_reverting && e.NewValue is { } changed && !await SetAsync(option, new OptionValue.Int((int)changed)))
+                    {
+                        Revert(() => number.Value = menu.ValueOf(option.Id) is OptionValue.Int integer ? integer.Value : null);
+                    }
+                };
+                return number;
+            default:
+                return FolderEditor(option, value as OptionValue.Text);
+        }
+    }
+
+    // A folder option: the current path (or the automatic default), a folder picker and a way back to the default. No typed paths.
+    private StackPanel FolderEditor(OptionDescriptor option, OptionValue.Text? value)
+    {
+        var path = new TextBlock { Text = FolderText(value?.Value), TextWrapping = TextWrapping.Wrap };
+        var choose = new Button { Content = "Choose folder..." };
+        choose.Click += async (_, _) =>
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = $"Choose: {option.Label}", AllowMultiple = false });
+            string? picked = folders.Count == 1 ? folders[0].TryGetLocalPath() : null;
+            if (picked is not null && await SetAsync(option, new OptionValue.Text(picked)))
+            {
+                path.Text = FolderText(picked);
+            }
+        };
+        var automatic = new Button { Content = "Use automatic detection" };
+        automatic.Click += async (_, _) =>
+        {
+            if (await SetAsync(option, null))
+            {
+                path.Text = FolderText(null);
+            }
+        };
+        var pick = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        pick.Children.AddRange([choose, automatic]);
+        var row = new StackPanel { Spacing = 4 };
+        row.Children.AddRange([path, pick]);
+        return row;
+    }
+
+    private static string FolderText(string? path) => path ?? "Automatic (Steam, then GOG)";
+
+    private async Task<bool> SetAsync(OptionDescriptor option, OptionValue? value)
+    {
+        var menu = _menu;
+        if (menu is null)
+        {
+            return false;
+        }
+
+        _error.Text = string.Empty;
+        var result = await Task.Run(() => menu.Set(option.Id, value));
+        switch (result)
+        {
+            case SaveResult.Failed failed:
+                _error.Text = failed.Reason;
+                return false;
+            default:
+                Changed = true;
+                return true;
+        }
+    }
+
+    private async Task SaveSkipAsync()
+    {
+        bool skip = _skip.IsChecked == true;
+        _error.Text = string.Empty;
+        var result = await Task.Run(() => _game.SaveSkipOptionsMenu(skip));
+        if (result is SaveResult.Failed failed)
+        {
+            _error.Text = failed.Reason;
+            Revert(() => _skip.IsChecked = !skip);
+        }
+    }
+
+    // Puts a control back to the saved value after a failed save, without that change saving again.
+    private void Revert(Action restore)
+    {
+        _reverting = true;
+        try
+        {
+            restore();
+        }
+        finally
+        {
+            _reverting = false;
+        }
+    }
+}

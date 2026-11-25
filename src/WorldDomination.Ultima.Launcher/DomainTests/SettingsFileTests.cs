@@ -14,7 +14,7 @@ public sealed class SettingsFileTests
         var file = new SettingsFile(path);
 
         // Act.
-        var result = file.Save(new GameSettings { GameDirectory = temp.Combine("game") });
+        var result = file.SaveGameDirectory(temp.Combine("game"));
         var read = file.Read();
 
         // Assert.
@@ -33,7 +33,7 @@ public sealed class SettingsFileTests
         var file = new SettingsFile(path);
 
         // Act.
-        var result = file.Save(new GameSettings { GameDirectory = temp.Combine("new") });
+        var result = file.SaveGameDirectory(temp.Combine("new"));
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Saved>();
@@ -51,7 +51,7 @@ public sealed class SettingsFileTests
         var file = new SettingsFile(Path.Combine(blocker, "settings.json"));
 
         // Act.
-        var result = file.Save(new GameSettings());
+        var result = file.SaveGameDirectory(null);
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Failed>().Reason.ShouldStartWith("The settings could not be saved:");
@@ -68,7 +68,7 @@ public sealed class SettingsFileTests
         var file = new SettingsFile(path);
 
         // Act.
-        var result = file.Save(new GameSettings());
+        var result = file.SaveGameDirectory(null);
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Failed>();
@@ -82,7 +82,7 @@ public sealed class SettingsFileTests
         var file = new SettingsFile(null);
 
         // Act.
-        var result = file.Save(new GameSettings());
+        var result = file.SaveGameDirectory(null);
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Failed>();
@@ -95,7 +95,7 @@ public sealed class SettingsFileTests
         var file = new SettingsFile(Path.GetPathRoot(Path.GetTempPath()));
 
         // Act.
-        var result = file.Save(new GameSettings());
+        var result = file.SaveGameDirectory(null);
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Failed>();
