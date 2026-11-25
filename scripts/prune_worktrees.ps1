@@ -8,8 +8,9 @@ A worktree counts as landed when its HEAD is an ancestor of main, or when it hol
 commit whose subject is already a commit subject on main (the squashed commit of
 docs/workflow.md, landed again after a rebase). Worktrees with uncommitted changes or
 unlanded commits, the main checkout and the current directory are skipped, as is a worktree
-with no commits of its own that was created under an hour ago (it may be new work that has
-not started editing). Use -WhatIf to list what would be removed.
+that has never been worked in (its HEAD reflog holds only its creation) and was created under
+an hour ago: it may be new work that has not started editing. Use -WhatIf to list what would
+be removed.
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param()
@@ -63,10 +64,12 @@ $results = foreach ($worktree in $worktrees | Select-Object -Skip 1) {
     else {
         $landed = (Invoke-Git $main @('merge-base', '--is-ancestor', $worktree.Head, 'main')).Code -eq 0
         if ($landed) {
-            # A worktree just made from main, before its first edit, looks landed too; leave young ones alone.
+            # A worktree just made from main looks landed too. Its HEAD reflog holds only the creation entry, while a
+            # landed one also records its commits, rebase or reset; leave unused ones alone for their first hour.
+            $reflog = (Invoke-Git $path @('reflog', '--format=%gs', 'HEAD')).Output | Where-Object { $_ }
             $gitDir = (Invoke-Git $path @('rev-parse', '--absolute-git-dir')).Output | Select-Object -First 1
-            if ((Get-Date) - (Get-Item -LiteralPath $gitDir).CreationTime -lt $minimumAge) {
-                $reason = 'no commits yet and created under an hour ago'
+            if (@($reflog).Count -le 1 -and (Get-Date) - (Get-Item -LiteralPath $gitDir).CreationTime -lt $minimumAge) {
+                $reason = 'unused and created under an hour ago'
             }
         }
         else {
