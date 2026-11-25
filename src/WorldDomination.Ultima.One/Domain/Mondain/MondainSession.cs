@@ -128,6 +128,12 @@ public sealed partial class MondainSession
     public byte TileAt(MondainPosition position) => position.IsInside
         ? _tiles[position.Index] : throw new ArgumentOutOfRangeException(nameof(position));
 
+    /// <summary>
+    /// Gets what the next empty main-loop poll waits (1b46): the lit gem (<c>DS:0190</c> nonzero, tested at 1b78)
+    /// swaps the third BIOS tick for four retraces.
+    /// </summary>
+    public MondainPollWait PollWait => GemLit ? MondainPollWait.Lit : MondainPollWait.Dark;
+
     /// <summary>Substitutes Pass after 1,500 consecutive empty main-loop polls (2072).</summary>
     public bool PollWithoutKey()
     {

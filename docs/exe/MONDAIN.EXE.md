@@ -123,9 +123,8 @@ Victory leaves the ending in the current window. Defeat alone resumes the same O
 death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome writes a file in the port.
 
 The host uses the DOS local-clock and record seed (`3bcd`, `2051–2058`) and the roll recurrence (`4069`),
-and the per-poll random call of the boss animation (`1477`), but not retrace waits or prompt
-timing. Main-loop polling uses the nominal unlit three-BIOS-tick cadence and does not
-model the gem-lit retrace variant (`1b46`). Screen furniture follows `33f3`/`3495` (caps, also the `►` prompt marker, which `3c7c` scrolls with the text),
+and the per-poll random call of the boss animation (`1477`), but not prompt
+timing. Main-loop polling (`1b46`, called at `2072`) reads the key, waits one BIOS tick (`3b67`), and with no key waits one more; then, with `DS:0190` zero, a third tick, or, with the gem lit (`1b78`), four vertical retraces (`3cf1`, port 3DAh, `1b8e`). An empty poll is therefore three ticks (0.165 s) dark and two ticks plus four retraces (0.177 s at 60 Hz) lit; the direction prompt (`05db`) and the class wait (`4161`) never use the retrace wait. The host counts the retraces at a nominal 60 Hz (`MondainSession.PollWait`, `GameRunner.MondainPollDue`; [D10](../bugs_and_differences.md)), reading the lit flag as each poll starts. Screen furniture follows `33f3`/`3495` (caps, also the `►` prompt marker, which `3c7c` scrolls with the text),
 `3bf6`/`3c46` (title bands), `4b3e` (cursor: four shapes at `DS:1fee`, one phase per three ticks) and `4031`/`3ff9`
 (flash for the length of the sound it wraps: sound 2 for the burn, sound 5 for Psionic shock). The border under
 the bands is not drawn by MONDAIN: `init_graphics(0)` (`3f58`) sets no video mode, and neither OUT (`main` calls `b2ae(0)`; `1135` execs without clearing) nor MONDAIN clears the whole screen, so the frame GEN drew with `3ad7` before launching OUT ([GEN `1643`](GEN.EXE.md)) stays (bars in `DS:2042`, edge lines at (7,7)-(312,152) and the status split at x `0xf1`/`0xf6` in `DS:2040`, black corner notches). `GenBorder.Paint` paints it under every frame until the ending image (shared with GEN and OUT); the bands (`3bf6`, `3c46`) cut into it and `41cf` restores it. The host

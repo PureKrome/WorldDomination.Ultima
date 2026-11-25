@@ -347,6 +347,41 @@ public sealed class GameRunnerTests : IDisposable
     }
 
     [Fact]
+    public void Advance_MondainGemLit_PollsEveryTwoTicksAndFourRetraces()
+    {
+        // Arrange. H lights the gem; each poll then waits 2 ticks (0.1099 s) and 4 retraces (0.0667 s) at 60 Hz.
+        StartArena();
+        CompleteIntro();
+        _scene.Mondain.ShouldNotBeNull().Refuse(MondainRefusal.Hyperjump);
+        _runner.ResetMondainPollClock();
+
+        // Act.
+        Step(Seconds(1));
+
+        // Assert. 0.1765 s a poll: five fit in a second where the dark gem fits six.
+        _runner.MondainPolls.ShouldBe(5);
+    }
+
+    [Fact]
+    public void Advance_MondainGemLit_CountsExactlyAtTheRetracePollBoundary()
+    {
+        // Arrange.
+        StartArena();
+        CompleteIntro();
+        _scene.Mondain.ShouldNotBeNull().Refuse(MondainRefusal.Hyperjump);
+        _runner.ResetMondainPollClock();
+
+        // Act. Just short of two polls (0.35305 s), then past them.
+        Step(Seconds(0.35));
+        long early = _runner.MondainPolls;
+        Step(Seconds(0.01));
+
+        // Assert.
+        early.ShouldBe(1);
+        _runner.MondainPolls.ShouldBe(2);
+    }
+
+    [Fact]
     public void Advance_MondainIntro_RunsNoPollsUntilItIsDismissed()
     {
         // Arrange.

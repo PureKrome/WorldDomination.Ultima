@@ -8,7 +8,9 @@ public sealed partial class GameRunner
 {
     private const int MondainPollTicks = 3, DirectionPollTicks = 3, LossTicks = 50;
     private const int CursorTicksPerPhase = 3, FlashLeadMilliseconds = 40;
-    private long _mondainClock, _mondainCursorClock, _mondainFlashUntil;
+    private const int MondainRetracesPerSecond = 60;
+    private const long UnitsPerRetrace = 1_193_182, UnitsPerBiosTick = 65_536L * MondainRetracesPerSecond;
+    private long _mondainClock, _mondainCursorClock, _mondainFlashUntil, _mondainPolledUnits;
     private long? _mondainLossClock, _mondainEndingClock;
 
     /// <summary>Gets the MONDAIN polls processed since the last restart of the poll count.</summary>
@@ -21,6 +23,7 @@ public sealed partial class GameRunner
     public void ResetMondainPollClock()
     {
         _mondainClock = Clock.Timestamp;
+        _mondainPolledUnits = 0;
         MondainPolls = 0;
     }
 
@@ -160,11 +163,9 @@ public sealed partial class GameRunner
             return;
         }
 
-        long polls = Clock.BiosTicksSince(_mondainClock) / (aiming ? DirectionPollTicks : MondainPollTicks);
         long before = MondainPolls;
-        while (MondainPolls < polls)
+        while (MondainPollDue(aiming ? new MondainPollWait(DirectionPollTicks, 0) : encounter.PollWait))
         {
-            MondainPolls++;
             if (aiming)
             {
                 encounter.PollDirectionPrompt();
@@ -182,13 +183,29 @@ public sealed partial class GameRunner
         }
     }
 
+    // Time is counted in 1/(1,193,182 x 60) s: a retrace (60 Hz nominal, as SPACE's FrontRetraces) is 1,193,182 units and
+    // a BIOS tick (the PIT divided by 65,536) is 65,536 x 60, so both waits stay exact. A poll returns once its wait
+    // (1b46: BIOS ticks, then retraces) has run since the previous poll returned; the wait is chosen as it starts.
+    private bool MondainPollDue(MondainPollWait wait)
+    {
+        long units = wait.BiosTicks * UnitsPerBiosTick + wait.Retraces * UnitsPerRetrace;
+        long elapsed = (long)((Int128)Clock.Elapsed(_mondainClock).Ticks * MondainRetracesPerSecond * UnitsPerRetrace
+            / TimeSpan.TicksPerSecond);
+        if (elapsed < _mondainPolledUnits + units)
+        {
+            return false;
+        }
+
+        _mondainPolledUnits += units;
+        MondainPolls++;
+        return true;
+    }
+
     // 4161 polls 4127 up to 1,500 times, three ticks per empty poll, and returns 0; 43c8 then prints "nothing".
     private void PollMondainReadyClass(MondainSession encounter)
     {
-        long polls = Clock.BiosTicksSince(_mondainClock) / MondainPollTicks;
-        while (MondainPolls < polls)
+        while (MondainPollDue(new MondainPollWait(MondainPollTicks, 0)))
         {
-            MondainPolls++;
             if (encounter.PollReadyClass())
             {
                 _input.FinishMondainCommand(encounter.CancelReady());
