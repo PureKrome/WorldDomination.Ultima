@@ -254,5 +254,6 @@ marked pending your approval. Approve here, or say which ones to change.
 | D7 | #154 | Game text font is Cascadia Mono 8x8 masks (revises U1-19, see M2-Q2). | Consolas cannot ship cross-platform. |
 | D8 | #168 | SPACE fatal HP/food readout is shown for about one paint; DOS leaves it up through the exec and OUT's load. | The port has no exec or disk load to wait on. |
 | D9 | #171 | ULTIMA curtain reveal pacing calibrated to DOSBox `cycles=500` (about 1 s). | Same rule as D5. |
+| D10 | #167 | MONDAIN gem-lit poll waits 4 vertical retraces, fed at a nominal 60 Hz (about 5 polls a second lit, 6 dark). | The real retrace rate depends on the video mode; 60 Hz is the same convention as SPACE. |
 
-- [ ] Approved (D4 to D9)
+- [ ] Approved (D4 to D10)
