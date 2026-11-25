@@ -493,6 +493,12 @@ prompt is hidden until the wait ends). `a81d` waits `ac2b(3)` per empty poll (th
 after a key; that one tick delays the caller by 55 ms and nothing is drawn or changed in it (keys typed meanwhile are buffered),
 so it is not modelled.
 
+**All `ac2b` call sites (#172).** Eleven calls in listing.asm: `0dab` (2, `0cf3` later projectile steps) and `82c2` (2, `81fc`),
+modelled as animation frames; `4da5` (5, `4bd6`) and `789c` (10, `7738`), modelled by the delay ticks; `a836`/`a841` (3 empty,
+1 after a key, `a81d`) and `b9a1`/`b9ac` (3 / 1, `b97f`, the main poll and the `b9b9` pass poll), modelled as the 3-tick poll
+cadence (the 1-tick wait after a key and the `a81d` prompt waits are not visible); `c4f2` (80), `c516` (1 x 99, hit points) and
+`c559` (1 x 99, food) in the death routine `c47c`, modelled by `AdvanceDeath` (278 ticks). There are no other call sites.
+
 ### Death and recovery (`c47c`, `8c20`)
 
 `8e8f/8ea8` check HP and food before entering the key loop. `c47c` starts by clearing HP,

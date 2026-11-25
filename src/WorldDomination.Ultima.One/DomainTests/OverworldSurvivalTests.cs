@@ -507,6 +507,41 @@ public sealed class OverworldSurvivalTests
     }
 
     [Fact]
+    public void AdvanceDosTimerTick_Starvation_WaitsEightyTicksThenOneTickPerHitPointAndFoodStep()
+    {
+        // Arrange. c47c: ac2b(80) at 1000:c4f2, then 99 loops of bc8f and ac2b(1) at 1000:c516, then 99 loops of
+        // bcfa and ac2b(1) at 1000:c559.
+        byte[] record = Player(vehicle: 1);
+        Word(record, 0x28, 1);
+        Word(record, 0x38, 1);
+        var session = Start(record);
+        session.Pass();
+        session.Pass();
+        session.Pass();
+
+        // Act.
+        Advance(session, 79);
+        var beforeWait = (session.HitPoints, session.Food, session.IsDead);
+        Advance(session, 1);
+        var afterWait = (session.HitPoints, session.Food);
+        Advance(session, 98);
+        var lastHitPointStep = (session.HitPoints, session.Food);
+        Advance(session, 1);
+        var firstFoodStep = (session.HitPoints, session.Food);
+        Advance(session, 98);
+        var lastFoodStep = (session.HitPoints, session.Food, session.IsDead);
+        Advance(session, 1);
+
+        // Assert.
+        beforeWait.ShouldBe((0, 0, true));
+        afterWait.ShouldBe((1, 0));
+        lastHitPointStep.ShouldBe((99, 0));
+        firstFoodStep.ShouldBe((99, 1));
+        lastFoodStep.ShouldBe((99, 99, true));
+        session.IsDead.ShouldBeFalse();
+    }
+
+    [Fact]
     public void AdvanceDosTimerTick_Starvation_BlanksViewAndShowsDosDeathLinesAndSounds()
     {
         // Arrange. Same starvation vector as above, with sound on. The DS:1a14 skull starts on row 0 with word 1
