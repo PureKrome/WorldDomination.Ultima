@@ -35,8 +35,8 @@ address,size,name,status,port,note
 1000:204d,175,cmd_drop,ported,"OutSession.Drop,OutDialogue.Drop","Towns/castles: Drop Pence,Weapon,Armour: menu, nothing for other keys; elsewhere Drop? with sound 1; takes a turn"
 1000:20fc,69,load_town_people,ported,InteriorVisit.Create,Copies 15 actor slots from DS:31dc + layout*0x78
 1000:2141,39,FUN_1000_2141,host,"OutDialogue.Pause, OutDialogue.Wait, OutDialogue.Landmark",10001-poll key wait replaced by explicit key acknowledgement (documented in OUT.EXE.md)
-1000:2168,90,FUN_1000_2168,host,LauncherWindow.DrawOutInteraction,Draws dialog frame lines and sets cursor; host draws its own interaction panel
-1000:21c2,37,FUN_1000_21c2,host,LauncherWindow.DrawOutInteraction,Clears dialog area then draws frame (2168)
+1000:2168,90,FUN_1000_2168,host,LauncherWindow.ClearOutBox,Frame at x 34 to 284 and y 26 to 124 in the DS:3a72 role for king and landmark boxes (#138); cursor set by the host
+1000:21c2,37,FUN_1000_21c2,host,LauncherWindow.ClearOutBox,Clears x 31 to 287 and y 23 to 127 then draws the frame (2168) for king and landmark boxes (#138)
 1000:21e7,28,FUN_1000_21e7,host,LauncherWindow.DrawOutInteraction,Print string at text position; host renders prompt lines
 1000:2203,46,random_step,ported,InteriorVisit.WanderDelta,random(1 215) % 3 with 2 -> -1
 1000:2231,135,FUN_1000_2231,ported,InteriorVisit.Draw,Whole 38x18 layout with tiles >=0x33 as floor then player

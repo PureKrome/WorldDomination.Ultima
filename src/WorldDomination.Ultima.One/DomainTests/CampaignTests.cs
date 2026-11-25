@@ -138,6 +138,7 @@ public sealed class CampaignTests
         string requestPrompt = session.InteractionText;
         var requestCursor = session.CursorCell;
         string[] lines = [.. session.TurnMessages];
+        bool framed = session.InteractionFramesBox; // Read before Space completes the box.
         Keys(session, " ");
         int pending = Read(session, Quest1);
         Word(player, Quest1, 1);
@@ -149,6 +150,7 @@ public sealed class CampaignTests
 
         // Assert.
         lines.ShouldBe([OutText.OfferFirst, OutText.OfferSecond]);
+        framed.ShouldBeTrue(); // 7526 calls 21c2: the framed clear.
         requestPrompt.ShouldBe(OutText.ContinuePrompt); // ab39: DS:19d2 at column 1, row 24.
         requestCursor.ShouldBe((1 + OutText.ContinuePrompt.Length, 24));
         pending.ShouldBe(-1);
@@ -198,6 +200,7 @@ public sealed class CampaignTests
 
         // Assert.
         session.InteractionLines.ShouldBe(inscription);
+        session.InteractionFramesBox.ShouldBeTrue(); // 4ea2 calls 21c2: the framed clear.
     }
 
     [Fact]
@@ -482,6 +485,7 @@ public sealed class CampaignTests
         var exit = session.Move(OutDirection.West);
         bool waits = session.IsInteracting;
         var princessScreen = session.InteractionCells.ToArray();
+        bool princessFramed = session.InteractionFramesBox; // 4bd6 calls 21c2: the framed clear.
         uint atPrompt = session.Turns;
         bool princessWait = session.IsAnimating;
         bool princessRefused = !session.Interact(' ');
@@ -506,6 +510,7 @@ public sealed class CampaignTests
         waits.ShouldBeTrue();
         // 4bd6 moves the first screen two rows down unless the player is ready for time travel; DS:31cc names her.
         int shift = vessels >= 20 && experience >= 7000 ? 0 : 2;
+        princessFramed.ShouldBeTrue(); // 4bd6 calls 21c2.
         princessScreen.ShouldContain(new OutTextCell(5, shift + 5, OutText.Saved1, OutTextColor.Normal));
         princessScreen.ShouldContain(new OutTextCell(5, shift + 6, "    Julia" + OutText.Saved2, OutTextColor.Normal));
         princessScreen.ShouldContain(new OutTextCell(0xc, shift + 8, OutText.Saved4, OutTextColor.Normal));

@@ -757,8 +757,7 @@ internal sealed partial class LauncherWindow : Form
                 if (outSession.InteractionCells.Count > 0)
                 {
                     // bfe6 and b9e2 clear the view and place text; colours follow DS:3a70, 3a74 and 3a76 (b2ae).
-                    using var clear = new SolidBrush(ToColor(palette[0]));
-                    graphics.FillRectangle(clear, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
+                    ClearOutBox(graphics, outSession, palette[0], palette[cga ? 2 : 1]);
                     foreach (var cell in outSession.InteractionCells)
                     {
                         int rgb = cell.Color switch
@@ -780,12 +779,8 @@ internal sealed partial class LauncherWindow : Form
                 }
                 else if (outSession.IsInteracting && outSession.InteractionLines.Count > 0)
                 {
-                    DrawOutInteraction(
-                        graphics,
-                        outSession.InteractionLines,
-                        palette[0],
-                        normal,
-                        outSession.InteractionClearsWindow);
+                    ClearOutBox(graphics, outSession, palette[0], palette[cga ? 2 : 1]);
+                    DrawOutInteraction(graphics, outSession.InteractionLines, normal);
                 }
 
                 DrawOutFurniture(graphics, palette, outSession);
@@ -822,25 +817,33 @@ internal sealed partial class LauncherWindow : Form
         Invalidate();
     }
 
-    private void DrawOutInteraction(
-        Graphics graphics,
-        IReadOnlyList<string> lines,
-        int background,
-        int foreground,
-        bool windowOnly)
+    // Clears the box area for an OUT interaction. The view behind stays visible except for the full-view boxes.
+    private static void ClearOutBox(Graphics graphics, OutSession session, int background, int frame)
     {
-        const int rows = 14;
         using var fill = new SolidBrush(ToColor(background));
-        if (windowOnly)
+        if (session.InteractionFramesBox)
         {
-            // 5e4f: a074(0x27,0x30,0x118,0x78,0) clears x 39 to 280 and y 48 to 120, inclusive; the view behind stays.
+            // 21c2: a074(0x1f,0x17,0x11f,0x7f,0) clears x 31 to 287 and y 23 to 127, inclusive.
+            graphics.FillRectangle(fill, 31, 23, 257, 105);
+
+            // 2168: a88b and a869 draw a 1-pixel frame at x 34 to 284 and y 26 to 124, in DS:3a72.
+            using var pen = new Pen(ToColor(frame));
+            graphics.DrawRectangle(pen, 34, 26, 250, 98);
+        }
+        else if (session.InteractionClearsWindow)
+        {
+            // 5e4f: a074(0x27,0x30,0x118,0x78,0) clears x 39 to 280 and y 48 to 120, inclusive.
             graphics.FillRectangle(fill, 39, 48, 242, 73);
         }
         else
         {
             graphics.FillRectangle(fill, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
         }
+    }
 
+    private void DrawOutInteraction(Graphics graphics, IReadOnlyList<string> lines, int foreground)
+    {
+        const int rows = 14;
         for (int i = 0; i < lines.Count; i++)
         {
             DrawText(graphics, new(2 + 19 * (i / rows), 4 + i % rows, lines[i], 0), foreground);

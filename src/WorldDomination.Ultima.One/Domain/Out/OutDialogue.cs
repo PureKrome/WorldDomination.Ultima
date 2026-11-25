@@ -42,6 +42,9 @@ internal sealed class OutDialogue(
     /// <summary>Whether the box clears only its DOS window (5e4f) and leaves the view behind visible: the shop boxes 5e6c, 5e88 and 5ea4.</summary>
     internal bool ClearsWindow { get; private set; }
 
+    /// <summary>Whether the box is a framed king or landmark screen: 21c2 clears x 31 to 287, y 23 to 127 and draws a frame at x 34 to 284, y 26 to 124 over the view.</summary>
+    internal bool FramesBox { get; private set; }
+
     internal void Start(char command, Func<string?> immediate)
     {
         switch (command)
@@ -70,6 +73,7 @@ internal sealed class OutDialogue(
         Lines = [];
         Cells = [];
         ClearsWindow = false;
+        FramesBox = false;
         _visit = null;
         Message = message;
         return true;
@@ -83,9 +87,11 @@ internal sealed class OutDialogue(
         IEnumerable<string>? lines = null,
         int timeout = 0,
         IEnumerable<OutTextCell>? cells = null,
-        bool ownLine = false)
+        bool ownLine = false,
+        bool framed = false)
     {
         PromptIsOwnLine = ownLine;
+        FramesBox = framed;
         Prompt = prompt;
         Cells = Array.AsReadOnly((cells ?? []).ToArray());
         Lines = Array.AsReadOnly(_banner.Concat(lines ?? []).ToArray());
@@ -495,7 +501,8 @@ internal sealed class OutDialogue(
             return line;
         },
         cells: cells,
-        ownLine: true);
+        ownLine: true,
+        framed: true);
 
     /// <summary>
     /// 2141 after a screen of placed text (the princess, the time machine without its gems): any key ends it.
@@ -513,7 +520,8 @@ internal sealed class OutDialogue(
             return line;
         },
         cells: cells,
-        ownLine: true);
+        ownLine: true,
+        framed: true);
 
     /// <summary>
     /// 50c6: the inscription fills the view and the gain text is printed at the cursor of the message area before
@@ -532,7 +540,8 @@ internal sealed class OutDialogue(
             return "";
         },
         inscription,
-        ownLine: true);
+        ownLine: true,
+        framed: true);
 
     internal string? OfferKing(Func<char, string?> offer) =>
         Ask(OutText.OfferSecond, key => offer(Upper(key)), ownLine: true);
