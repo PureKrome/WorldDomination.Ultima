@@ -4,6 +4,7 @@ using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Mondain;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Options;
 using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
@@ -53,7 +54,36 @@ internal sealed partial class UltimaGame
     {
         // A key the router handles makes no character, as ProcessCmdKey returning true stopped the WinForms KeyPress.
         // SDL sends the key-down before its text, so each key-down decides for the text event that follows it.
-        _suppressText = _input.PressKey(new HostKeyEvent(MonoGameKeyMap.ToHostKey((int)e.Key), CurrentModifiers()));
+        // The overlay key is the physical key left of 1 whatever it types on this layout, so it reaches the router as Oem3.
+        var key = _overlayKeys.Map((int)e.Key, MonoGameKeyMap.ToHostKey((int)e.Key), OverlayKeyDown());
+        _suppressText = _input.PressKey(new HostKeyEvent(key, CurrentModifiers()));
+    }
+
+    private GameOverlay CreateOverlay(OverlaySetup setup)
+    {
+        // The video adapter is registered as restart-only: every session is built around the adapter chosen at start, and
+        // reloading them live would change Domain rules (U1-12). The choice is saved and the next start uses it.
+        var applier = new OverlayApplier();
+        applier.Register(OverlaySetup.VideoId, _ => OptionApplyOutcome.AppliesOnRestart);
+        return new GameOverlay(_runner, setup.Descriptor, setup.SettingsText, setup.CommandLine, setup.Writer, applier);
+    }
+
+    // Whether the physical key left of 1 is down: SDL scancode GRAVE, which does not depend on the layout (m2-spike.md, M2-Q5).
+    // When SDL cannot be asked, the key code OemTilde stands in.
+    private static bool OverlayKeyDown() =>
+        SdlNative.IsScancodeDown(SdlNative.ScancodeGrave) ?? Keyboard.GetState().IsKeyDown(Keys.OemTilde);
+
+    // Edge-detected once per update, before the game advances: a press toggles the overlay (which pauses or resumes the game),
+    // a held key does not repeat. In GEN name entry the router declines the key and it types its character instead.
+    private void PollOverlayKey()
+    {
+        bool down = OverlayKeyDown();
+        if (down && !_overlayKeyWasDown)
+        {
+            _ = _input.PressOverlayKey();
+        }
+
+        _overlayKeyWasDown = down;
     }
 
     private void OnTextInput(object? sender, TextInputEventArgs e)

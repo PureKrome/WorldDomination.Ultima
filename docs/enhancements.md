@@ -129,8 +129,8 @@ Recorded as [U1-08](decisions.md), which supersedes [U1-02](decisions.md); the h
 
 **Today:** the DOS intro runs inside the game ([U1-05](decisions.md)). The game reads an optional
 `settings.json` ([game-files.md](game-files.md#game-settings-settingsjson)), which the
-[launcher](#launcher-finding-games) edits (the game folder and every option of the descriptor, #159). `--save-dir` and `--video cga|ega|tandy`
-stay CLI-only; `--game-dir` overrides the file for one run.
+[launcher](#launcher-finding-games) edits (the game folder and every option of the descriptor, #159) and the in-game `~` overlay edits and saves live (#161, [built](#overlay-key)).
+`--save-dir` stays CLI-only; `--game-dir` and `--video cga|ega|tandy` override the file for one run.
 
 ### Flow (owner's direction, 2026-11-22)
 
@@ -203,6 +203,15 @@ then resume exactly where it stopped, so opening the overlay never costs the pla
 
 ### Overlay key
 
+**Built (#161).** `UltimaGame` reads the SDL keyboard state (`SDL_GetKeyboardState`, scancode 53 = GRAVE) once per update and edge-detects it, so a held key does not flicker the overlay;
+if SDL cannot be asked it falls back to `Keys.OemTilde` (auto-decision M2-Q5). The key-down is reported to `InputRouter` as `HostKey.Oem3` whatever the layout types, and the router handles it (so the
+host drops its character) except in GEN name entry (`GenSession` on the Creation screen at the Name step, with no OUT running), where the poll declines and the character is typed. `GameOverlay`
+(Presentation) is the menu: Up and Down select, Left and Right (or Enter) change, Esc or the key closes. Opening calls `GameRunner.Pause` and closing `Resume`, so the 1,500-poll idle Pass count
+and every clock stand still. It is drawn by `FrameComposer.ComposeOverlay` into a separate 640 x 400 `OverlayBuffer` (the dimmed frame at twice its size plus the panel, same glyph renderer) that the host scales through
+`FrameLayout` like the frame. Each change is saved at once through `SettingsWriter`, a default as a missing value; a failed save is shown and the value is kept. A live-apply registry (`OverlayApplier`) maps option ids to
+handlers; an option with none shows "applies on restart" until it matches what is running. The video adapter is registered that way ([auto-decisions.md](auto-decisions.md#161-video-adapter-in-the-overlay-applies-on-restart)).
+Launcher-only and folder options are greyed with "change from the launcher".
+
 The overlay opens with the **`~` key**, bound to the physical key left of `1` (MonoGame
 `Keys.OemTilde`) rather than the `~` character. On US layouts the character needs Shift, and on many
 European layouts it is an AltGr or dead-key combination.
@@ -213,7 +222,7 @@ Checked against the original key handling:
 |---|---|---|
 | OUT commands | No. The 30-entry command table (`CS:8f13`) uses letters, arrows, `8` `2` `6` `4`, Space and Esc. Unlisted keys reach the unknown-command handler. | Intercept the key before the command loop, so it never reaches the unknown-command handler |
 | GEN name entry (`0c2c`) | Probably: names accept up to 14 printable bytes, and `~` is printable | While a free-text field has focus, the key types into the field; the overlay opens everywhere else |
-| SPACE, MONDAIN | Not yet checked; their key tables are only partly documented | Recheck when those modules are fully mapped |
+| SPACE, MONDAIN | Neither reads `~` or any free text | The overlay opens there too and pauses their clocks (auto-decision, [auto-decisions.md](auto-decisions.md#161-overlay-in-space-and-mondain)) |
 
 **What needs a restart:** with option A, nearly nothing.
 
@@ -290,7 +299,7 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Option | Launcher | Overlay (live) | Notes |
 |---|---|---|---|
 | Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
-| Video adapter: CGA, EGA, Tandy | Yes | Yes, if feasible | The original loads its tile set once at startup; switching live means reloading the tile, town and castle graphics |
+| Video adapter: CGA, EGA, Tandy | Yes | Saved at once, applies on restart (#161) | The original loads its tile set once at startup; switching live means rebuilding every session, a Domain change, so the overlay saves it and the next start uses it |
 | Display: window size, fullscreen, aspect, filters (#3) | Yes | Yes | Window resizes immediately |
 | Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
 | Audio volume and mute (#7) | Yes | Yes | |

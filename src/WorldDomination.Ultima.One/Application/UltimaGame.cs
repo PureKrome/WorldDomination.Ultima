@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using WorldDomination.Ultima.One.Domain.Gen;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.Domain.Options;
 using WorldDomination.Ultima.One.Domain.Saves;
 using WorldDomination.Ultima.One.Presentation;
 
@@ -29,13 +30,18 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private readonly InputRouter _input;
     private readonly GameRunner _runner;
     private readonly int[] _upload = new int[PixelBuffer.Width * PixelBuffer.Height];
+    private readonly int[] _overlayUpload = new int[OverlayBuffer.Width * OverlayBuffer.Height];
+    private readonly GameOverlay _overlay;
     private MonoGameSpeakerSink? _speakerSink;
     private SpriteBatch? _batch;
-    private Texture2D? _frame, _strip;
+    private Texture2D? _frame, _strip, _overlayFrame;
+    private int _overlayShownVersion = -1;
+    private bool _overlayKeyWasDown;
+    private readonly OverlayKeyMapper _overlayKeys = new();
     private int _stripWidth;
     private bool _suppressText;
 
-    public UltimaGame(LauncherSession session, string gameDirectory, PlayerSlotStorage storage)
+    public UltimaGame(LauncherSession session, string gameDirectory, PlayerSlotStorage storage, OverlaySetup setup)
     {
         _session = session;
         _scene = new FrameScene(session);
@@ -47,6 +53,8 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _savePathText = $"Saves: {storage.ActiveDirectory}";
         _outAssets = new OutAssetReader(gameDirectory);
         _runner = new GameRunner(session, _scene, TimeProvider.System, this, _input, _speaker, _outAssets.ReadAsset);
+        _overlay = CreateOverlay(setup);
+        _input.Overlay = _overlay;
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = 640,
@@ -75,6 +83,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         base.LoadContent();
         _batch = new SpriteBatch(GraphicsDevice);
         _frame = new Texture2D(GraphicsDevice, PixelBuffer.Width, PixelBuffer.Height, false, SurfaceFormat.Color);
+        _overlayFrame = new Texture2D(GraphicsDevice, OverlayBuffer.Width, OverlayBuffer.Height, false, SurfaceFormat.Color);
         _speakerSink = new MonoGameSpeakerSink(_speaker); // Created at load: the audio device takes about a second to start.
         DrawFrame();
         _runner.StartLoading();
@@ -83,6 +92,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     protected override void Update(GameTime gameTime)
     {
         base.Update(gameTime);
+        PollOverlayKey();
         _runner.Advance();
         _speakerSink?.Feed();
     }
@@ -118,7 +128,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         GraphicsDevice.Clear(Color.Black);
         var frame = FrameLayout.Frame(width, height);
         _batch.Begin(samplerState: SamplerState.PointClamp);
-        _batch.Draw(_frame, new Rectangle(frame.X, frame.Y, frame.Width, frame.Height), Color.White);
+        _batch.Draw(_overlay.IsOpen && _overlayFrame is not null ? OverlayTexture(_overlayFrame) : _frame, new Rectangle(frame.X, frame.Y, frame.Width, frame.Height), Color.White);
         var strip = FrameLayout.Strip(width, height);
         if (strip.Width > 0 && strip.Height == FrameLayout.StripHeight)
         {
@@ -126,6 +136,20 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         }
 
         _batch.End();
+    }
+
+    // The overlay is a 640 x 400 buffer of the dimmed frame and the panel; it is the same 4:3 shape, so the frame rectangle scales it.
+    private Texture2D OverlayTexture(Texture2D texture)
+    {
+        if (_overlayShownVersion != _overlay.Version)
+        {
+            _composer.ComposeOverlay(_overlay);
+            FrameUpload.ToRgba(_composer.Overlay.Pixels, _overlayUpload);
+            texture.SetData(_overlayUpload);
+            _overlayShownVersion = _overlay.Version;
+        }
+
+        return texture;
     }
 
     private Texture2D StripTexture(int width)
@@ -232,6 +256,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
 
     private void DrawFrame()
     {
+        _overlayShownVersion = -1;
         _runner.PrepareFrame();
         _composer.Compose(_scene);
         PlayFrameSounds();
@@ -250,6 +275,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         {
             _speakerSink?.Dispose();
             _frame?.Dispose();
+            _overlayFrame?.Dispose();
             _strip?.Dispose();
             _batch?.Dispose();
             _graphics.Dispose();

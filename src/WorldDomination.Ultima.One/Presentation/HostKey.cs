@@ -95,6 +95,9 @@ public enum HostKey
     NumLock = 0x90,
     Scroll = 0x91,
     Oem1 = 0xba,
+
+    /// <summary>The key left of 1 on a US keyboard (VK_OEM_3, the tilde key): the overlay key. A host also reports the physical key as this one on layouts that give it another meaning.</summary>
+    Oem3 = 0xc0,
     Oem102 = 0xe2
 }
 

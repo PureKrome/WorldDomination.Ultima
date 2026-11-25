@@ -24,6 +24,18 @@ public sealed partial class InputRouter(IInputHost host)
             return false;
         }
 
+        // The overlay sits in front of every mode: while it is open it takes every key, and its own key never reaches
+        // OUT's unknown-command handler or any other program's key table (U1-11).
+        if (Overlay is { IsOpen: true } open)
+        {
+            return open.PressKey(key);
+        }
+
+        if (Overlay is not null && key.Key == HostKey.Oem3 && !OverlayKeyIsText)
+        {
+            return true;
+        }
+
         if (host.Out is { } outSession)
         {
             if (outSession.PendingSpaceDeparture is not null)
@@ -72,9 +84,53 @@ public sealed partial class InputRouter(IInputHost host)
         return false;
     }
 
+    /// <summary>Gets or sets the in-game overlay, or null when the host has none (the key then reaches the programs as it always did).</summary>
+    public GameOverlay? Overlay { get; set; }
+
+    /// <summary>
+    /// Gets whether the overlay key is typed text rather than the overlay key right now: only GEN's character name entry
+    /// (<c>0c2c</c>, up to 14 printable bytes, so <c>`</c> and <c>~</c> are legal characters) takes it. SPACE, MONDAIN, OUT and the
+    /// launcher never read free text, so the overlay opens in all of them (auto-decisions.md, "#161: overlay in SPACE and MONDAIN").
+    /// </summary>
+    public bool OverlayKeyIsText =>
+        host.Out is null && host.Gen is { Screen: GenScreen.Creation } gen && gen.Creation.Step == GenCreationStep.Name;
+
+    /// <summary>
+    /// Toggles the overlay for one press of the overlay key. The host calls it once per press (edge-detected, so a held key does
+    /// not flicker it) before any key reaches a program. Returns false, and does nothing, when the key is text (see
+    /// <see cref="OverlayKeyIsText"/>) or the host has no overlay; the key then types its character.
+    /// </summary>
+    /// <returns>True when the overlay opened or closed.</returns>
+    public bool PressOverlayKey()
+    {
+        if (Overlay is not { } overlay)
+        {
+            return false;
+        }
+
+        if (overlay.IsOpen)
+        {
+            overlay.Close();
+            return true;
+        }
+
+        if (OverlayKeyIsText)
+        {
+            return false;
+        }
+
+        overlay.Open();
+        return true;
+    }
+
     /// <summary>Handles a typed character. Returns true when it was consumed.</summary>
     public bool PressText(char character, HostModifiers modifiers)
     {
+        if (Overlay is { IsOpen: true })
+        {
+            return true;
+        }
+
         if (host.Out?.PendingSpaceDeparture is not null || host.Out?.PendingMondainDeparture is not null)
         {
             return true;

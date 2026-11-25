@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using WorldDomination.Ultima.One.Domain.Launcher;
+using WorldDomination.Ultima.One.Domain.Options;
 using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Application;
@@ -37,7 +38,8 @@ internal static partial class Program
         try
         {
             var (commandLineDirectory, saveDirectory, adapter, originalArgument) = ParseOptions(args);
-            var settings = new GameSettingsService(new FileSettingsStore(), SettingsLocation.Resolve(SettingsEnvironment.Current()));
+            string? settingsPath = SettingsLocation.Resolve(SettingsEnvironment.Current());
+            var settings = new GameSettingsService(new FileSettingsStore(), settingsPath);
             string directory = settings.ResolveGameDirectory(
                 commandLineDirectory,
                 DefaultGameDirectory).Directory;
@@ -50,8 +52,13 @@ internal static partial class Program
             }
 
             var storage = new PlayerSlotStorage(saveDirectory, directory);
-            var session = new LauncherSession(adapter, originalArgument);
-            return RunGame(session, directory, storage);
+            // --video wins for this run; otherwise the video option saved by the launcher or the overlay applies (U1-14).
+            var commandLine = args.Contains("--video")
+                ? new Dictionary<string, OptionValue> { [OverlaySetup.VideoId] = new OptionValue.Text(adapter.ToString().ToLowerInvariant()) }
+                : null;
+            var setup = OverlaySetup.Load(AppContext.BaseDirectory, settingsPath, commandLine);
+            var session = new LauncherSession(setup.Video() ?? adapter, originalArgument);
+            return RunGame(session, directory, storage, setup);
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -62,9 +69,9 @@ internal static partial class Program
 
     // Kept out of Main so --check never loads MonoGame.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int RunGame(LauncherSession session, string directory, PlayerSlotStorage storage)
+    private static int RunGame(LauncherSession session, string directory, PlayerSlotStorage storage, OverlaySetup setup)
     {
-        using var game = new UltimaGame(session, directory, storage);
+        using var game = new UltimaGame(session, directory, storage, setup);
         game.Run();
         return 0;
     }

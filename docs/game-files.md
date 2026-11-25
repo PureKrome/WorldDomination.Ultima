@@ -81,7 +81,7 @@ Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later v
 The game reads one optional file, `settings.json`, from the per-user data root
 ([U1-09](decisions.md#decisions-for-m2-and-m3)). The game may write it only through `SettingsWriter` (U1-11 auto-save; an auto-decision pending owner review, see
 [decisions.md](decisions.md#decisions-for-m2-and-m3)): a temporary file in the same folder, then a replace; properties it does not know are kept (comments are not); a file that
-exists but cannot be read or is not a JSON object is never overwritten. Nothing calls the writer yet (the overlay will), so today the game still only reads the file. The player can create it by hand.
+exists but cannot be read or is not a JSON object is never overwritten. The in-game `~` overlay (#161) calls the writer on every change, writing a default as a missing value; the launcher writes the same file. The player can still create or edit it by hand.
 
 | OS | Full path of the file |
 |---|---|
@@ -95,7 +95,7 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 | Property | Type | Meaning | Default |
 |---|---|---|---|
 | `gameDirectory` | string | The folder of the player's Ultima I install. On Windows write `\` as `\\` in JSON, or use `/`. | The Steam path for the OS (see below) |
-| `video` | string | `cga`, `ega` or `tandy`. Part of the options descriptor (below); the game does not apply it yet, so `--video` is still the only way to choose. | `ega` |
+| `video` | string | `cga`, `ega` or `tandy`. Part of the options descriptor (below). The game reads it at start; `--video` wins for that run. The overlay saves a change at once and it applies on the next start. | `ega` |
 
 ```json
 {

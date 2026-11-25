@@ -257,3 +257,34 @@ marked pending your approval. Approve here, or say which ones to change.
 | D10 | #167 | MONDAIN gem-lit poll waits 4 vertical retraces, fed at a nominal 60 Hz (about 5 polls a second lit, 6 dark). | The real retrace rate depends on the video mode; 60 Hz is the same convention as SPACE. |
 
 - [ ] Approved (D4 to D10)
+
+## #161: Overlay in SPACE and MONDAIN
+
+The `~` overlay (U1-11) says to recheck SPACE and MONDAIN. Neither program reads free text (only GEN's name entry does), and the overlay key is
+caught before the router, so it never reaches either key table. What was open was whether to open the overlay there at all.
+
+- **a. Open it in every mode, SPACE and MONDAIN included. Opening calls `GameRunner.Pause`, which stops every clock, so SPACE's poll and retrace
+  waits and MONDAIN's polls, flash, prompts and ending clock freeze and resume with no catch-up.** (picked)
+- b. Open it everywhere except SPACE and MONDAIN (the key is swallowed there).
+- c. Open it there, but let those clocks run behind it.
+
+**Why a:** U1-11 says the overlay is available in the running game and play pauses while it is open; b makes the options unreachable for a whole stretch
+of play, and c would let a fight or a flight continue unseen behind the dimmed screen. One exception stays: GEN's character name entry types the
+key instead (a free-text field, `0c2c`). PC speaker sound already queued keeps playing while the overlay is open; it is audio, not game state.
+
+- [ ] Approved
+
+## #161: Video adapter in the overlay applies on restart
+
+U1-11 and enhancements 2 list the video adapter as "live with reload". The adapter is chosen once at start and every session (launcher, GEN,
+OUT, SPACE, MONDAIN, their text and tile sets) is built around it. Switching it mid-game means rebuilding sessions from Domain state, a Domain change
+(U1-12 keeps Domain rules untouched here).
+
+- a. Reload live: rebuild every session with the new adapter.
+- **b. Save the choice at once and use it on the next start; the overlay line shows "applies on restart" until it matches the running adapter.** (picked)
+
+**Why b:** nothing in DOS does a mid-game adapter switch, and the reload would reach into Domain. The live-apply registry (`OverlayApplier`) exists, so a
+later option or a later live reload only registers a handler. To make "next start" true, the game now reads `video` from `settings.json` at start
+(`--video` still wins for that run).
+
+- [ ] Approved
