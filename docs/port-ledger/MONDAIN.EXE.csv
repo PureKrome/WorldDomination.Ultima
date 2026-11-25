@@ -3,7 +3,7 @@ address,size,name,status,port,note
 1000:03ae,46,rt_parse_decimal,runtime,,rt_parse_decimal: parses a decimal number from the command tail
 1000:03dc,71,rt_fatal_error,runtime,,rt_fatal_error: prints startup error and waits for a key
 1000:0423,90,draw_large_frame,ported,"MondainArena.IntroPages,MondainDialog.Frame,LauncherWindow.DrawMondainDialogFrame","Large dialog outline (25,18)-(297,140) in the frame colour (DS:2042); text cursor then set by the caller"
-1000:047d,37,clear_large_frame,ported,"MondainDialog.Clear,LauncherWindow.DrawMondainDialogFrame","Clears (22,15)-(300,143) and draws the large frame; used by the four intro screens"
+1000:047d,37,clear_large_frame,ported,"MondainDialog.Clear,MondainFrame.PaintOutView,LauncherWindow.DrawMondainDialogFrame","Clears (22,15)-(300,143) and draws the large frame; used by the four intro screens. The OUT view outside that box stays on screen (MondainFrame.PaintOutView, #149)"
 1000:04a2,28,print_at,ported,"MondainTextRun,LauncherWindow.DrawMondainDialogText","gotoxy + print string in the text colour; intro, victory box and (with 3ae2) the intro prompt"
 1000:04be,90,draw_small_frame,ported,"MondainDialog.Frame,LauncherWindow.DrawMondainDialogFrame","Small dialog outline (34,26)-(284,124); used by the death and victory boxes"
 1000:0518,37,clear_small_frame,ported,"MondainDialog.Clear,LauncherWindow.DrawMondainDialogFrame","Clears (31,23)-(287,127) and draws the small frame"
@@ -131,7 +131,7 @@ address,size,name,status,port,note
 1000:39a7,30,print_number_char,host,LauncherWindow.DrawText,INT 10h write-character helper for 390f
 1000:39c5,32,put_pixel,host,LauncherWindow.DrawMondainPixels,put_pixel with stack args (used by ending image draw 1e03/1ea8)
 1000:39e5,250,put_pixel_regs,host,,put_pixel_regs for CGA/Tandy/EGA
-1000:3ae2,100,press_space_prompt,ported,"MondainIntro.Press,MondainStats.Prompt","""Press Space to continue: "" at (1,24); only Space or Enter continues; used by the intro screens and each Ztats screen"
+1000:3ae2,100,press_space_prompt,ported,"MondainIntro.Press,MondainStats.Prompt,MondainSession.InheritMessageArea","""Press Space to continue: "" at (1,24); only Space or Enter continues; used by the intro screens and each Ztats screen"
 1000:3b46,33,print_line,ported,"MondainSession.Line,LauncherWindow.DrawMondainStatus","Print a line, scroll the message area, reset the cursor: MondainSession.Log is the four-row area"
 1000:3b67,25,delay_ticks,host,LauncherWindow.BiosTicksSince,delay_ticks; zero arg spins forever (victory hang); host leaves ending displayed
 1000:3b80,59,delay_impl,host,LauncherWindow.BiosTicksSince,delay_impl: hook INT 1Ch and count timer ticks
@@ -164,7 +164,7 @@ address,size,name,status,port,note
 1000:44a2,107,show_food,ported,LauncherWindow.DrawMondainStatus,Clamp food 0-9999 and print at (36;22); highlight role (DS:2044) when food < 100
 1000:450d,75,show_xp,ported,LauncherWindow.DrawMondainStatus,Clamp experience to 9999 and print at (36;23)
 1000:4558,75,show_coins,ported,LauncherWindow.DrawMondainStatus,Clamp coin to 9999 and print at (36;24)
-1000:45a3,121,draw_status,ported,"MondainSession.MondainSession,LauncherWindow.DrawMondainStatus",Draw status labels Hits:/Food:/Exp.:/Coin: at col 31 rows 21-24 and the four values; labels ported from DS:0cba-0ccc (MondainText; MondainSession.HitsLabel etc)
+1000:45a3,121,draw_status,ported,"MondainSession.InheritMessageArea,MondainSession.MondainSession,LauncherWindow.DrawMondainStatus",Draw status labels Hits:/Food:/Exp.:/Coin: at col 31 rows 21-24 and the four values; labels ported from DS:0cba-0ccc (MondainText; MondainSession.HitsLabel etc)
 1000:461c,41,ztats_dots,ported,MondainStats,"Ztats: N dots as leader (13 - name length, none if negative)"
 1000:4645,74,ztats_page_break,ported,"MondainStats,LauncherWindow.DrawMondainStatsFrame,MondainStatsPage.Caps","Ztats: right cap (16,19), "" More "" (DS:2046), left cap (23,19), Press Space wait, then 3bf6 erases the bottom band over the title before the next page (listing 4645). Each page is drawn from the repainted border with its own caps, so after Space the next page has no title or caps at row 19 and the list area is cleared, as in DOS"
 1000:468f,59,ztats_cursor,ported,MondainStats,"Ztats: entry N at column 2 (N <= 12) or 21, row 5 + N mod 13"

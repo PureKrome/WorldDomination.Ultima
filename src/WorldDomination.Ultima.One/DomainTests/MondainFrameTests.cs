@@ -1,5 +1,8 @@
 using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Mondain;
+using WorldDomination.Ultima.One.Domain.Out;
+using WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 
 namespace WorldDomination.Ultima.One.DomainTests;
 
@@ -102,4 +105,127 @@ public sealed class MondainFrameTests
     }
 
     private static int At(int[] screen, int x, int y) => screen[y * MondainFrame.Width + x];
+
+    [Fact]
+    public void PaintOutView_PutsTheViewInsideTheBorderAtEightEight()
+    {
+        // Arrange. A view whose corners are told apart and a bordered screen.
+        var view = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        view[0] = 3;
+        view[^1] = 5;
+        var screen = Painted();
+        int[] palette = [0, 10, 11, 12, 13, 14];
+
+        // Act.
+        MondainFrame.PaintOutView(screen, view, palette);
+
+        // Assert. The view fills (8,8)-(311,151); the border lines at 7 and 0x138 stay.
+        At(screen, 8, 8).ShouldBe(12);
+        At(screen, 311, 151).ShouldBe(14);
+        At(screen, 7, 8).ShouldBe(Bright);
+        At(screen, 0x138, 8).ShouldBe(Bright);
+        At(screen, 8, 7).ShouldBe(Bright);
+        At(screen, 8, 0x98).ShouldBe(Bright);
+    }
+
+    [Fact]
+    public void LargeIntroFrame_LeavesTheOutViewRingVisible()
+    {
+        // Arrange. The OUT view fills (8,8)-(311,151) and the intro box clears (22,15)-(300,143) (047d).
+        var view = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
+        Array.Fill(view, (byte)1);
+        var screen = new int[MondainFrame.Width * 200];
+        MondainFrame.PaintOutView(screen, view, [0, 9]);
+        var (left, top, right, bottom) = MondainArena.IntroPages(VideoAdapter.Ega)[0].Clear;
+
+        // Act. 047d clears the box.
+        for (int y = top; y <= bottom; y++)
+        {
+            Array.Fill(screen, 0, y * MondainFrame.Width + left, right - left + 1);
+        }
+
+        // Assert. Fourteen columns on the left, eleven on the right, seven rows on top and eight below stay.
+        At(screen, 8, 80).ShouldBe(9);
+        At(screen, 21, 80).ShouldBe(9);
+        At(screen, 22, 80).ShouldBe(0);
+        At(screen, 300, 80).ShouldBe(0);
+        At(screen, 301, 80).ShouldBe(9);
+        At(screen, 311, 80).ShouldBe(9);
+        At(screen, 100, 8).ShouldBe(9);
+        At(screen, 100, 14).ShouldBe(9);
+        At(screen, 100, 15).ShouldBe(0);
+        At(screen, 100, 143).ShouldBe(0);
+        At(screen, 100, 144).ShouldBe(9);
+        At(screen, 100, 151).ShouldBe(9);
+    }
+
+    [Fact]
+    public void IntroPages_PrintAtTheRowsOfTheDosCalls()
+    {
+        // Arrange. 1b9b: print_at(col,row) at (5,3), (5,4), (12,6), (4,9), (5,11), (11,12), (4,14), (6,15), (6,16).
+        var first = MondainArena.IntroPages(VideoAdapter.Ega)[0];
+
+        // Act.
+        var cells = first.Runs.Where(run => run.Colour is null).Select(run => (run.Column, run.Row)).ToArray();
+
+        // Assert. The row is the first-pushed argument of 04a2, so the first line is on row 3, not 2.
+        cells.ShouldBe([(5, 3), (5, 4), (12, 6), (4, 9), (5, 11), (11, 12), (4, 14), (6, 15), (6, 16)]);
+    }
+
+    [Fact]
+    public void InheritMessageArea_KeepsOutRowsAndMarkersUntilMondainScrollsThem()
+    {
+        // Arrange. OUT's rows after "West" and "Board Time Machine": markers beside both lines, an empty row 24.
+        var encounter = MondainMessageTests.Begin(new(4, 4), new(7, 4), 800);
+
+        // Act.
+        encounter.InheritMessageArea(["", "West", "Board Time Machine", ""], [new(0, 22, true), new(0, 23, true)]);
+
+        // Assert. Nothing prints during the intro, so the rows stay; 3c7c then scrolls text and markers up together.
+        encounter.Log.ShouldBe(["", "West", "Board Time Machine", ""]);
+        encounter.LogMarks.ShouldBe([false, true, true, true]);
+        encounter.Pass();
+        encounter.Log.ShouldBe(["West", "Board Time Machine", "Pass", ""]);
+        encounter.LogMarks.ShouldBe([true, true, true, true]);
+    }
+
+    [Fact]
+    public void RealBoardTimeMachine_InheritedRowsAreWhatDosLeavesOnScreen()
+    {
+        // Arrange. OUT on a time machine tile with all four gems, after a refused HyperJump command.
+        byte[] player = InteriorDataFixture.Player(39, 39);
+        MondainTests.Word(player, 0x16, 1);
+        for (int gem = 0; gem < 4; gem++)
+        {
+            MondainTests.Word(player, 0x4c + 2 * gem, -1);
+        }
+
+        MondainTests.Word(player, 0xaa, 1);
+        MondainTests.Word(player, 0xc4, 18);
+        MondainTests.Word(player, 0xc6, 2);
+        MondainTests.Word(player, 0xc8, 39);
+        MondainTests.Word(player, 0xca, 39);
+        var map = new byte[OutMap.FileSize];
+        Array.Fill(map, (byte)0x11);
+        var outlook = OutSession.Start(
+            new(VideoAdapter.Ega, 2),
+            (file, _) => file switch
+            {
+                "PLAYER2.U1" => player,
+                "MAP.BIN" => map,
+                _ => DungeonDataFixture.ReadAsset(file)
+            },
+            DungeonDataFixture.Clock);
+        outlook.Interact('H');
+
+        // Act. 118d prints the Board line; ac0a/add3 end it, and 126a/1135 exec MONDAIN.
+        outlook.Interact('B');
+        var encounter = MondainMessageTests.Begin(new(4, 4), new(7, 4), 800);
+        encounter.InheritMessageArea(outlook.MessageRows, outlook.Caps);
+
+        // Assert. Row 22 is the older command, row 23 the Board line, each with a marker; row 24 is blank.
+        outlook.PendingMondainDeparture.ShouldNotBeNull();
+        encounter.Log.ShouldBe(["", OutText.HyperJump, "Board Time Machine", ""]);
+        encounter.LogMarks.ShouldBe([false, true, true, true]);
+    }
 }

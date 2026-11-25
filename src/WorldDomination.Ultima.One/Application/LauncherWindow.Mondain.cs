@@ -92,6 +92,7 @@ internal sealed partial class LauncherWindow
                 assets.Arena,
                 TimeProvider.System.GetLocalNow());
             _mondainAssets = assets;
+            _mondain.InheritMessageArea(_out?.MessageRows ?? [], _out?.Caps ?? []);
             _mondainAdapter = departure.Handoff.Adapter;
             _mondainIntro = new MondainIntro(departure.Handoff.Adapter);
             _mondainCursorClock = Stopwatch.GetTimestamp();
@@ -423,10 +424,18 @@ internal sealed partial class LauncherWindow
 
         if (_mondainIntro is { IsComplete: false } intro)
         {
-            // 1de6 runs before the first arena draw (13a3); the status panel is already on screen.
+            // 1de6 runs before the first arena draw (13a3); the status panel is already on screen, and the OUT view
+            // around the cleared box stays (MondainFrame.PaintOutView).
+            if (_out is { } overworld)
+            {
+                overworld.DrawView(_outPixels);
+                MondainFrame.PaintOutView(_rgb, _outPixels, palette);
+            }
+
             DrawMondainDialogFrame(
                 intro.Page!,
                 palette);
+            DrawMondainPromptMarks(palette, encounter, includeLast: false);
             DrawMondainCursor(palette, encounter);
         }
         else if (encounter.Ending is { Phase: not MondainEndingPhase.Prelude })
@@ -466,9 +475,9 @@ internal sealed partial class LauncherWindow
     }
 
     // 33f3 at the start of each main-loop pass: the ► marker at column 0 of the message rows that carry one.
-    private void DrawMondainPromptMarks(ReadOnlySpan<int> palette, MondainSession encounter)
+    private void DrawMondainPromptMarks(ReadOnlySpan<int> palette, MondainSession encounter, bool includeLast = true)
     {
-        for (int row = 0; row < encounter.LogMarks.Count; row++)
+        for (int row = 0; row < encounter.LogMarks.Count - (includeLast ? 0 : 1); row++)
         {
             if (encounter.LogMarks[row])
             {

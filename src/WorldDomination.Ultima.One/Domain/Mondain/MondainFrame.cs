@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.One.Domain.Gen;
+using WorldDomination.Ultima.One.Domain.Out;
 
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
@@ -37,5 +38,26 @@ public static class MondainFrame
     {
         GenBorder.Fill(pixels, ReadyLeft, 0, ReadyRight, 6, frame);
         GenBorder.Line(pixels, ReadyLeft, 7, ReadyRight, 7, bright);
+    }
+
+    /// <summary>Left and top of the OUT view in the shared 320 × 200 screen (8-pixel border).</summary>
+    public const int ViewOrigin = 8;
+
+    /// <summary>
+    /// The OUT view MONDAIN starts on top of. OUT's Board command (<c>118d</c>, then <c>exec_with_player</c> <c>1135</c>)
+    /// execs MONDAIN without clearing, and the intro (<c>1de6</c>) clears only (22,15)-(300,143) per screen (<c>047d</c>),
+    /// which cuts the outermost tile columns and rows mid-tile: 14 of 16 pixels stay on the left (x 8-21), 11 on the
+    /// right (301-311), 7 of 16 on top (y 8-14) and 8 below (144-151). That ring of terrain stays visible around the
+    /// intro box until the first arena draw (<c>13a3</c>) covers the whole view.
+    /// </summary>
+    public static void PaintOutView(Span<int> screen, ReadOnlySpan<byte> view, ReadOnlySpan<int> palette)
+    {
+        for (int y = 0; y < OutSession.ViewHeight; y++)
+        {
+            for (int x = 0; x < OutSession.ViewWidth; x++)
+            {
+                screen[(y + ViewOrigin) * Width + x + ViewOrigin] = palette[view[y * OutSession.ViewWidth + x]];
+            }
+        }
     }
 }

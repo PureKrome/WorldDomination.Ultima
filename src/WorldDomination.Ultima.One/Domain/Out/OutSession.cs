@@ -319,10 +319,14 @@ public sealed partial class OutSession
             CommandLine = OutStatsPage.Title; // bfe6 ends the command line with ac0a before drawing; ab39 prompts under it.
         }
 
-        if (!IsInteracting && !IsDeparting)
+        if (!IsInteracting)
         {
+            // ac0a/add3 end the command line at a departure too (118d, 126a); the exec leaves it on screen.
             CommandLine = _dialogue.Message;
-            AfterCommand();
+            if (!IsDeparting)
+            {
+                AfterCommand();
+            }
         }
 
         return true;

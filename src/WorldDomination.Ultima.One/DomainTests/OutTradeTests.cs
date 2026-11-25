@@ -331,6 +331,9 @@ public sealed class OutTradeTests
         saveWhilePending.ShouldBe("OUT is suspended at the SPACE handoff.");
         session.Turns.ShouldBe(boardingTurn);
         session.InteractionText.ShouldBe(OutText.BoardWord + "Shuttle");
+        // ac0a/add3 end the Board line at the departure, so it is on row 23 with its marker when SPACE starts (#139).
+        session.MessageRows[2].ShouldBe(OutText.BoardWord + "Shuttle");
+        session.Caps.ShouldContain(new OutCap(0, 23, true));
     }
 
     private static void AssertDeparture(

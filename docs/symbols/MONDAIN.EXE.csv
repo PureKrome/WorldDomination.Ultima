@@ -71,7 +71,7 @@
 1000:1589,try_move_mondain,Moves the boss by a delta into an in-bounds floor cell
 # ============ dialogs, status and Ztats ============
 1000:0423,draw_large_frame,Outline (25,18)-(297,140) in the frame colour DS:2042
-1000:047d,clear_large_frame,Clears (22,15)-(300,143) then draw_large_frame
+1000:047d,clear_large_frame,Clears (22,15)-(300,143) then draw_large_frame; the OUT view ring outside it stays (#149)
 1000:04a2,print_at,gotoxy then print string in the text colour
 1000:04be,draw_small_frame,Outline (34,26)-(284,124)
 1000:0518,clear_small_frame,Clears (31,23)-(287,127) then draw_small_frame
