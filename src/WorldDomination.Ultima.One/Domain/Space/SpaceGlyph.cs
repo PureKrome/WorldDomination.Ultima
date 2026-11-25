@@ -7,6 +7,10 @@ public static class SpaceGlyph
     private static readonly byte[] PointRight = [0x80, 0xe0, 0xf8, 0xfe, 0xf8, 0xe0, 0x80, 0x00];
     private static readonly byte[] PointLeft = [0x02, 0x0e, 0x3e, 0xfe, 0x3e, 0x0e, 0x02, 0x00];
 
+    /// <summary>The eight row bytes of the IBM PC BIOS ROM glyph (10h for ►, 11h for ◄); bit 0x80 is the leftmost pixel.</summary>
+    /// <param name="pointRight">True for ►, false for ◄.</param>
+    public static ReadOnlySpan<byte> Bitmap(bool pointRight) => pointRight ? PointRight : PointLeft;
+
     /// <summary>
     /// The lit pixels of the cell, relative to its top-left corner. 5662 and 5704 print the character in the accent
     /// colour, draw its two slanted edges in white (583a) and redraw its straight edge in the accent colour.

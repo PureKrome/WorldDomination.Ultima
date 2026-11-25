@@ -43,9 +43,9 @@ game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see 
   Presentation. Presentation is the portable host-neutral layer: it references Domain only (no System.Drawing, WinForms or
   other windowing library) and turns session state into a 320 x 200 pixel buffer. Application references both.
 - `IGlyphSource.GetMask(char, out int top)` is not a strict 8 x 8 mask: it returns one byte per pixel row starting at cell row
-  `top`. The temporary GDI Consolas source needs this because Consolas descenders and accents (`g j p q y _ ( ) , ;` and others)
-  ink the rows above and below the 8 x 8 cell, and the Windows look must stay pixel-identical. A bitmap-font source
-  (#154, Cascadia 8 x 8 masks) returns eight rows with `top` = 0.
+  `top`. The former GDI Consolas source needed this because Consolas descenders and accents (`g j p q y _ ( ) , ;` and others)
+  ink the rows above and below the cell. The shipped `FontGlyphSource` (#154: embedded Cascadia Mono rasterised to 8 x 8
+  masks) returns eight rows with `top` = 0; the parameter stays for other sources.
 - Add a sibling `ApplicationTests` project only when there are Application tests.
 - Test project folder = `<Folder>Tests`; csproj/assembly = `<Assembly>Tests`.
 - Use the SDK defaults for `AssemblyName` and `RootNamespace`, derived from the csproj file name. Do not set either explicitly.

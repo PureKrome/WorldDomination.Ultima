@@ -86,8 +86,8 @@ Shape the host so the choice is swappable:
 ```text
 Domain           rules, state, formats (unchanged)
 Presentation     portable library: frame composition into a 320×200 RGB buffer through software primitives and
-                 glyph masks (IGlyphSource, with a `top` row offset so Consolas descenders keep their pixels;
-                 the #154 Cascadia 8×8 masks return top = 0); later input routing, the DOS clock and the audio queue
+                 glyph masks (IGlyphSource, with a `top` row offset for fonts that draw outside the cell;
+                 FontGlyphSource, #154, returns Cascadia 8×8 masks with top = 0); later input routing, the DOS clock and the audio queue
 Application      the exe, whose name stays stable for the launcher and `executablePath`: window, texture upload,
                  scaling, keyboard, timers, audio output, packaging. WinForms today, MonoGame later
                  (auto-decision M2-Q1 b: no separate Host project)

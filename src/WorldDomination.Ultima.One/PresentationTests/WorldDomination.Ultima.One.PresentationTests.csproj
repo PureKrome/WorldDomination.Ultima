@@ -6,6 +6,7 @@
     <TestingPlatformCommandLineArguments>--coverage-settings "$(MSBuildThisFileDirectory)coverage.settings.xml"</TestingPlatformCommandLineArguments>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="GlyphMasks.txt" LogicalName="GlyphMasks.txt" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="xunit.v3" />

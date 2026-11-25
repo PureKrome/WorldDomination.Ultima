@@ -31,7 +31,7 @@ internal sealed partial class LauncherWindow : Form
     private bool _loadingSkipped;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Bitmap _frame = new(LauncherSession.Width, LauncherSession.Height, PixelFormat.Format32bppRgb);
-    private readonly GdiGlyphSource _glyphs = new();
+    private readonly FontGlyphSource _glyphs = new();
     private readonly FrameComposer _composer;
     private readonly FrameScene _scene;
     private long _processedTicks;
@@ -719,7 +719,6 @@ internal sealed partial class LauncherWindow : Form
         {
             _timer.Dispose();
             _frame.Dispose();
-            _glyphs.Dispose();
             _savePathTip.Dispose();
             _speaker.Dispose();
         }
