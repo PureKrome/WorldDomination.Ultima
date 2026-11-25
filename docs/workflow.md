@@ -74,7 +74,7 @@ Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
 launcher test project's report; CI gates both). When the change
 touches packaging or the host project, also run
 `./scripts/publish_win_x64.ps1 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`). Both replace a
-previous publish (a folder holding only that exe, or an empty one) and refuse any other existing folder.
+previous publish (a folder holding only that exe, `LICENSE` and `NOTICE`, or an empty one) and refuse any other existing folder.
 
 A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
 and says so in the issue comment.

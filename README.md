@@ -22,8 +22,7 @@ the title at the next original keyboard poll. After the credits, the
 [GEN main menu](docs/exe/GEN.EXE.md) opens in the same window. Press **B** for
 Continue, **1–4** to choose an occupied slot, or **Esc** to return to the menu.
 A missing slot stays blank; a malformed or unreadable save counts as occupied
-but cannot be continued. Opening a playable slot requires a supported local
-**OUT.EXE** in the game directory; there are no built-in rule tables.
+but cannot be continued.
 
 Outdoors, use the **arrow keys** to move and **Space** to pass. Waiting for
 1,500 empty input polls also passes a turn. Press **A** then an arrow to attack
@@ -109,11 +108,12 @@ dotnet test
 ```
 
 EGA is the default. Use `--video cga|ega|tandy` to choose the graphics mode, or
-pass the original `C` argument to force CGA. The app reads `ULTIMA.EXE` as data
-for its artwork, palettes and text, plus `CASTLE.4` for CGA or `CASTLE.16` for
-EGA/Tandy. GEN reads its strings from `GEN.EXE`, and OUT reads its rule tables, map and tile data
-from the same `--game-dir`. That directory is for assets only; the app does not
-execute DOS code or write to the install. The active save directory is shown
+pass the original `C` argument to force CGA. At startup the app checks that the
+five original EXEs are in `--game-dir`, as proof of purchase, but never reads them:
+their text, tables, artwork and palettes are ported into the source
+([U1-16](docs/decisions.md#ultima-i-mvp-decision-register)). It reads the data files from the
+same directory: `CASTLE.4` for CGA or `CASTLE.16` for EGA/Tandy, and the `.BIN` map, layout, tile,
+sprite and picture files ([game files](docs/game-files.md)). The app does not execute DOS code or write to the install. The active save directory is shown
 in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.
 Use `--save-dir` to override it. To import a DOS character, manually copy its
 save to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in that directory.
@@ -123,8 +123,8 @@ Successful replacement or OUT save keeps the previous slot as one `.bak`. If the
 rename fails after publishing the backup, the active slot remains intact but
 its `.bak` may already have been refreshed. See [U1-07](docs/decisions.md#u1-07-m1-save-storage).
 
-From the repository root, publish one self-contained Windows x64 executable (the original game
-data stays separate):
+From the repository root, publish one self-contained Windows x64 executable, with `LICENSE` and
+`NOTICE` beside it (the original game data stays separate):
 
 ```powershell
 dotnet publish .\src\WorldDomination.Ultima.One\Application -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None

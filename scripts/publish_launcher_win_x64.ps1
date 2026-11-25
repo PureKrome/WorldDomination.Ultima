@@ -9,14 +9,16 @@ if (!$IsWindows) {
 }
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $exeName = 'WorldDomination.Ultima.Launcher.Application.exe'
+# GPL-3.0: LICENSE and NOTICE ship beside the exe (see the project file).
+$published = @($exeName, 'LICENSE', 'NOTICE')
 if (Test-Path -LiteralPath $output) {
-    # A previous publish of this script (an empty folder, or one holding just this exe) is replaced. Anything else is refused, never deleted.
+    # A previous publish of this script (an empty folder, or one holding only files it publishes) is replaced. Anything else is refused, never deleted.
     $item = Get-Item -LiteralPath $output -Force
     $existing = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $output -Force) } else { $null }
     $isPreviousPublish = $item.PSIsContainer -and !($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
-        ($existing.Count -eq 0 -or ($existing.Count -eq 1 -and $existing[0].Name -ceq $exeName -and !$existing[0].PSIsContainer))
+        @($existing | Where-Object { $_.PSIsContainer -or $published -cnotcontains $_.Name }).Count -eq 0
     if (!$isPreviousPublish) {
-        throw "Publish output must be a new directory or a previous publish (an empty folder or one holding just $exeName): $output"
+        throw "Publish output must be a new directory or a previous publish (an empty folder or one holding only $($published -join ', ')): $output"
     }
     Remove-Item -LiteralPath $output -Recurse -Force
 }
@@ -28,12 +30,14 @@ dotnet publish $project --configuration Release --runtime win-x64 --self-contain
     -p:DebugType=None -p:DebugSymbols=false --output $output
 
 $entries = @(Get-ChildItem -LiteralPath $output -Force)
-if ($entries.Count -ne 1 -or $entries[0].Name -cne $exeName -or $entries[0].PSIsContainer -or
-    ($entries[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-    throw "Expected only $exeName in publish output; found: $($entries.Name -join ', ')"
+$unexpected = @($entries | Where-Object {
+    $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $published -cnotcontains $_.Name })
+if ($entries.Count -ne $published.Count -or $unexpected.Count -ne 0) {
+    throw "Expected only $($published -join ', ') in publish output; found: $($entries.Name -join ', ')"
 }
+$exe = $entries | Where-Object Name -ceq $exeName
 
-$stream = $entries[0].OpenRead()
+$stream = $exe.OpenRead()
 try {
     $pe = [System.Reflection.PortableExecutable.PEReader]::new($stream)
     try {
@@ -46,4 +50,4 @@ try {
 } finally {
     $stream.Dispose()
 }
-Write-Output "Verified win-x64 publish: $exeName ($($entries[0].Length) bytes)."
+Write-Output "Verified win-x64 publish: $exeName ($($exe.Length) bytes) with LICENSE and NOTICE."
