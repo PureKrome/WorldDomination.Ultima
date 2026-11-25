@@ -43,21 +43,21 @@ address,size,name,status,port,note
 1000:16d3,574,flight_steer,ported,"SpaceSession.SteerFlight,SpaceSession.DamageShields,SpaceFlightSession.Steer","Prints Counter-Clockwise/Clockwise/Thrust/Retro first; no fuel prints ""No fuel!!"" and ""Wilt thou drift forever?!?""; berth steering prints ""Crunch!"" and, at zero shields, ""Thy shield is drained!"". Plays the crunch beep (sound 0) after the text"
 1000:1919,156,cmd_arrow,ported,"SpaceFlightSession.AimFront,SpaceFrontView.Aim","Arrow handler: flight steering or front-view aim drift for 2 fuel; prints the direction name from the DS:01c4 or DS:01e4 table, then Not enough fuel! if unpaid, ported into SpaceTexts"
 1000:19bd,22,refuse,ported,SpaceFlightSession.Refuse,"Prints the refusal line, then plays the error beep (sound 1)"
-1000:19d3,14,cmd_attack_refused,ported,SpaceFlightSession.RefusalText,"A: ""Attack?""; plays the error beep (sound 1)"
-1000:19e1,14,cmd_board_refused,ported,SpaceFlightSession.RefusalText,"B: ""Board?""; plays the error beep (sound 1)"
-1000:19ef,14,cmd_cast_refused,ported,SpaceFlightSession.RefusalText,"C: ""Cast?""; plays the error beep (sound 1)"
-1000:19fd,14,cmd_drop_refused,ported,SpaceFlightSession.RefusalText,"D: ""Drop?""; plays the error beep (sound 1)"
-1000:1a0b,14,cmd_enter_refused,ported,SpaceFlightSession.RefusalText,"E: ""Enter?""; plays the error beep (sound 1)"
-1000:1a19,14,cmd_get_refused,ported,SpaceFlightSession.RefusalText,"G: ""Get?""; plays the error beep (sound 1)"
-1000:1a27,14,cmd_klimb_refused,ported,SpaceFlightSession.RefusalText,"K: ""Klimb?""; plays the error beep (sound 1)"
-1000:1a35,14,cmd_open_refused,ported,SpaceFlightSession.RefusalText,"O: ""Open?""; plays the error beep (sound 1)"
-1000:1a43,14,cmd_quit_refused,ported,SpaceFlightSession.RefusalText,"Q: ""Quit?"" (does not save); plays the error beep (sound 1)"
-1000:1a51,14,cmd_ready_refused,ported,SpaceFlightSession.RefusalText,"R: ""Ready?""; plays the error beep (sound 1)"
-1000:1a5f,14,cmd_steal_refused,ported,SpaceFlightSession.RefusalText,"S: ""Steal?""; plays the error beep (sound 1)"
-1000:1a6d,14,cmd_transact_refused,ported,SpaceFlightSession.RefusalText,"T: ""Transact?""; plays the error beep (sound 1)"
-1000:1a7b,14,cmd_unlock_refused,ported,SpaceFlightSession.RefusalText,"U: ""Unlock?""; plays the error beep (sound 1)"
-1000:1a89,14,cmd_xit_refused,ported,SpaceFlightSession.RefusalText,"X: ""X-it?""; plays the error beep (sound 1)"
-1000:1a97,94,cmd_pass,ported,"SpaceFrontView.Pass,SpaceFlightSession.PassFront","Space: 'Pass' in flight; front view recentres crosshair, stops drift, clears viewport ('Center' shown as 'Pass')"
+1000:19d3,14,cmd_attack_refused,ported,SpaceTexts.Refusal,"A: ""Attack?""; plays the error beep (sound 1)"
+1000:19e1,14,cmd_board_refused,ported,SpaceTexts.Refusal,"B: ""Board?""; plays the error beep (sound 1)"
+1000:19ef,14,cmd_cast_refused,ported,SpaceTexts.Refusal,"C: ""Cast?""; plays the error beep (sound 1)"
+1000:19fd,14,cmd_drop_refused,ported,SpaceTexts.Refusal,"D: ""Drop?""; plays the error beep (sound 1)"
+1000:1a0b,14,cmd_enter_refused,ported,SpaceTexts.Refusal,"E: ""Enter?""; plays the error beep (sound 1)"
+1000:1a19,14,cmd_get_refused,ported,SpaceTexts.Refusal,"G: ""Get?""; plays the error beep (sound 1)"
+1000:1a27,14,cmd_klimb_refused,ported,SpaceTexts.Refusal,"K: ""Klimb?""; plays the error beep (sound 1)"
+1000:1a35,14,cmd_open_refused,ported,SpaceTexts.Refusal,"O: ""Open?""; plays the error beep (sound 1)"
+1000:1a43,14,cmd_quit_refused,ported,SpaceTexts.Refusal,"Q: ""Quit?"" (does not save); plays the error beep (sound 1)"
+1000:1a51,14,cmd_ready_refused,ported,SpaceTexts.Refusal,"R: ""Ready?""; plays the error beep (sound 1)"
+1000:1a5f,14,cmd_steal_refused,ported,SpaceTexts.Refusal,"S: ""Steal?""; plays the error beep (sound 1)"
+1000:1a6d,14,cmd_transact_refused,ported,SpaceTexts.Refusal,"T: ""Transact?""; plays the error beep (sound 1)"
+1000:1a7b,14,cmd_unlock_refused,ported,SpaceTexts.Refusal,"U: ""Unlock?""; plays the error beep (sound 1)"
+1000:1a89,14,cmd_xit_refused,ported,SpaceTexts.Refusal,"X: ""X-it?""; plays the error beep (sound 1)"
+1000:1a97,94,cmd_pass,ported,SpaceFrontView.Pass,"Space: 'Pass' in flight; front view recentres crosshair, stops drift, clears viewport ('Center' shown as 'Pass')"
 1000:1af5,44,in_viewport,ported,SpaceFrontView.InViewport,Front viewport test 20<x<300 and 20<y<140
 1000:1b21,158,new_star,ported,SpaceFrontView.NewStar,Spawns a star in a random quadrant relative to the crosshair
 1000:1bbf,42,sign,ported,"SpaceFrontView.AdvanceFighter,SpaceFlight.JumpDirection",Sign function (-1/0/1)
@@ -155,7 +155,7 @@ address,size,name,status,port,note
 1000:5818,34,draw_line_to,ported,SpaceFlightScene.DrawScan,Line-to wrapper over 585b (scan frame lines in 0f62/14e5)
 1000:583a,33,draw_line,ported,"SpaceFlightScene.DrawBeam,SpaceFlightScene.DrawScan",Line wrapper over 585b
 1000:585b,186,draw_line_impl,ported,"SpaceFlightScene.DrawBeam,SpaceFlightScene.ScanLine",Bresenham line core plotting via 59eb
-1000:5915,152,print_number,host,FrameComposer.DrawSpaceText,"Print unsigned number padded to width in a colour via BIOS; host formats numbers, callers' red-below-100 colouring not shown"
+1000:5915,152,print_number,host,FrameComposer.DrawSpaceText,"Print unsigned number padded to width in a colour via BIOS; host formats numbers, SpaceReadout.Low colours values below 100 red"
 1000:59ad,30,print_number_char,host,FrameComposer.DrawSpaceText,BIOS write character (INT 10h) for 5915
 1000:59cb,32,put_pixel,ported,"SpaceFlightScene.DrawPattern,SpaceFlightScene.DrawStar,SpaceFlightScene.DrawCrosshair","Set pixel colour, CGA/Tandy/EGA (scenery patterns, stars, crosshair)"
 1000:59eb,250,put_pixel_regs,ported,SpaceFlightScene.Pixel,"Set pixel colour, register-argument variant used by lines, fills and cursor"
@@ -188,11 +188,11 @@ address,size,name,status,port,note
 1000:63f9,75,cap_coins,ported,"SpaceSession.ServiceAtStation,SpaceFlightSession.StatusCells","Caps record coins at 9999 after the docking cost is paid and prints them at text (36,24) (no label); shown once a paid docking has finished any ship choice"
 1000:6444,121,unused_status_labels,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references
 1000:64bd,41,ztats_dots,ported,SpaceStats.Entry,Dot leaders: the name is padded with dots to 13 columns
-1000:64e6,74,ztats_page_break,ported,"SpaceStats.NextPage,SpaceStats.Cells,SpaceFlightSession.PollStats","Page break: the '► More ◄' marker at row 19, the prompt, then the entry rows (pixel y 39 and below) are cleared and the next 26 entries laid out; the decor bars at rows 0-7 and 152-159 are not drawn (the port's flight screen has none)"
+1000:64e6,74,ztats_page_break,ported,"SpaceStats.NextPage,SpaceStats.Cells,SpaceFlightSession.PollStats","Page break: the '► More ◄' marker at row 19, the prompt, then the entry rows (pixel y 39 and below) are cleared and the next 26 entries laid out; the 5bfc bottom bar at rows 152-159 is drawn by the flight scene and the 5c4c top bar is unused"
 1000:6530,59,ztats_cursor,ported,SpaceStats.Cells,"Entry cursor: index above 12 goes to column 19, rows 5-17"
 1000:656b,27,ztats_value,ported,SpaceStats.Entry,Value as an unsigned word in four columns padded with dots
 1000:6586,169,ztats_table,ported,"SpaceStats.BuildEntries,SpaceStats.Inventory","Prints nonzero entries from the name table, readied item in red (highlight), paging after 26 entries; the inventory view is OUT's OutInventory"
-1000:662f,713,cmd_ztats,ported,"SpaceStats,SpaceFlightSession.StartStats,SpaceFlightSession.PollStats,FrameComposer.DrawSpaceText","Z Ztats: prints Ztats, clears (8,8)-(311,151), header (Player, A Level N sex race class), stats, pence/silver/gold, Enemy vessels, armor, weapons, spells, vehicles, gems in two 13-row columns with 26 entries a page; Space or Enter closes and the view is redrawn; the decor bars at rows 0-7 and 152-159 are not drawn (the port's flight screen has none)"
+1000:662f,713,cmd_ztats,ported,"SpaceStats,SpaceFlightSession.StartStats,SpaceFlightSession.PollStats,FrameComposer.DrawSpaceText","Z Ztats: prints Ztats, clears (8,8)-(311,151), header (Player, A Level N sex race class), stats, pence/silver/gold, Enemy vessels, armor, weapons, spells, vehicles, gems in two 13-row columns with 26 entries a page; Space or Enter closes and the view is redrawn; the 5bfc bottom bar at rows 152-159 is drawn by the flight scene and the 5c4c top bar is unused"
 1000:68f8,246,xor_pixel,ported,SpaceFlightScene.ToggleExhaust,"XOR pixel, all adapters (exhaust plumes via 27ee)"
 1000:69f1,39,set_mode_tandy,host,FrameComposer.DrawSpacePixels,Set Tandy 16-colour mode (INT 10h)
 1000:6a18,39,set_mode_ega,host,FrameComposer.DrawSpacePixels,Set EGA mode (INT 10h)
