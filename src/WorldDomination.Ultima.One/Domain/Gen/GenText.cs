@@ -37,7 +37,7 @@ public sealed class GenText
             new(13, 11, GenData.MenuTitle4, _normal),
             new(8, 14, GenData.MenuGenerate, accent),
             new(8, 15, GenData.MenuContinue, accent),
-            new(13, 18, GenData.MenuPrompt + "_", accent)
+            new(13, 18, GenData.MenuPrompt, accent)
         ];
         _empty = Block(4, 10, _normal, GenData.NoCharacters);
         _selection = Block(4, 14, accent, GenData.SelectionHelp);
@@ -111,6 +111,54 @@ public sealed class GenText
                 throw new InvalidOperationException("Unrecognized GEN screen.");
         }
     }
+
+    /// <summary>
+    /// The "Yes" 0d50 prints at the end of the save prompt once Y is read (DS:0325, teletype in the prompt colour, DS:0dac).
+    /// It stays on screen while the character is written.
+    /// </summary>
+    public ScreenText ConfirmEcho => new(_savePrompt.Column + _savePrompt.Value.Length, _savePrompt.Row, GenData.SaveEcho, _accent);
+
+    /// <summary>
+    /// Where the key wait 39c5 draws its cursor on this screen: the BIOS text cursor the prompt left (413c, INT 10h AH=3),
+    /// or null where the prompt passed colour 0 (the attribute allocation, 10b8) or the port has a screen of its own.
+    /// </summary>
+    /// <param name="session">The GEN session.</param>
+    /// <returns>The cell and its colour, or null.</returns>
+    public GenCursorCell? CursorCell(GenSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        switch (session.Screen)
+        {
+            case GenScreen.MainMenu:
+                return After(_menu[^1], _accent); // 077b: the end of "Thy choice: ", DS:0dac.
+            case GenScreen.CharacterSelection when !session.HasCharacters && !session.HasSlotProblems:
+                return After(_empty[^1], _normal); // 1792: the end of the last line, DS:0da6.
+            case GenScreen.CharacterSelection when session.HasCharacters:
+                return After(_selection[^1], _accent); // 1812.
+            case GenScreen.ReplacementSelection:
+                return After(_replacement[^1], _accent); // 1584.
+            case GenScreen.SaveError:
+                return After(_returnPrompt, _saveError.Color); // 1396: DS:0daa.
+            case GenScreen.Creation:
+                var creation = session.Creation;
+                return creation.Step switch
+                {
+                    GenCreationStep.Race => After(_race[0], _accent), // 08ab.
+                    GenCreationStep.Sex => After(_sex[0], _accent), // 0a12.
+                    GenCreationStep.Class => After(_class[0], _accent), // 0b42.
+                    // 0c6e; each typed byte advances the cursor and Backspace moves it back (0cd0).
+                    GenCreationStep.Name => new GenCursorCell(
+                        _namePrompt.Column + _namePrompt.Value.Length + creation.Name.Length, _namePrompt.Row, _accent),
+                    GenCreationStep.Confirmation => After(_savePrompt, _accent), // 0d8c.
+                    _ => null
+                };
+            default:
+                return null;
+        }
+    }
+
+    private static GenCursorCell After(ScreenText line, byte color) =>
+        new(line.Column + line.Value.Length, line.Row, color);
 
     /// <summary>Arrow caps GEN draws around headings (0d18, 14bb, 16dc) and beside the selected attribute (0e07).</summary>
     public IEnumerable<GenCap> Caps(GenSession session)
@@ -192,7 +240,7 @@ public sealed class GenText
             case GenCreationStep.Class: lines.AddRange(_class); break;
             case GenCreationStep.Name:
                 lines.Add(_namePrompt);
-                lines.Add(new(19, 17, creation.Name + "_", _accent));
+                lines.Add(new(19, 17, creation.Name, _accent));
                 break;
             case GenCreationStep.Confirmation:
                 lines.Add(new(12, 4, creation.Name, _accent));

@@ -4,8 +4,8 @@ using WorldDomination.Ultima.One.Domain.Out;
 namespace WorldDomination.Ultima.One.Presentation;
 
 /// <summary>
-/// Drives the game clocks for any host: the launcher intro, OUT's timer ticks, SPACE's polls and MONDAIN's polls.
-/// The host calls <see cref="Advance"/> from its own loop (a MonoGame update). Every duration comes
+/// Drives the game clocks for any host: the launcher intro, GEN's key wait, OUT's timer ticks, SPACE's polls and MONDAIN's polls.
+/// The host calls <see cref="Advance"/> from its own loop (a WinForms timer or a MonoGame update). Every duration comes
 /// from the injected <see cref="TimeProvider"/> through <see cref="GameClock"/>, so tests step time exactly and
 /// <see cref="Pause"/> freezes every clock together. The sessions live in the <see cref="FrameScene"/>.
 /// </summary>
@@ -135,9 +135,9 @@ public sealed partial class GameRunner
             return;
         }
 
-        if (Scene.Gen is not null)
+        if (Scene.Gen is { } gen)
         {
-            // GEN has no clock of its own; OUT starts the next one.
+            AdvanceGen(gen);
             return;
         }
 

@@ -235,6 +235,8 @@ public sealed class InputRouterTests : IDisposable
 
         // Act.
         bool handled = router.PressText('A', HostModifiers.None);
+        router.TryPollGenKey(out char key).ShouldBeTrue(); // The key wait polls it, as GameRunner does on its GEN ticks.
+        router.DeliverGenKey(key);
 
         // Assert.
         handled.ShouldBeTrue();
@@ -465,6 +467,8 @@ public sealed class InputRouterTests : IDisposable
 
         // Act.
         bool handled = router.PressText('A', Ctrl);
+        router.TryPollGenKey(out char key).ShouldBeTrue();
+        router.DeliverGenKey(key);
 
         // Assert.
         handled.ShouldBeTrue();

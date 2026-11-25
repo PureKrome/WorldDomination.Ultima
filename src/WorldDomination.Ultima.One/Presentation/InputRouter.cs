@@ -115,22 +115,6 @@ public sealed partial class InputRouter(IInputHost host)
         return true;
     }
 
-    private void PressGenKey(char key)
-    {
-        if (host.Gen is not { } gen || !gen.PressKey(key))
-        {
-            return;
-        }
-
-        if (gen.Handoff is { } handoff)
-        {
-            host.StartOut(gen, handoff);
-        }
-
-        host.GenChanged(gen);
-        host.Redraw();
-    }
-
     // Maps a key-down to the INT 21h AH=07 pair DOS would deliver; a lone modifier delivers nothing.
     internal static DosKey? ToDosKey(HostKeyEvent e)
     {

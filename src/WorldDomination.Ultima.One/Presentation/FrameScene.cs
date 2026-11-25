@@ -46,6 +46,12 @@ public sealed class FrameScene(LauncherSession session)
     /// <summary>Gets or sets the OUT cursor shape phase (c655), 0 to 3.</summary>
     public int OutCursorPhase { get; set; }
 
+    /// <summary>Gets or sets the shape of GEN's key-wait cursor last drawn (DS:09fe, 0 to 3; 4 or -1 draws nothing).</summary>
+    public int GenCursorShape { get; set; } = -1;
+
+    /// <summary>Gets or sets a value indicating whether the "Yes" echo of the save prompt (0d50) is on screen.</summary>
+    public bool GenEcho { get; set; }
+
     /// <summary>Gets or sets the SPACE flight session, or null before the lift-off countdown completes.</summary>
     public SpaceFlightSession? Space { get; set; }
 

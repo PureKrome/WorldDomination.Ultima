@@ -1,6 +1,6 @@
 # GEN.EXE: character generation and selection
 
-**Port status:** main menu, Continue, and character creation work in-process.
+**Port status:** main menu, Continue, character creation and the key wait (cursor, type-ahead) work in-process.
 Continue starts OUT from the selected numbered save. The evidence below is from `analysis/ghidra-out/GEN.EXE/listing.asm`
 and the installed Steam DOS build. The generated exports are local; see
 [Ghidra setup](../ghidra-setup.md) to regenerate them.
@@ -16,10 +16,61 @@ and the installed Steam DOS build. The generated exports are local; see
 | `1000:16dc` | With a nonempty roster, keys `1`–`4` select the corresponding occupied slot immediately (no Enter). Other keys and unavailable slots are ignored, except Esc, which returns to the menu. With zero openable slots, Enter enters creation with index 0 and Esc returns to the menu. |
 | `1000:1643` | Passes the video (`C`, `E` or `T`) and **one-based** slot digit to OUT. The port emits `OutHandoff` with the adapter and slot, rereads that slot from the active save directory, and loads the adapter's tiles and map separately from the asset directory. Before the launch it draws the `3ad7` loading frame (`GenBorder.Paint`); nothing in OUT or MONDAIN clears the whole screen, so OUT ([OUT notes](OUT.EXE.md#overworld)) and MONDAIN ([MONDAIN notes](MONDAIN.EXE.md)) both run on top of this frame. |
 
+## Key wait, cursor and type-ahead (assembly-verified)
+
+Every GEN prompt reads its key through `1000:39c5(colour)`. Listing lines are in `analysis/ghidra-out/GEN.EXE/listing.asm`.
+
+| Address | Behavior |
+|---|---|
+| `1000:39c5` | Loop: call `413c(colour)`; with no key (`AL = 0`) call `3e5e(3)`, with a key call `3e5e(1)`; repeat until a key, then return it. A key is therefore acted on one timer tick after the poll that read it, and a prompt polls again at once after its own work. |
+| `1000:3e5e`, `3e77` | Wait N timer ticks: `3e77` hooks INT 1Ch, zeroes `DS:0834` and spins until it reaches N. Ticks are the 18.2 Hz BIOS ticks. |
+| `1000:413c` | Stores the colour in `DS:0a2e`, reads the BIOS text cursor (INT 10h AH=3, page 0) into `DS:0a26` (x = column * 8) and `DS:0a28` (y = row * 8), calls `41d5` (draw), then reads one key with INT 21h AH=06. No key: return 0. Extended keys: `4b/4d/48/50` become `01..04`, `3b..44` become `scan + 0x8e`, other scans return 0 (no key). Every other character is returned as read, control characters included (`41ab..41bb`). On a key it calls `4234` (flush), stores 4 in `DS:0a2a` and calls `41d5` once more (the erase). |
+| `1000:41d5` | If `DS:0a2e` is 0, return (nothing drawn, `DS:0a2a` unchanged). Else draw the 8-byte shape number `DS:0a2a` from the table at `DS:09fe`: row by row from `y`, the low bit first from `x`, each pixel through `3d61` with colour `DS:0a2e` for a set bit and 0 for a clear bit. It is a plot over the whole 8 x 8 cell, not an XOR. Then `DS:0a2a = (DS:0a2a + 1) & 3`. |
+| `DS:09fe` | Five shapes of 8 rows: `66 3c 18 66 66 18 3c 66`, `3c 18 66 24 24 66 18 3c`, `18 66 24 3c 3c 24 66 18`, `66 24 18 18 18 18 3c 66`, and eight zero rows (shape 4, the erase, used only after a key). |
+| `1000:3d61` | Pixel plot at (x = `SI`, y = `DI`, colour `DX`) in the active mode: CGA (`DS:082c` = 0) uses `DX & 3`, Tandy `DX & 0xf`, EGA writes through the plane mask. The cell geometry is the same on every adapter: 8 x 8 at (8 * column, 8 * row). |
+| `1000:4234` | Reads the BIOS model byte at `F000:FFFE`. If it is `FF` (an original PC) it returns; otherwise it copies the keyboard buffer tail (`0040:001c`) to its head (`0040:001a`), which discards all type-ahead. `4224` (its only other caller) is itself never called. |
+
+Timing and sequence. A prompt's first poll draws at once. Without a key the cursor advances one frame every
+3 ticks (about 165 ms): shapes 0, 1, 2, 3, 0, ... (`DS:0a2a` starts at 0). A key is read at a poll; that poll
+erases the cell (shape 4 is drawn and the next frame is shape 1), the wait sleeps 1 tick, the key is returned and the
+screen changes, and the next prompt polls at once. A prompt that passes colour 0 (the attribute allocation, `10b8`)
+draws and advances nothing, so the erase leaves `DS:0a2a` at 4 and the first draw of the next prompt is the blank
+shape 4, with shape 1 three ticks later.
+
+Cursor cells (the BIOS cursor the prompt left, `set_cursor(col, row)` has the column first) and colours:
+
+| Prompt | Call | Cell (column, row) | Colour |
+|---|---|---|---|
+| Main menu | `077b` | 25, 18 (after `Thy choice: `) | `DS:0dac` |
+| Race, sex, class | `08ab`, `0a12`, `0b42` | 20, 17 / 19, 17 / 21, 17 | `DS:0dac` |
+| Name | `0c6e` | 19 + length, 17 (typing advances it, `0cd0` moves it back) | `DS:0dac` |
+| Save Y/N | `0d8c` | 30, 22 (after the 27-character prompt) | `DS:0dac` |
+| Allocation | `10b8` | none (colour 0) | |
+| Save error | `1396` | 26, 19 (after `Press RETURN`) | `DS:0daa` |
+| Replacement | `1584` | 16, 18 | `DS:0dac` |
+| Empty roster | `1792` | 33, 13 | `DS:0da6` |
+| Roster | `1812` | 29, 16 | `DS:0dac` |
+
+`DS:0da6`, `0daa` and `0dac` are 15, 12 and 11 on EGA and Tandy and 3, 1 and 3 on CGA (`03e9..0454`); the CGA
+plot keeps two bits, so 11 plots as 3. The "Insert Ultima I diskette" routine at `15b7` has no caller.
+
+The Y/N confirm (`0d50`) prints the string at `DS:0325`, `Yes` (the data segment holds `Yes` there, verified from
+the installed EXE), in `DS:0dac` right after the prompt, so at column 30, row 22, once it has read Y (`0da0..0da8`),
+and then returns so the caller writes the file. `N` prints nothing.
+
+The port draws the cursor from `GenText.CursorCell` and `GenCursor`, ticked by `GameRunner.AdvanceGen` on the BIOS
+tick clock from the start of the GEN session. `InputRouter` holds a 15-key type-ahead buffer, one key is
+read per poll and every other waiting key is dropped (`TryPollGenKey`). The screens that exist only in the port (the
+replacement Y/N and the unusable-save list) have no cursor. The port prints `Yes` and redraws one frame before it
+writes the save. Only the lit pixels of a cursor shape are drawn; the cell is empty at a prompt, so the black
+pixels of the original plot change nothing visible. Uncertain: `4234` flushes only when the model byte is not `FF`;
+The Steam `dosboxULTIMA1.conf` sets `machine=svga_s3` (read from the file), whose DOSBox model byte is `FC` (from memory, unchecked), so DOS flushes and the port
+always flushes. A Tandy machine type or real PC or Tandy hardware (`FF`) would not flush.
+
 The port does not read `GEN.EXE` at runtime (decision U1-16). Every menu, prompt, label and the race, sex and
 class name tables (DS:013c, DS:0160) are ported verbatim into `GenData` (`Domain/Gen/GenData.cs`), each with its
 DS offset; the data segment starts `0x4260` bytes into the load image after the `0x200`-byte MZ header. The menu and roster coordinates follow the
-listing; the host reuses its existing text renderer, so DOS font, cursor and
+listing; the host reuses its existing text renderer, so DOS font and
 frame decoration are not pixel-exact.
 
 The port refreshes the roster when entering Continue or Generate rather than caching it

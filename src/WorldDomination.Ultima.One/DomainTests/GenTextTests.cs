@@ -17,7 +17,7 @@ public sealed class GenTextTests
 
         lines[0].ShouldBe(new ScreenText(12, 6, "*** Ultima I ***", 15));
         lines[4].ShouldBe(new ScreenText(8, 14, "a) Generate new character", 11));
-        lines[6].Value.ShouldBe("Thy choice: _");
+        lines[6].Value.ShouldBe("Thy choice: ");
     }
 
     /// <summary>Verifies GEN 1000:07e2 and 0a91 print race and class names from the DS pointer tables.</summary>

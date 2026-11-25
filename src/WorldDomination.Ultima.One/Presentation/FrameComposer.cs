@@ -110,7 +110,7 @@ public sealed partial class FrameComposer
             }
             else
             {
-                DrawGenScreen(gen, genText, palette);
+                DrawGenScreen(scene, gen, genText, palette);
             }
         }
         else
@@ -123,7 +123,7 @@ public sealed partial class FrameComposer
     }
 
     // 05b2: the GEN screens' own border ends at row 199, so it takes the 048a notches at the bottom too.
-    private void DrawGenScreen(GenSession gen, GenText genText, ReadOnlySpan<int> palette)
+    private void DrawGenScreen(FrameScene scene, GenSession gen, GenText genText, ReadOnlySpan<int> palette)
     {
         const int bottom = 193;
         int border = palette[gen.Adapter == VideoAdapter.Cga ? 2 : 1];
@@ -142,6 +142,32 @@ public sealed partial class FrameComposer
         foreach (var cap in genText.Caps(gen))
         {
             GenFrame.DrawCap(Buffer, cap, border, edge);
+        }
+
+        if (scene.GenEcho)
+        {
+            Text(genText.ConfirmEcho, palette[genText.ConfirmEcho.Color]);
+        }
+        else if (genText.CursorCell(gen) is { } cell && scene.GenCursorShape is >= 0 and < GenCursor.BlankShape)
+        {
+            DrawGenCursor(cell, GenCursor.Rows(scene.GenCursorShape), palette);
+        }
+    }
+
+    // 41d5: the shape's set bits in the prompt colour on the 8 x 8 cell at the text cursor. DOS also paints the clear bits in
+    // colour 0; the cell holds no text at a prompt, so only the set bits are drawn.
+    private void DrawGenCursor(GenCursorCell cell, ReadOnlySpan<byte> rows, ReadOnlySpan<int> palette)
+    {
+        int ink = palette[cell.Color];
+        for (int y = 0; y < PixelBuffer.CellSize; y++)
+        {
+            for (int x = 0; x < PixelBuffer.CellSize; x++)
+            {
+                if ((rows[y] >> x & 1) != 0)
+                {
+                    Buffer.SetPixel(cell.Column * PixelBuffer.CellSize + x, cell.Row * PixelBuffer.CellSize + y, ink);
+                }
+            }
         }
     }
 

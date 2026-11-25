@@ -29,6 +29,7 @@ internal static class GenData
     public const string NamePrompt = "Enter thy name: "; // DS:02e1
     public const string CreationHeading = " Character Generation "; // DS:02f2
     public const string SavePrompt = "Save this character? (Y-N) "; // DS:0309
+    public const string SaveEcho = "Yes"; // DS:0325, printed by 0d50 after Y at the end of the prompt
 
     // Race and class names reached through the DS:013c and DS:0160 pointer tables (strings at DS:0124..0134, 0144..015a).
     public static readonly string[] RaceNames = ["Human", "Elf", "Dwarf", "Bobbit"];

@@ -89,6 +89,12 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
         }
     }
 
+    /// <summary>Whether this key is the Y that 0d50 accepts at the save prompt, after which it prints the echo and saves.</summary>
+    /// <param name="key">The DOS key.</param>
+    /// <returns>True when the key confirms the save.</returns>
+    public bool ConfirmsSave(char key) =>
+        Screen == GenScreen.Creation && Creation.Step == GenCreationStep.Confirmation && key is 'y' or 'Y';
+
     private void RefreshSlots()
     {
         HasCharacters = false;
