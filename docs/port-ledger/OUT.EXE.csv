@@ -102,7 +102,7 @@ address,size,name,status,port,note
 1000:4a82,66,turn_left,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn left'
 1000:4acc,66,turn_right,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn right'
 1000:4b16,93,move_forward,ported,"DungeonRun.Forward,OutSession.NavigateDungeon",sound 0 on block; 'Forward - path blocked!'
-1000:4b73,53,dungeon_move,ported,"OutSession.NavigateDungeon,LauncherWindow.ToDungeonCommand",
+1000:4b73,53,dungeon_move,ported,"OutSession.NavigateDungeon,InputRouter.ToDungeonCommand",
 1000:4bb0,38,enter_dungeon,ported,"OutSession.TryEnterDungeon,DungeonRun..ctor","level 1 (1,1) facing south bonus 0"
 1000:4bd6,481,princess_reward,ported,"OutSession.RescuePrincess,OutSession.PlaceTimeMachine",Rewards and time machine placement ported; the DS:08c8..097f texts are placed at their columns and rows (two rows lower when not ready for time travel) and the princess is named by the DS:31cc table; ac2b(5) before 2141 modelled as a 5-tick wait (#136)
 1000:4dbf,164,enter_castle,ported,"InteriorVisit.Create,InteriorVisit.RollKeyFit,OutSession.TryEnterInterior",per-visit state (key/alert/storeroom) reset by new visit
@@ -110,7 +110,7 @@ address,size,name,status,port,note
 1000:4ea2,467,FUN_1000_4ea2,ported,"OutBanners.Inscription,OutSession.VisitLandmark","Inscription texts (DS:099e-0b59) ported verbatim (#120) and shown above the result at their DOS rows; frame flash is a host matter"
 1000:5085,65,quest_done,ported,"OutSession.CompleteQuest,OutSession.OnDungeonMonsterKilled",A quest has been completed! shown and sound 5 played
 1000:50c6,485,enter_landmark,ported,"OutSession.VisitLandmark,OutSession.LandmarkGain","Rules, sounds 5/6, inscription (4ea2) and gain text (DS:0b82/0b8d/0b9d) ported (#72)"
-1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,LauncherWindow.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
+1000:52ab,303,cmd_enter,ported,"OutSession.EnterLocation,InputRouter.PressOutKey","Enter+ing... line, The city of prefix on the next line (towns only), Enter? + sound 1 when nothing to enter"
 1000:53da,143,cmd_fire,ported,"OutSession.BeginFire, OutSession.FireRefusal, OutSurvival.FireVehicle","Frigate cannons / aircar lasers via 1072 (sound 8, range 3, chance 80); towns castles and dungeons Fire? and other vehicles Fire what? with sound 1; every outcome takes a turn"
 1000:5469,41,FUN_1000_5469,ported,InteriorVisit.Get,'Thou hast not the king's' / 'permission!' with sound 1
 1000:5492,35,FUN_1000_5492,ported,InteriorVisit.Get,storeroom armour: allowance-1 then steal_armour(0)
@@ -124,11 +124,11 @@ address,size,name,status,port,note
 1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon","exit HP bonus capped 9999; the K-Limb up to level line and the bonus text (DS:0b8d, 0cbf, 0cc5, line break above 999) ported verbatim (#120)"
 1000:57df,59,climb_down,ported,"DungeonRun.Climb,OutSession.CommandLine",
 1000:581a,163,cmd_klimb,ported,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1: K-Limb what?, or K-Limb then Thou must face the ladder! on its own row"
-1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,LauncherWindow.PressOutText",'Noise on/off'
+1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,InputRouter.PressOutText",'Noise on/off'
 1000:58f8,223,spawn_monster_at,ported,DungeonRun.Populate,bounded 50-try type draw; open/ladder + empty check in DungeonRun.Open
 1000:59d7,311,cmd_open,ported,"DungeonRun.Open,OutSession.Interact,OutSession.CommandLine","Dungeon coffin ported; Open? + sound 1 outside a dungeon; Open coffin - none here! plays sound 1; a coffin ambush roll onto a door/field spawns nothing silently (58f8), no sound"
 1000:5b0e,70,save_selected_player,ported,"OutSession.Save,OutRecord.Snapshot,PlayerSlotStorage.UpdateSlot","Quit - saving game...saved. (DS:0d44, 0d2e, 0d3d) is the command line; a save failure is shown by the host only"
-1000:5b54,54,cmd_quit,ported,"OutSession.Save,LauncherWindow.PressOutKey",Quit - only allowed outdoors! shown with sound 1
+1000:5b54,54,cmd_quit,ported,"OutSession.Save,InputRouter.PressOutKey",Quit - only allowed outdoors! shown with sound 1
 1000:5b8a,112,steal_caught_check,ported,InteriorVisit.Caught,"One random(1,255): alerted or <38 caught; thief or >77 escapes; 'Oh no!  Thou wert caught!' sets the alert"
 1000:5bfa,192,steal_weapon,ported,InteriorVisit.Find,"random(1,15) weapon; 'Thou dost find a(n)' with b900 vowel test and the nine-character line break; count capped at 255"
 1000:5cba,122,steal_food,ported,InteriorVisit.Find,"random(2,31) food; 'Thou dost find N bags of' / 'food!'"
@@ -173,8 +173,8 @@ address,size,name,status,port,note
 1000:7c31,193,unlock_cell,ported,InteriorVisit.Unlock,Unlock what? + sound 1 away from a cell lock; Thou hast not a key! / Thou hast not + the correct key! / The door is open! on rows below Unlock; port adds a Y==0 guard
 1000:7cf2,121,cmd_unlock,ported,"InteriorVisit.Unlock,DungeonRun.Unlock,OutSession.Unlock",Town (Unlock what?) and overworld (Unlock?) refusals with sound 1; castle (7c31) and dungeon (7b63) texts and sounds compared with the DOS strings
 1000:7d6b,240,cmd_xit,ported,OutSession.Disembark,"X-it?, X-it what?, Thy canst not leave it here! with sound 1; X-it on success; shuttle parks like any vehicle"
-1000:7e5b,14,cmd_pass,ported,"OutSession.Pass,LauncherWindow.PressOutKey",'Pass'
-1000:7e69,23,cmd_unknown,ported,"OutSession.UnknownKey,LauncherWindow.PressOutText",'Huh?' + sound 1
+1000:7e5b,14,cmd_pass,ported,"OutSession.Pass,InputRouter.PressOutKey",'Pass'
+1000:7e69,23,cmd_unknown,ported,"OutSession.UnknownKey,InputRouter.PressOutText",'Huh?' + sound 1
 1000:7e80,51,consume_food,ported,OutSurvival.ConsumeFood,vehicle cadence table DS:36f8
 1000:7eb3,46,spawn_x_ok,ported,OutSurvival.SpawnEdge,x mod 84 range check
 1000:7ee1,46,spawn_y_ok,ported,OutSurvival.SpawnEdge,y mod 78 in 6..149 test reproduced
@@ -255,7 +255,7 @@ address,size,name,status,port,note
 1000:a554,96,animate_water,ported,"OutSession.AnimateWater,OutTileSet.Row",Water tile row rotation
 1000:a5b4,27,FUN_1000_a5b4,ported,OutSession.DrawView,Register wrapper for draw_tile16
 1000:a5cf,590,draw_tile16,ported,"OutSession.DrawView,OutTileSet.Row",16x16 tile blit; CGA/EGA/Tandy tile decode in OutTileSet
-1000:a81d,55,FUN_1000_a81d,host,"LauncherWindow.PressOutKey,OutKeyBuffer",Wait-for-key with BIOS tick delays; host key events; keys typed while OUT is busy (animation or ac2b wait) stay in the BIOS buffer and are replayed afterwards by the host (OutKeyBuffer holds 15 keys) (#136)
+1000:a81d,55,FUN_1000_a81d,host,"InputRouter.PressOutKey,OutKeyBuffer",Wait-for-key with BIOS tick delays; host key events; keys typed while OUT is busy (animation or ac2b wait) stay in the BIOS buffer and are replayed afterwards by the host (OutKeyBuffer holds 15 keys) (#136)
 1000:a854,21,set_random_seed,ported,OutSurvival,Seed = record seed + clock_seed%999 in DungeonRandom ctor
 1000:a869,34,FUN_1000_a869,ported,DungeonView.Line,Line-to from last point (pen continuation)
 1000:a88b,33,FUN_1000_a88b,ported,DungeonView.Line,"Line(x1,y1,x2,y2,colour) wrapper; non-dungeon callers (arrows, ztats) not reproduced"
@@ -330,7 +330,7 @@ address,size,name,status,port,note
 1000:c42e,39,FUN_1000_c42e,host,,Sets Tandy video mode via INT 10h
 1000:c455,39,FUN_1000_c455,host,,Sets EGA video mode via INT 10h
 1000:c47c,320,FUN_1000_c47c,ported,"OutSession.CheckDeath, OutSession.AdvanceDeath, OutRecord.RestoreEquipment","Name line, view clear and skull, sounds 2x3 and 5, resurrection text and timing ported"
-1000:c5bc,153,FUN_1000_c5bc,host,LauncherWindow,BIOS key read; maps arrows to 1-4 and F1-F10 to 0xc9+; the blinking cursor it draws is ported (c655)
+1000:c5bc,153,FUN_1000_c5bc,host,"InputRouter.PressKey,InputRouter.PressText",BIOS key read; maps arrows to 1-4 and F1-F10 to 0xc9+; the blinking cursor it draws is ported (c655)
 1000:c655,79,FUN_1000_c655,ported,"OutSession.CursorCell, OutSession.CursorRows, FrameComposer.DrawOutCursor","Draws the 8x8 text cursor from the four DS:3a24 shapes (set bits in DS:3a76, the rest in colour 0); the phase advances every three timer ticks"
 1000:c6a4,16,FUN_1000_c6a4,host,OutSession.CanDispatch,Flushes BIOS keyboard buffer after death; port ignores keys while dead
 1000:c6b4,32,FUN_1000_c6b4,host,,Flushes BIOS keyboard buffer (0040:001a = 001c)

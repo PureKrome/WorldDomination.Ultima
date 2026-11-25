@@ -6,9 +6,7 @@ namespace WorldDomination.Ultima.One.Application;
 
 internal sealed partial class LauncherWindow
 {
-    private const int SpaceKeyboardCapacity = 15;
     private const int SpaceRetracesPerSecond = 60;
-    private readonly Queue<byte> _spaceKeys = new(SpaceKeyboardCapacity);
     private SpaceFlightSession? _space;
     private string? _spaceLoadError;
     private long _spaceClock, _spacePolls;
@@ -31,12 +29,12 @@ internal sealed partial class LauncherWindow
             return;
         }
 
-        _spaceLiftOff.Step(ReadSpaceKey);
+        _spaceLiftOff.Step(_input.ReadSpaceKey);
         _spaceClock = now;
         if (_spaceLiftOff.IsComplete)
         {
             // The key reader flushes the buffer when it returns a key (6b37).
-            _spaceKeys.Clear();
+            _input.ClearSpaceKeys();
         }
 
         DrawFrame();
@@ -104,7 +102,7 @@ internal sealed partial class LauncherWindow
                 return;
             }
 
-            redraw |= _space.BeginPoll(ReadSpaceKey);
+            redraw |= _space.BeginPoll(_input.ReadSpaceKey);
             if (_space.PendingReturn is { } returned)
             {
                 ResumeAfterSpace(overworld, returned);
@@ -132,20 +130,20 @@ internal sealed partial class LauncherWindow
         long start = _spaceScanClock ?? now;
         bool blink = BiosTicksSince(start) >= SpaceFlightSession.ScanBlinkTicks;
         _spaceScanClock = blink ? now : start;
-        if (!space.PollScan(ReadSpaceAckKey, blink))
+        if (!space.PollScan(_input.ReadSpaceAckKey, blink))
         {
             return;
         }
 
         if (!space.ShowingScan)
         {
-            _spaceKeys.Clear();
+            _input.ClearSpaceKeys();
             _spaceScanClock = null;
             _spaceClock = now;
             _spacePolls = 0;
             if (!space.IsFrontView)
             {
-                space.BeginPoll(ReadSpaceKey);
+                space.BeginPoll(_input.ReadSpaceKey);
                 if (space.PendingReturn is { } returned)
                 {
                     ResumeAfterSpace(overworld, returned);
@@ -160,20 +158,20 @@ internal sealed partial class LauncherWindow
     // 662f: the Ztats screen waits for Space or Enter and nothing else runs meanwhile.
     private void AdvanceSpaceStats(OutSession overworld, SpaceFlightSession space)
     {
-        if (!space.PollStats(ReadSpaceAckKey))
+        if (!space.PollStats(_input.ReadSpaceAckKey))
         {
             return;
         }
 
         if (!space.ShowingStats)
         {
-            _spaceKeys.Clear();
+            _input.ClearSpaceKeys();
             _spaceFrontStarted = false;
             _spaceClock = Stopwatch.GetTimestamp();
             _spacePolls = 0;
             if (!space.IsFrontView)
             {
-                space.BeginPoll(ReadSpaceKey);
+                space.BeginPoll(_input.ReadSpaceKey);
                 if (space.PendingReturn is { } returned)
                 {
                     ResumeAfterSpace(overworld, returned);
@@ -194,7 +192,7 @@ internal sealed partial class LauncherWindow
             long now = Stopwatch.GetTimestamp();
             var elapsed = Stopwatch.GetElapsedTime(_spaceClock, now);
             _spaceClock = now;
-            space.AdvanceWarp(elapsed, _spaceKeys.Clear);
+            space.AdvanceWarp(elapsed, _input.ClearSpaceKeys);
             DrawFrame();
             return;
         }
@@ -206,7 +204,7 @@ internal sealed partial class LauncherWindow
             // then run the bounded nonblocking probes on this dispatcher turn.
             while (space.AwaitingAceAcknowledgement)
             {
-                space.PollAceAcknowledgement(ReadSpaceAckKey, _spaceKeys.Clear);
+                space.PollAceAcknowledgement(_input.ReadSpaceAckKey, _input.ClearSpaceKeys);
             }
         }
         else if (pause != 0)
@@ -216,7 +214,7 @@ internal sealed partial class LauncherWindow
                 return;
             }
 
-            space.FinishFrontPause(ReadSpaceKey, _spaceKeys.Clear);
+            space.FinishFrontPause(_input.ReadSpaceKey, _input.ClearSpaceKeys);
         }
         else
         {
@@ -237,7 +235,7 @@ internal sealed partial class LauncherWindow
                 return;
             }
 
-            space.FinishFrontPoll(ReadSpaceKey, _spaceKeys.Clear);
+            space.FinishFrontPoll(_input.ReadSpaceKey, _input.ClearSpaceKeys);
         }
 
         if (space.PendingReturn is { } returned)
@@ -262,7 +260,7 @@ internal sealed partial class LauncherWindow
         if (!space.IsFrontView)
         {
             _spacePolls = 0;
-            space.BeginPoll(ReadSpaceKey);
+            space.BeginPoll(_input.ReadSpaceKey);
         }
 
         DrawFrame();
@@ -295,14 +293,14 @@ internal sealed partial class LauncherWindow
             Text = $"Ultima I - SPACE ({handoff.Adapter}, slot {handoff.Slot})";
             _spaceClock = Stopwatch.GetTimestamp();
             _spacePolls = 0;
-            _space?.BeginPoll(ReadSpaceKey);
+            _space?.BeginPoll(_input.ReadSpaceKey);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             // Keep the pending transfer and do not retry per timer tick or silently resume OUT.
             _spaceLoadError = ex.Message;
             Text = "Ultima I - SPACE asset load error";
-            _spaceKeys.Clear();
+            _input.ClearSpaceKeys();
         }
 
         DrawFrame();
@@ -320,7 +318,7 @@ internal sealed partial class LauncherWindow
         _spaceLiftOff = null;
         _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
         _spaceScanClock = null;
-        _spaceKeys.Clear();
+        _input.ClearSpaceKeys();
         _outClockStart = Stopwatch.GetTimestamp();
         _processedOutTicks = 0;
         if (!overworld.IsDead)
@@ -330,44 +328,5 @@ internal sealed partial class LauncherWindow
 
         Text = $"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})";
         DrawFrame();
-    }
-
-    private void QueueSpaceKey(Keys keyData)
-    {
-        if (_spaceLoadError is not null || (keyData & (Keys.Alt | Keys.Control)) != 0
-            || _spaceKeys.Count == SpaceKeyboardCapacity)
-        {
-            return;
-        }
-
-        var key = keyData & Keys.KeyCode;
-        int dos = key switch
-        {
-            Keys.Left => 1,
-            Keys.Right => 2,
-            Keys.Up => 3,
-            Keys.Down => 4,
-            Keys.Space => ' ',
-            Keys.Escape => 0x1b,
-            Keys.Enter => 0x0d,
-            Keys.Back => 0x08,
-            >= Keys.F1 and <= Keys.F10 => (int)key - (int)Keys.F1 + 0xc9,
-            >= Keys.A and <= Keys.Z => (int)key - (int)Keys.A + 'A',
-            >= Keys.D0 and <= Keys.D9 when (keyData & Keys.Shift) == 0 => (int)key - (int)Keys.D0 + '0',
-            >= Keys.NumPad0 and <= Keys.NumPad9 => (int)key - (int)Keys.NumPad0 + '0',
-            _ => 0xff
-        };
-        if (key is not (Keys.ShiftKey or Keys.ControlKey or Keys.Menu))
-        {
-            _spaceKeys.Enqueue((byte)dos);
-        }
-    }
-
-    private byte ReadSpaceKey() => _spaceKeys.TryDequeue(out byte key) ? key : (byte)0;
-
-    private byte ReadSpaceAckKey()
-    {
-        byte key = ReadSpaceKey();
-        return key == 0xff ? (byte)0 : key;
     }
 }

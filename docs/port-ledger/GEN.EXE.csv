@@ -96,7 +96,7 @@ address,size,name,status,port,note
 1000:3862,28,to_upper,ported,"GenCreation.PressKey, GenSession.PressKey",ASCII-only uppercase for menu choices
 1000:387e,162,FUN_1000_387e,ported,"GenFrame.DrawCap, GenText.Caps","Left arrow cap: glyph 10h in da8 plus da6 outline and da8 edge, at heading and row markers"
 1000:3920,165,FUN_1000_3920,ported,"GenFrame.DrawCap, GenText.Caps","Right arrow cap: glyph 11h in da8 plus da6 outline and da8 edge, at heading and row markers"
-1000:39c5,55,FUN_1000_39c5,host,LauncherWindow.PressGenKey,"Wait for key with blinking cursor; host key events, static '_' only on menu and name prompts"
+1000:39c5,55,FUN_1000_39c5,host,InputRouter.PressGenKey,"Wait for key with blinking cursor; host key events, static '_' only on menu and name prompts"
 1000:39fc,33,FUN_1000_39fc,host,FrameComposer.Compose,Line draw wrapper; host uses PixelBuffer.DrawRect
 1000:3a1d,186,FUN_1000_3a1d,host,FrameComposer.Compose,Bresenham line drawing
 1000:3ad7,436,FUN_1000_3ad7,ported,"GenBorder.Paint, FrameComposer.PaintGenBorder, MondainFrame","Loading frame (bars y 0..158, edge lines, line at y 0x9f, status split at x 0xf1/0xf6 to y 199, top notches only): one shared Domain painter drawn on the OutHandoff screen and kept under OUT and MONDAIN, which set no video mode (see OUT.EXE.md and MONDAIN.EXE.md)"
@@ -112,7 +112,7 @@ address,size,name,status,port,note
 1000:4071,125,FUN_1000_4071,host,,Builds per-adapter scanline offset table
 1000:40ee,39,FUN_1000_40ee,host,,Tandy video mode set
 1000:4115,39,FUN_1000_4115,host,,EGA video mode set
-1000:413c,153,FUN_1000_413c,host,"LauncherWindow.ToGenControl, GenCreation.Left","Key read; arrows to 01-04 ported. F1-F10 map to C9h-D2h, which DOS name entry would accept; port ignores them"
+1000:413c,153,FUN_1000_413c,host,"InputRouter.ToGenControl, GenCreation.Left","Key read; arrows to 01-04 ported. F1-F10 map to C9h-D2h, which DOS name entry would accept; port ignores them"
 1000:41d5,79,FUN_1000_41d5,host,,XOR block cursor draw at text cursor; port shows static '_'
 1000:4224,16,FUN_1000_4224,unused,,No callers; wrapper for 4234 keyboard buffer flush
 1000:4234,32,FUN_1000_4234,host,,Flushes BIOS keyboard buffer (type-ahead) after each key; port does not discard type-ahead

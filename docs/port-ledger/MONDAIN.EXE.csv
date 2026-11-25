@@ -12,7 +12,7 @@ address,size,name,status,port,note
 1000:055f,23,cmd_unknown,ported,MondainSession.Unrecognized,"Unrecognised key and Escape: prints ""Huh?"", plays sound 1 and takes a turn"
 1000:0576,59,cmd_noise,ported,MondainSession.Noise,"N: prints ""Noise on/off"" and toggles record word 0x38 (which gates every sound); plays no sound itself"
 1000:05b1,42,sign,ported,MondainSession.MoveBoss,Sign of an int (-1/0/1); Math.Sign
-1000:05db,61,ask_direction,ported,"MondainSession.PollDirectionPrompt,LauncherWindow.ReplyToMondainPrompt",Direction prompt: polls key while animating (1477) every 3 ticks
+1000:05db,61,ask_direction,ported,"MondainSession.PollDirectionPrompt,InputRouter.ReplyToMondainPrompt",Direction prompt: polls key while animating (1477) every 3 ticks
 1000:0618,50,spell_works,ported,MondainSession.SpellWorks,Spell success roll(1..249) < INT(0x22)+160 or class 1
 1000:064a,76,in_spell_reach,ported,MondainSession.InSpellReach,Manhattan distance player-boss < 7
 1000:0696,411,cmd_move,ported,MondainSession.Move,"Move/Blocked/Burned and gem wake (only while DS:0190 is zero) ported; direction word, ""Blocked!"" and ""Burned! n damage!"" printed; sound 4 on a step (old cell cleared, tile 0x14 written first), 0 when blocked, 0 then 2 around the burn (Hits/10, at least 1; outside 0..18 x 0..8 or the boss cell burns too); the burn flash (4031/3ff9) lasts as long as sound 2 (MondainSession.FlashSound)"
@@ -66,11 +66,11 @@ address,size,name,status,port,note
 1000:1caf,164,intro_screen2,ported,"MondainArena.IntroPages,MondainIntro",Intro screen 2: pressing the button and the time journey text
 1000:1d53,65,intro_screen3,ported,"MondainArena.IntroPages,MondainIntro",Intro screen 3: magic pulling thee from the craft
 1000:1d94,82,intro_screen4,ported,"MondainArena.IntroPages,MondainIntro","Intro screen 4: face to face with Mondain, ""Good luck, this is it!"""
-1000:1de6,29,intro,ported,"MondainIntro,LauncherWindow.PressMondainKey",Shows the four intro screens with a Space/Enter wait after each
+1000:1de6,29,intro,ported,"MondainIntro,InputRouter.PressMondainKey",Shows the four intro screens with a Space/Enter wait after each
 1000:1e03,165,draw_ending,ported,"MondainArena.DecodeEnding,FrameComposer.DrawMondainPixels",Reads NIF.BIN and plots 320x168 1-bpp ending via the mask table DS:08bb (ported into MondainData)
 1000:1ea8,137,victory_prelude,ported,"MondainEnding,MondainSession,FrameComposer.DrawMondainPixels","Victory prelude: collapsed boss tile, pixel (50,7) in the bright colour (MondainEnding.PixelX/PixelY), ""THOU ART VICTORIOUS!"" box, forces the sound flag on and plays sound 5 three times (each blocks about 1.204 s; MondainEnding.PreludeSoundTicks), 10-tick delay, keyboard flush, then up to 9,998 empty polls without delay (about 104 us each at the reference speed, 1.04 s; MondainEnding.Expire) before 1f31 goes on"
 1000:1f31,84,victory,ported,"MondainEnding,FrameComposer.DrawMondainPixels","Ending: prelude, whole 320x200 screen cleared by fill_rect (1f46; the host stops drawing the border) then the image, 75-tick hold, ""Press CONTROL-ALT-DEL to Restart"" at (4,24) from the EXE, then waits forever"
-1000:1f85,358,main,ported,"MondainAssets.Load,MondainTiles.Read,MondainSession.Dispatch,MondainSession.PollWithoutKey,LauncherWindow.PressMondainKey","Main: load, the tile bank in DOS order (2019-2045: the first 11 map tiles into slot 10, then *MOND.BIN from slot 1 with a count past the file end), seed, intro, idle Pass, per-poll animation, turn order and every key of the CS:20b1 table; gem-lit retrace timing (1b46) not modelled"
+1000:1f85,358,main,ported,"MondainAssets.Load,MondainTiles.Read,MondainSession.Dispatch,MondainSession.PollWithoutKey,InputRouter.PressMondainKey","Main: load, the tile bank in DOS order (2019-2045: the first 11 map tiles into slot 10, then *MOND.BIN from slot 1 with a count past the file end), seed, intro, idle Pass, per-poll animation, turn order and every key of the CS:20b1 table; gem-lit retrace timing (1b46) not modelled"
 1000:2230,27,execl,runtime,,execl: exec with variadic args (used to launch out.exe)
 1000:224b,26,execv,runtime,,execv wrapper; no callers
 1000:2265,150,c_main_wrapper,runtime,,c_main_wrapper: init stdio handles
@@ -115,14 +115,14 @@ address,size,name,status,port,note
 1000:30d5,29,print_char,host,PixelBuffer.DrawText,Print one character in a colour via INT 10h
 1000:30f2,49,print_string,host,PixelBuffer.DrawText,print_string: BIOS write of a string in a colour
 1000:3123,664,fill_rect,host,FrameComposer.DrawMondainStatus,fill_rect(x1;y1;x2;y2;colour) for CGA/Tandy/EGA video memory
-1000:33bb,28,to_lower,host,LauncherWindow.ReplyToMondainPrompt,tolower; used by Ready list (420b); host matches Keys case-insensitively
-1000:33d7,28,to_upper,host,LauncherWindow.PressMondainKey,toupper; used for command and prompt keys; host Keys are case-insensitive
+1000:33bb,28,to_lower,host,InputRouter.ReplyToMondainPrompt,tolower; used by Ready list (420b); host matches Keys case-insensitively
+1000:33d7,28,to_upper,host,InputRouter.PressMondainKey,toupper; used for command and prompt keys; host Keys are case-insensitive
 1000:33f3,162,draw_right_cap,ported,"MondainCaps.Pixels,MondainStatsPage.Caps,MondainSession.LogMarks,FrameComposer.DrawMondainCap","Right-pointing cap at a text cell: BIOS glyph 0x10 in the frame colour, two Bresenham lines in the bright colour and an edge at x=0; drawn as pixels for the Ztats and Ready titles and the (0;24) prompt marker. The glyph comes from the BIOS ROM 8x8 font, not the EXE"
 1000:3495,165,draw_left_cap,ported,"MondainCaps.Pixels,MondainStatsPage.Caps,FrameComposer.DrawMondainCap","Left-pointing cap closing a frame title: BIOS glyph 0x11 in the frame colour, two Bresenham lines in the bright colour and an edge at x=7; drawn as pixels for the Ztats and Ready titles. The glyph comes from the BIOS ROM 8x8 font, not the EXE"
 1000:353a,35,strlen_local,host,MondainStats,strlen helper (Origin code); Ztats pads names with string length
 1000:355d,27,draw_tile,ported,FrameComposer.DrawMondainArena,Wrapper for the tile blitter 3578
 1000:3578,590,draw_tile_impl,ported,"MondainTiles.Pixel,FrameComposer.DrawMondainArena",Blit 16x16 tile CX at arena cell (AX;BX) offset (8;8) for CGA/Tandy/EGA layouts
-1000:37c6,55,wait_key,host,LauncherWindow.PressMondainKey,Blocking key wait: poll 4aa5 with 3-tick delays then 1-tick delay; host uses key events
+1000:37c6,55,wait_key,host,InputRouter.PressMondainKey,Blocking key wait: poll 4aa5 with 3-tick delays then 1-tick delay; host uses key events
 1000:37fd,21,set_random_seed,ported,MondainRandom.Seed,Store RNG seed word DS:0c70
 1000:3812,34,draw_line_to,host,,draw_line wrapper (calls 3855)
 1000:3834,33,draw_line,host,,draw_line wrapper (calls 3855); used for frame border lines
@@ -151,7 +151,7 @@ address,size,name,status,port,note
 1000:40a8,65,is_vowel,unused,,is_vowel (toupper then AEIOU); no callers or references
 1000:40e9,21,player_level,ported,MondainStats,Player level = experience / 1000 + 1
 1000:40fe,41,screen_quadrant,unused,,Map quadrant from (x>0x53; y>0x4d); no callers or references
-1000:4127,58,read_key_upper,host,LauncherWindow.PressMondainKey,Non-blocking key poll uppercased with 3- or 1-tick delay
+1000:4127,58,read_key_upper,host,InputRouter.PressMondainKey,Non-blocking key poll uppercased with 3- or 1-tick delay
 1000:4161,41,wait_key_1500,ported,"MondainSession.PollReadyClass,MondainSession.StartReadyPrompt,LauncherWindow.PollMondainReadyClass","Waits up to 1500 polls (three ticks each) for the Ready class key; the 1500th empty poll times out with 0 and 43c8 prints ""Ready nothing"" (CancelReady)"
 1000:418a,69,ready_frame,ported,"FrameComposer.DrawMondainReadyFrame,FrameComposer.DrawMondainStatus","Ready menu frame: erase both title bands, clear (8;8)-(311;151), caps at columns 16 and 24 with the string at DS:0c72 between them (MondainSession.ReadyTitle)"
 1000:41cf,60,ready_done,ported,"FrameComposer.DrawMondainBorder, MondainFrame.RestoreTopTitle","After Ready: fill x 0x7f-199, y 0-6 in the frame colour, redraw the line at y 7 and set the arena redraw flag. The host repaints the whole border under every frame (DrawMondainBorder), which gives the same pixels; MondainFrame.RestoreTopTitle models the 41cf span"
@@ -170,10 +170,10 @@ address,size,name,status,port,note
 1000:468f,59,ztats_cursor,ported,MondainStats,"Ztats: entry N at column 2 (N <= 12) or 21, row 5 + N mod 13"
 1000:46ca,27,ztats_value,ported,MondainStats,Ztats: unsigned value right-aligned in 4 with dot padding
 1000:46e5,169,ztats_table,ported,MondainStats,"Ztats: owned entries of a table with name, dot leader and count; readied item in the highlight colour; page break after 26 entries"
-1000:478e,713,cmd_ztats,ported,"MondainSession.Ztats,MondainSession.ResumeAfterZtats,MondainStats,FrameComposer.DrawMondainStatsFrame,LauncherWindow.PressMondainKey","Ztats (Z via CS:20b1): ""Ztats"" echo, bottom band erased (3bf6 at 479e), Inventory title, name, level, sex, race, class, stats, coins, vessels, armour, weapons, spells, vehicles, gems in two columns with More pages, final top band restore; the 3c46 erase never runs (DS:204a is only set to 5). The final top band restore (fill (0x64,0)-(0xdc,6), line y 7) equals the border repaint. 21d4 sets DS:204e after the screens, so the arena redraw (21f9) and the enemy turn follow the last screen (MondainSession.ResumeAfterZtats)"
+1000:478e,713,cmd_ztats,ported,"MondainSession.Ztats,MondainSession.ResumeAfterZtats,MondainStats,FrameComposer.DrawMondainStatsFrame,InputRouter.PressMondainKey","Ztats (Z via CS:20b1): ""Ztats"" echo, bottom band erased (3bf6 at 479e), Inventory title, name, level, sex, race, class, stats, coins, vessels, armour, weapons, spells, vehicles, gems in two columns with More pages, final top band restore; the 3c46 erase never runs (DS:204a is only set to 5). The final top band restore (fill (0x64,0)-(0xdc,6), line y 7) equals the border repaint. 21d4 sets DS:204e after the screens, so the arena redraw (21f9) and the enemy turn follow the last screen (MondainSession.ResumeAfterZtats)"
 1000:4a57,39,set_mode_tandy,host,,Set Tandy video mode (INT 10h)
 1000:4a7e,39,set_mode_ega,host,,Set EGA video mode (INT 10h)
-1000:4aa5,153,poll_key,host,LauncherWindow.PressMondainKey,"Key poll with blinking cursor; maps arrows to 1-4 and F1-F10 to 0xc9-0xd2, flushes buffer; host maps Keys arrows"
+1000:4aa5,153,poll_key,host,InputRouter.PressMondainKey,"Key poll with blinking cursor; maps arrows to 1-4 and F1-F10 to 0xc9-0xd2, flushes buffer; host maps Keys arrows"
 1000:4b3e,79,draw_cursor,ported,"MondainArena.CursorShape,FrameComposer.DrawMondainCursor","Blinking 8x8 cursor at the text position of a key wait: four shapes at DS:1fee (set bits in the text colour; the rest black), phase advancing every 3 BIOS ticks; shown after the prompt text, at (1;24) when idle and at (15;24) for the Ready item pick"
 1000:4b8d,16,flush_keyboard_wrapper,host,,flush_keyboard wrapper (used by ending 1ea8)
 1000:4b9d,32,flush_keyboard,host,,flush_keyboard: empty BIOS keyboard buffer (not on model FF)

@@ -41,7 +41,11 @@ game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see 
 
 - Application is the host and the exe (its name is stable); Domain is the portable core and does not reference Application or
   Presentation. Presentation is the portable host-neutral layer: it references Domain only (no System.Drawing, WinForms or
-  other windowing library) and turns session state into a 320 x 200 pixel buffer. Application references both.
+  other windowing library) and turns session state into a 320 x 200 pixel buffer. It also routes input: `HostKey` (values equal to the
+  Win32 virtual-key codes), `HostModifiers` and `HostKeyEvent` are the host-neutral key events, and `InputRouter` maps them to
+  the DOS key reads of each program (launcher, GEN, OUT with its type-ahead, SPACE, MONDAIN), including the CP437 encoding of
+  typed text. A host only translates its own events into these and implements `IInputHost` (the sessions and the redraw, clock and
+  dialog effects). Application references both.
 - `IGlyphSource.GetMask(char, out int top)` is not a strict 8 x 8 mask: it returns one byte per pixel row starting at cell row
   `top`. The former GDI Consolas source needed this because Consolas descenders and accents (`g j p q y _ ( ) , ;` and others)
   ink the rows above and below the cell. The shipped `FontGlyphSource` (#154: embedded Cascadia Mono rasterised to 8 x 8

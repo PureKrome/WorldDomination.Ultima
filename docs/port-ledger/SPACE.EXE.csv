@@ -180,7 +180,7 @@ address,size,name,status,port,note
 1000:61f6,65,is_vowel,unused,,Is-vowel test (A/E/I/O/U after toupper); no callers or pointer references
 1000:6237,21,player_level,ported,SpaceStats.BuildHeader,Level = experience / 1000 + 1 as a signed word
 1000:624c,41,screen_quadrant,unused,,"Screen quadrant from (x>83, y>77); no callers or pointer references"
-1000:6275,58,read_key_upper,ported,"SpaceFlightSession.HandleStationKey,LauncherWindow.ReadSpaceKey","Read key, uppercase, wait 3 ticks if none else 1 tick"
+1000:6275,58,read_key_upper,ported,"SpaceFlightSession.HandleStationKey,InputRouter.ReadSpaceKey","Read key, uppercase, wait 3 ticks if none else 1 tick"
 1000:62af,41,wait_key_1500,ported,"SpaceFlightSession.HandleStationKey,SpaceFlightSession.PollTicks","Docking key wait: 1,500 polls (three BIOS ticks each, one after a key), then zero; the coin refusal ends and the ship choice re-prompts"
 1000:62d8,107,show_hp,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints HP (clamped 0-9999, low colour below 100) in the Shld slot at text (36,21) on the fatal path; the host hands off to OUT at once and does not draw it"
 1000:6343,107,show_food,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints food (clamped 0-9999, low colour below 100) in the Fuel slot at text (36,22) on the fatal path; the host hands off to OUT at once and does not draw it"
@@ -196,7 +196,7 @@ address,size,name,status,port,note
 1000:68f8,246,xor_pixel,ported,SpaceFlightScene.ToggleExhaust,"XOR pixel, all adapters (exhaust plumes via 27ee)"
 1000:69f1,39,set_mode_tandy,host,FrameComposer.DrawSpacePixels,Set Tandy 16-colour mode (INT 10h)
 1000:6a18,39,set_mode_ega,host,FrameComposer.DrawSpacePixels,Set EGA mode (INT 10h)
-1000:6a3f,153,poll_key,ported,"SpaceKeyboard.Decode,LauncherWindow.QueueSpaceKey","Nonblocking key read; arrows to 1-4, F1-F10 to C9h-D2h; toggles cursor block (6ad8) when a colour is given"
+1000:6a3f,153,poll_key,ported,"SpaceKeyboard.Decode,InputRouter.QueueSpaceKey","Nonblocking key read; arrows to 1-4, F1-F10 to C9h-D2h; toggles cursor block (6ad8) when a colour is given"
 1000:6ad8,79,draw_cursor,ported,"SpaceFlightSession.Cursor,FrameComposer.DrawSpaceCursor","Draws the 8x8 cursor frame (DS:2686, five frames, the last blank) at the text cursor in the ordinary text colour before each key read; a key redraws the blank frame and restarts at frame 1"
 1000:6b27,16,flush_keyboard_wrapper,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer wrapper; host clears its key queue
 1000:6b37,32,flush_keyboard,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer (skipped on PCjr ID FFh)
