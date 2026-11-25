@@ -32,6 +32,34 @@ files and `CASTLE.4` / `CASTLE.16` (`GameFileInspection` in the Domain project).
 under the largest minimum size any loader needs; trailing bytes are accepted. Any problem is shown in the
 startup box and exits with code 1.
 
+### Game settings (`settings.json`)
+
+The game reads one optional file, `settings.json`, from the per-user data root
+([U1-09](decisions.md#decisions-for-m2-and-m3)). The game only reads it: it never creates, rewrites or deletes it. The player can create it by hand.
+
+| OS | Full path of the file |
+|---|---|
+| Windows | `Documents\Games\world-domination.ultima\ultima1\settings.json` |
+| Linux | `$XDG_CONFIG_HOME/world-domination.ultima/ultima1/settings.json`, or `~/.config/world-domination.ultima/ultima1/settings.json` when `$XDG_CONFIG_HOME` is unset or not an absolute path |
+| macOS | `~/Library/Application Support/world-domination.ultima/ultima1/settings.json` |
+
+The file is UTF-8 JSON: one object. Every value is optional, and a missing value means the default. Unknown properties are ignored, so later options
+(U1-14) can be added. Property names are not case-sensitive; `//` comments and trailing commas are accepted.
+
+| Property | Type | Meaning | Default |
+|---|---|---|---|
+| `gameDirectory` | string | The folder of the player's Ultima I install. On Windows write `\` as `\\` in JSON, or use `/`. | The Steam path, `%ProgramFiles(x86)%\Steam\steamapps\common\Ultima I` |
+
+```json
+{
+  "gameDirectory": "D:\\Games\\Ultima I"
+}
+```
+
+The game folder is chosen in this order: the `--game-dir` command-line flag (for that run only), then `gameDirectory` in `settings.json`, then the
+Steam default. The chosen folder always goes through the same startup checks above. A missing file, an unreadable file, invalid JSON or a `gameDirectory` that is not a full path gives the
+defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand) or the M3 launcher writes it.
+Saves are not affected: they stay at the [U1-07](decisions.md#u1-07-m1-save-storage) default or `--save-dir`.
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known
 DOS layouts. Trailing bytes are tolerated if the required data still passes
