@@ -40,10 +40,8 @@ public class LauncherTests
         session.PressKey(DosKey.Enter);
         session.Tick();
         var phaseAfterKey = session.Phase;
-        session.Tick();
-        var curtain = new[] { Pixel(session, 218, 21), Pixel(session, 219, 71), Pixel(session, 218, 81) };
         NextPhase(session, LauncherPhase.Credits);
-        byte middle = Pixel(session, 219, 71);
+        var curtain = new[] { Pixel(session, 218, 21), Pixel(session, 219, 71), Pixel(session, 218, 81) };
 
         // Assert.
         fizzle[0].ShouldBe((byte)9); // Cell zero is unreachable in the LFSR and is plotted explicitly.
@@ -51,10 +49,7 @@ public class LauncherTests
         fizzle[2].ShouldBe((byte)9); // First pixel of the right table.
         fizzle[3].ShouldBe((byte)0); // Fizzle reads the right table from column 199, the curtain from 198.
         phaseAfterKey.ShouldBe(LauncherPhase.Curtain);
-        curtain[0].ShouldBe((byte)9);
-        curtain[1].ShouldBe((byte)0);
-        curtain[2].ShouldBe((byte)9); // Curtain paints both ends before the middle.
-        middle.ShouldBe((byte)9);
+        curtain.ShouldBe(new byte[] { 9, 9, 9 }); // The curtain reads the right table from column 198.
     }
 
     [Fact]

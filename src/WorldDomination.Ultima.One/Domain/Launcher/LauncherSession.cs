@@ -15,12 +15,14 @@ public sealed class LauncherSession
     public const int Width = 320;
     public const int Height = 200;
     public const double TicksPerSecond = 18.2065;
+    private static readonly TimeSpan TickDuration = TimeSpan.FromSeconds(1 / TicksPerSecond);
 
     private readonly string? _originalArgument;
     private readonly byte[] _pixels = new byte[Width * Height];
     private readonly List<ScreenText> _text = [];
     private byte[]? _castle;
-    private int _ticks, _fizzleState, _curtainRow, _castleFrames;
+    private int _ticks, _fizzleState, _curtainStep, _castleFrames;
+    private TimeSpan _curtainBudget;
     private ushort _randomSeed;
     private bool _keyPending;
 
@@ -84,7 +86,7 @@ public sealed class LauncherSession
             case LauncherPhase.Fizzle:
                 if (_keyPending)
                 {
-                    BeginTitle();
+                    BeginTitle(fromFizzle: true);
                 }
                 else
                 {
@@ -118,7 +120,7 @@ public sealed class LauncherSession
             case LauncherPhase.SecondIntro:
                 if (_keyPending)
                 {
-                    BeginTitle();
+                    BeginTitle(fromFizzle: false);
                 }
                 else if (--_ticks != 0)
                 {
@@ -148,7 +150,7 @@ public sealed class LauncherSession
                 DrawFlag(123);
                 if (_keyPending)
                 {
-                    BeginTitle();
+                    BeginTitle(fromFizzle: false);
                 }
                 else
                 {
@@ -165,17 +167,7 @@ public sealed class LauncherSession
                 return true;
 
             case LauncherPhase.Curtain:
-                for (int i = 0; i < 4; i++, _curtainRow++)
-                {
-                    DrawLogoRow(_curtainRow);
-                    DrawLogoRow(63 - _curtainRow);
-                }
-                if (_curtainRow == 32)
-                {
-                    Write(LauncherData.Credits, TextColor);
-                    Enter(LauncherPhase.Credits, 60);
-                }
-                return true;
+                return AdvanceCurtain(TickDuration);
 
             case LauncherPhase.Credits:
                 if (--_ticks != 0)
@@ -190,6 +182,39 @@ public sealed class LauncherSession
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Plots every curtain step that <paramref name="elapsed" /> pays for (see <c>LauncherCurtain</c>; the clear of rows 20-83
+    /// comes off the budget first), so the picture after a given total time does not depend on how it is split. Each step is one
+    /// logo column of a row pair, top pixel then bottom pixel. Returns whether the display changed.
+    /// </summary>
+    public bool AdvanceCurtain(TimeSpan elapsed)
+    {
+        if (Phase != LauncherPhase.Curtain)
+        {
+            return false;
+        }
+
+        _curtainBudget += elapsed;
+        bool drawn = false;
+        while (_curtainStep < LauncherCurtain.Steps && _curtainBudget >= LauncherCurtain.StepDuration(_curtainStep))
+        {
+            _curtainBudget -= LauncherCurtain.StepDuration(_curtainStep);
+            var (pair, column) = Math.DivRem(_curtainStep++, LauncherCurtain.Columns);
+            PlotLogo(pair, column, fizzle: false);
+            PlotLogo(LauncherCurtain.Rows - 1 - pair, column, fizzle: false);
+            drawn = true;
+        }
+
+        if (_curtainStep < LauncherCurtain.Steps)
+        {
+            return drawn;
+        }
+
+        Write(LauncherData.Credits, TextColor);
+        Enter(LauncherPhase.Credits, 60);
+        return true;
     }
 
     private void BeginFizzle()
@@ -221,14 +246,6 @@ public sealed class LauncherSession
                 Enter(LauncherPhase.LogoPause, 5);
                 break;
             }
-        }
-    }
-
-    private void DrawLogoRow(int row)
-    {
-        for (int x = 0; x < LauncherAssets.LogoColumns; x++)
-        {
-            PlotLogo(row, x, fizzle: false);
         }
     }
 
@@ -264,11 +281,20 @@ public sealed class LauncherSession
         }
     }
 
-    private void BeginTitle()
+    // 0d3f clears the whole screen before 0a27 on the paths that come through the text screens or the castle. A key during the
+    // fizzle jumps to 0a27 from intro_logo with no clear; dissolve_logo had already cleared the screen, so only the logo box holds pixels.
+    private void BeginTitle(bool fromFizzle)
     {
-        Clear();
+        if (!fromFizzle)
+        {
+            Clear();
+        }
+
         _keyPending = false;
-        _curtainRow = 0;
+        _curtainStep = 0;
+        // 0926 itself clears pixel rows 20-83 across the full width (fill_rect 0, 0x14, 0x13f, 0x53, 0); the time it takes comes off the budget.
+        _pixels.AsSpan(LauncherCurtain.FirstRow * Width, LauncherCurtain.Rows * Width).Clear();
+        _curtainBudget = -LauncherCurtain.ClearDuration;
         Enter(LauncherPhase.Curtain);
     }
 

@@ -212,13 +212,41 @@ clears rows 90–179 with `fill_rect`, then "...Lord British's original / fantas
 
 ### The title and hand-off (`title_and_launch_gen`)
 
-1. `curtain_reveal_logo`: draws the logo **from the top and bottom rows toward the middle**
-   (row i from the top and row 63−i from the bottom on each step).
+1. `curtain_reveal_logo` (`0926`, [curtain timing](#curtain-reveal-0926-171)): `fill_rect(0, 20, 319, 83, 0)` clears
+   **only pixel rows 20–83** (full width), then it draws the logo **from the top and bottom rows toward the middle**:
+   for each row pair i (0–31) it runs the columns 0–274, plotting row i then row 63−i of each column. Nothing else on
+   the screen is touched. The paths into `0a27` differ: a key during the fizzle comes straight from `intro_logo`
+   (`0df1`; `dissolve_logo` had cleared the screen, so only the logo box holds pixels), while a key at the text
+   screens or the castle first clears the whole screen (`0d3f`, `fill_rect(0, 0, 319, 199, 0)`).
 2. Credits: " ULTIMA and LORD BRITISH are registered / trademarks of Richard Garriott and / Origin Systems, Inc."
    and "Conversion by: John Fachini".
 3. `delay_ticks(60)` (~3.3 s).
 4. Loop forever: `execl("gen.exe", "gen.exe", argv[1], NULL)`. If that returns (file not found: wrong floppy),
    show "Insert ULTIMA I disk and press RETURN", wait for Enter, erase, try again.
+
+### Curtain reveal (`0926`, #171)
+
+The reveal never waits (no `delay_ticks`, no retrace), so DOS paces it by CPU speed alone. The port calibrates it to
+the Steam DOSBox `cycles=500` (500,000 instructions per second, 2 µs each, [differences](../bugs_and_differences.md)
+row 5 and D5/D9). `LauncherSession.AdvanceCurtain(elapsed)` pays the steps out of a time budget (`Tick` gives it one
+DOS timer tick, 1/18.2065 s), so the picture at a given total time does not depend on the host's tick size. A step is
+one column of a row pair: the top pixel (`09a5`) then the bottom pixel (`09f1`).
+
+Instruction counts from `listing.asm` on the CGA/Tandy `put_pixel` path (`38f5` to `3a0f`: 13 to `391c`, 2 mode tests,
+19 body, 8 epilogue = 42):
+
+| Part | Instructions |
+|---|---|
+| column, left table (x < 198): top test `0973–09a9` 12, bottom test `09b9–09f5` 13, tail `0a05–0a13` 6 | 31 |
+| column, right table (x ≥ 198): 14 + 15 + 6 | 35 |
+| each lit pixel: 3 pushes, call, `put_pixel` 42, `mov sp` | 47 |
+| row pair head `0960–096e` / last-column tail (`jge` taken, `0a16–0a1f`) | 4 / 3 more |
+| the fill (`0926–095b` about 28, `fill_rect` setup about 50, epilogue 6, per row 21 + 80 `rep stosb` iterations) | about 6,548 |
+
+Reveal: 32 × (198 × 31 + 77 × 35 + 4 + 3) = 282,880 loop instructions, plus 47 × 4,367 lit logo pixels = 205,249, in all
+488,129 instructions = 976.3 ms. The clear before it (6,548 instructions) is 13.1 ms; together 0.989 s, about 18 timer
+ticks. The EGA path adds `out` instructions to `put_pixel`, the final `ret` (about 6 instructions) is left out, and the
+`rep stosb` iterations are counted as one instruction each, so this is an approximation, not a measurement.
 
 ---
 
@@ -303,7 +331,7 @@ Addresses link nothing by themselves. Find them with **Ctrl+Shift+F** → `==== 
 | `0473` | `animate_castle_flag` | 93 | `show_castle_animated` | Random one of 3 flag frames at column x; returns key |
 | `03e9` | `draw_7x7_sprite` | 138 | `animate_castle_flag` | 7×7 two-colour sprite at rows 55–61 |
 | `0a27` | `title_and_launch_gen` | 208 | `intro_logo`, `intro_text_and_castle` | Curtain logo, credits, wait, `execl("gen.exe"…)` with disk-prompt retry |
-| `0926` | `curtain_reveal_logo` | 257 | `title_and_launch_gen` | Draws the logo rows from top and bottom toward the middle |
+| `0926` | `curtain_reveal_logo` | 257 | `title_and_launch_gen` | Clears rows 20-83, then draws the logo column by column from the top and bottom rows toward the middle |
 | `053b` | `unused_insert_disk_prompt` | 75 | never called | "Please insert the ULTIMA I disk...", wait for key, erase |
 
 ### Hardware layer (assembly) – 28

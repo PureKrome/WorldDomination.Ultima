@@ -12,7 +12,7 @@ address,size,name,status,port,note
 1000:0722,34,bit_length,ported,LauncherSession.AdvanceFizzle,Width fixed to 12 bits (31x69 cells) so taps constant 0xCA0 is precomputed
 1000:0744,379,dissolve_plot_cell,ported,"LauncherSession.PlotLogo,LauncherAssets.LogoPixel","4 columns per cell stride 69, upper+lower half, split at 199; LauncherData.LogoLeft/LogoRight ported from DS:3262/4320 (EXE not read)"
 1000:08bf,103,dissolve_region,ported,LauncherSession.AdvanceFizzle,"Box (21,20)-(297,83) grid constants rows 31, cols 69 inlined"
-1000:0926,257,curtain_reveal_logo,ported,"LauncherSession.DrawLogoRow,LauncherSession.Tick","Split 198 matches; port draws 4 row pairs per tick, DOS one pass at CPU speed; port clears whole screen not only rows 20-83"
+1000:0926,257,curtain_reveal_logo,ported,"LauncherSession.BeginTitle,LauncherSession.AdvanceCurtain,LauncherCurtain","Clears rows 20-83 only (fill_rect 0,0x14,0x13f,0x53,0); steps are one column of a row pair, top then bottom pixel, paid from a time budget at DOSBox cycles=500 (~0.99 s; D9 pending approval); the full-screen clear on the text and castle key paths is the caller (0d3f), not 0926"
 1000:0a27,208,title_and_launch_gen,ported,"LauncherSession.Tick,LauncherWindow.StartGen",Credits text and 60-tick wait match; execl replaced by in-process GEN; disk-prompt retry (4443/4469) is host: no prompt if GEN.EXE missing
 1000:0af7,110,load_castle_picture,ported,"LauncherAssets.CastleFileName,LauncherAssets.DecodeCastle,LauncherWindow.Advance",CASTLE.4 for CGA else CASTLE.16
 1000:0b65,163,show_castle_animated,ported,LauncherSession.Tick,"Castle palette, 100 frames of 3-tick flags at x123/x196, second flag skipped on key, then back to fizzle"
