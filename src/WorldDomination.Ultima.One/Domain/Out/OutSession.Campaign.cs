@@ -1,5 +1,6 @@
 using System.Globalization;
 using WorldDomination.Ultima.One.Domain.Out.Interiors;
+using WorldDomination.Ultima.One.Domain.Saves;
 
 namespace WorldDomination.Ultima.One.Domain.Out;
 
@@ -230,6 +231,7 @@ public sealed partial class OutSession
             }
 
             _record.AddAttribute(StrengthAttribute, amount);
+            _sidecar.AddQuestHistory(new(visit.CastleQuest, QuestReward.Strength, amount, Turns)); // U1-15, whatever the setting.
             cells.Add(Placed(8, 8, OutText.ForThisGive));
             // 769d prints the amount one column wide, DS:137b, an "s" (a026) unless it is one, and DS:1382.
             cells.Add(Placed(
@@ -242,6 +244,7 @@ public sealed partial class OutSession
 
         int continent = OutMap.Continent(Position);
         _record.Inventory.ChangeOwned(OutItemKind.Gem, continent, 1);
+        _sidecar.AddQuestHistory(new(visit.CastleQuest, QuestReward.Gem, continent, Turns));
         if (continent == 3)
         {
             visit.GrantStoreroomAllowance();

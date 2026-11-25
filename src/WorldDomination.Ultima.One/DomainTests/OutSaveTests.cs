@@ -401,7 +401,7 @@ public sealed class OutSaveTests : IDisposable
         byte[] backup = File.ReadAllBytes(save + ".bak");
         byte[] otherBytes = File.ReadAllBytes(other);
         byte[] inUseBytes = File.ReadAllBytes(inUse);
-        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+        int entryCount = RecordEntryCount(storage);
         uint turns = session.Turns;
         var restarted = Continue(storage, 2);
         var restartedPosition = restarted.Position;
@@ -462,7 +462,7 @@ public sealed class OutSaveTests : IDisposable
         uint persistedTurns = BinaryPrimitives.ReadUInt32LittleEndian(File.ReadAllBytes(save).AsSpan(0xac));
         uint turns = session.Turns;
         bool inUseExists = File.Exists(Path.Combine(storage.ActiveDirectory, "inuse.u1"));
-        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+        int entryCount = RecordEntryCount(storage);
 
         // Assert.
         failedSaves.ShouldBe(0);
@@ -526,7 +526,7 @@ public sealed class OutSaveTests : IDisposable
         bool saveExists = File.Exists(save);
         byte? replacedLastByte = replace ? File.ReadAllBytes(save)[^1] : null;
         byte[] backup = File.ReadAllBytes(save + ".bak");
-        int entryCount = Directory.GetFileSystemEntries(storage.ActiveDirectory).Length;
+        int entryCount = RecordEntryCount(storage);
 
         // Assert.
         firstSave.ShouldBeNull();
@@ -607,6 +607,10 @@ public sealed class OutSaveTests : IDisposable
     }
 
     public void Dispose() => _scratch.Delete(recursive: true);
+
+    // The slot sidecars (PLAYERn.U1.json and its .bak) are counted by the sidecar tests.
+    private static int RecordEntryCount(PlayerSlotStorage storage) =>
+        Directory.GetFileSystemEntries(storage.ActiveDirectory).Count(entry => !entry.Contains(".json", StringComparison.Ordinal));
 
     private PlayerSlotStorage CreateStorage()
     {

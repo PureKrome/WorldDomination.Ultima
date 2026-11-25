@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Saves;
 
 /// <summary>U1-07 numbered save slots in one launcher-selected, local directory.</summary>
 /// <remarks>Writers cooperate through a named mutex. Do not concurrently reconfigure or externally edit the directory.</remarks>
-public sealed class PlayerSlotStorage(string activeDirectory, string installDirectory)
+public sealed partial class PlayerSlotStorage(string activeDirectory, string installDirectory)
 {
     public const int SlotCount = 4;
     private const string BackupSuffix = ".bak";
@@ -61,12 +61,14 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
     }
 
     // Q explicitly updates the loaded character, not whatever happens to occupy its slot now.
-    internal SlotReplacementSnapshot UpdateSlot(PlayerRecord record, SlotReplacementSnapshot occupant)
+    internal SlotReplacementSnapshot UpdateSlot(PlayerRecord record, SlotReplacementSnapshot occupant,
+        SlotSidecar sidecar)
     {
+        ArgumentNullException.ThrowIfNull(sidecar);
         // Derive the next token from the bytes we commit, never from a subsequent disk read.
         SlotReplacementSnapshot next = new(occupant.Slot, SaveSlot.Read(record.Bytes), occupant.Directory,
             occupant.FileName, Fingerprint(record.Bytes));
-        WriteSlot(occupant.Slot, record, SlotWriteDisposition.ReplaceConfirmed, occupant);
+        WriteSlot(occupant.Slot, record, SlotWriteDisposition.ReplaceConfirmed, occupant, sidecar);
         return next;
     }
 
@@ -93,9 +95,13 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
     }
 
     /// <summary>Commits the record or reports an error by throwing; never retries in another directory.</summary>
-    /// <remarks>ReplaceConfirmed requires the snapshot that was shown and approved by the player.</remarks>
+    /// <remarks>
+    /// ReplaceConfirmed requires the snapshot that was shown and approved by the player. With no
+    /// <paramref name="sidecar"/> (a new or replaced character) any existing sidecar is retired to its
+    /// <c>.bak</c>, so the slot starts fresh; with one, it is written beside the record (U1-15).
+    /// </remarks>
     public void WriteSlot(int slot, PlayerRecord record, SlotWriteDisposition disposition,
-        SlotReplacementSnapshot? approved = null)
+        SlotReplacementSnapshot? approved = null, SlotSidecar? sidecar = null)
     {
         string name = SaveSlot.FileName(slot);
         ArgumentNullException.ThrowIfNull(record);
@@ -140,6 +146,7 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
 
             string? stagedRecord = null;
             string? stagedBackup = null;
+            using var companion = new SidecarCommit(this, identity, name, sidecar, replacing: existing is not null);
             try
             {
                 using (var stream = CreateTemporary(out stagedRecord))
@@ -148,10 +155,20 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
                     stream.Flush(flushToDisk: true);
                 }
 
+                companion.Stage();
                 if (existing is null)
                 {
                     Recheck(identity, name, expected: null);
-                    File.Move(stagedRecord, Path.Combine(ActiveDirectory, name), overwrite: false);
+                    companion.Publish();
+                    try
+                    {
+                        File.Move(stagedRecord, Path.Combine(ActiveDirectory, name), overwrite: false);
+                    }
+                    catch
+                    {
+                        companion.Rollback();
+                        throw;
+                    }
                 }
                 else
                 {
@@ -174,7 +191,16 @@ public sealed class PlayerSlotStorage(string activeDirectory, string installDire
                     stagedBackup = null;
                     Recheck(identity, name, existing);
                     VerifyOccupant(identity, existing, approved);
-                    File.Move(stagedRecord, existing, overwrite: true);
+                    companion.Publish();
+                    try
+                    {
+                        File.Move(stagedRecord, existing, overwrite: true);
+                    }
+                    catch
+                    {
+                        companion.Rollback();
+                        throw;
+                    }
                 }
                 stagedRecord = null;
             }

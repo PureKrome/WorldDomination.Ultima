@@ -314,14 +314,19 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
   (`dungeonMaps`, `questHistory`). Unknown sections are kept on rewrite, so newer files survive older
   builds.
 - **Identity check:** the character's name and the record's seed word (offset `0x32`), which is set
-  at creation and differs between characters ([formats.md](formats.md)). Verify that nothing writes
-  the seed after creation. If the identity does not match the slot, the sidecar is ignored, not
+  at creation and differs between characters ([formats.md](formats.md)). Nothing writes
+  the seed after creation (traced in OUT, GEN, SPACE and MONDAIN: [formats.md](formats.md#the-seed-word-is-written-only-at-creation-trace)). If the identity does not match the slot, the sidecar is ignored, not
   deleted, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map.
 - **Lifecycle:** follows [U1-07](decisions.md#u1-07-m1-save-storage). Written with the same
   temporary-file-then-replace method, alongside the record on OUT `Q`. Replacing a character in a slot
   starts a fresh sidecar, keeping the old one with the retained previous record version. Manual copy
   means copying both files.
 - **Optional:** a slot without a sidecar loads normally; the features start empty.
+- **Status (#160):** the file, identity check, staged write with `.bak` and fresh-start-on-replace are in the Domain
+  (`SlotSidecar`, `PlayerSlotStorage`), format in [formats.md](formats.md#slot-sidecar-playernu1json-port-only). Only
+  `questHistory` is written so far; the dungeon map section arrives with #6. Decisions the issue left open: a sidecar that
+  is foreign, unreadable or from a newer schema is left exactly as it is, so Q does not write one for that slot (history
+  for that session is lost on exit); Q always writes the sidecar, even with no history, so the identity is on file.
 
 ### Open questions
 
@@ -462,7 +467,7 @@ from the record.
 **What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
 the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
 when the reward is given. **History is recorded even while the quest log setting is off**, so turning
-it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)).
+it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)). Recording is done (#160): each reward appends a `questHistory` entry (castle, strength or gem, amount or gem index, turn) to the slot sidecar on the next Q; the log screen itself is still to do.
 
 **Content:** the quest wording must come from the game's own strings (which king, what was asked).
 Other long-term goals (gems, the princess, space) could be added only where the save tracks them.

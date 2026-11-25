@@ -32,6 +32,7 @@ public sealed partial class OutSession
     private byte[]? _interiorLayouts;
     private TownTileSet? _townTiles;
     private SlotReplacementSnapshot? _occupant;
+    private readonly SlotSidecar _sidecar;
     private OutRecord _record;
     private OutSurvival _survival;
     private readonly byte[] _pollTiles = new byte[ViewColumns * ViewRows];
@@ -111,6 +112,9 @@ public sealed partial class OutSession
     /// <summary>The 10c2 command line for an attack the readied weapon cannot make: DS:0228, its short name (DS:2804) and DS:0235.</summary>
     public string AttackRefusal => AttackWords() + OutText.Query;
 
+    /// <summary>The quest rewards given to this character, recorded for the slot sidecar (U1-15) whatever the quest log setting.</summary>
+    public IReadOnlyList<QuestHistoryEntry> QuestHistory => _sidecar.QuestHistory;
+
     /// <summary>The SPACE departure, if OUT is suspended at the shuttle handoff.</summary>
     public OutSpaceDeparture? PendingSpaceDeparture { get; private set; }
 
@@ -122,7 +126,8 @@ public sealed partial class OutSession
         Func<string, int, byte[]> readAsset,
         TimeProvider? clock,
         PlayerSlotStorage? storage,
-        SlotReplacementSnapshot? occupant)
+        SlotReplacementSnapshot? occupant,
+        SlotSidecar? sidecar)
     {
         TurnMessages = _turnMessages.AsReadOnly();
         _handoff = handoff;
@@ -135,6 +140,7 @@ public sealed partial class OutSession
         _clock = clock ?? TimeProvider.System;
         _storage = storage;
         _occupant = occupant;
+        _sidecar = sidecar ?? SlotSidecar.Create(SlotIdentity.From(record.Snapshot(record.Turns)));
         _survival = new(record, map, tiles, _clock.GetLocalNow(), ShownTiles);
         Turns = record.Turns;
         PrepareRecord();
@@ -185,7 +191,8 @@ public sealed partial class OutSession
             readAsset,
             clock,
             storage,
-            occupant);
+            occupant,
+            storage.ReadSidecar(handoff.Slot, record));
     }
 
     private static OutSession StartOverworld(
@@ -194,7 +201,8 @@ public sealed partial class OutSession
         Func<string, int, byte[]> readAsset,
         TimeProvider? clock,
         PlayerSlotStorage? storage = null,
-        SlotReplacementSnapshot? occupant = null)
+        SlotReplacementSnapshot? occupant = null,
+        SlotSidecar? sidecar = null)
     {
         string tileFile = OutTileSet.FileName(handoff.Adapter);
         var tiles = new OutTileSet(handoff.Adapter, readAsset(tileFile, OutTileSet.FileSize(handoff.Adapter)));
@@ -207,7 +215,8 @@ public sealed partial class OutSession
             readAsset,
             clock,
             storage,
-            occupant);
+            occupant,
+            sidecar);
     }
 
     /// <summary>Snapshots live state for a module handoff, without writing any file or taking a turn.</summary>
@@ -518,7 +527,7 @@ public sealed partial class OutSession
             }
             else
             {
-                _occupant = _storage.UpdateSlot(_record.Snapshot(Turns), _occupant);
+                _occupant = _storage.UpdateSlot(_record.Snapshot(Turns), _occupant, _sidecar);
                 CommandLine = OutText.QuitWord + OutText.SavingGame + OutText.Saved;
                 problem = null;
             }

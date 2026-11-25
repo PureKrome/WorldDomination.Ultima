@@ -157,3 +157,45 @@ state is rebuilt on entry (see [exe/OUT-dungeons.md](exe/OUT-dungeons.md#what-is
 11 × 11 cells × 8 bytes at OUT `DS:ad56`, column-major (`x × 88 + y × 8`). Per cell: type word (0 open, 1 wall,
 2 secret door, 3 door, 6 ladder down, 7 ladder up, 8 force field), monster type (−1 none), item (4 chest, 5 coffin),
 monster HP. Generation and the RNG: [exe/OUT-dungeons.md](exe/OUT-dungeons.md).
+
+### Slot sidecar (`PLAYERn.U1.json`, port only)
+
+Not a DOS file. It sits beside a slot record and holds what the 820-byte record has no room for
+([U1-15](decisions.md#decisions-for-m2-and-m3), [enhancements.md](enhancements.md#slot-sidecar-files)). The record stays
+byte-identical. UTF-8 JSON, one object:
+
+```json
+{
+  "schemaVersion": 1,
+  "identity": { "name": "QA Walker", "seed": 4660 },
+  "questHistory": [ { "castle": 2, "reward": "gem", "value": 0, "turns": 66051 } ]
+}
+```
+
+- `identity.name` is the record name (`0x00`); `identity.seed` is the seed word at `0x32`, unsigned 16-bit. A file whose
+  identity does not equal the record's is ignored and never changed or deleted, as is a file that is not this shape or
+  has a `schemaVersion` above 1.
+- `questHistory`, oldest first: `castle` 1 to 8; `reward` is `strength` (`value` = points gained) or `gem` (`value` = gem
+  index 0 red, 1 green, 2 blue, 3 white); `turns` is the turn counter when the king paid.
+- Every other top-level property is an unknown section (for example a later `dungeonMaps`) and is written back unchanged.
+- OUT `Q` writes it with the record: staged, previous version kept as `PLAYERn.U1.json.bak`. Replacing a character moves
+  the old sidecar to `.json.bak` and starts empty.
+
+#### The seed word is written only at creation (trace)
+
+The identity relies on `0x32` never changing after GEN creates the record. Checked in the local Ghidra exports (read-only):
+
+- **GEN** writes the whole record once, at `1000:12d2..131c`, including the seed computed from the clock, Wisdom and class
+  ([InitialPlayerRecord](../src/WorldDomination.Ultima.One/Domain/Gen/InitialPlayerRecord.cs)). The roster reads only the first 15 bytes (`1000:13b2`).
+- **OUT** loads the record to `DS:3a78`, so the seed is `DS:3aaa`. The listing has exactly two absolute references to
+  `3aaa`, both reads: `1000:45f3` (`seed_dungeon_layout`, `ADD BX,[3aaa]`) and `1000:8e84` (`set_random_seed` at start-up,
+  `MOV AX,[3aaa]`). Whole-record uses of `3a78` are the load (`1000:041b`, `load_file`), the two saves (`1000:115f` inuse.u1
+  and `1000:5b35` Q, `save_file`) and string prints of the name (`a043`, `a531` take the name as `char *`).
+  The indexed writers that start below the seed (`0x3a8e + 2*i`, the stat table) take `i` from `random_range(1,6)` or the
+  1 to 6 stat menu, so they stop at `0x3a9a`; the quest and inventory tables sit above `0x3aaa` or at `0x3ab2` and up.
+- **SPACE** loads the record to `DS:5adc` (seed `DS:5b0e`) and **MONDAIN** to `DS:2058` (seed `DS:208a`). The only
+  references are reads: SPACE `1000:0d8e`, `3bb8`, `3bc9`; MONDAIN `1000:2051`. Both write the buffer back whole to `inuse.u1`.
+
+Nothing assigns the seed after creation, so name plus seed is stable for the life of a character. Limits: the trace covers
+absolute and bounded-index references; a pointer computed from a wholly unbounded value was not found, and a human
+editing the record (for example with `U1Save`) can of course change it, which only means the sidecar is ignored.
