@@ -40,14 +40,20 @@ public static class SettingsLocation
     /// </summary>
     public static string? Resolve(SettingsEnvironment environment)
     {
-        string? root = environment.Platform switch
-        {
-            SettingsPlatform.Windows => Under(environment.Documents, "Games"),
-            SettingsPlatform.MacOs => Under(environment.Home, "Library", "Application Support"),
-            _ => IsUsable(environment.XdgConfigHome) ? environment.XdgConfigHome : Under(environment.Home, ".config")
-        };
+        string? root = ResolveRoot(environment);
         return root is null ? null : Path.Combine(root, ApplicationFolder, GameFolder, FileName);
     }
+
+    /// <summary>
+    /// The per-user data root the settings live under (the launcher's own <c>settings.json</c> sits in <c>&lt;root&gt;/world-domination.ultima</c>),
+    /// or null when the OS gives no usable per-user folder.
+    /// </summary>
+    public static string? ResolveRoot(SettingsEnvironment environment) => environment.Platform switch
+    {
+        SettingsPlatform.Windows => Under(environment.Documents, "Games"),
+        SettingsPlatform.MacOs => Under(environment.Home, "Library", "Application Support"),
+        _ => IsUsable(environment.XdgConfigHome) ? environment.XdgConfigHome : Under(environment.Home, ".config")
+    };
 
     private static bool IsUsable(string? path) => !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path);
 

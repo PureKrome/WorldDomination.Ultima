@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Launcher.DomainTests;
 
 public sealed class GameStatusTests
 {
-    private const string Exe = "game.exe";
+    private static readonly PortProgram Port = new("game.exe", PortSource.BesideLauncher);
 
     [Fact]
     public void From_ReadyReport_ReturnsReadyAndCanStart()
@@ -13,13 +13,13 @@ public sealed class GameStatusTests
         var result = GameCheckParser.Parse(new CommandResult(0, CheckJson.Ready, string.Empty));
 
         // Act.
-        var status = GameStatus.From(result, new GameFolder("G", FolderSource.Steam), Exe);
+        var status = GameStatus.From(result, new GameFolder("G", FolderSource.Steam), Port);
 
         // Assert.
         status.Kind.ShouldBe(StatusKind.Ready);
         status.Summary.ShouldBe("Ready");
         status.CanStart.ShouldBeTrue();
-        status.Details.ShouldBe(["Game folder: G (found in Steam)", "Save folder: S", "Settings file: P"]);
+        status.Details.ShouldBe(["Port program: game.exe (beside the launcher)", "Game folder: G (found in Steam)", "Save folder: S", "Settings file: P"]);
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed class GameStatusTests
         var result = GameCheckParser.Parse(new CommandResult(1, CheckJson.NotReady, string.Empty));
 
         // Act.
-        var status = GameStatus.From(result, null, Exe);
+        var status = GameStatus.From(result, null, Port);
 
         // Assert.
         status.Kind.ShouldBe(StatusKind.NotFound);
@@ -37,6 +37,7 @@ public sealed class GameStatusTests
         status.CanStart.ShouldBeFalse();
         status.Details.ShouldBe(
         [
+            "Port program: game.exe (beside the launcher)",
             "Game folder: G (game default)",
             "Save folder: S",
             "Settings file: none (no per-user folder on this system)",
@@ -58,10 +59,10 @@ public sealed class GameStatusTests
         var result = GameCheckParser.Parse(new CommandResult(0, json, string.Empty));
 
         // Act.
-        var status = GameStatus.From(result, null, Exe);
+        var status = GameStatus.From(result, null, Port);
 
         // Assert.
-        status.Details[0].ShouldBe($"Game folder: G ({expected})");
+        status.Details[1].ShouldBe($"Game folder: G ({expected})");
     }
 
     [Theory]
@@ -87,13 +88,13 @@ public sealed class GameStatusTests
         var result = new CheckResult.Failure("It broke.");
 
         // Act.
-        var status = GameStatus.From(result, new GameFolder("G", FolderSource.Gog), Exe);
+        var status = GameStatus.From(result, new GameFolder("G", FolderSource.Gog), Port);
 
         // Assert.
         status.Kind.ShouldBe(StatusKind.CannotCheck);
         status.Summary.ShouldBe("Cannot check");
         status.CanStart.ShouldBeFalse();
-        status.Details.ShouldBe(["It broke.", "Game program: game.exe", "Game folder: G (found in GOG)"]);
+        status.Details.ShouldBe(["It broke.", "Port program: game.exe (beside the launcher)", "Game folder: G (found in GOG)"]);
     }
 
     [Fact]
@@ -103,10 +104,10 @@ public sealed class GameStatusTests
         var result = new CheckResult.Failure("It broke.");
 
         // Act.
-        var status = GameStatus.From(result, null, Exe);
+        var status = GameStatus.From(result, null, Port);
 
         // Assert.
-        status.Details.ShouldBe(["It broke.", "Game program: game.exe"]);
+        status.Details.ShouldBe(["It broke.", "Port program: game.exe (beside the launcher)"]);
     }
 
     [Fact]

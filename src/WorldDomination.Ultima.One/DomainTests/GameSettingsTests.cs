@@ -67,6 +67,21 @@ public sealed class GameSettingsTests : IDisposable
         path.ShouldBe(Path.Combine(home, "Library", "Application Support", "world-domination.ultima", "ultima1", "settings.json"));
     }
 
+    [Fact]
+    public void ResolveRoot_Windows_IsDocumentsGamesAndTheGamePathLivesUnderIt()
+    {
+        // Arrange.
+        string documents = Folder("Documents");
+        var environment = new SettingsEnvironment(SettingsPlatform.Windows, documents, null, null);
+
+        // Act.
+        string? root = SettingsLocation.ResolveRoot(environment);
+
+        // Assert.
+        root.ShouldBe(Path.Combine(documents, "Games"));
+        SettingsLocation.Resolve(environment).ShouldStartWith(root!);
+    }
+
     [Theory]
     [InlineData(SettingsPlatform.Windows)]
     [InlineData(SettingsPlatform.Linux)]

@@ -17,6 +17,7 @@ internal sealed class App : Avalonia.Application
             var game = new UltimaOneGame(
                 UltimaOneGame.LocateExecutable(AppContext.BaseDirectory, OperatingSystem.IsWindows()),
                 SettingsFile.ForCurrentUser(),
+                LauncherSettingsFile.ForCurrentUser(),
                 new RegistryInstallSources(),
                 new ProcessCommandRunner(),
                 new ProcessStarter());

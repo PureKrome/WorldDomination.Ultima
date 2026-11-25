@@ -16,12 +16,15 @@ public sealed class UltimaOneGameTests
             File.WriteAllText(Exe, "stub");
             SettingsPath = _temp.Combine("data", "settings.json");
             Sources = sources ?? new FakeSources();
-            Game = new UltimaOneGame(Exe, new SettingsFile(SettingsPath), Sources, Runner, Starter, timeout);
+            LauncherSettingsPath = _temp.Combine("data", "launcher", "settings.json");
+            Game = new UltimaOneGame(Exe, new SettingsFile(SettingsPath), new LauncherSettingsFile(LauncherSettingsPath), Sources, Runner, Starter, timeout);
         }
 
         public string Exe { get; }
 
         public string SettingsPath { get; }
+
+        public string LauncherSettingsPath { get; }
 
         public IInstallSources Sources { get; }
 
@@ -58,7 +61,7 @@ public sealed class UltimaOneGameTests
         // Arrange.
         using var rig = new Rig();
         string chosen = rig.Temp("chosen");
-        rig.Game.SaveChosenFolder(chosen).ShouldBeOfType<SaveResult.Saved>();
+        rig.Game.Save(chosen, null).ShouldBeOfType<SaveResult.Saved>();
         rig.Runner.Behaviour = _ => Task.FromResult(new CommandResult(1, CheckJson.NotReady, string.Empty));
 
         // Act.
@@ -67,7 +70,7 @@ public sealed class UltimaOneGameTests
         // Assert.
         rig.Runner.Arguments.ShouldBe(["--check", "--game-dir", chosen]);
         status.Kind.ShouldBe(StatusKind.NotFound);
-        status.Details[0].ShouldBe("Game folder: G (chosen in Settings)");
+        status.Details[1].ShouldBe("Game folder: G (chosen in Settings)");
     }
 
     [Fact]
@@ -85,7 +88,7 @@ public sealed class UltimaOneGameTests
     }
 
     [Fact]
-    public async Task CheckAsync_GameExeMissing_ReturnsCannotCheckWithoutRunning()
+    public async Task CheckAsync_PortMissing_ReturnsPortNotFoundWithoutRunning()
     {
         // Arrange.
         using var rig = new Rig();
@@ -95,9 +98,176 @@ public sealed class UltimaOneGameTests
         var status = await rig.Game.CheckAsync(CancellationToken.None);
 
         // Assert.
-        status.Kind.ShouldBe(StatusKind.CannotCheck);
-        status.Details[0].ShouldBe("The game program was not found next to the launcher.");
+        status.Kind.ShouldBe(StatusKind.PortNotFound);
+        status.Summary.ShouldBe("Port not found");
+        status.CanStart.ShouldBeFalse();
+        status.Details[1].ShouldBe($"Port program: {rig.Exe} (beside the launcher)");
         rig.Runner.ExecutablePath.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CheckAsync_ChosenPortMissing_ReportsChosenPathAndIgnoresTheDefault()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        string chosen = rig.Temp("elsewhere.exe");
+        rig.Game.Save(null, chosen).ShouldBeOfType<SaveResult.Saved>();
+
+        // Act.
+        var status = await rig.Game.CheckAsync(CancellationToken.None);
+
+        // Assert.
+        status.Kind.ShouldBe(StatusKind.PortNotFound);
+        status.Details[1].ShouldBe($"Port program: {chosen} (chosen in Settings)");
+        rig.Runner.ExecutablePath.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CheckAsync_ChosenPortExists_ChecksAndStartsTheChosenExe()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        string chosen = rig.Temp("elsewhere.exe");
+        File.WriteAllText(chosen, "stub");
+        rig.Game.Save(null, chosen);
+        rig.Runner.Behaviour = _ => Task.FromResult(new CommandResult(0, CheckJson.Ready, string.Empty));
+
+        // Act.
+        var status = await rig.Game.CheckAsync(CancellationToken.None);
+        string? error = rig.Game.Start();
+
+        // Assert.
+        status.Kind.ShouldBe(StatusKind.Ready);
+        status.Details[0].ShouldBe($"Port program: {chosen} (chosen in Settings)");
+        rig.Runner.ExecutablePath.ShouldBe(chosen);
+        error.ShouldBeNull();
+        rig.Starter.ExecutablePath.ShouldBe(chosen);
+    }
+
+    [Fact]
+    public async Task CheckAsync_GameFilesMissing_IsNotFoundNotPortNotFound()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        rig.Runner.Behaviour = _ => Task.FromResult(new CommandResult(1, CheckJson.NotReady, string.Empty));
+
+        // Act.
+        var status = await rig.Game.CheckAsync(CancellationToken.None);
+
+        // Assert.
+        status.Kind.ShouldBe(StatusKind.NotFound);
+        status.Summary.ShouldBe("Not Found");
+    }
+
+    [Fact]
+    public async Task CheckAsync_StoredPathNotFull_FallsBackToDefaultAndSaysSo()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        Directory.CreateDirectory(Path.GetDirectoryName(rig.LauncherSettingsPath)!);
+        File.WriteAllText(rig.LauncherSettingsPath, """{ "games": { "ultima1": { "executablePath": "relative/game.exe" } } }""");
+        rig.Runner.Behaviour = _ => Task.FromResult(new CommandResult(0, CheckJson.Ready, string.Empty));
+
+        // Act.
+        var status = await rig.Game.CheckAsync(CancellationToken.None);
+
+        // Assert.
+        rig.Runner.ExecutablePath.ShouldBe(rig.Exe);
+        status.Details[0].ShouldBe($"Port program: {rig.Exe} (beside the launcher; the path chosen in Settings is not a full path)");
+    }
+
+    [Fact]
+    public void Save_RelativePort_RefusesAndWritesNothing()
+    {
+        // Arrange.
+        using var rig = new Rig();
+
+        // Act.
+        var result = rig.Game.Save(rig.Temp("chosen"), "game.exe");
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Failed>().Reason.ShouldBe("The port program must be a full path.");
+        File.Exists(rig.SettingsPath).ShouldBeFalse();
+        File.Exists(rig.LauncherSettingsPath).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Save_LauncherFileCannotBeParsed_RefusesBeforeWritingEitherFile()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        Directory.CreateDirectory(Path.GetDirectoryName(rig.LauncherSettingsPath)!);
+        const string original = "{ \"games\": oops // mine";
+        File.WriteAllText(rig.LauncherSettingsPath, original);
+
+        // Act.
+        var result = rig.Game.Save(rig.Temp("chosen"), rig.Temp("p.exe"));
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Failed>().Reason.ShouldBe("Launcher settings file can't be read. Fix or delete it, then try again.");
+        File.ReadAllText(rig.LauncherSettingsPath).ShouldBe(original);
+        File.Exists(rig.SettingsPath).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Save_PortChosen_WritesLauncherFileUnderTheGameId()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        string chosen = rig.Temp("p.exe");
+
+        // Act.
+        var result = rig.Game.Save(rig.Temp("folder"), chosen);
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Saved>();
+        rig.Game.ChosenPortProgram.ShouldBe(chosen);
+        LauncherSettings.TryParse(File.ReadAllText(rig.LauncherSettingsPath)).ShouldNotBeNull().ExecutablePathOf("ultima1").ShouldBe(chosen);
+        GameSettings.TryParse(File.ReadAllText(rig.SettingsPath)).ShouldNotBeNull().GameDirectory.ShouldBe(rig.Temp("folder"));
+    }
+
+    [Fact]
+    public void Save_PortCleared_ReturnsToTheDefault()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        rig.Game.Save(null, rig.Temp("p.exe"));
+
+        // Act.
+        var result = rig.Game.Save(null, " ");
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Saved>();
+        rig.Game.ChosenPortProgram.ShouldBeNull();
+        rig.Game.ResolvePort().ShouldBe(new PortProgram(rig.Exe, PortSource.BesideLauncher));
+    }
+
+    [Fact]
+    public void Save_PortUnchanged_DoesNotCreateTheLauncherFile()
+    {
+        // Arrange.
+        using var rig = new Rig();
+
+        // Act.
+        var result = rig.Game.Save(rig.Temp("folder"), null);
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Saved>();
+        File.Exists(rig.LauncherSettingsPath).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Save_LauncherFileCannotBeWritten_ReportsTheReason()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        Directory.CreateDirectory(rig.LauncherSettingsPath);
+
+        // Act.
+        var result = rig.Game.Save(null, rig.Temp("p.exe"));
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Failed>().Reason.ShouldStartWith("The launcher settings could not be saved:");
     }
 
     [Fact]
@@ -174,7 +344,7 @@ public sealed class UltimaOneGameTests
         // Arrange.
         using var rig = new Rig();
         string chosen = rig.Temp("chosen");
-        rig.Game.SaveChosenFolder(chosen);
+        rig.Game.Save(chosen, null);
 
         // Act.
         string? error = rig.Game.Start();
@@ -214,7 +384,7 @@ public sealed class UltimaOneGameTests
     }
 
     [Fact]
-    public void SaveChosenFolder_ExistingFileCannotBeParsed_RefusesAndLeavesItAlone()
+    public void Save_ExistingFileCannotBeParsed_RefusesAndLeavesItAlone()
     {
         // Arrange.
         using var rig = new Rig();
@@ -223,7 +393,7 @@ public sealed class UltimaOneGameTests
         File.WriteAllText(rig.SettingsPath, original);
 
         // Act.
-        var result = rig.Game.SaveChosenFolder(rig.Temp("chosen"));
+        var result = rig.Game.Save(rig.Temp("chosen"), null);
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Failed>().Reason.ShouldBe("Settings file can't be read. Fix or delete it, then try again.");
@@ -255,14 +425,14 @@ public sealed class UltimaOneGameTests
     }
 
     [Fact]
-    public void SaveChosenFolder_NullOrBlank_ClearsTheChoice()
+    public void Save_NullOrBlank_ClearsTheChoice()
     {
         // Arrange.
         using var rig = new Rig();
-        rig.Game.SaveChosenFolder(rig.Temp("chosen"));
+        rig.Game.Save(rig.Temp("chosen"), null);
 
         // Act.
-        var result = rig.Game.SaveChosenFolder("  ");
+        var result = rig.Game.Save("  ", null);
 
         // Assert.
         result.ShouldBeOfType<SaveResult.Saved>();
@@ -271,14 +441,14 @@ public sealed class UltimaOneGameTests
     }
 
     [Fact]
-    public void SaveChosenFolder_Saved_WritesTheSchemaTheGameParses()
+    public void Save_Saved_WritesTheSchemaTheGameParses()
     {
         // Arrange.
         using var rig = new Rig();
         string chosen = rig.Temp("chosen");
 
         // Act.
-        rig.Game.SaveChosenFolder(chosen);
+        rig.Game.Save(chosen, null);
 
         // Assert.
         var parsed = GameSettings.TryParse(File.ReadAllText(rig.SettingsPath));

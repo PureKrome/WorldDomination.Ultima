@@ -214,7 +214,7 @@ Checked against the original key handling:
 
 ### Launcher: finding games
 
-The launcher will have its own settings, chiefly **where each original game is installed** (today that choice is kept in each game's `settings.json`).
+The launcher has its own settings file (see the first version below). Chiefly **where each original game is installed** (today that choice is kept in each game's `settings.json`) and **which port program to run**.
 
 - **Auto-detect** in order: Steam (library folders), then GOG (Galaxy/installer locations), per OS.
 - **Custom folders:** the player can point any game at any folder; a custom choice always wins over
@@ -222,22 +222,39 @@ The launcher will have its own settings, chiefly **where each original game is i
 - **Validate** each location by checking for the files that game needs.
 - **Disabled entries with a reason**, for example: "Original game files not found. Set the folder
   in Settings.", "Folder is missing CASTLE.16", or "Not yet available" for unported games.
-- Starts the chosen game's app with its location. The game apps ship beside the launcher.
+- Starts the chosen game's app with its location. The game apps ship beside the launcher by default (the port program setting can point elsewhere).
 
 **First version (#22, Avalonia).** `src/WorldDomination.Ultima.Launcher/` (owner answers on #22):
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. No banners or images.
-- Ultima I's status comes from running the game exe beside the launcher with `--check` (plus `--game-dir` when the launcher has a folder) and
-  reading the JSON ([check mode](game-files.md#check-mode---check)): "Ready", "Not Found" or "Cannot check", with an (i) tooltip listing the game
+- Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
+  The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
+- Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
+  reading the JSON ([check mode](game-files.md#check-mode---check)): "Ready", "Not Found" (the game ran but the original files are missing) or
+  "Cannot check"; "Port not found" when there is no exe at the resolved path (nothing is run and Start stays off). The (i) tooltip lists the port
+  program and where it came from ("chosen in Settings" or "beside the launcher"), the game
   folder and where it came from, the save folder, the settings file, and the missing programs and files.
-- The cog opens a settings dialog with a folder picker only. Saving writes the game's `settings.json` (temp file, then replace; folders are
-  created), then refreshes the status. A `settings.json` that exists but cannot be read is never overwritten: the dialog says so instead. The launcher never writes into a game install and has no `settings.json` of its own yet (nothing to store).
+- The cog opens a settings dialog with a folder picker ("Game folder", with "Use automatic detection") and a file picker ("Port program", `.exe`
+  filter on Windows, with "Use the default"); no typed paths. Saving writes the game folder to the game's `settings.json` and the port program to the
+  launcher's own `settings.json` (temp file, then replace; folders are created), then refreshes the status. Both files are read and the port path
+  checked before either is written. A `settings.json` that exists but cannot be read is never overwritten: the dialog says so instead and stays open,
+  as it does for any write failure. The launcher never writes into a game install.
+- The launcher's own `settings.json` is `<data root>/world-domination.ultima/settings.json` (same root as the game's, [U1-09](decisions.md#decisions-for-m2-and-m3);
+  the launcher reuses `SettingsLocation.ResolveRoot`). The game never reads it. Per game, keyed by game id; unknown keys are kept on save, property names are
+  not case-sensitive but game ids are (lowercase, e.g. `ultima1`), comments and trailing commas are accepted:
+
+  ```json
+  { "games": { "ultima1": { "executablePath": "D:\\Games\\WDU\\WorldDomination.Ultima.One.Application.exe" } } }
+  ```
+
+  `executablePath` must be a full path. A stored path that is not (or is blank) is not used: the default applies and the tooltip says so.
+- Port program precedence: the path chosen in Settings, else the game exe beside the launcher (`.exe` on Windows).
 - Folder precedence (U1-10): the folder chosen in Settings, then Steam, then GOG. Steam: registry `SteamPath` (falling back to the machine-wide `InstallPath` when it is missing or blank), `libraryfolders.vdf`, then
   `appmanifest_3067480.acf` (the app id of "Ultima I: The First Age of Darkness", read from a local Steam install) and its `installdir`. GOG:
   the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
   Detection is Windows only for now.
-- Start runs the game exe with `--game-dir <folder>` and leaves it running.
+- Start runs the port program with `--game-dir <folder>` and leaves it running.
 - Not built yet: the options menu, "Skip this menu", the rotating banner (copyright is an open point on #22), Linux and macOS detection.
 - Published as a trimmed, compressed, self-contained win-x64 single file with `scripts/publish_launcher_win_x64.ps1`. It expects the game exe
   (`WorldDomination.Ultima.One.Application.exe`) in the same folder.
@@ -263,7 +280,7 @@ and a folder per game:
 
 ```text
 <data root>/world-domination.ultima/
-    settings.json          launcher: game install locations, last game chosen, preferences
+    settings.json          launcher: port program per game; later last game chosen, preferences
     ultima1/
         settings.json      Ultima I options (faithful defaults)
         PLAYER1.U1 …       save slots, plus their sidecar files (#6, #8)

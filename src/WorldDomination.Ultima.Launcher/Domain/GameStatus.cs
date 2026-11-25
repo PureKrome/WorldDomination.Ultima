@@ -7,6 +7,7 @@ public enum StatusKind
 {
     Ready,
     NotFound,
+    PortNotFound,
     CannotCheck,
     ComingSoon
 }
@@ -25,21 +26,26 @@ public sealed record GameStatus(StatusKind Kind, string Summary, IReadOnlyList<s
 
     public static GameStatus ComingSoon { get; } = new(StatusKind.ComingSoon, "Coming Soon", []);
 
-    /// <summary>Maps a check result, the folder the launcher passed (null when it passed none) and the game program path to a status.</summary>
-    public static GameStatus From(CheckResult result, GameFolder? folder, string executablePath) => result switch
+    /// <summary>The port program is not at the resolved path, so it was neither checked nor can it start.</summary>
+    public static GameStatus PortNotFound(GameFolder? folder, PortProgram port) =>
+        new(StatusKind.PortNotFound, "Port not found", ["The port program was not found.", port.Line, .. FolderLines(folder)]);
+
+    /// <summary>Maps a check result, the folder the launcher passed (null when it passed none) and the port program to a status.</summary>
+    public static GameStatus From(CheckResult result, GameFolder? folder, PortProgram port) => result switch
     {
-        CheckResult.Success success => FromReport(success.Report, folder),
+        CheckResult.Success success => FromReport(success.Report, folder, port),
         CheckResult.Failure failure => new GameStatus(
             StatusKind.CannotCheck,
             "Cannot check",
-            [failure.Reason, $"Game program: {executablePath}", .. FolderLines(folder)]),
+            [failure.Reason, port.Line, .. FolderLines(folder)]),
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 
-    private static GameStatus FromReport(GameCheckReport report, GameFolder? folder)
+    private static GameStatus FromReport(GameCheckReport report, GameFolder? folder, PortProgram port)
     {
         var lines = new List<string>
         {
+            port.Line,
             $"Game folder: {report.GameDirectory} ({SourceText(report, folder)})",
             $"Save folder: {report.SaveDirectory}",
             $"Settings file: {report.SettingsPath ?? "none (no per-user folder on this system)"}"

@@ -136,7 +136,7 @@ if (problem is not null)
 - The launcher (Avalonia) is currently published win-x64 only, as a trimmed, compressed, self-contained single file
   (`scripts/publish_launcher_win_x64.ps1`). Trim warnings are errors, so it must stay trim-clean: code-only UI, source-generated JSON, no
   reflection bindings.
-- Games and the launcher are separate exes published into one folder; the launcher finds a game's exe beside itself. Any game can be dropped from the folder later.
+- Games and the launcher are separate exes published into one folder; by default the launcher finds a game's exe beside itself (the player can choose another in its settings). Any game can be dropped from the folder later.
 - **Original game assets are never committed or bundled** (copyright). Users supply their own game files; the `.BIN` data is read from them, while EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)); the launcher configures the location per game (see `docs\game-files.md`).
 
 ## 7. Process

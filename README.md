@@ -131,15 +131,15 @@ dotnet publish .\src\WorldDomination.Ultima.One\Application -c Release -r win-x6
 ```
 
 The game launcher (a separate Avalonia app, [first version](docs/enhancements.md#launcher-finding-games))
-lists the games, shows whether Ultima I can start, lets you pick the game folder and starts the game:
+lists the games, shows whether Ultima I can start, lets you pick the game folder and the port program and starts the game:
 
 ```powershell
 dotnet run --project .\src\WorldDomination.Ultima.Launcher\Application
 .\scripts\publish_launcher_win_x64.ps1 -OutputDirectory .\work\launcher
 ```
 
-It expects the game exe (`WorldDomination.Ultima.One.Application.exe`) in the same folder, so copy the
-published launcher next to a published game. For `dotnet run`, build the game first and copy its exe
+By default it expects the game exe (`WorldDomination.Ultima.One.Application.exe`) in the same folder, so copy the
+published launcher next to a published game, or choose the exe under the cog (Port program). For `dotnet run`, build the game first and copy its exe
 beside the launcher's build output.
 
 The faithful port will keep each DOS module in one application. The Windows
