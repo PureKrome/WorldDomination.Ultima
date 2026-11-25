@@ -71,6 +71,7 @@ internal sealed partial class UltimaGame
         // The notebook pages read the running session at draw time, so a changed switch is live at once.
         applier.Register(GameOverlay.DungeonMapId, _ => OptionApplyOutcome.Applied);
         applier.Register(GameOverlay.QuestLogId, _ => OptionApplyOutcome.Applied);
+        applier.Register(GameOverlay.CreationInfoId, _ => OptionApplyOutcome.Applied);
 
         foreach (string id in DisplayAudioOptions.Ids)
         {

@@ -50,6 +50,10 @@ public sealed record GameSettings
     [JsonPropertyName("questLog")]
     public bool? QuestLog { get; init; }
 
+    /// <summary>Whether the character creation info page is available in the overlay while GEN creates a character, or null for the default (off).</summary>
+    [JsonPropertyName("creationInfo")]
+    public bool? CreationInfo { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

@@ -38,7 +38,7 @@ These apply to every enhancement below.
 | 1 | [Cross-platform](#1-cross-platform) | No | MonoGame (chosen) | **M2**: everything else is drawn by the host |
 | 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | **M3**, first: holds the toggles for the rest |
 | 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | **M3**: stage 1 first; later stages as wanted |
-| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2 |
+| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2; built (#175) |
 | 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; built (#163) |
 | 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | **M3**, after #5 |
 | 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
@@ -302,6 +302,7 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Video adapter: CGA, EGA, Tandy | Yes | Saved at once, applies on restart (#161) | The original loads its tile set once at startup; switching live means rebuilding every session, a Domain change, so the overlay saves it and the next start uses it |
 | Display: window size (2x, 3x, 4x of 320 x 240), full screen, fit or whole-number scaling, 4:3 or square pixels (#162, stage 1 of #3) | Yes | Yes (live) | Window resizes immediately; defaults are the M2 look. Filters (stage 2) are not built |
 | Dungeon map and quest log pages (#164) | Yes | Yes (live) | `dungeonMap` and `questLog`, off by default. Each adds a page to the overlay Tab cycle; the map is recorded either way |
+| Character creation info page (#175) | Yes | Yes (live) | `creationInfo`, off by default. Adds the "Creation info" page to the overlay while GEN creates a character |
 | Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
 | Audio volume (0 to 100) and mute (#162, stage 2 of #7) | Yes | Yes (live) | Scale the sink's samples; mute gives zeros. `cmd_noise` keeps its own in-game toggle, independent of mute (U1-13) |
 | Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
@@ -426,6 +427,8 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
 **Constraint:** every explanation must trace to a documented formula. The
 [roadmap](roadmap.md#other-programs) still lists finishing GEN's creation rules, and combat, shop
 and spell formulas in OUT. Items without evidence show nothing rather than a guess.
+
+**Built (#175).** The `creationInfo` setting (off by default, live; U1-12) adds a "Creation info" page to the `~` overlay while GEN is on a creation screen, as picked in [auto-decisions.md](auto-decisions.md#175-character-creation-info-page). The page shows the points left, the attributes as they are, what the selected attribute does in play, and for the race and class still to be chosen the attributes each would give, with GEN's own bonuses. Race, sex and class effects are listed once chosen. Every line ends in its listing address; the catalog is `CreationInfo` (Domain), which `GenCreation` also takes its bonus tables from. The GEN frames are not changed by the setting. Not shown, for lack of evidence: allowed weapons and spells per class (OUT has no such check), any race effect beyond GEN's bonus, and any stat effect that is not traced and ported. Open: a live side panel next to the GEN screen instead of a paused page (the frame has no room for it).
 
 ---
 

@@ -404,3 +404,58 @@ a real save, always available, no bound. The name and the seed word: fixed (Q3, 
   `--check` reported. It refuses a slot that now holds another character (name plus seed). Close the game first: if the game is running, its next `Q` is refused with "The confirmed save slot changed" (`VerifyOccupant`), so the edit stays on disk and the game reports an error.
 
 - [ ] Approved
+
+## #175: Character creation info page
+
+Enhancement 4 asks for explanations while creating a character in GEN: what each stat does, what each race, class and sex changes, and the points left with a
+preview of the result. The issue left open where it is shown. Options and pick follow; the host-only text is listed in D3 as pending approval.
+
+- **a. An overlay page, "Creation info", reached with `~` during the GEN creation screens (picked).** It is only offered while GEN is on the creation screen and the
+  `creationInfo` option is on. The overlay then opens on it (Tab goes to the options and back, Esc or `~` closes). It reads the `GenCreation` and changes nothing; like every
+  overlay page it pauses GEN, so the screen under it is frozen. While allocating, Up and Down choose which attribute's effects to read.
+- b. A panel drawn beside or under the GEN screen. Rejected: the GEN screens fill the 320 x 200 frame (allocation uses rows 0 to 20, the confirmation prompt row 22, the
+  race, sex and class choices rows 19 to 22), so the free rows would hold one short line at most, and every line has to carry its address. Widening the window would
+  change the frame the port keeps identical to DOS.
+- c. One-line hints printed into free rows of the GEN screen. Rejected for the same room, and because it would put host text into the faithful frames.
+
+**Why a.** GEN is drawn by `GenText` and `FrameComposer.Compose` from `GenSession` alone, and the page never touches either, so the creation frames are byte-identical with the
+setting off (and on, with the overlay closed); tests compare the frames at every step. The page costs no room in the frame, can cite an address on each line and reuses
+the paging, pause and settings the overlay already has. The limit of a: it is a pause, not a live side panel. The page shows the points left and the attributes as they are
+when it is opened, and the result each race and class would give on top of them, so the preview is current each time it is opened, not while the player is pressing
+the arrow keys. A true side-by-side view is a later change if the owner wants one.
+
+**What is shown (each line has a listing address, the port member and the doc; [CreationInfo](../src/WorldDomination.Ultima.One/Domain/Gen/CreationInfo.cs)).** Only formulas the port
+has ported and documented; an attribute, race, class or sex with nothing traced shows nothing for that part.
+
+| Choice | Effect | Address (`listing.asm`, segment `1000`) |
+|---|---|---|
+| Strength | Hit damage is random 2 to Strength + 8 x weapon number (outdoors, dungeons) | OUT `0c9a` (dungeon), `1015` (outdoors) |
+| Agility | Hit chance Agility + 50 out of 100 | OUT `0c8c`, `1006` |
+| Agility | Dungeon chest trap if Agility is below a roll of 1 to 75; Thief never | OUT `7bb1`, `7bb7` |
+| Stamina | Dungeon monster hits if roll 1 to 255 is above Stamina / 2 + 8 x armour + 56 | OUT `880f` |
+| Stamina | Outdoor monster attack hits if roll 1 to 255 is below 200 - Stamina / 2 - 8 x armour | OUT `8328` |
+| Stamina | Tavern: a courtesan can approach after more than Stamina / 4 drinks | OUT `62f5` |
+| Charisma | Sell armour: Charisma / 4 x armour number; sell weapon: (Charisma + 40) x n x n / 256 + 1 | OUT `680c`, `63d4` |
+| Wisdom | Outdoor Magic Missile and Kill succeed below Wisdom + 50 of 100 (Cleric always) | OUT `199b`, `1980` |
+| Wisdom | Spell price (200 - Wisdom) / 32 x spell number | OUT `6bac` |
+| Intelligence | Food 5 - Int / 20 per lot; armour (200 - Int) / 4 x n; weapon (255 - Int) x n x n / 256 + 5; vehicle (200 - Int) / 5 x n x n | OUT `6e2d`, `67f1`, `63b3`, `7034` |
+| Intelligence | Magic Missile damage random 1 to Int, then the weapon multiplier | OUT `12f2` |
+| Intelligence | Last battle: spell works below Int + 160 of 249 (Cleric always), missile damage 2 to Int | MONDAIN `062b`, `0a80`, `0637` |
+| Human, Elf, Dwarf, Bobbit | Int +5; Agi +5; Str +5; Wis +10 and Str -5 (no cap, so a Bobbit can end at Strength 5) | GEN `08e0`, `08fa`, `0914`, `092e`, `0933` |
+| Male, Female | No stat change; sex is used only for words: the tavern tip (wench or lecher), the Z)tats label, and the castle shout (Wench! or Lecher!; the export does not disassemble the handler bodies, so the dispatch `2ca2` is cited) | GEN `0a2b`, `0a37`; OUT `5f9a`, `c093`, `2ca2` |
+| Fighter, Cleric, Wizard, Thief | Str +10 and Agi +10; Wis +10; Int +10; Agi +10 | GEN `0b77`, `0b7c`, `0b9f`, `0bb9`, `0bd3` |
+| Cleric | Outdoor casts and the last battle's spells always work | OUT `1980`; MONDAIN `0637` |
+| Wizard | Can be sold spell numbers 1 to 10, other classes 1 to 6 | OUT `6cb4` |
+| Thief | Never trapped by a chest; caught stealing in a castle about 15% against 30% | OUT `7bb7`; `5bbc`, `5bd0` |
+
+**Left out for lack of evidence.** Allowed weapons and spells per class: OUT has no class check on readying, buying or casting beyond the lines above (the shop
+class tests are `5bbc`, `6cb4`, `7bb7` and the cast test `1980`), so no class-to-weapon or class-to-spell list is shown. Race has no effect beyond GEN's bonus: no race
+read was found in OUT (only the Z)tats readout, `c0b6`) or MONDAIN (only its status readout, `485e`); SPACE only lists the record. Charisma shows only selling prices; no other read of it was found. Wisdom's tavern loss, Intelligence's Mind whipper halving,
+Mondain's resisted cast and the SPACE stat reads are traced but are not creation advice, so they are not listed. Anything else a stat might do in the original is not shown.
+
+**Preview.** `CreationInfo.Resulting` adds a race and/or class bonus to the attributes (GEN adds them straight to the allocated value, with no cap), and
+`GenCreation` now uses the same tables, so the preview and the creation cannot differ; tests drive `GenCreation` through the same keys and compare.
+
+**Setting.** `creationInfo` (bool, default off, live; `GameSettings.CreationInfo`, `ultima1.options.json`). It is saved at once like the other overlay options.
+
+- [ ] Approved

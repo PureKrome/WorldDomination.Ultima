@@ -106,6 +106,11 @@ public sealed partial class GameOverlay
         get
         {
             List<OverlayPage> pages = [OverlayPage.Options];
+            if (HasCreationPage)
+            {
+                pages.Add(OverlayPage.CreationInfo);
+            }
+
             if (Slots is not null)
             {
                 pages.Add(OverlayPage.SaveSlots);
@@ -157,7 +162,8 @@ public sealed partial class GameOverlay
         }
 
         IsOpen = true;
-        Page = OverlayPage.Options;
+        Page = HasCreationPage ? OverlayPage.CreationInfo : OverlayPage.Options;
+        CreationStat = Creation?.SelectedAttributeIndex ?? 0;
         QuestScroll = 0;
         Status = string.Empty;
         StatusIsError = false;
@@ -199,6 +205,11 @@ public sealed partial class GameOverlay
             return PressNotebookKey(key);
         }
 
+        if (Page == OverlayPage.CreationInfo)
+        {
+            return PressCreationKey(key);
+        }
+
         if (Page == OverlayPage.EditCharacter)
         {
             return PressCharacterKey(key);
@@ -235,6 +246,7 @@ public sealed partial class GameOverlay
     {
         Page = page;
         QuestScroll = 0;
+        CreationStat = Creation?.SelectedAttributeIndex ?? 0;
         if (page == OverlayPage.SaveSlots)
         {
             SlotSummaries = [.. Enumerable.Range(1, PlayerSlotStorage.SlotCount).Select(Slots!.ReadSummary)];

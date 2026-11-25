@@ -17,10 +17,6 @@ public sealed class GenCreation(TimeProvider timeProvider)
     private const int InitialPoints = 30;
     private const int MinAllocation = 10;
     private const int MaxAllocation = 25;
-    private const int Strength = 0;
-    private const int Agility = 1;
-    private const int Wisdom = 4;
-    private const int Intelligence = 5;
     private const int AttributeCount = 6;
     private static readonly Encoding DosEncoding = CodePagesEncodingProvider.Instance.GetEncoding(437)
         ?? throw new InvalidOperationException("Code page 437 is unavailable.");
@@ -65,7 +61,7 @@ public sealed class GenCreation(TimeProvider timeProvider)
                 return Allocate(key);
             case GenCreationStep.Race when choice is >= 'A' and <= 'D':
                 RaceIndex = choice - 'A';
-                ApplyRaceBonus(choice);
+                ApplyBonus(CreationInfo.RaceBonus(choice - 'A'));
                 Step = GenCreationStep.Sex;
                 return true;
             case GenCreationStep.Sex when choice is 'A' or 'B':
@@ -74,7 +70,7 @@ public sealed class GenCreation(TimeProvider timeProvider)
                 return true;
             case GenCreationStep.Class when choice is >= 'A' and <= 'D':
                 ClassIndex = choice - 'A';
-                ApplyClassBonus(choice);
+                ApplyBonus(CreationInfo.ClassBonus(choice - 'A'));
                 Step = GenCreationStep.Name;
                 return true;
             case GenCreationStep.Name:
@@ -157,32 +153,12 @@ public sealed class GenCreation(TimeProvider timeProvider)
         }
     }
 
-    // GEN CS:07e2 and CS:0a91 apply bonuses directly, without the allocation cap.
-    private void ApplyRaceBonus(char choice)
+    // GEN CS:07e2 and CS:0a91 apply bonuses directly, without the allocation cap (tables and addresses: CreationInfo).
+    private void ApplyBonus(ReadOnlySpan<int> bonus)
     {
-        switch (choice)
+        for (int i = 0; i < AttributeCount; i++)
         {
-            case 'A': _attributes[Intelligence] += 5; break;
-            case 'B': _attributes[Agility] += 5; break;
-            case 'C': _attributes[Strength] += 5; break;
-            case 'D':
-                _attributes[Wisdom] += 10;
-                _attributes[Strength] -= 5;
-                break;
-        }
-    }
-
-    private void ApplyClassBonus(char choice)
-    {
-        switch (choice)
-        {
-            case 'A':
-                _attributes[Strength] += 10;
-                _attributes[Agility] += 10;
-                break;
-            case 'B': _attributes[Wisdom] += 10; break;
-            case 'C': _attributes[Intelligence] += 10; break;
-            case 'D': _attributes[Agility] += 10; break;
+            _attributes[i] += bonus[i];
         }
     }
 }

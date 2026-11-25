@@ -99,7 +99,7 @@ offers Esc rather than claiming the roster is empty. Continue never writes a sav
 - Race (`07e2`) accepts A–D: Int +5, Agi +5, Str +5, or Wis +10 and Str −5.
   Sex (`0995`) accepts A–B. Class (`0a91`) accepts A–D: Str +10 and Agi +10,
   Wis +10, Int +10, or Agi +10. Bonuses are not capped by allocation.
-  These prompts and name entry ignore Esc.
+  These prompts and name entry ignore Esc. The bonus tables are `CreationInfo.RaceBonus` and `ClassBonus` (Domain): Human Int +5 `08e0`, Elf Agi +5 `08fa`, Dwarf Str +5 `0914`, Bobbit Wis +10 `092e` and Str -5 `0933`; Fighter Str +10 `0b77` and Agi +10 `0b7c`, Cleric Wis +10 `0b9f`, Wizard Int +10 `0bb9`, Thief Agi +10 `0bd3`. Sex (`0995`) changes no attribute. `GenCreation` applies them and the optional creation info page ([#175](../auto-decisions.md#175-character-creation-info-page)) previews them with the same tables.
 - Name entry (`0c2c`) allows up to 14 bytes, no leading space, and Backspace
   or Left to erase. Nonempty Enter terminates the name without clearing the
   unused buffer tail (`0c98`, `0ce6`); the port also requires a nonblank name

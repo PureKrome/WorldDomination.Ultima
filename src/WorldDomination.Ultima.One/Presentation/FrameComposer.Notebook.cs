@@ -24,6 +24,7 @@ public sealed partial class FrameComposer
         OverlayPage.DungeonMap => "dungeon map",
         OverlayPage.QuestLog => "quest log",
         OverlayPage.EditCharacter => "edit character",
+        OverlayPage.CreationInfo => "creation info",
         _ => "options"
     };
 

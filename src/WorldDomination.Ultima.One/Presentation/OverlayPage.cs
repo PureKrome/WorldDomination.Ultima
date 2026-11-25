@@ -16,5 +16,8 @@ public enum OverlayPage
     QuestLog,
 
     /// <summary>The "Edit character" page (U1-18, #165), only while OUT runs with a character loaded.</summary>
-    EditCharacter
+    EditCharacter,
+
+    /// <summary>The "Creation info" page (enhancement 4, #175), only while GEN is creating a character and the <c>creationInfo</c> option is on.</summary>
+    CreationInfo
 }

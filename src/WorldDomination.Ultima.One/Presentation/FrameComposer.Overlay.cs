@@ -87,6 +87,11 @@ public sealed partial class FrameComposer
             return CharacterLines(overlay);
         }
 
+        if (overlay.Page == OverlayPage.CreationInfo)
+        {
+            return CreationLines(overlay);
+        }
+
         var lines = new List<PanelLine> { Plain(0, Title, TitleColor), Plain(0, string.Empty, TextColor) };
         if (overlay.Unavailable is { } reason)
         {

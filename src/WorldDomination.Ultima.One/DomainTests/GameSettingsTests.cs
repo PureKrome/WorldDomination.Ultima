@@ -49,6 +49,20 @@ public sealed class GameSettingsTests : IDisposable
         (old.DungeonMap, old.QuestLog).ShouldBe((null, null));
     }
 
+    [Fact]
+    public void TryParse_CreationInfo_IsReadAndDefaultsToNull()
+    {
+        // Act.
+        var on = GameSettings.TryParse("""{ "creationInfo": true }""");
+        var old = GameSettings.TryParse("""{ "video": "cga" }""");
+
+        // Assert.
+        on.ShouldNotBeNull();
+        on.CreationInfo.ShouldBe(true);
+        old.ShouldNotBeNull();
+        old.CreationInfo.ShouldBeNull();
+    }
+
     private string SettingsPath => Path.Combine(_root, "data", "settings.json");
 
     private string Folder(string name) => Path.GetFullPath(Path.Combine(_root, name));

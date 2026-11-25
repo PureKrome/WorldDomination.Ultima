@@ -104,6 +104,7 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 | `mute` | bool | Silences all sound; `cmd_noise` (the in-game sound toggle) stays independent. Applies live. | `false` |
 | `dungeonMap` | bool | Adds the "Dungeon map" page to the overlay (#164). The map is recorded in the slot sidecar whatever this says. Applies live. | `false` |
 | `questLog` | bool | Adds the "Quest log" page to the overlay (#164). Applies live. | `false` |
+| `creationInfo` | bool | Adds the "Creation info" page to the overlay while GEN creates a character (#175). Applies live. | `false` |
 
 ```json
 {
@@ -136,7 +137,7 @@ accepted, unknown properties ignored.
 
 A descriptor with a duplicate id, a missing label, kind or scope, a default that is not legal for its option, a choice list with no or repeated values, or a bad int range is rejected. The effective value of an option is
 the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
-(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162), and the live notebook switches `dungeonMap` and `questLog` (#164).
+(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162), and the live notebook switches `dungeonMap` and `questLog` (#164), and the live `creationInfo` (#175).
 
 The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, so a missing or invalid descriptor disables the launcher's options menu with a reason.
 

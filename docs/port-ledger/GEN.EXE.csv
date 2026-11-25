@@ -8,9 +8,9 @@ address,size,name,status,port,note
 1000:0670,75,FUN_1000_0670,ported,FrameComposer.Compose,Clears interior and restores top border over the heading; port redraws whole frame per screen; edge line stays under the heading as in DOS
 1000:06bb,237,main_menu,ported,"GenText.Lines, GenSession.PressKey","Menu text ported to GenData, positions/colours in GenText; A/B case-insensitive; Q returns but main loops (port ignores Q, same effect)"
 1000:07a8,58,FUN_1000_07a8,ported,GenText.CreationLines,Redraws attribute value at col 28 width 2; colour dac (accent) in GenText
-1000:07e2,427,FUN_1000_07e2,ported,"GenCreation.PressKey, GenCreation.ApplyRaceBonus, GenText.Lines","Race A-D bonuses, 'Race: X' at (14,13); all text colour dac"
-1000:0995,252,FUN_1000_0995,ported,"GenCreation.PressKey, GenText.Lines","Sex A/B, 'Sex: X' at (15,14); all text colour dac"
-1000:0a91,403,FUN_1000_0a91,ported,"GenCreation.PressKey, GenCreation.ApplyClassBonus, GenText.Lines","Class A-D bonuses, 'Class: X' at (13,15); all text colour dac"
+1000:07e2,427,FUN_1000_07e2,ported,"GenCreation.PressKey, GenCreation.ApplyBonus, CreationInfo.RaceBonus, GenText.Lines","Race A-D bonuses, 'Race: X' at (14,13); all text colour dac"
+1000:0995,252,FUN_1000_0995,ported,"GenCreation.PressKey, GenText.Lines","Sex A/B (no stat change; CreationInfo.ForSex), 'Sex: X' at (15,14); all text colour dac"
+1000:0a91,403,FUN_1000_0a91,ported,"GenCreation.PressKey, GenCreation.ApplyBonus, CreationInfo.ClassBonus, GenText.Lines","Class A-D bonuses, 'Class: X' at (13,15); all text colour dac"
 1000:0c2c,236,FUN_1000_0c2c,ported,"GenCreation.EditName, GenText.CreationLines","14-byte name, no leading space, BS/Left; port bars DEL and blank names (documented); DOS BS leaves old glyph visible"
 1000:0d18,42,FUN_1000_0d18,ported,"GenText.Lines, GenText.Caps","Creation heading text at col 9 after the 387e cap at col 8, 3920 cap at col 31"
 1000:0d42,14,FUN_1000_0d42,unused,,No callers; only caller of 3f62 (table dispatch via DS:0836)

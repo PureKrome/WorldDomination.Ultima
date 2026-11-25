@@ -91,6 +91,13 @@
       "kind": "bool",
       "scope": "live",
       "default": false
+    },
+    {
+      "id": "creationInfo",
+      "label": "Creation info",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
     }
   ]
 }
