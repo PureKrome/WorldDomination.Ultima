@@ -19,6 +19,9 @@ public sealed class GameOverlay
     /// <summary>The note on a saved line that the running game does not use yet.</summary>
     public const string RestartNote = "applies on restart";
 
+    /// <summary>The option ids of the two notebook pages (enhancements 6 and 8).</summary>
+    public const string DungeonMapId = "dungeonMap", QuestLogId = "questLog";
+
     private readonly GameRunner _runner;
     private readonly OptionsDescriptor? _descriptor;
     private readonly SettingsWriter _writer;
@@ -85,6 +88,49 @@ public sealed class GameOverlay
     /// </summary>
     public PlayerSlotStorage? Slots { get; set; }
 
+    /// <summary>
+    /// Gets or sets the scene the "Dungeon map" and "Quest log" pages read (auto-decision #164): they show the running OUT session's
+    /// notebook and never change it. Null, or a scene with no OUT session, shows both pages empty.
+    /// </summary>
+    public FrameScene? Scene { get; set; }
+
+    /// <summary>Gets a value indicating whether the "Dungeon map" page is available (the <c>dungeonMap</c> option is on).</summary>
+    public bool DungeonMapEnabled => IsOn(DungeonMapId);
+
+    /// <summary>Gets a value indicating whether the "Quest log" page is available (the <c>questLog</c> option is on).</summary>
+    public bool QuestLogEnabled => IsOn(QuestLogId);
+
+    /// <summary>Gets the pages Tab cycles through, in order: the options, then each page that is available.</summary>
+    public IReadOnlyList<OverlayPage> Pages
+    {
+        get
+        {
+            List<OverlayPage> pages = [OverlayPage.Options];
+            if (Slots is not null)
+            {
+                pages.Add(OverlayPage.SaveSlots);
+            }
+
+            if (DungeonMapEnabled)
+            {
+                pages.Add(OverlayPage.DungeonMap);
+            }
+
+            if (QuestLogEnabled)
+            {
+                pages.Add(OverlayPage.QuestLog);
+            }
+
+            return pages;
+        }
+    }
+
+    /// <summary>Gets the page Tab goes to next.</summary>
+    public OverlayPage NextPage => Step(1);
+
+    /// <summary>Gets the first line of the "Quest log" shown at the top of its window.</summary>
+    public int QuestScroll { get; private set; }
+
     /// <summary>Gets the page the overlay shows.</summary>
     public OverlayPage Page { get; private set; }
 
@@ -107,6 +153,7 @@ public sealed class GameOverlay
 
         IsOpen = true;
         Page = OverlayPage.Options;
+        QuestScroll = 0;
         Status = string.Empty;
         StatusIsError = false;
         Version++;
@@ -131,15 +178,20 @@ public sealed class GameOverlay
     /// <returns>True.</returns>
     public bool PressKey(HostKeyEvent key)
     {
-        if (Slots is not null && key.Bare is HostKey.Tab or HostKey.PageDown or HostKey.PageUp)
+        if (key.Bare is HostKey.Tab or HostKey.PageDown or HostKey.PageUp && Pages.Count > 1)
         {
-            TogglePage();
+            GoToPage(Step(key.Bare == HostKey.PageUp ? -1 : 1));
             return true;
         }
 
         if (Page == OverlayPage.SaveSlots)
         {
             return PressSlotKey(key);
+        }
+
+        if (Page is OverlayPage.DungeonMap or OverlayPage.QuestLog)
+        {
+            return PressNotebookKey(key);
         }
 
         int count = _descriptor?.Options.Count ?? 0;
@@ -169,19 +221,48 @@ public sealed class GameOverlay
     }
 
     // Tab, Page Down and Page Up switch between the options and the "Save slots" page. Each time the page is shown the slots are read again.
-    private void TogglePage()
+    private void GoToPage(OverlayPage page)
     {
-        if (Page == OverlayPage.SaveSlots)
+        Page = page;
+        QuestScroll = 0;
+        if (page == OverlayPage.SaveSlots)
         {
-            Page = OverlayPage.Options;
-        }
-        else
-        {
-            Page = OverlayPage.SaveSlots;
             SlotSummaries = [.. Enumerable.Range(1, PlayerSlotStorage.SlotCount).Select(Slots!.ReadSummary)];
         }
 
         Version++;
+    }
+
+    // The page a step away in the cycle; the options page when the current one is no longer available.
+    private OverlayPage Step(int direction)
+    {
+        var pages = Pages;
+        int at = pages.ToList().IndexOf(Page);
+        return at < 0 ? OverlayPage.Options : pages[(at + direction + pages.Count) % pages.Count];
+    }
+
+    private bool IsOn(string optionId) => _values.TryGetValue(optionId, out var value) && value is OptionValue.Bool { Value: true };
+
+    // The notebook pages only read: Escape closes, and the quest log scrolls with Up and Down.
+    private bool PressNotebookKey(HostKeyEvent key)
+    {
+        switch (key.Bare)
+        {
+            case HostKey.Escape:
+                Close();
+                return true;
+            case HostKey.Up when Page == OverlayPage.QuestLog:
+                QuestScroll = Math.Max(0, QuestScroll - 1);
+                break;
+            case HostKey.Down when Page == OverlayPage.QuestLog:
+                QuestScroll = Math.Min(Math.Max(0, OverlayNotebook.QuestLines(Scene?.Out).Count - OverlayNotebook.QuestWindow), QuestScroll + 1);
+                break;
+            default:
+                return true;
+        }
+
+        Version++;
+        return true;
     }
 
     private bool PressSlotKey(HostKeyEvent key)

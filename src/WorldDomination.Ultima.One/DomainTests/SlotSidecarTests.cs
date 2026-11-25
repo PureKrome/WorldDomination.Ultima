@@ -122,7 +122,7 @@ public sealed class SlotSidecarTests : IDisposable
         Seed(storage, 1, original);
         string path = SidecarPath(storage, 1);
         string written = Json(Name, PlayerRecordFixture.Seed, history: Entry(4),
-            extra: """, "dungeonMaps": { "levels": [1, 2, 3] }, "future": "kept" """);
+            extra: """, "notes": { "levels": [1, 2, 3] }, "future": "kept" """);
         File.WriteAllText(path, written);
         var occupant = storage.CaptureReplacement(1);
         var sidecar = storage.ReadSidecar(1, new PlayerRecord(original));
@@ -133,7 +133,7 @@ public sealed class SlotSidecarTests : IDisposable
 
         // Assert.
         var root = JsonNode.Parse(File.ReadAllText(path))!;
-        root["dungeonMaps"]!["levels"]!.ToJsonString().ShouldBe("[1,2,3]");
+        root["notes"]!["levels"]!.ToJsonString().ShouldBe("[1,2,3]");
         ((string)root["future"]!).ShouldBe("kept");
         root["questHistory"]!.AsArray().Count.ShouldBe(2);
         storage.ReadSidecar(1, new PlayerRecord(original)).QuestHistory.Count.ShouldBe(2);

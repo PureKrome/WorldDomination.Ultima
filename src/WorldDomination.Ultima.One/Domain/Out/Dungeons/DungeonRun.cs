@@ -9,6 +9,7 @@ internal sealed partial class DungeonRun
     private readonly bool[] _usedTypes = new bool[TypesPerFloor];
 
     internal int Level { get; private set; } = 1;
+    internal (int X, int Y) Entrance => _entrance;
     internal (int X, int Y) Position { get; private set; } = (1, 1);
     internal OutDirection Facing { get; private set; } = OutDirection.South;
     internal DungeonLevel Grid { get; private set; }

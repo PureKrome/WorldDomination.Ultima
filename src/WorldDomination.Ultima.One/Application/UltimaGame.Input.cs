@@ -68,6 +68,10 @@ internal sealed partial class UltimaGame
 
         // Display and audio options apply live: scaling, pixel shape, volume and mute are read on the next draw or audio chunk;
         // the window size and full screen go through the graphics device.
+        // The notebook pages read the running session at draw time, so a changed switch is live at once.
+        applier.Register(GameOverlay.DungeonMapId, _ => OptionApplyOutcome.Applied);
+        applier.Register(GameOverlay.QuestLogId, _ => OptionApplyOutcome.Applied);
+
         foreach (string id in DisplayAudioOptions.Ids)
         {
             string optionId = id;

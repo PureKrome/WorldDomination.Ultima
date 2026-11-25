@@ -35,6 +35,20 @@ public sealed class GameSettingsTests : IDisposable
         (settings.WindowSize, settings.Fullscreen, settings.Scaling, settings.Aspect, settings.Volume, settings.Mute).ShouldBe((null, null, null, null, null, null));
     }
 
+    [Fact]
+    public void TryParse_NotebookOptions_AreReadAndDefaultToNull()
+    {
+        // Act.
+        var on = GameSettings.TryParse("""{ "dungeonMap": true, "questLog": false }""");
+        var old = GameSettings.TryParse("""{ "video": "cga" }""");
+
+        // Assert.
+        on.ShouldNotBeNull();
+        (on.DungeonMap, on.QuestLog).ShouldBe((true, false));
+        old.ShouldNotBeNull();
+        (old.DungeonMap, old.QuestLog).ShouldBe((null, null));
+    }
+
     private string SettingsPath => Path.Combine(_root, "data", "settings.json");
 
     private string Folder(string name) => Path.GetFullPath(Path.Combine(_root, name));

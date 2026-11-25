@@ -57,6 +57,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _display = setup.DisplayAudio();
         _overlay = CreateOverlay(setup);
         _overlay.Slots = storage;
+        _overlay.Scene = _scene;
         _input.Overlay = _overlay;
         _graphics = new GraphicsDeviceManager(this)
         {

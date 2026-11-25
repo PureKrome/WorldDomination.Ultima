@@ -51,6 +51,7 @@ internal sealed class OverlayHarness : IInputHost, IGameHost, IDisposable
             : OptionsDescriptor.Parse(descriptorJson);
         Overlay = new GameOverlay(Runner, descriptor, settingsText, commandLine, SettingsWriter.ForDisk(SettingsPath), applier);
         Router.Overlay = Overlay;
+        Overlay.Scene = Scene;
     }
 
     internal FakeTime Time { get; } = new();

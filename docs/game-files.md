@@ -102,6 +102,8 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 | `aspect` | string | `4:3` (the DOS shape, 1.2 times taller pixels) or `square` (8:5 frame). Applies live. | `4:3` |
 | `volume` | int | 0 to 100; scales the played samples. Applies live. | `100` |
 | `mute` | bool | Silences all sound; `cmd_noise` (the in-game sound toggle) stays independent. Applies live. | `false` |
+| `dungeonMap` | bool | Adds the "Dungeon map" page to the overlay (#164). The map is recorded in the slot sidecar whatever this says. Applies live. | `false` |
+| `questLog` | bool | Adds the "Quest log" page to the overlay (#164). Applies live. | `false` |
 
 ```json
 {
@@ -134,7 +136,7 @@ accepted, unknown properties ignored.
 
 A descriptor with a duplicate id, a missing label, kind or scope, a default that is not legal for its option, a choice list with no or repeated values, or a bad int range is rejected. The effective value of an option is
 the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
-(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162).
+(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162), and the live notebook switches `dungeonMap` and `questLog` (#164).
 
 The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, so a missing or invalid descriptor disables the launcher's options menu with a reason.
 
@@ -167,7 +169,7 @@ So all five share a runtime, and runtime functions identified in one apply to al
 | `*MOND.BIN` | 1,216 / 2,432 / 2,432 | MONDAIN | Arena tile bank: all 19 tiles fill slots 1–19, over the first 11 `*TILES.BIN` tiles read into slots 10–20 | ✅ [read order](exe/MONDAIN.EXE.md#entry-and-arena) |
 | `PLAYER1.U1`–`PLAYER4.U1` | 820 each | GEN, OUT | GEN reads roster names (`1000:13b2`) and writes the initialized record (`1000:12d2`); OUT loads the selected slot from GEN (`1000:03e9`) and Q writes it outdoors (`1000:5b0e`). Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |
 | `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | DOS transfer record, not a roster slot. OUT writes it before launching SPACE or MONDAIN (`1000:1135`) and reads it on an alternate load (`1000:03e9`). SPACE reads it on entry and writes it on landing or death; MONDAIN reads it on entry and writes it on death, not victory. See [handoff call sites](program-flow.md#call-sites-evidence). The port carries this payload in memory. | ✅ |
-| `PLAYER1.U1.json`-`PLAYER4.U1.json` (and `.bak`) | port only | OUT Q, GEN replace | Slot sidecar beside the record ([U1-15](decisions.md#decisions-for-m2-and-m3)): schema version, identity (name and seed word `0x32`) and feature sections such as quest history. Optional; a missing or foreign one loads as empty and is never deleted. Written with the record on Q, same staging and `.bak` rules. Not a DOS file: [format](formats.md#slot-sidecar-playernu1json-port-only) | ✅ |
+| `PLAYER1.U1.json`-`PLAYER4.U1.json` (and `.bak`) | port only | OUT Q, GEN replace | Slot sidecar beside the record ([U1-15](decisions.md#decisions-for-m2-and-m3)): schema version, identity (name and seed word `0x32`) and feature sections: quest history and the dungeon maps (#164). Optional; a missing or foreign one loads as empty and is never deleted. Written with the record on Q, same staging and `.bak` rules. Not a DOS file: [format](formats.md#slot-sidecar-playernu1json-port-only) | ✅ |
 
 ## Running the published game on Linux and macOS
 

@@ -26,11 +26,13 @@ public sealed class SlotSidecar
         SeedName = "seed", QuestHistoryName = "questHistory", CastleName = "castle", RewardName = "reward",
         ValueName = "value", TurnsName = "turns", StrengthName = "strength", GemName = "gem";
     private readonly JsonObject _sections;
+    private readonly DungeonMapBook _maps;
 
-    private SlotSidecar(SlotIdentity identity, JsonObject sections)
+    private SlotSidecar(SlotIdentity identity, JsonObject sections, DungeonMapBook maps)
     {
         Identity = identity;
         _sections = sections;
+        _maps = maps;
     }
 
     public SlotIdentity Identity { get; }
@@ -56,8 +58,11 @@ public sealed class SlotSidecar
         }
     }
 
+    /// <summary>The dungeon levels seen so far, oldest visit first (the last is the most recent). Recorded whatever the dungeon map setting (U1-15).</summary>
+    public IReadOnlyList<DungeonMap> DungeonMaps => _maps.Maps;
+
     /// <summary>A sidecar with no sections, for a character whose slot has none.</summary>
-    public static SlotSidecar Create(SlotIdentity identity) => new(identity, []);
+    public static SlotSidecar Create(SlotIdentity identity) => new(identity, [], new());
 
     public void AddQuestHistory(QuestHistoryEntry entry)
     {
@@ -76,6 +81,10 @@ public sealed class SlotSidecar
         });
     }
 
+    /// <summary>Marks the given cells seen on one dungeon level and makes it the most recent. Returns whether anything changed.</summary>
+    internal bool RecordDungeonCells(int entranceX, int entranceY, int level, IEnumerable<(int X, int Y, DungeonMapFeature Feature)> cells) =>
+        _maps.Record(entranceX, entranceY, level, cells);
+
     internal static SidecarStatus Parse(ReadOnlySpan<byte> utf8, SlotIdentity expected, out SlotSidecar? sidecar)
     {
         sidecar = null;
@@ -90,7 +99,8 @@ public sealed class SlotSidecar
         }
 
         if (root is null || !TryReadIdentity(root, out int version, out var identity) || version is < 1 or > SchemaVersion
-            || (root[QuestHistoryName] is { } history && history is not JsonArray))
+            || (root[QuestHistoryName] is { } history && history is not JsonArray)
+            || (root[DungeonMapBook.SectionName] is { } maps && maps is not JsonArray))
         {
             return SidecarStatus.Unreadable;
         }
@@ -101,16 +111,17 @@ public sealed class SlotSidecar
         }
 
         JsonObject sections = [];
+        DungeonMapBook book = root[DungeonMapBook.SectionName] is JsonArray mapArray ? DungeonMapBook.Read(mapArray) : new();
         foreach (var property in root.ToArray())
         {
-            if (property.Key is not (SchemaVersionName or IdentityName))
+            if (property.Key is not (SchemaVersionName or IdentityName or DungeonMapBook.SectionName))
             {
                 _ = root.Remove(property.Key);
                 sections[property.Key] = property.Value;
             }
         }
 
-        sidecar = new(identity, sections);
+        sidecar = new(identity, sections, book);
         return SidecarStatus.Usable;
     }
 
@@ -136,6 +147,12 @@ public sealed class SlotSidecar
                 {
                     section.Value.WriteTo(writer);
                 }
+            }
+
+            if (!_maps.IsEmpty)
+            {
+                writer.WritePropertyName(DungeonMapBook.SectionName);
+                _maps.ToJson().WriteTo(writer);
             }
 
             writer.WriteEndObject();

@@ -45,10 +45,10 @@ internal ref struct DungeonView(Span<byte> pixels, VideoAdapter adapter, List<st
         DrawCorridor(run, depth, doorway);
     }
 
-    private static bool StopsForwardSight(DungeonLevel grid, (int X, int Y) cell) =>
+    internal static bool StopsForwardSight(DungeonLevel grid, (int X, int Y) cell) =>
         DungeonLevel.StopsSight(grid.TerrainAt(cell)) || IsVisibleMonster(grid.MonsterAt(cell));
 
-    private static bool IsVisibleMonster(int type) =>
+    internal static bool IsVisibleMonster(int type) =>
         type is not (DungeonLevel.Empty or Cube or Mimic or InvisibleSeeker);
 
     private void DrawCorridor(DungeonRun run, int depth, bool doorway)

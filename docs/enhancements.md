@@ -301,6 +301,7 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
 | Video adapter: CGA, EGA, Tandy | Yes | Saved at once, applies on restart (#161) | The original loads its tile set once at startup; switching live means rebuilding every session, a Domain change, so the overlay saves it and the next start uses it |
 | Display: window size (2x, 3x, 4x of 320 x 240), full screen, fit or whole-number scaling, 4:3 or square pixels (#162, stage 1 of #3) | Yes | Yes (live) | Window resizes immediately; defaults are the M2 look. Filters (stage 2) are not built |
+| Dungeon map and quest log pages (#164) | Yes | Yes (live) | `dungeonMap` and `questLog`, off by default. Each adds a page to the overlay Tab cycle; the map is recorded either way |
 | Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
 | Audio volume (0 to 100) and mute (#162, stage 2 of #7) | Yes | Yes (live) | Scale the sink's samples; mute gives zeros. `cmd_noise` keeps its own in-game toggle, independent of mute (U1-13) |
 | Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
@@ -357,8 +358,8 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
   means copying both files.
 - **Optional:** a slot without a sidecar loads normally; the features start empty.
 - **Status (#160):** the file, identity check, staged write with `.bak` and fresh-start-on-replace are in the Domain
-  (`SlotSidecar`, `PlayerSlotStorage`), format in [formats.md](formats.md#slot-sidecar-playernu1json-port-only). Only
-  `questHistory` is written so far; the dungeon map section arrives with #6. Decisions the issue left open: a sidecar that
+  (`SlotSidecar`, `PlayerSlotStorage`), format in [formats.md](formats.md#slot-sidecar-playernu1json-port-only). The
+  `questHistory` (#160) and `dungeonMaps` (#164) sections are written. Decisions the issue left open: a sidecar that
   is foreign, unreadable or from a newer schema is left exactly as it is, so Q does not write one for that slot (history
   for that session is lost on exit); Q always writes the sidecar, even with no history, so the identity is on file.
 
@@ -471,7 +472,7 @@ correct across visits.
   (owner, 2026-11-22; [U1-12](decisions.md#decisions-for-m2-and-m3)). **Seen cells are recorded even while
   the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#decisions-for-m2-and-m3)).
 
-**Open questions:** show the player's facing direction? Mark ladders up/down distinctly?
+**Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; a read-only "Dungeon map" overlay page (setting `dungeonMap`, off by default) draws the current level, or the one seen last, on the 640 x 400 overlay with the player's arrow. A secret door stays a wall until found; force fields are not stored. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
 
 ---
 
@@ -507,7 +508,7 @@ from the record.
 **What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
 the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
 when the reward is given. **History is recorded even while the quest log setting is off**, so turning
-it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)). Recording is done (#160): each reward appends a `questHistory` entry (castle, strength or gem, amount or gem index, turn) to the slot sidecar on the next Q; the log screen itself is still to do.
+it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)). Recording is done (#160): each reward appends a `questHistory` entry (castle, strength or gem, amount or gem index, turn) to the slot sidecar on the next Q; **Status (#164): built.** The "Quest log" overlay page (setting `questLog`, off by default) lists the record's in-progress and done quests, then the rewards already given, worded only with ported strings (see [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages)).
 
 **Content:** the quest wording must come from the game's own strings (which king, what was asked).
 Other long-term goals (gems, the princess, space) could be added only where the save tracks them.

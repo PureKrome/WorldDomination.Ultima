@@ -61,6 +61,7 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] **Display and audio live options** (#162): window size, full screen, fit or whole-number scaling, 4:3 or square pixels, volume and mute, descriptor-driven and applied live; see [enhancements.md](enhancements.md#3-higher-resolution). Open: manual check on Windows, Linux and macOS.
 - [x] **In-game overlay** (#161): the `~` options overlay with pause and auto-save, see [enhancements.md](enhancements.md#overlay-key). The video adapter applies on the next start; the display and audio options (#162) register live handlers later.
 - [x] **Save slot details** (#163): the "Save slots" page of the overlay (Tab from the options), a read-only decoding of each slot with level, see [enhancements.md](enhancements.md#5-save-slot-details).
+- [x] **Dungeon map and quest log** (#164): two overlay pages (Tab) behind the `dungeonMap` and `questLog` settings (off by default). The map is recorded in the slot sidecar from every drawn dungeon view whatever the setting; the quest log uses only ported game strings. See [enhancements.md](enhancements.md#6-dungeon-map) and [8](enhancements.md#8-quest-log). Open: manual check.
 
 ## Tooling ideas
 

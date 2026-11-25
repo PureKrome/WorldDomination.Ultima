@@ -17,7 +17,7 @@ public sealed partial class OutSession
     private bool _questCompleted;
 
     // 7738 places the gem reward texts by continent (21e7: column, row and text).
-    private static readonly (int Column, int Row, string Text)[][] GemScreens =
+    internal static readonly (int Column, int Row, string Text)[][] GemScreens =
     [
         [
             (5, 9, "that it requires all four gems"), // DS:13ab.
@@ -45,7 +45,7 @@ public sealed partial class OutSession
     ];
 
     // 7526 names the monster of the even castles at DS:12f1, 1302, 1313 and 131d.
-    private static readonly string[] QuestMonsters = [OutText.KillCube, OutText.KillCreeper, OutText.KillLich, OutText.KillBalron];
+    internal static readonly string[] QuestMonsters = [OutText.KillCube, OutText.KillCreeper, OutText.KillLich, OutText.KillBalron];
 
     /// <summary>The transfer to MONDAIN, if the time machine was boarded with all four gems.</summary>
     public OutTransfer? PendingMondainDeparture { get; private set; }

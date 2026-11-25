@@ -313,3 +313,45 @@ the option rows and the `Rows` the tests and #162 read. Tab is unused in every p
 **Wording.** Game strings are used wherever the game has them; the host-only labels are listed in the D3 note of [bugs and differences](bugs_and_differences.md#deliberate-port-differences) as pending approval.
 
 - [ ] Approved
+
+## #164: Dungeon map and quest log pages
+
+M3 asks for a dungeon map (enhancements 6) and a quest log (enhancements 8) in the overlay. The issue left these open: how the map shows facing and ladders, what a
+recorded cell stands for, and how the quest log is worded. Picks follow; the host-only text is listed in D3 as pending approval.
+
+**What is recorded.** Each time OUT draws a dungeon view (after every command, `9054`) a read-only observer (`DungeonSight`) marks the cells that view
+reaches: the cell stood on, the cells ahead up to the first that stops sight or holds a visible monster (at most five), the cell on each side of the ones passed
+(left out for the standing cell in a doorway, as the view does), and the cells beside a flanked monster. It runs whatever the settings, writes only to the slot
+sidecar's `dungeonMaps` section, and touches no record, random draw or timer (U1-12). A map is keyed by entrance and level; `dungeonMaps` is ordered by last visit,
+so the last entry is "the level seen most recently".
+
+- **a. What a cell stores.** Open, wall, door, ladder up, ladder down. Chests, coffins, monsters and force fields are never stored: a cell holding one shows as
+  open floor. (picked)
+- b. Store force fields as well. Rejected: the Create and Destroy spells make and remove them for the visit only, so a spell-made field would stay on the map for good.
+
+**Secret doors.** A secret door is drawn as a wall by the game, so it is stored as a wall. `Search` makes it a door and the next view stores a door. The level is
+generated again each visit with the door hidden again, so the map never lets a wall replace a door: a found secret door stays a door. Nothing about an undiscovered
+secret door is stored.
+
+**Facing (open question).**
+- **a. A filled yellow triangle on the player's cell pointing the way the player faces (north is up, as the grid's y grows southwards), plus the game's facing name
+  (`DS:0863` to `DS:087b`, "North" and so on) on the line above the map.** (picked)
+- b. A letter or the cell colour only. Less readable at a glance.
+
+**Ladders (open question).**
+- **a. A green ladder icon on open floor (two rails, three rungs) with a small triangle at its top for a ladder up and at its foot for a ladder down.** (picked)
+- b. The letters U and D, or the characters `^` and `v`. No game string exists for them, and the arrow for facing would be confused with them.
+
+**Which level the page shows.** The level the player is on now, with the arrow; when not in a dungeon, the level seen most recently, with no arrow (the position is
+not stored). The page shows the dungeon name (`DS:307c`) and the game's level label (`DS:0883`, "Level  5"). Nothing seen yet shows the host word `(none)`.
+
+**Quest log wording.** Only ported strings: the castle name (`DS:307c`) as the heading, the quest the king gives (`DS:1328` with the landmark name, or `DS:12df` with
+the monster at `DS:12f1`, `1302`, `1313` or `131d`; the king's own line breaks are joined with a space), `completed thy quest.` (`DS:1555`) once the quest is
+done, and for a reward already given the king's own words (`DS:1361` to `DS:1382`, or the last lines of the `7738` gem screen). In progress comes from the record's
+quest words (`0x3a + 2 * castle`, -1), done and not yet reported (1) too, rewards given from the sidecar's `questHistory`. The only host text is the marker `[ ]`
+(in progress) or `[x]` (done), the title `QUEST LOG`, the word `(none)` and the key help. Up and Down scroll when the log is longer than the window.
+
+**Settings.** `dungeonMap` and `questLog`: bool, off by default, live. A page is in the Tab cycle only while its setting is on (Options, Save slots, Dungeon map,
+Quest log). The Tab hint on every page now names the next page.
+
+- [ ] Approved

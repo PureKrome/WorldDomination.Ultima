@@ -177,7 +177,8 @@ byte-identical. UTF-8 JSON, one object:
   has a `schemaVersion` above 1.
 - `questHistory`, oldest first: `castle` 1 to 8; `reward` is `strength` (`value` = points gained) or `gem` (`value` = gem
   index 0 red, 1 green, 2 blue, 3 white); `turns` is the turn counter when the king paid.
-- Every other top-level property is an unknown section (for example a later `dungeonMaps`) and is written back unchanged.
+- `dungeonMaps` (#164), ordered by last visit (the last entry is the most recent): `x`, `y` (the dungeon entrance on the overworld) and `level` 1 to 10, and `rows`, 11 strings of 11 characters (row = cell y, column = cell x, the 11 x 11 grid of [dungeon levels](#dungeon-levels-generated-in-memory-only)). Characters: `?` not seen, `.` open, `#` wall (a secret door not yet found is a wall), `D` door (a found secret door too), `^` ladder up, `v` ladder down. Chests, coffins, monsters and force fields are never stored. Recorded from every drawn view whatever the dungeon map setting. An entry this build cannot read (bad level, wrong row shape, a repeated level) is kept as it is on rewrite.
+- Every other top-level property is an unknown section and is written back unchanged.
 - OUT `Q` writes it with the record: staged, previous version kept as `PLAYERn.U1.json.bak`. Replacing a character moves
   the old sidecar to `.json.bak` and starts empty.
 

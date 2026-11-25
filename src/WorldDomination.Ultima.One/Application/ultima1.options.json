@@ -77,6 +77,20 @@
       "kind": "bool",
       "scope": "live",
       "default": false
+    },
+    {
+      "id": "dungeonMap",
+      "label": "Dungeon map",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
+    },
+    {
+      "id": "questLog",
+      "label": "Quest log",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
     }
   ]
 }

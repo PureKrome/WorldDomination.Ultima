@@ -42,6 +42,14 @@ public sealed record GameSettings
     [JsonPropertyName("mute")]
     public bool? Mute { get; init; }
 
+    /// <summary>Whether the dungeon map panel is available in the overlay, or null for the default (off). The map is recorded either way.</summary>
+    [JsonPropertyName("dungeonMap")]
+    public bool? DungeonMap { get; init; }
+
+    /// <summary>Whether the quest log panel is available in the overlay, or null for the default (off).</summary>
+    [JsonPropertyName("questLog")]
+    public bool? QuestLog { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

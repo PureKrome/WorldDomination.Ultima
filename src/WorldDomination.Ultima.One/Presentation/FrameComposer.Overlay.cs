@@ -6,7 +6,7 @@ public sealed partial class FrameComposer
     private const int PanelFill = 0x0000aa, PanelBorder = 0xffffff, SelectionBar = 0x5555ff;
     private const int TitleColor = 0xffff55, TextColor = 0xffffff, GreyColor = 0x8c8cb4, NoteColor = 0xaaaaaa;
     private const int GoodColor = 0x55ff55, BadColor = 0xff5555;
-    private const string Title = "OPTIONS", Help1 = "Up/Down: select    Left/Right or Enter: change", Help2 = "Esc or ~: close and continue", SlotsHint = "Tab: save slots";
+    private const string Title = "OPTIONS", Help1 = "Up/Down: select    Left/Right or Enter: change", Help2 = "Esc or ~: close and continue";
 
     /// <summary>Gets the 640 x 400 overlay that <see cref="ComposeOverlay"/> draws into.</summary>
     public OverlayBuffer Overlay { get; } = new();
@@ -40,6 +40,11 @@ public sealed partial class FrameComposer
                 Overlay.DrawText(_glyphs, text, column + offset, row, color);
             }
         }
+
+        if (overlay.Page == OverlayPage.DungeonMap)
+        {
+            DrawDungeonMap(overlay, left, top);
+        }
     }
 
     private void DrawDimmedFrame()
@@ -62,6 +67,16 @@ public sealed partial class FrameComposer
 
     private static List<PanelLine> PanelLines(GameOverlay overlay)
     {
+        if (overlay.Page == OverlayPage.DungeonMap)
+        {
+            return MapPageLines(overlay);
+        }
+
+        if (overlay.Page == OverlayPage.QuestLog)
+        {
+            return QuestLogLines(overlay);
+        }
+
         if (overlay.Page == OverlayPage.SaveSlots)
         {
             return SlotLines(overlay);
@@ -84,9 +99,9 @@ public sealed partial class FrameComposer
         lines.Add(Plain(0, string.Empty, TextColor));
         lines.Add(Plain(0, Help1, NoteColor));
         lines.Add(Plain(0, Help2, NoteColor));
-        if (overlay.Slots is not null)
+        if (overlay.Pages.Count > 1)
         {
-            lines.Add(Plain(0, SlotsHint, NoteColor));
+            lines.Add(Plain(0, "Tab: " + PageName(overlay.NextPage), NoteColor));
         }
 
         lines.Add(Plain(0, Fit(overlay.Status, InnerColumns), overlay.StatusIsError ? BadColor : GoodColor));

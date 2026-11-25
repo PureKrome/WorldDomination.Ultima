@@ -73,19 +73,20 @@ internal static class SyntheticScenes
     }
 
     /// <summary>An OUT session on an all-grass overworld with synthetic EGA tiles.</summary>
-    internal static OutSession Out(byte[] record)
+    internal static OutSession Out(byte[] record, PlayerSlotStorage? storage = null)
     {
         var map = new byte[MapBytes];
         Array.Fill(map, (byte)0x11);
-        return OutSession.Start(
-            new OutHandoff(VideoAdapter.Ega, 2),
-            (file, size) => file switch
-            {
-                "PLAYER2.U1" => record,
-                "MAP.BIN" => map,
-                _ => new byte[size]
-            },
-            new FixedClock());
+        var handoff = new OutHandoff(VideoAdapter.Ega, 2);
+        byte[] Read(string file, int size) => file switch
+        {
+            "PLAYER2.U1" => record,
+            "MAP.BIN" => map,
+            _ => new byte[size]
+        };
+        return storage is null
+            ? OutSession.Start(handoff, Read, new FixedClock())
+            : OutSession.Start(handoff, storage, Read, new FixedClock());
     }
 
     private sealed class FixedClock : TimeProvider

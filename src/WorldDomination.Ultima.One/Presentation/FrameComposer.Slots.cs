@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 public sealed partial class FrameComposer
 {
     // Host-only labels (D3): the page title and its key help.
-    private const string SlotsTitle = "SAVE SLOTS", SlotsHelp1 = "Up/Down or 1-4: select slot", SlotsHelp2 = "Tab: options    Esc or ~: close and continue";
+    private const string SlotsTitle = "SAVE SLOTS", SlotsHelp1 = "Up/Down or 1-4: select slot";
 
     // The "Save slots" page (auto-decision #163): the four slots, then the details of the selected one. The text comes from the
     // Domain (SlotDetailText) so the game's own strings are used where the game has them.
@@ -35,7 +35,7 @@ public sealed partial class FrameComposer
 
         lines.Add(Plain(0, string.Empty, TextColor));
         lines.Add(Plain(0, SlotsHelp1, NoteColor));
-        lines.Add(Plain(0, SlotsHelp2, NoteColor));
+        lines.Add(Plain(0, TabHelp(overlay), NoteColor));
         return lines;
     }
 }

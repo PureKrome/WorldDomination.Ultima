@@ -898,6 +898,7 @@ public sealed partial class OutSession
                 var labels = new List<string>();
                 new DungeonView(new byte[ViewWidth * ViewHeight], _handoff.Adapter, labels).Draw(active);
                 _turnMessages.AddRange(labels);
+                RecordDungeonView(active);
             }
 
             if (dangling.Text.Length > 0)
