@@ -114,9 +114,9 @@ public sealed class MondainScreenTests
         // Act.
         encounter.Get();
         var ending = encounter.Ending.ShouldNotBeNull();
-        bool early = ending.Press(MondainEnding.PreludeDelayTicks - 1);
+        bool early = ending.Press(MondainEnding.PreludeKeyTick - 1);
         var duringDelay = ending.Phase;
-        bool accepted = ending.Press(MondainEnding.PreludeDelayTicks);
+        bool accepted = ending.Press(MondainEnding.PreludeKeyTick);
         ending.Advance(MondainEnding.ImageHoldTicks - 1);
         var beforeHold = ending.Phase;
         ending.Advance(MondainEnding.ImageHoldTicks);
@@ -133,24 +133,27 @@ public sealed class MondainScreenTests
     }
 
     [Fact]
-    public void Victory_PreludeBusyPollWindowLastsAboutOneSecondAfterTheDelay()
+    public void Victory_PreludeHoldsForTheSoundsTheDelayAndTheBusyPollWindow()
     {
-        // Arrange. 1ea8's counter is 3 after the sound loop, so 9,998 polls of 52 instructions at 2 us each follow
-        // the 10 ticks: 1,039,792 us, 18.93 ticks of 54,925 us, ending at tick 29.
+        // Arrange. Three blocking sound-5 calls (about 1.204 s each, 65.8 ticks in all) come first, then the 10 ticks.
+        // 1ea8's counter is 3 after the sound loop, so 9,998 polls of 52 instructions at 2 us each follow:
+        // 1,039,792 us, 18.93 ticks of 54,925 us, ending at tick 95.
         var encounter = Start(new(13, 4), new(2, 2), health: 100, bossHealth: 0);
         encounter.Get();
         var ending = encounter.Ending.ShouldNotBeNull();
 
         // Act.
-        bool atDelay = ending.Expire(MondainEnding.PreludeDelayTicks);
+        bool atKey = ending.Expire(MondainEnding.PreludeKeyTick);
         bool beforeEnd = ending.Expire(MondainEnding.PreludeEndTick - 1);
         bool atEnd = ending.Expire(MondainEnding.PreludeEndTick);
 
         // Assert.
+        MondainEnding.PreludeSoundTicks.ShouldBe(65.8, 0.1);
+        MondainEnding.PreludeKeyTick.ShouldBe(76);
         MondainEnding.PreludePollLimit.ShouldBe(9998);
         MondainEnding.PollMicroseconds.ShouldBe(104);
-        MondainEnding.PreludeEndTick.ShouldBe(29);
-        atDelay.ShouldBeFalse();
+        MondainEnding.PreludeEndTick.ShouldBe(95);
+        atKey.ShouldBeFalse();
         beforeEnd.ShouldBeFalse();
         atEnd.ShouldBeTrue();
         ending.Phase.ShouldBe(MondainEndingPhase.Image);
@@ -165,10 +168,12 @@ public sealed class MondainScreenTests
         encounter.Get();
         var ending = encounter.Ending.ShouldNotBeNull();
 
-        // Act. A key at tick 15 is inside the busy poll window (10 to 29).
-        bool accepted = ending.Press(15);
+        // Act. A key during the sounds is flushed (1f12); one at tick 80 is inside the busy poll window (76 to 95).
+        bool duringSounds = ending.Press(40);
+        bool accepted = ending.Press(80);
 
         // Assert.
+        duringSounds.ShouldBeFalse();
         accepted.ShouldBeTrue();
         ending.Phase.ShouldBe(MondainEndingPhase.Image);
     }

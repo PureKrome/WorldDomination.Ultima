@@ -406,7 +406,11 @@ internal sealed partial class LauncherWindow
             return;
         }
 
-        DrawMondainBorder(palette);
+        // 1f31 clears the whole 320x200 screen (fill_rect at 1f46) before the 168-row image, so the border goes too.
+        if (encounter.Ending is null or { Phase: MondainEndingPhase.Prelude })
+        {
+            DrawMondainBorder(palette);
+        }
         _speaker.Play(encounter.TakeSounds());
         if (_mondainStats is { } stats)
         {

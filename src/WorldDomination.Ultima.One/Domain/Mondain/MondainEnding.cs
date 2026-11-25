@@ -1,3 +1,5 @@
+using WorldDomination.Ultima.One.Domain.Out.Sound;
+
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 public enum MondainEndingPhase
@@ -46,9 +48,23 @@ public sealed class MondainEnding
     /// <summary>A BIOS timer tick (65,536 PIT counts at 1,193,182 Hz) in microseconds.</summary>
     public const double TickMicroseconds = 65536.0 * 1_000_000 / 1_193_182;
 
-    /// <summary>The first whole tick at which the delay and 9,998 polls (about 1.04 s, 18.9 ticks) are over.</summary>
+    /// <summary>1ea8 forces the sound flag on (1ed0) and calls play_sound(5) three times (1ef0-1f07) after the box.</summary>
+    public const int PreludeSound = 5, PreludeSoundCount = 3;
+
+    /// <summary>
+    /// Ticks the three sound-5 calls hold the box before the delay: each speaker routine blocks for its whole pulse
+    /// list (about 1.204 s at the reference speed, so about 65.8 ticks for the three).
+    /// </summary>
+    public static readonly double PreludeSoundTicks = PreludeSoundCount
+        * OutSounds.Pulses(PreludeSound).Sum(pulse => (double)pulse.Loops) * OutSounds.LoopSeconds
+        * 1_000_000 / TickMicroseconds;
+
+    /// <summary>The first whole tick at which 1ea8 reads a key: after the three sounds and the 10-tick delay.</summary>
+    public static readonly long PreludeKeyTick = (long)Math.Ceiling(PreludeSoundTicks + PreludeDelayTicks);
+
+    /// <summary>The first whole tick at which the sounds, the delay and 9,998 polls (about 1.04 s, 18.9 ticks) are over.</summary>
     public static readonly long PreludeEndTick = (long)Math.Ceiling(
-        PreludeDelayTicks + PreludePollLimit * (double)PollMicroseconds / TickMicroseconds);
+        PreludeSoundTicks + PreludeDelayTicks + PreludePollLimit * (double)PollMicroseconds / TickMicroseconds);
 
     internal MondainEnding()
     {
@@ -62,10 +78,13 @@ public sealed class MondainEnding
     /// <summary>Printed at (4, 24) once the image has been held.</summary>
     public string RestartText { get; }
 
-    /// <summary>Any key after the delay ends the prelude (1ea8 polls 4aa5 until a key arrives).</summary>
+    /// <summary>
+    /// Any key after the sounds and the delay ends the prelude (1ea8 flushes the keyboard at 1f12, then polls 4aa5 until a
+    /// key arrives); earlier keys are flushed.
+    /// </summary>
     public bool Press(long ticksInPhase)
     {
-        if (Phase != MondainEndingPhase.Prelude || ticksInPhase < PreludeDelayTicks)
+        if (Phase != MondainEndingPhase.Prelude || ticksInPhase < PreludeKeyTick)
         {
             return false;
         }
