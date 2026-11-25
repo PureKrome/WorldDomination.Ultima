@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 /// through <see cref="SettingsWriter"/> (the default is stored as a missing value, as the launcher does) and then handed to the
 /// <see cref="OverlayApplier"/>. An option that is <see cref="OptionScope.LauncherOnly"/>, or a folder, is shown greyed and cannot be changed here.
 /// </summary>
-public sealed class GameOverlay
+public sealed partial class GameOverlay
 {
     /// <summary>The note on a line that only the launcher can change.</summary>
     public const string LauncherNote = "change from the launcher";
@@ -121,6 +121,11 @@ public sealed class GameOverlay
                 pages.Add(OverlayPage.QuestLog);
             }
 
+            if (HasCharacterPage)
+            {
+                pages.Add(OverlayPage.EditCharacter);
+            }
+
             return pages;
         }
     }
@@ -192,6 +197,11 @@ public sealed class GameOverlay
         if (Page is OverlayPage.DungeonMap or OverlayPage.QuestLog)
         {
             return PressNotebookKey(key);
+        }
+
+        if (Page == OverlayPage.EditCharacter)
+        {
+            return PressCharacterKey(key);
         }
 
         int count = _descriptor?.Options.Count ?? 0;

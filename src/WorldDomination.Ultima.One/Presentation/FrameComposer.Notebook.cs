@@ -23,6 +23,7 @@ public sealed partial class FrameComposer
         OverlayPage.SaveSlots => "save slots",
         OverlayPage.DungeonMap => "dungeon map",
         OverlayPage.QuestLog => "quest log",
+        OverlayPage.EditCharacter => "edit character",
         _ => "options"
     };
 

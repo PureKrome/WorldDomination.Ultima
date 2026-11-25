@@ -72,7 +72,7 @@ public sealed class SlotSidecar
             _sections[QuestHistoryName] = array;
         }
 
-        array.Add(new JsonObject
+        array.Add((JsonNode?)new JsonObject
         {
             [CastleName] = JsonValue.Create(entry.Castle),
             [RewardName] = JsonValue.Create(entry.Reward == QuestReward.Gem ? GemName : StrengthName),

@@ -13,5 +13,8 @@ public enum OverlayPage
     DungeonMap,
 
     /// <summary>The "Quest log" page (auto-decision #164), available when the <c>questLog</c> option is on.</summary>
-    QuestLog
+    QuestLog,
+
+    /// <summary>The "Edit character" page (U1-18, #165), only while OUT runs with a character loaded.</summary>
+    EditCharacter
 }

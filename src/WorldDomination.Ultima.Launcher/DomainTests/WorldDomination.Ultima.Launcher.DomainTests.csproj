@@ -13,6 +13,10 @@
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\OptionsDescriptorTests.cs" LinkBase="Shared" />
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\EffectiveSettingsTests.cs" LinkBase="Shared" />
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\SettingsWriterTests.cs" LinkBase="Shared" />
+    <!-- The launcher also compiles the slot storage and the character editor (U1-18), so it runs their tests too. -->
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\PlayerSlotStorageTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterFieldsTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterEditorTests.cs" LinkBase="Shared" />
     <None Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="Shouldly" />

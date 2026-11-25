@@ -62,6 +62,7 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] **In-game overlay** (#161): the `~` options overlay with pause and auto-save, see [enhancements.md](enhancements.md#overlay-key). The video adapter applies on the next start; the display and audio options (#162) register live handlers later.
 - [x] **Save slot details** (#163): the "Save slots" page of the overlay (Tab from the options), a read-only decoding of each slot with level, see [enhancements.md](enhancements.md#5-save-slot-details).
 - [x] **Dungeon map and quest log** (#164): two overlay pages (Tab) behind the `dungeonMap` and `questLog` settings (off by default). The map is recorded in the slot sidecar from every drawn dungeon view whatever the setting; the quest log uses only ported game strings. See [enhancements.md](enhancements.md#6-dungeon-map) and [8](enhancements.md#8-quest-log). Open: manual check.
+- [x] **Character editing** (#165, U1-18): the overlay "Edit character" page (in memory, written on the next OUT `Q`) and the launcher "Edit character..." action, sharing one bounded apply function; see [enhancements.md](enhancements.md#launcher-finding-games) and [formats.md](formats.md#editable-fields-and-their-bounds-port-only).
 
 ## Tooling ideas
 

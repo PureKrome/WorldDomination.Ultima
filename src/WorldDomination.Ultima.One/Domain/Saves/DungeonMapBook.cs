@@ -70,10 +70,10 @@ internal sealed class DungeonMapBook
             JsonArray rows = [];
             for (int y = 0; y < DungeonMap.Size; y++)
             {
-                rows.Add(JsonValue.Create(new string([.. Enumerable.Range(0, DungeonMap.Size).Select(x => ToChar(map.At(x, y)))])));
+                rows.Add((JsonNode?)JsonValue.Create(new string([.. Enumerable.Range(0, DungeonMap.Size).Select(x => ToChar(map.At(x, y)))])));
             }
 
-            array.Add(new JsonObject
+            array.Add((JsonNode?)new JsonObject
             {
                 [XName] = JsonValue.Create(map.EntranceX),
                 [YName] = JsonValue.Create(map.EntranceY),

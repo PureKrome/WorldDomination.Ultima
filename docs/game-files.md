@@ -171,6 +171,8 @@ So all five share a runtime, and runtime functions identified in one apply to al
 | `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | DOS transfer record, not a roster slot. OUT writes it before launching SPACE or MONDAIN (`1000:1135`) and reads it on an alternate load (`1000:03e9`). SPACE reads it on entry and writes it on landing or death; MONDAIN reads it on entry and writes it on death, not victory. See [handoff call sites](program-flow.md#call-sites-evidence). The port carries this payload in memory. | ✅ |
 | `PLAYER1.U1.json`-`PLAYER4.U1.json` (and `.bak`) | port only | OUT Q, GEN replace | Slot sidecar beside the record ([U1-15](decisions.md#decisions-for-m2-and-m3)): schema version, identity (name and seed word `0x32`) and feature sections: quest history and the dungeon maps (#164). Optional; a missing or foreign one loads as empty and is never deleted. Written with the record on Q, same staging and `.bak` rules. Not a DOS file: [format](formats.md#slot-sidecar-playernu1json-port-only) | ✅ |
 
+The launcher's "Edit character..." action (U1-18, #165) rewrites a slot record in place through the same staged write and `.bak` rules as OUT `Q`, keeping the slot sidecar; it never writes the name or seed word, and only the fields in [formats.md](formats.md#editable-fields-and-their-bounds-port-only). The save and game folders come from the port's `--check` report.
+
 ## Running the published game on Linux and macOS
 
 `./scripts/publish_game.ps1 -Runtime <rid> -OutputDirectory <dir>` publishes one self-contained single file for

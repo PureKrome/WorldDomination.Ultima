@@ -11,5 +11,17 @@
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\GameSettingsJsonContext.cs" Link="Shared\GameSettingsJsonContext.cs" />
     <!-- The options descriptor, resolver and writer (U1-14) are the game's too, for the same reason. -->
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Options\*.cs" LinkBase="Shared\Options" />
+    <!-- The slot files and the character editor (U1-18, #165): the launcher edits a slot through the same storage and the same editor as the game
+         does, so the staged write, the sidecar and the bounds are one piece of code. The read-only slot summary and its Z)tats text are not needed. -->
+    <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Saves\*.cs" LinkBase="Shared\Saves" />
+    <Compile Remove="..\..\WorldDomination.Ultima.One\Domain\Saves\PlayerSlotStorage.Summary.cs" />
+    <Compile Remove="..\..\WorldDomination.Ultima.One\Domain\Saves\SlotCharacter.cs" />
+    <Compile Remove="..\..\WorldDomination.Ultima.One\Domain\Saves\SlotDetailText.cs" />
+    <Compile Remove="..\..\WorldDomination.Ultima.One\Domain\Saves\SlotItem.cs" />
+    <Compile Remove="..\..\WorldDomination.Ultima.One\Domain\Saves\SlotState.cs" />
+    <Compile Remove="..\..\WorldDomination.Ultima.One\Domain\Saves\SlotSummary.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Gen\SaveSlot.cs" Link="Shared\Gen\SaveSlot.cs" />
+    <!-- The names the character fields label themselves with (only the names table of OUT, not its code or its other tables). -->
+    <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Out\OutData.Names.cs" Link="Shared\Out\OutData.Names.cs" />
   </ItemGroup>
 </Project>

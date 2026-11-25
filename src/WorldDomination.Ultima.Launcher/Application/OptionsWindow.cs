@@ -19,11 +19,13 @@ internal sealed class OptionsWindow : Window
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
     private readonly CheckBox _skip = new() { Content = "Skip this menu", IsEnabled = false };
     private OptionsMenu? _menu;
+    private readonly GameCheckReport? _report;
     private bool _reverting;
 
-    public OptionsWindow(UltimaOneGame game, string title, bool canStart)
+    public OptionsWindow(UltimaOneGame game, string title, bool canStart, GameCheckReport? report = null)
     {
         _game = game;
+        _report = report;
         Title = $"Options - {title}";
         Width = 560;
         SizeToContent = SizeToContent.Height;
@@ -40,6 +42,7 @@ internal sealed class OptionsWindow : Window
 
         var content = new StackPanel { Spacing = 12, Margin = new Thickness(16) };
         content.Children.Add(_options);
+        content.Children.Add(CharacterButton());
         content.Children.Add(_skip);
         content.Children.Add(new TextBlock { Text = "To see this menu again, use Options on the game list.", Foreground = Brushes.Gray });
         content.Children.Add(_error);
@@ -61,6 +64,31 @@ internal sealed class OptionsWindow : Window
                 }
             };
         };
+    }
+
+    // The "Edit character" action (U1-18): needs the save and game folders the port's --check reported.
+    private Button CharacterButton()
+    {
+        var edit = new Button { Content = "Edit character...", IsEnabled = _report is not null, HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(edit, _report is null ? "The game has not been checked yet." : "Change a saved character's race, class, sex, attributes, gold, food and items");
+        edit.Click += async (_, _) =>
+        {
+            if (_report is null)
+            {
+                return;
+            }
+
+            var menu = CharacterEditMenu.TryOpen(_report.SaveDirectory, _report.GameDirectory, out string? error);
+            if (menu is null)
+            {
+                _error.Text = error ?? "The save folder cannot be used.";
+                return;
+            }
+
+            _error.Text = string.Empty;
+            await new CharacterEditWindow(menu).ShowDialog(this);
+        };
+        return edit;
     }
 
     /// <summary>True when an option was saved (the game folder may have changed), so the caller refreshes the game's status.</summary>

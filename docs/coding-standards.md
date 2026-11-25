@@ -36,7 +36,7 @@ src\
     DomainTests\       WorldDomination.Ultima.Launcher.DomainTests.csproj
 ```
 
-The launcher never references a game assembly. Where it must share one fact with a game (the `settings.json` path and schema), it compiles that
+The launcher never references a game assembly. Where it must share one fact with a game (the `settings.json` path and schema, and the slot storage and character editor of [U1-18](decisions.md#decisions-for-m2-and-m3)), it compiles that
 game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see [game files](game-files.md#game-settings-settingsjson).
 
 - Application is the host and the exe (its name is stable); Domain is the portable core and does not reference Application or

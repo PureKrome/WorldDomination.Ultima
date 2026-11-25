@@ -23,6 +23,21 @@ public sealed class GameStatusTests
     }
 
     [Fact]
+    public void From_ReadyReport_KeepsTheReportForTheCharacterEditor()
+    {
+        // Arrange.
+        var result = GameCheckParser.Parse(new CommandResult(0, CheckJson.Ready, string.Empty));
+
+        // Act.
+        var status = GameStatus.From(result, null, Port);
+
+        // Assert.
+        status.Report.ShouldNotBeNull();
+        status.Report.SaveDirectory.ShouldBe("S");
+        GameStatus.PortNotFound(null, Port).Report.ShouldBeNull();
+    }
+
+    [Fact]
     public void From_ReportWithError_ShowsTheProblemInTheDetails()
     {
         // Arrange.

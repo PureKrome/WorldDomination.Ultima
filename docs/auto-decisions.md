@@ -355,3 +355,52 @@ quest words (`0x3a + 2 * castle`, -1), done and not yet reported (1) too, reward
 Quest log). The Tab hint on every page now names the next page.
 
 - [ ] Approved
+
+## #165: Character editing (the traced bounds and the page)
+
+Implements #143 after the option a pick above. Every bound was traced in the local Ghidra listings (segment `1000`); the catalog
+([CharacterFields](../src/WorldDomination.Ultima.One/Domain/Saves/CharacterFields.cs)) cites each one. Offered fields and bounds:
+
+| Field (record offset) | Bounds | Evidence |
+|---|---|---|
+| Race `0x10` | 0 to 3 | GEN `08bc..08c4` (the race prompt accepts A to D) |
+| Class `0x12` | 0 to 3 | GEN `0b53..0b5b` |
+| Sex `0x14` | 0 or 1 | GEN `0a21..0a3d` (A or B) |
+| Strength `0x18` | 5 to 99 | min: GEN `0e32` (allocation stops at 10), `0933` (`SUB [0a48],5`: Bobbit takes 5 from Strength); max: OUT `1b75`, `51e9`, `76a3` |
+| Agility `0x1a`, Stamina `0x1c`, Charisma `0x1e` | 10 to 99 | min: GEN `0e32`; max: OUT `1b75`, `51e9` |
+| Wisdom `0x20` | 5 to 99 | min: OUT `6324..6330` (the courtesan never takes Wisdom below 5); max as above |
+| Intelligence `0x22` | 10 to 99 | min: GEN `0e32`; max as above |
+| Coins `0x24` | 0 to 9999 | max: OUT `0774` (`award_coins`), `bdc3`; SPACE `640c`; MONDAIN `4573`. min: OUT `1c10` refuses a spend above the coins held |
+| Food `0x28` | 1 to 9999 | max: OUT `bd2b`, SPACE `6374`, MONDAIN `44d3`. min 1: OUT `8e96` (food at 0 or below is death; the redraw `bd20` clamps below zero to 0) |
+| Armour owned 1 to 5 (`0x56..0x5e`) | 0 to 255 | max: OUT `5da0`, `6b73`; min: `1ff4..2029` use armour only while not 0 |
+| Weapons owned 1 to 15 (`0x62..0x7e`) | 0 to 255 | max: OUT `1b9e`, `5ca9`, `67b8`; min: `25bc..25d0` |
+| Spells owned 1 to 10 (`0x82..0x94`) | 0 to 255 | max: OUT `6daa`; min: `1a6d..1a98` |
+| Readied weapon `0x2a` / spell `0x2c` / armour `0x2e` | 0 to 15 / 0 to 10 / 0 to 5, and owned | OUT `ba63` (`cmd_ready`): an index inside the list (`bb4a..bb51`) whose count is not 0 (`bb6a`); callers `bb99`, `bbf3`, `bbc6` |
+
+**Not offered.** Hit points and experience: the owner's Q1 answer names stats (read as the six attributes), race, class, sex, gold, food and inventory, so
+these were not asked for (their clamps exist: HP, food, experience and coins are drawn through 0 to 9999 at OUT `bc8f`, `bcfa`, `bd65`, `bdb0`; adding
+them is a one-line catalog change if wanted). Vehicles owned and the readied vehicle, gems, quests, position, the sound flag, the object table and the
+turn counter: not in Q1, and the vehicle and object table tie to the map. Element 0 of the armour, weapon and spell lists (skin, hands, Prayer): `-1` in
+a real save, always available, no bound. The name and the seed word: fixed (Q3, U1-15 identity). Every other byte is kept as it was.
+
+**Choices made, awaiting owner review.**
+
+- **Lower bounds.** The EXEs clamp the top of an attribute (99) but only the Wisdom floor is a clamp. The other minimums are the lowest value any EXE path stores
+  (GEN's allocation floor of 10, the Bobbit Strength penalty, the Wisdom floor). This reads option a slightly loosely; the alternative is to offer 1 to 99.
+- **Food starts at 1,** not at the clamp's 0, because 0 is death at the next check (`8e96`) and would destroy the character's gear (`c47c`).
+- **Race and class do not adjust attributes.** GEN adds the race and class bonuses once at creation; editing only stores the value, so nothing is changed twice.
+  The seed word was computed from Wisdom and class at creation and stays as it is (identity).
+- **Readied items must be owned,** checked only for what the edit touches (so an old save that already breaks the rule is not refused for an unrelated change). In the
+  overlay a readied item steps to the next owned one; to take away the last of the readied item, ready something else first.
+- **One apply function.** `CharacterEditor.Apply` checks a `CharacterEdit` against the catalog and writes the words. The overlay calls it through
+  `OutSession.EditCharacter` (in memory, on the running record, only while no prompt, animation, death or SPACE/MONDAIN handoff is active); the launcher
+  calls it through `CharacterSlotEditor` (read slot, apply, `PlayerSlotStorage.UpdateSlot`, the staged write and sidecar OUT `Q` uses). Same edit, same bytes
+  (tested). A value out of range is refused, never clamped.
+- **Overlay page.** "Edit character" is in the Tab cycle only while OUT runs with a character loaded. Left/Right change by 1, Shift by 10, Ctrl by 100, Home and End jump to
+  the lowest and highest. It shows "Edits are not saved until you press Q outdoors in the game." and, once edited, "Edited: written to the slot on the next Q."
+- **No quit warning.** The original has no quit command (`Q` saves and keeps playing, `5b54`), so there is no exit path in the game to warn on; closing the window loses
+  unsaved play of any kind, edits included. Documented, not warned.
+- **Launcher.** An "Edit character..." button in the game's options menu opens a window: pick a slot, change values, Save. It needs the save and game folders the port's
+  `--check` reported. It refuses a slot that now holds another character (name plus seed). Close the game first: if the game is running, its next `Q` is refused with "The confirmed save slot changed" (`VerifyOccupant`), so the edit stays on disk and the game reports an error.
+
+- [ ] Approved

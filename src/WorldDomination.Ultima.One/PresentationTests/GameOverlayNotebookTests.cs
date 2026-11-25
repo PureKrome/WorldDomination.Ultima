@@ -273,7 +273,7 @@ public sealed class GameOverlayNotebookTests
         var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1 + 1);
 
         // Assert.
-        before.ShouldBe([OverlayPage.Options]);
+        before.ShouldBe([OverlayPage.Options, OverlayPage.EditCharacter]); // The edit page is there whenever OUT runs (#165).
         harness.Overlay.Page.ShouldBe(OverlayPage.DungeonMap);
         Pixel(composer, left * 8 + 168 + 0 * 16 + 8, (top + 1 + 4) * 8 + 16 + 8).ShouldBe(Wall);
     }

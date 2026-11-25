@@ -499,6 +499,46 @@ public sealed partial class OutSession
         return index < 0 ? RawMapTile(point) : _record.Objects[index].Tile;
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the character was edited (<see cref="EditCharacter"/>) since it was loaded or last saved. The edit is only
+    /// in memory until the next <see cref="Save"/> (OUT <c>Q</c>, U1-18).
+    /// </summary>
+    public bool HasUnsavedCharacterEdits { get; private set; }
+
+    /// <summary>Gets a value indicating whether the character can be edited now: the game is not in a prompt, an animation, the death sequence or a departure.</summary>
+    public bool CanEditCharacter => CanDispatch;
+
+    /// <summary>Gets the loaded character's name, which an edit never changes.</summary>
+    public string CharacterName => _record.Name;
+
+    /// <summary>Reads a field of the running character.</summary>
+    /// <param name="field">The field.</param>
+    /// <returns>Its current value.</returns>
+    public int CharacterValue(CharacterField field) => _record.Read(field);
+
+    /// <summary>
+    /// Applies a character edit (U1-18) to the running session, in memory only: the write to the slot happens on the next <see cref="Save"/>. The
+    /// same <see cref="CharacterEditor"/> the launcher uses checks and applies it, so both produce the same bytes. Game rules are untouched.
+    /// </summary>
+    /// <param name="edit">The edit.</param>
+    /// <returns>Applied, Rejected (nothing changed) or Failed when the game is busy.</returns>
+    public CharacterEditResult EditCharacter(CharacterEdit edit)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        if (!CanEditCharacter)
+        {
+            return new CharacterEditResult.Failed("Finish what the game is doing first.");
+        }
+
+        var result = _record.Edit(edit);
+        if (result is CharacterEditResult.Applied && !edit.IsEmpty)
+        {
+            HasUnsavedCharacterEdits = true;
+        }
+
+        return result;
+    }
+
     /// <summary>Runs Q: saves the pre-command record and keeps playing. Returns an error message, or null on success.</summary>
     public string? Save()
     {
@@ -532,6 +572,7 @@ public sealed partial class OutSession
             else
             {
                 _occupant = _storage.UpdateSlot(_record.Snapshot(Turns), _occupant, _sidecar);
+                HasUnsavedCharacterEdits = false;
                 CommandLine = OutText.QuitWord + OutText.SavingGame + OutText.Saved;
                 problem = null;
             }

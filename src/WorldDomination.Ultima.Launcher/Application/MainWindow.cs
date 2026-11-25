@@ -19,6 +19,7 @@ internal sealed class MainWindow : Window
     private int _refreshId;
     private bool _busy;
     private bool _canStart;
+    private GameCheckReport? _report;
 
     public MainWindow(UltimaOneGame game)
     {
@@ -54,6 +55,7 @@ internal sealed class MainWindow : Window
         }
 
         _canStart = status.CanStart;
+        _report = status.Report;
         _status.Text = status.Summary;
         _status.Foreground = status.Kind == StatusKind.Ready ? Brushes.LimeGreen : Brushes.OrangeRed;
         ToolTip.SetTip(_info, status.DetailsText);
@@ -112,7 +114,7 @@ internal sealed class MainWindow : Window
 
             if (_flow.Step == FlowStep.OptionsMenu)
             {
-                var dialog = new OptionsWindow(_game, entry.Title, _canStart);
+                var dialog = new OptionsWindow(_game, entry.Title, _canStart, _report);
                 if (await dialog.ShowDialog<bool>(this))
                 {
                     _flow.StartFromMenu();

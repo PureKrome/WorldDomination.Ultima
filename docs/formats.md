@@ -182,6 +182,21 @@ byte-identical. UTF-8 JSON, one object:
 - OUT `Q` writes it with the record: staged, previous version kept as `PLAYERn.U1.json.bak`. Replacing a character moves
   the old sidecar to `.json.bak` and starts empty.
 
+### Editable fields and their bounds (port only)
+
+The in-game overlay and the launcher may change only these words of the record ([U1-18](decisions.md#decisions-for-m2-and-m3), [CharacterFields](../src/WorldDomination.Ultima.One/Domain/Saves/CharacterFields.cs)), each with a bound the EXEs enforce. Addresses are listing addresses in segment `1000`. Out-of-range values are refused, never clamped. The full table, the reasoning and what is not offered are in [auto-decisions.md](auto-decisions.md#165-character-editing-the-traced-bounds-and-the-page).
+
+| Offset | Field | Bounds | Enforced at |
+|---|---|---|---|
+| `0x10` / `0x12` / `0x14` | Race, class, sex | 0 to 3, 0 to 3, 0 or 1 | GEN `08bc..08c4`, `0b53..0b5b`, `0a21..0a3d` |
+| `0x18`..`0x22` | Six attributes | 5 to 99 (Strength, Wisdom), 10 to 99 (the others) | max OUT `1b75`, `51e9`, `76a3`; min GEN `0e32`, `0933`, OUT `6324..6330` |
+| `0x24` | Coins | 0 to 9999 | OUT `0774`, `bdc3`, `1c10`; SPACE `640c`; MONDAIN `4573` |
+| `0x28` | Food | 1 to 9999 | OUT `bd2b`, `8e96`; SPACE `6374`; MONDAIN `44d3` |
+| `0x56`..`0x5e`, `0x62`..`0x7e`, `0x82`..`0x94` | Armour, weapons, spells owned (index 1 up) | 0 to 255 | OUT `5da0`, `6b73`, `1b9e`, `5ca9`, `67b8`, `6daa` |
+| `0x2a` / `0x2c` / `0x2e` | Readied weapon, spell, armour | an owned index, 0 to 15 / 10 / 5 | OUT `ba63` (`bb4a..bb51`, `bb6a`) |
+
+Never edited: the name (`0x00`), the seed word (`0x32`), the first item of each list (always `-1`), hit points, experience, vehicles, gems, quests, position and the object table. Bytes outside the edited words are kept exactly.
+
 #### The seed word is written only at creation (trace)
 
 The identity relies on `0x32` never changing after GEN creates the record. Checked in the local Ghidra exports (read-only):

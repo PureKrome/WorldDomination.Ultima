@@ -16,7 +16,8 @@ public enum StatusKind
 /// <param name="Kind">The kind of summary.</param>
 /// <param name="Summary">The one-line summary, e.g. "Ready" or "Not Found".</param>
 /// <param name="Details">The tooltip lines. Empty for games that are not ported yet.</param>
-public sealed record GameStatus(StatusKind Kind, string Summary, IReadOnlyList<string> Details)
+/// <param name="Report">What the port's <c>--check</c> reported, or null when it was not run or gave none; the character editor reads the folders from it.</param>
+public sealed record GameStatus(StatusKind Kind, string Summary, IReadOnlyList<string> Details, GameCheckReport? Report = null)
 {
     /// <summary>True only when the game was checked and can start.</summary>
     public bool CanStart => Kind == StatusKind.Ready;
@@ -68,7 +69,7 @@ public sealed record GameStatus(StatusKind Kind, string Summary, IReadOnlyList<s
                 : $"Missing: {file.Name}");
         }
 
-        return new GameStatus(report.Ready ? StatusKind.Ready : StatusKind.NotFound, report.Ready ? "Ready" : "Not Found", lines);
+        return new GameStatus(report.Ready ? StatusKind.Ready : StatusKind.NotFound, report.Ready ? "Ready" : "Not Found", lines, report);
     }
 
     private static string SourceText(GameCheckReport report, GameFolder? folder) => folder?.SourceText ?? report.GameDirectorySource switch

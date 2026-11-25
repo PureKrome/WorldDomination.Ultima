@@ -109,6 +109,11 @@ internal sealed class OutRecord
         }
     }
 
+    /// <summary>Applies a character edit (U1-18) to the record in place; the object views read these same bytes, so they see it at once.</summary>
+    internal CharacterEditResult Edit(CharacterEdit edit) => CharacterEditor.Apply(_bytes, edit);
+
+    internal int Read(CharacterField field) => CharacterEditor.Read(_bytes, field);
+
     /// <summary>OUT 58bd: flips the sound word between 0 and 1 and returns the new state.</summary>
     internal bool ToggleSound()
     {
