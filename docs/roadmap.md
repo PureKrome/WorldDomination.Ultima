@@ -53,6 +53,10 @@ Status of what's done: [game-files.md](game-files.md).
 - [ ] **SPACE.EXE**: space flight, docking, combat, `*Space.Bin` / `*Fight.Bin` formats.
 - [ ] **MONDAIN.EXE**: the final encounter, `NIF.BIN` and `*Mond.Bin` formats.
 
+## Host
+
+- [x] **Launcher** (#22): [first version](enhancements.md#launcher-finding-games). Open: options menu, "Skip this menu", banner, Linux and macOS detection.
+
 ## Tooling ideas
 
 - [x] Save-file viewer/editor: [tools/U1Save.cs](../tools/U1Save.cs) (`show`, `diff`, `watch`, `set`).

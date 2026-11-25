@@ -6,16 +6,10 @@ namespace WorldDomination.Ultima.One.Domain.Launcher;
 /// <summary>
 /// The player's settings for this game, read from <c>settings.json</c>. A missing value means the default, so later options can be added without
 /// breaking old files (U1-14). Property names are not case-sensitive; comments and trailing commas are accepted so a hand-edited file is forgiving.
+/// The launcher links this file and <see cref="GameSettingsJsonContext"/> instead of re-declaring the schema.
 /// </summary>
 public sealed record GameSettings
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true
-    };
-
     /// <summary>The Ultima I game folder, or null for the default.</summary>
     [JsonPropertyName("gameDirectory")]
     public string? GameDirectory { get; init; }
@@ -25,11 +19,14 @@ public sealed record GameSettings
     {
         try
         {
-            return JsonSerializer.Deserialize<GameSettings>(json, Options);
+            return JsonSerializer.Deserialize(json, GameSettingsJsonContext.Default.GameSettings);
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    /// <summary>The file text for these settings (indented JSON, camelCase names).</summary>
+    public string ToJson() => JsonSerializer.Serialize(this, GameSettingsJsonContext.Default.GameSettings);
 }

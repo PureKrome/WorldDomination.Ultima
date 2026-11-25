@@ -66,9 +66,10 @@ dotnet test --coverage --coverage-output-format cobertura
 ```
 
 Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
-`./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>`. When the change
+`./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
+launcher test project's report; CI gates only the Ultima I Domain so far). When the change
 touches packaging or the host project, also run
-`./scripts/publish_win_x64.ps1 -OutputDirectory <new temp directory>`.
+`./scripts/publish_win_x64.ps1 -OutputDirectory <new temp directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`).
 
 A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
 and says so in the issue comment.

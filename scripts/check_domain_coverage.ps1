@@ -1,11 +1,13 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$ReportPath)
+param(
+    [Parameter(Mandatory)][string]$ReportPath,
+    [string]$AssemblyName = 'WorldDomination.Ultima.One.Domain')
 
 $ErrorActionPreference = 'Stop'
 $minimumPercent = 90
 [xml]$report = Get-Content -LiteralPath $ReportPath -Raw
-$domain = 'WorldDomination.Ultima.One.Domain'
+$domain = $AssemblyName
 $packages = @($report.SelectNodes('/coverage/packages/package'))
 if ($packages.Count -ne 1 -or $packages[0].GetAttribute('name') -cne $domain) {
     throw "Expected a Cobertura report for $domain alone."

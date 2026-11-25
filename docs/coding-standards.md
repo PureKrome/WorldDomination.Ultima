@@ -4,15 +4,15 @@ These rules are **strict**. Deviations require an explicit note in the commit me
 
 **Ultima I M1:** Use the layout in section 2 and keep the WinForms host. The M1
 release is a Windows x64 single file; cross-platform verification applies to
-Domain and its tests, not the WinForms executable. The multi-game launcher and
-portable packaging rules describe future work. See the [decision register](decisions.md).
+Domain and its tests, not the WinForms executable. The launcher is built (win-x64
+only); the portable packaging rules still describe future work. See the [decision register](decisions.md).
 
 ## 1. Workspace and naming
 
 - Workspace / solution: `WorldDomination.Ultima`.
 - Each game is a port with its own namespace root: `WorldDomination.Ultima.One`, later `.Two`, `.Three`, ...
 - When a second consumer needs shared code (engine, rendering, asset readers, launcher contracts), it belongs in `WorldDomination.Ultima.Shared`. Game assemblies may depend on Shared; **Shared never depends on a game**; games never depend on each other.
-- A future launcher (`WorldDomination.Ultima.Launcher`) shows a game-selection menu (1, 2, 3 ...) and loads games through a Shared `IGame` contract.
+- The launcher (`WorldDomination.Ultima.Launcher`) lists games from a plain `GameCatalog` and starts each game as a separate exe ([U1-10](decisions.md#decisions-for-m2-and-m3)). It has no game assembly reference and there is no `IGame` contract.
 
 ## 2. Folder structure
 
@@ -28,7 +28,14 @@ src\
     Application\       WorldDomination.Ultima.One.Application.csproj
     Domain\            WorldDomination.Ultima.One.Domain.csproj
     DomainTests\       WorldDomination.Ultima.One.DomainTests.csproj
+  WorldDomination.Ultima.Launcher\
+    Application\       WorldDomination.Ultima.Launcher.Application.csproj   (Avalonia, code-only UI, thin)
+    Domain\            WorldDomination.Ultima.Launcher.Domain.csproj        (UI-free launcher logic)
+    DomainTests\       WorldDomination.Ultima.Launcher.DomainTests.csproj
 ```
+
+The launcher never references a game assembly. Where it must share one fact with a game (the `settings.json` path and schema), it compiles that
+game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see [game files](game-files.md#game-settings-settingsjson).
 
 - Application is the host; Domain is the portable core and does not reference Application.
 - Add a sibling `ApplicationTests` project only when there are Application tests.
@@ -126,7 +133,10 @@ if (problem is not null)
 
 - Goal: **a single published asset that runs on Windows, Linux and macOS** (portable, RID-agnostic, framework-dependent). No per-OS builds unless a dependency makes it impossible; if so, record that in the commit message.
 - Native/UI dependencies must be cross-platform.
-- All games ship in the same published artifact (Launcher + Shared + each game assembly). Games are separate assemblies so any can be dropped from the build later.
+- The launcher (Avalonia) is currently published win-x64 only, as a trimmed, compressed, self-contained single file
+  (`scripts/publish_launcher_win_x64.ps1`). Trim warnings are errors, so it must stay trim-clean: code-only UI, source-generated JSON, no
+  reflection bindings.
+- Games and the launcher are separate exes published into one folder; the launcher finds a game's exe beside itself. Any game can be dropped from the folder later.
 - **Original game assets are never committed or bundled** (copyright). Users supply their own game files; the `.BIN` data is read from them, while EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)); the launcher configures the location per game (see `docs\game-files.md`).
 
 ## 7. Process

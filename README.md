@@ -15,7 +15,7 @@ C:\Program Files (x86)\Steam\steamapps\common\Ultima I
 ## Run the port
 
 The solution lives at [WorldDomination.Ultima.slnx](./WorldDomination.Ultima.slnx) in the repository root.
-The Windows build covers the [ULTIMA.EXE launcher](docs/exe/ULTIMA.EXE.md):
+The Windows build covers the [DOS launcher (ULTIMA.EXE)](docs/exe/ULTIMA.EXE.md):
 the loading screen, Origin logo dissolve, two attract-mode text screens,
 animated castle, and title with credits. Press a key during the intro to go to
 the title at the next original keyboard poll. After the credits, the
@@ -130,6 +130,18 @@ data stays separate):
 dotnet publish .\src\WorldDomination.Ultima.One\Application -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
 ```
 
+The game launcher (a separate Avalonia app, [first version](docs/enhancements.md#launcher-finding-games))
+lists the games, shows whether Ultima I can start, lets you pick the game folder and starts the game:
+
+```powershell
+dotnet run --project .\src\WorldDomination.Ultima.Launcher\Application
+.\scripts\publish_launcher_win_x64.ps1 -OutputDirectory .\work\launcher
+```
+
+It expects the game exe (`WorldDomination.Ultima.One.Application.exe`) in the same folder, so copy the
+published launcher next to a published game. For `dotnet run`, build the game first and copy its exe
+beside the launcher's build output.
+
 The faithful port will keep each DOS module in one application. The Windows
 host handles the display, input and clock; the platform-neutral core exposes
 the intro and GEN state, save-name parsing, and typed handoffs without WinForms dependencies. The separate
@@ -140,9 +152,10 @@ clients; there is no networking in this milestone.
 
 | Path | Contents |
 |---|---|
-| [Domain](src/WorldDomination.Ultima.One/Domain/) | Platform-neutral launcher and GEN state, graphics, and handoffs |
+| [Domain](src/WorldDomination.Ultima.One/Domain/) | Platform-neutral DOS launcher (intro) and GEN state, graphics, and handoffs |
 | [Application](src/WorldDomination.Ultima.One/Application/) | Windows host for the faithful port |
 | [DomainTests](src/WorldDomination.Ultima.One/DomainTests/) | xUnit v3 / MTP v2 tests with synthetic fixtures |
+| [src/WorldDomination.Ultima.Launcher/](src/WorldDomination.Ultima.Launcher/) | The shared game launcher: Avalonia `Application`, UI-free `Domain` and its `DomainTests` |
 | [Decision register](docs/decisions.md) | Accepted choices, open proposals, and GitHub issue workflow |
 | [docs/roadmap.md](docs/roadmap.md) | What's left to reverse-engineer, with leads |
 | [docs/how-the-docs-link.md](docs/how-the-docs-link.md) | How the docs trace back to `functions.csv`, `decompiled.c`, `listing.asm` and the raw EXE bytes |

@@ -97,7 +97,8 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 
 The game folder is chosen in this order: the `--game-dir` command-line flag (for that run only), then `gameDirectory` in `settings.json`, then the
 Steam default. The chosen folder always goes through the same startup checks above. A missing file, an unreadable file, invalid JSON or a `gameDirectory` that is not a full path gives the
-defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand) or the M3 launcher writes it.
+defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand) or the [launcher](enhancements.md#launcher-finding-games) writes it. The launcher
+compiles the game's `SettingsLocation`, `GameSettings` and `GameSettingsJsonContext` source files instead of re-declaring the path and schema, so they cannot drift.
 Saves are not affected: they stay at the [U1-07](decisions.md#u1-07-m1-save-storage) default or `--save-dir`.
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known

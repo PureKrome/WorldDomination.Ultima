@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/WorldDomination.Ultima.Launcher/">
+    <Project Path="src/WorldDomination.Ultima.Launcher/Application/WorldDomination.Ultima.Launcher.Application.csproj" />
+    <Project Path="src/WorldDomination.Ultima.Launcher/Domain/WorldDomination.Ultima.Launcher.Domain.csproj" />
+    <Project Path="src/WorldDomination.Ultima.Launcher/DomainTests/WorldDomination.Ultima.Launcher.DomainTests.csproj" />
+  </Folder>
   <Folder Name="/WorldDomination.Ultima.One/">
     <Project Path="src/WorldDomination.Ultima.One/Application/WorldDomination.Ultima.One.Application.csproj" />
     <Project Path="src/WorldDomination.Ultima.One/Domain/WorldDomination.Ultima.One.Domain.csproj" />

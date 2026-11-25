@@ -116,9 +116,10 @@ To be recorded as a revision of [U1-02](decisions.md):
 
 **Goal:** one place to configure and start the game.
 
-**Today:** the DOS intro is the launcher ([U1-05](decisions.md)), and configuration is CLI-only
-(`--game-dir`, `--save-dir`, `--video cga|ega|tandy`). [U1-04](decisions.md) proposes a JSON
-settings sidecar but explicitly defers a settings UI.
+**Today:** the DOS intro runs inside the game ([U1-05](decisions.md)). The game reads an optional
+`settings.json` ([game-files.md](game-files.md#game-settings-settingsjson)), which the
+[launcher](#launcher-finding-games) edits (`gameDirectory` only). `--save-dir` and `--video cga|ega|tandy`
+stay CLI-only; `--game-dir` overrides the file for one run.
 
 ### Flow (owner's direction, 2026-11-22)
 
@@ -213,7 +214,7 @@ Checked against the original key handling:
 
 ### Launcher: finding games
 
-The launcher has its own settings, chiefly **where each original game is installed**.
+The launcher will have its own settings, chiefly **where each original game is installed** (today that choice is kept in each game's `settings.json`).
 
 - **Auto-detect** in order: Steam (library folders), then GOG (Galaxy/installer locations), per OS.
 - **Custom folders:** the player can point any game at any folder; a custom choice always wins over
@@ -222,6 +223,24 @@ The launcher has its own settings, chiefly **where each original game is install
 - **Disabled entries with a reason**, for example: "Original game files not found. Set the folder
   in Settings.", "Folder is missing CASTLE.16", or "Not yet available" for unported games.
 - Starts the chosen game's app with its location. The game apps ship beside the launcher.
+
+**First version (#22, Avalonia).** `src/WorldDomination.Ultima.Launcher/` (owner answers on #22):
+
+- A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
+  "Coming Soon" with no settings and no start. No banners or images.
+- Ultima I's status comes from running the game exe beside the launcher with `--check` (plus `--game-dir` when the launcher has a folder) and
+  reading the JSON ([check mode](game-files.md#check-mode---check)): "Ready", "Not Found" or "Cannot check", with an (i) tooltip listing the game
+  folder and where it came from, the save folder, the settings file, and the missing programs and files.
+- The cog opens a settings dialog with a folder picker only. Saving writes the game's `settings.json` (temp file, then replace; folders are
+  created), then refreshes the status. A `settings.json` that exists but cannot be read is never overwritten: the dialog says so instead. The launcher never writes into a game install and has no `settings.json` of its own yet (nothing to store).
+- Folder precedence (U1-10): the folder chosen in Settings, then Steam, then GOG. Steam: registry `SteamPath` (falling back to the machine-wide `InstallPath` when it is missing or blank), `libraryfolders.vdf`, then
+  `appmanifest_3067480.acf` (the app id of "Ultima I: The First Age of Darkness", read from a local Steam install) and its `installdir`. GOG:
+  the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
+  Detection is Windows only for now.
+- Start runs the game exe with `--game-dir <folder>` and leaves it running.
+- Not built yet: the options menu, "Skip this menu", the rotating banner (copyright is an open point on #22), Linux and macOS detection.
+- Published as a trimmed, compressed, self-contained win-x64 single file with `scripts/publish_launcher_win_x64.ps1`. It expects the game exe
+  (`WorldDomination.Ultima.One.Application.exe`) in the same folder.
 
 ### Game-specific options (Ultima I)
 
