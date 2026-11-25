@@ -191,3 +191,11 @@ clients; there is no networking in this milestone.
   ```
   ./tools/ghidra-export.ps1
   ```
+
+## Licence
+
+The port, tools and documentation are licensed under the [GNU General Public License v3.0](LICENSE).
+
+*Ultima I: The First Age of Darkness* is © 1986 Origin Systems, Inc. and © Electronic Arts Inc. This project
+is not affiliated with or endorsed by Electronic Arts or Origin. No original game files are included; you need
+your own copy (for example from Steam or GOG). See [NOTICE](NOTICE) for details.
