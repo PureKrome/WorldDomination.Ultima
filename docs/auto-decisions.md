@@ -240,3 +240,19 @@ The sidecar (`PLAYERn.U1.json`) follows U1-15. These finer points had no rule, s
 **F. A locked or unreadable old sidecar on character replacement is left in place** (picked) rather than blocking the replacement. It is ignored by identity mismatch.
 
 - [ ] Approved (A to F)
+
+## Port differences recorded overnight
+
+Each of these is a row in [bugs_and_differences.md](bugs_and_differences.md#deliberate-port-differences),
+marked pending your approval. Approve here, or say which ones to change.
+
+| Row | Issue | What differs | Why it was accepted for now |
+|---|---|---|---|
+| D4 | #139 | SPACE lift-off countdown glyphs: whether DOS repaints a glyph cell's background is unknown; the port draws lit pixels only. | The decompile does not settle it; the visible difference is a few pixels at most. |
+| D5 | #140 | Hyperjump warp pacing is calibrated to DOSBox `cycles=500` from instruction counts (about 5.6 s). | DOS has no timing of its own here; same rule as sound (U1-13). |
+| D6 | #149 | MONDAIN intro: the OUT view ring shows OUT's resting tile frame; an animated tile may be in a different frame. | The port does not keep OUT's exact animation phase across the handoff. |
+| D7 | #154 | Game text font is Cascadia Mono 8x8 masks (revises U1-19, see M2-Q2). | Consolas cannot ship cross-platform. |
+| D8 | #168 | SPACE fatal HP/food readout is shown for about one paint; DOS leaves it up through the exec and OUT's load. | The port has no exec or disk load to wait on. |
+| D9 | #171 | ULTIMA curtain reveal pacing calibrated to DOSBox `cycles=500` (about 1 s). | Same rule as D5. |
+
+- [ ] Approved (D4 to D9)
