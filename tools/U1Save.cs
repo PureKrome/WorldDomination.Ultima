@@ -8,7 +8,8 @@
 //   dotnet run tools/U1Save.cs -- fields                            list field names usable with 'set'
 //
 // <field> is a name from 'fields' (e.g. coins, hp, food, weapons[6], quests[2], objects[3].hp) or a raw offset (0xb0).
-// 'set' writes a timestamped .bak next to the save first, unless --out is given.
+// 'set' writes a timestamped .bak next to the save first, unless --out is given, and deletes its older timestamped
+// backups of that save. The game's own <save>.bak is never touched.
 // Item/race/class names are read from OUT.EXE when it sits next to the save; otherwise indices are shown.
 // Layout and evidence: docs/formats.md#player-record.
 
@@ -190,6 +191,17 @@ static void Set(string path, string field, string value, string outPath)
         string bak = $"{path}.{DateTime.Now:yyyyMMdd-HHmmss}.bak";
         File.Copy(path, bak);
         Console.WriteLine($"backup: {bak}");
+
+        // Keep only the newest timestamped backup. The pattern never matches the game's own <save>.bak.
+        string dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        foreach (string old in Directory.EnumerateFiles(dir, $"{Path.GetFileName(path)}.????????-??????.bak"))
+        {
+            if (!string.Equals(Path.GetFileName(old), Path.GetFileName(bak), StringComparison.OrdinalIgnoreCase))
+            {
+                File.Delete(old);
+                Console.WriteLine($"removed old backup: {old}");
+            }
+        }
     }
     File.WriteAllBytes(target, d);
     Console.WriteLine($"wrote {target}");
