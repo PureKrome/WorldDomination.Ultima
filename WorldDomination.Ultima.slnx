@@ -8,5 +8,7 @@
     <Project Path="src/WorldDomination.Ultima.One/Application/WorldDomination.Ultima.One.Application.csproj" />
     <Project Path="src/WorldDomination.Ultima.One/Domain/WorldDomination.Ultima.One.Domain.csproj" />
     <Project Path="src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj" />
+    <Project Path="src/WorldDomination.Ultima.One/Presentation/WorldDomination.Ultima.One.Presentation.csproj" />
+    <Project Path="src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj" />
   </Folder>
 </Solution>

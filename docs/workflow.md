@@ -71,7 +71,9 @@ dotnet test --coverage --coverage-output-format cobertura
 
 Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
 `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
-launcher test project's report; CI gates both). When the change
+launcher test project's report; CI gates both). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
+and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura`
+(its `coverage.settings.xml` leaves Domain out of that report; CI does not gate it yet). When the change
 touches packaging or the host project, also run
 `./scripts/publish_win_x64.ps1 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`). Both replace a
 previous publish (a folder holding only that exe, `LICENSE` and `NOTICE`, or an empty one) and refuse any other existing folder.

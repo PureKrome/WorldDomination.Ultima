@@ -9,7 +9,6 @@ internal sealed partial class LauncherWindow
     private const int SpaceKeyboardCapacity = 15;
     private const int SpaceRetracesPerSecond = 60;
     private readonly Queue<byte> _spaceKeys = new(SpaceKeyboardCapacity);
-    private readonly byte[] _spacePixels = new byte[SpaceFlightSession.PixelCount];
     private SpaceFlightSession? _space;
     private string? _spaceLoadError;
     private long _spaceClock, _spacePolls;
@@ -17,7 +16,6 @@ internal sealed partial class LauncherWindow
     private bool _spaceFrontStarted;
     private int _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
     private SpaceLiftOff? _spaceLiftOff;
-    private int[]? _spaceLiftOffBand; // OUT's pixels under the SPACE log rows when the countdown began
 
     // 3a4e: one countdown step per 18 BIOS ticks (none after a key), then flight starts.
     private void AdvanceSpaceLiftOff()
@@ -320,7 +318,6 @@ internal sealed partial class LauncherWindow
 
         _space = null;
         _spaceLiftOff = null;
-        _spaceLiftOffBand = null;
         _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
         _spaceScanClock = null;
         _spaceKeys.Clear();
@@ -372,21 +369,5 @@ internal sealed partial class LauncherWindow
     {
         byte key = ReadSpaceKey();
         return key == 0xff ? (byte)0 : key;
-    }
-
-    private void DrawSpacePixels(ReadOnlySpan<int> palette)
-    {
-        if (_space is null)
-        {
-            Array.Fill(_rgb, palette[0]);
-            return;
-        }
-
-        _speaker.Play(_space.TakeSounds());
-        _space.CopyPixels(_spacePixels);
-        for (int i = 0; i < _spacePixels.Length; i++)
-        {
-            _rgb[i] = palette[_spacePixels[i]];
-        }
     }
 }

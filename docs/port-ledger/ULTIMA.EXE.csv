@@ -97,9 +97,9 @@ address,size,name,status,port,note
 1000:33ce,11,sbrk_core,runtime,,sbrk_core; no direct callers
 1000:33da,157,sbrk,runtime,,sbrk
 1000:3478,109,detect_video,host,Program.ParseOptions,BIOS/ROM adapter detection replaced by --video option (default EGA); no mono-EGA refusal
-1000:34e5,27,set_cursor,host,LauncherWindow.DrawText,BIOS cursor position replaced by ScreenText column/row
+1000:34e5,27,set_cursor,host,PixelBuffer.DrawText,BIOS cursor position replaced by ScreenText column/row
 1000:3500,53,set_mode_cga,host,LauncherAssets.Palette,BIOS mode 4 palette 1 (black/cyan/magenta/grey) reproduced as CgaPalette
-1000:3535,49,print_string,host,LauncherWindow.DrawText,"BIOS teletype text; port uses Consolas, not the BIOS 8x8 ROM font"
+1000:3535,49,print_string,host,PixelBuffer.DrawText,"BIOS teletype text; port uses Consolas, not the BIOS 8x8 ROM font"
 1000:3566,664,fill_rect,host,LauncherSession.Clear,Video-memory rectangle fill; screen clears map to Clear and text clears in Tick
 1000:37fe,28,to_upper,ported,LauncherSession..ctor,'C' or 'c' first char of argument forces CGA
 1000:381a,33,draw_line,host,LauncherSession..ctor,Line primitive; only use (horizontal loading bands) filled directly

@@ -9,7 +9,7 @@ function has been ported, so nothing in the original EXE is missed.
 | `size` | Bytes, from the export |
 | `name` | Our name from [../symbols/](../symbols/) if any, else Ghidra's `FUN_` name |
 | `status` | One of the values below |
-| `port` | Where the behaviour lives: `Type.Member` in the Domain or Application project |
+| `port` | Where the behaviour lives: `Type.Member` in the Domain, Presentation or Application project |
 | `note` | What is missing, why it is not ported, or what blocks it |
 
 | Status | Meaning |

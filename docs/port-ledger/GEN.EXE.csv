@@ -4,8 +4,8 @@ address,size,name,status,port,note
 1000:03dc,13,FUN_1000_03dc,runtime,,rt_fatal_error: INT 21h AH=09 message then AH=4Ch exit(1)
 1000:03e9,161,FUN_1000_03e9,host,"LauncherSession.Adapter, GenText.GenText","Video init: adapter detect, colour vars da6/da8/daa/dac, CGA override, mode set. Port uses launcher's adapter and palette"
 1000:048a,296,FUN_1000_048a,ported,"GenFrame.DrawNotches","Corner notches: four black diagonals and six corner pixels at the top and the same at the bottom, on the GEN screens that end at row 199; 3ad7 draws only the top half (GenBorder.Paint) and OUT never calls 048a"
-1000:05b2,190,FUN_1000_05b2,ported,LauncherWindow.DrawFrame,GEN border fill (da8) and edge rectangle 7..312 x 7..192; corner notches are 048a
-1000:0670,75,FUN_1000_0670,ported,LauncherWindow.DrawFrame,Clears interior and restores top border over the heading; port redraws whole frame per screen; edge line stays under the heading as in DOS
+1000:05b2,190,FUN_1000_05b2,ported,FrameComposer.Compose,GEN border fill (da8) and edge rectangle 7..312 x 7..192; corner notches are 048a
+1000:0670,75,FUN_1000_0670,ported,FrameComposer.Compose,Clears interior and restores top border over the heading; port redraws whole frame per screen; edge line stays under the heading as in DOS
 1000:06bb,237,main_menu,ported,"GenText.Lines, GenSession.PressKey","Menu text ported to GenData, positions/colours in GenText; A/B case-insensitive; Q returns but main loops (port ignores Q, same effect)"
 1000:07a8,58,FUN_1000_07a8,ported,GenText.CreationLines,Redraws attribute value at col 28 width 2; colour dac (accent) in GenText
 1000:07e2,427,FUN_1000_07e2,ported,"GenCreation.PressKey, GenCreation.ApplyRaceBonus, GenText.Lines","Race A-D bonuses, 'Race: X' at (14,13); all text colour dac"
@@ -88,22 +88,22 @@ address,size,name,status,port,note
 1000:3415,11,FUN_1000_3415,runtime,,sbrk wrapper; no callers
 1000:3421,157,FUN_1000_3421,runtime,,sbrk core
 1000:34bf,109,FUN_1000_34bf,host,LauncherSession.Adapter,"Adapter detect (BIOS model byte, 'Tandy' ROM scan, INT 10h EGA query); port uses launcher's choice"
-1000:352c,27,set_cursor,host,LauncherWindow.DrawText,set_cursor: BIOS INT 10h; host positions text via ScreenText
+1000:352c,27,set_cursor,host,PixelBuffer.DrawText,set_cursor: BIOS INT 10h; host positions text via ScreenText
 1000:3547,53,FUN_1000_3547,host,LauncherAssets.Palette,CGA mode set and colour-select port 3d8
-1000:357c,29,FUN_1000_357c,host,LauncherWindow.DrawText,BIOS teletype single char with colour
-1000:3599,49,print_string,host,LauncherWindow.DrawText,print_string: BIOS teletype string
-1000:35ca,664,fill_rect,host,LauncherWindow.DrawFrame,fill_rect pixel fill; host uses Graphics.FillRectangle
+1000:357c,29,FUN_1000_357c,host,PixelBuffer.DrawText,BIOS teletype single char with colour
+1000:3599,49,print_string,host,PixelBuffer.DrawText,print_string: BIOS teletype string
+1000:35ca,664,fill_rect,host,FrameComposer.Compose,fill_rect pixel fill; host uses PixelBuffer.FillRect
 1000:3862,28,to_upper,ported,"GenCreation.PressKey, GenSession.PressKey",ASCII-only uppercase for menu choices
 1000:387e,162,FUN_1000_387e,ported,"GenFrame.DrawCap, GenText.Caps","Left arrow cap: glyph 10h in da8 plus da6 outline and da8 edge, at heading and row markers"
 1000:3920,165,FUN_1000_3920,ported,"GenFrame.DrawCap, GenText.Caps","Right arrow cap: glyph 11h in da8 plus da6 outline and da8 edge, at heading and row markers"
 1000:39c5,55,FUN_1000_39c5,host,LauncherWindow.PressGenKey,"Wait for key with blinking cursor; host key events, static '_' only on menu and name prompts"
-1000:39fc,33,FUN_1000_39fc,host,LauncherWindow.DrawFrame,Line draw wrapper; host uses Graphics.DrawRectangle
-1000:3a1d,186,FUN_1000_3a1d,host,LauncherWindow.DrawFrame,Bresenham line drawing
-1000:3ad7,436,FUN_1000_3ad7,ported,"GenBorder.Paint, LauncherWindow.PaintGenBorder, MondainFrame","Loading frame (bars y 0..158, edge lines, line at y 0x9f, status split at x 0xf1/0xf6 to y 199, top notches only): one shared Domain painter drawn on the OutHandoff screen and kept under OUT and MONDAIN, which set no video mode (see OUT.EXE.md and MONDAIN.EXE.md)"
+1000:39fc,33,FUN_1000_39fc,host,FrameComposer.Compose,Line draw wrapper; host uses PixelBuffer.DrawRect
+1000:3a1d,186,FUN_1000_3a1d,host,FrameComposer.Compose,Bresenham line drawing
+1000:3ad7,436,FUN_1000_3ad7,ported,"GenBorder.Paint, FrameComposer.PaintGenBorder, MondainFrame","Loading frame (bars y 0..158, edge lines, line at y 0x9f, status split at x 0xf1/0xf6 to y 199, top notches only): one shared Domain painter drawn on the OutHandoff screen and kept under OUT and MONDAIN, which set no video mode (see OUT.EXE.md and MONDAIN.EXE.md)"
 1000:3c8b,152,FUN_1000_3c8b,host,GenText.CreationLines,Print padded decimal number; host uses string formatting
 1000:3d23,30,FUN_1000_3d23,host,GenText.CreationLines,Teletype digit helper for 3c8b
-1000:3d41,32,FUN_1000_3d41,host,LauncherWindow.DrawFrame,Plot pixel (CGA/Tandy/EGA video memory)
-1000:3d61,250,FUN_1000_3d61,host,LauncherWindow.DrawFrame,Plot pixel inner routine
+1000:3d41,32,FUN_1000_3d41,host,FrameComposer.Compose,Plot pixel (CGA/Tandy/EGA video memory)
+1000:3d61,250,FUN_1000_3d61,host,FrameComposer.Compose,Plot pixel inner routine
 1000:3e5e,25,FUN_1000_3e5e,host,,Tick delay wrapper (key poll/cursor blink pacing)
 1000:3e77,59,FUN_1000_3e77,host,,Wait N timer ticks via INT 1Ch hook
 1000:3ec4,41,FUN_1000_3ec4,ported,InitialPlayerRecord.TimeSeed,DOS time seed shift/sum/XOR 0x91eb mask 0x0fff

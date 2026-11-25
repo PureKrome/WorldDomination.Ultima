@@ -52,9 +52,10 @@ These apply to every enhancement below.
 **Goal:** run on Windows, Linux and macOS. Spike findings for MonoGame DesktopGL on .NET 11 and
 single-file publish: [m2-spike.md](m2-spike.md).
 
-**Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` draws
-a 320×200 `Bitmap` scaled to 4:3 with nearest-neighbour filtering on a 15 ms WinForms timer.
-`Domain` is already host-independent, so only the host is replaced. [U1-02](decisions.md) already
+**Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` blits the
+320×200 frame that the portable `Presentation` library composes (#151), scaled to 4:3 with
+nearest-neighbour filtering on a 15 ms WinForms timer. Input, timers and audio are still in
+`LauncherWindow` (#152, #153). `Domain` and `Presentation` are host-independent, so only the host is replaced. [U1-02](decisions.md) already
 lists "MonoGame or another portable host" as an open decision.
 
 **What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
@@ -84,8 +85,12 @@ Shape the host so the choice is swappable:
 
 ```text
 Domain           rules, state, formats (unchanged)
-Application      host-neutral: frame composition into a 320×200 indexed buffer, input mapping, audio events
-Host.<Library>   window, texture upload, scaling, keyboard, audio output, packaging
+Presentation     portable library: frame composition into a 320×200 RGB buffer through software primitives and
+                 glyph masks (IGlyphSource, with a `top` row offset so Consolas descenders keep their pixels;
+                 the #154 Cascadia 8×8 masks return top = 0); later input routing, the DOS clock and the audio queue
+Application      the exe, whose name stays stable for the launcher and `executablePath`: window, texture upload,
+                 scaling, keyboard, timers, audio output, packaging. WinForms today, MonoGame later
+                 (auto-decision M2-Q1 b: no separate Host project)
 ```
 
 ### Cross-platform details to settle

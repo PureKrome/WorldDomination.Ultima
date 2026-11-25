@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Text;
 using WorldDomination.Ultima.One.Domain.Gen;
@@ -9,6 +8,7 @@ using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Out.Dungeons;
 using WorldDomination.Ultima.One.Domain.Saves;
+using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -31,14 +31,9 @@ internal sealed partial class LauncherWindow : Form
     private bool _loadingSkipped;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Bitmap _frame = new(LauncherSession.Width, LauncherSession.Height, PixelFormat.Format32bppRgb);
-    private readonly int[] _rgb = new int[LauncherSession.Width * LauncherSession.Height];
-    private readonly Font _font = new("Consolas", 10, GraphicsUnit.Pixel);
-    private readonly StringFormat _glyphFormat = new(StringFormat.GenericTypographic)
-    {
-        Alignment = StringAlignment.Center,
-        LineAlignment = StringAlignment.Center,
-        FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip
-    };
+    private readonly GdiGlyphSource _glyphs = new();
+    private readonly FrameComposer _composer;
+    private readonly FrameScene _scene;
     private long _processedTicks;
     private long _outClockStart;
     private long _processedOutTicks;
@@ -46,12 +41,13 @@ internal sealed partial class LauncherWindow : Form
     private GenSession? _gen;
     private GenText? _genText;
     private OutSession? _out;
-    private readonly byte[] _outPixels = new byte[OutSession.ViewWidth * OutSession.ViewHeight];
     private readonly PcSpeakerPlayer _speaker = new();
 
     public LauncherWindow(LauncherSession session, string gameDirectory, PlayerSlotStorage storage)
     {
         _session = session;
+        _scene = new FrameScene(session);
+        _composer = new FrameComposer(_glyphs);
         _gameDirectory = gameDirectory;
         _storage = storage;
         Icon = Environment.ProcessPath is { } exe ? Icon.ExtractAssociatedIcon(exe) : null;
@@ -640,244 +636,82 @@ internal sealed partial class LauncherWindow : Form
         };
     }
 
-    // 3ad7 in the adapter's frame (DS:2042) and bright (DS:2040) colours.
-    private void PaintGenBorder(ReadOnlySpan<int> palette) => GenBorder.Paint(
-        _rgb,
-        palette[_gen?.Adapter == VideoAdapter.Cga ? 2 : 1],
-        palette[^1],
-        palette[0]);
-
-    // 3ade: SPACE sets no video mode and clears nothing before the lift-off countdown (3a4e), so OUT's last frame stays
-    // on screen under it until the first SPACE draw.
-    private bool ShowsSpaceLiftOffOverOut =>
-        _out?.PendingSpaceDeparture is not null && _space is null && _spaceLoadError is null;
-
-    private bool ShowsSpaceView => _out?.PendingSpaceDeparture is not null && !ShowsSpaceLiftOffOverOut;
-
-    private void DrawFrame()
+    // Copies the host-held state that the composer reads. The sessions are shared, not copied.
+    private void SyncScene()
     {
-        var indices = _session.Pixels;
-        var palette = _session.Palette;
+        _scene.Gen = _gen;
+        _scene.GenText = _genText;
+        _scene.Out = _out;
+        _scene.OutCursorPhase = _outCursorPhase;
+        _scene.Space = _space;
+        _scene.SpaceLoadError = _spaceLoadError;
+        _scene.SpaceLiftOff = _spaceLiftOff;
+        _scene.Mondain = _mondain;
+        _scene.MondainAssets = _mondainAssets;
+        _scene.MondainLoadError = _mondainLoadError;
+        _scene.MondainAdapter = _mondainAdapter;
+        _scene.MondainPrompt = _mondainPrompt switch
+        {
+            Keys.A => MondainPromptKind.Attack,
+            Keys.C => MondainPromptKind.Cast,
+            Keys.R => MondainPromptKind.Ready,
+            _ => MondainPromptKind.None
+        };
+        _scene.MondainEquipment = _mondainEquipment;
+        _scene.MondainIntro = _mondainIntro;
+        _scene.MondainStats = _mondainStats;
+        _scene.MondainStatsPage = _mondainStatsPage;
+        _scene.MondainFlashing = MondainFlashing;
+        _scene.MondainCursorPhase = _mondainCursorPhase;
+    }
+
+    // The sound queues drain with each drawn frame, as they did when the drawing took them.
+    private void PlayFrameSounds()
+    {
         if (_gen is null)
         {
-            for (int i = 0; i < indices.Length; i++)
-            {
-                _rgb[i] = palette[indices[i]];
-            }
+            return;
         }
-        else if (ShowsSpaceView)
+
+        if (_scene.ShowsSpaceView)
         {
-            DrawSpacePixels(palette);
+            if (_space is { } space)
+            {
+                _speaker.Play(space.TakeSounds());
+            }
         }
         else if (_out is { PendingMondainDeparture: not null })
         {
-            DrawMondainPixels(palette);
+            if (_mondain is { } encounter && _mondainAssets is not null)
+            {
+                _speaker.Play(encounter.TakeSounds());
+            }
         }
         else if (_out is { } overworld)
         {
-            // OUT view starts at (8, 8) in the shared 320 × 200 frame.
-            const int border = 8;
-            Array.Fill(_rgb, palette[0]);
-
-            // GEN 3ad7 drew the whole frame before it launched OUT; OUT clears only the view and the message area.
-            PaintGenBorder(palette);
-            overworld.DrawView(_outPixels);
             _speaker.Play(overworld.TakeSounds());
-            for (int y = 0; y < OutSession.ViewHeight; y++)
-            {
-                for (int x = 0; x < OutSession.ViewWidth; x++)
-                {
-                    _rgb[(y + border) * _frame.Width + x + border] = palette[_outPixels[y * OutSession.ViewWidth + x]];
-                }
-            }
         }
-        else if (_gen is { Screen: GenScreen.OutHandoff } && _genText is not null)
-        {
-            // GEN 1000:1643 clears the screen, then 1000:3ad7 draws the loading frame.
-            Array.Fill(_rgb, palette[0]);
-            PaintGenBorder(palette);
-        }
-        else
-        {
-            Array.Fill(_rgb, palette[0]);
-        }
+    }
 
+    private void DrawFrame()
+    {
+        SyncScene();
+        _composer.Compose(_scene);
+        PlayFrameSounds();
+        var pixels = _composer.Buffer.Pixels;
         var bounds = new Rectangle(0, 0, _frame.Width, _frame.Height);
         var data = _frame.LockBits(bounds, ImageLockMode.WriteOnly, _frame.PixelFormat);
         try
         {
-            Marshal.Copy(_rgb, 0, data.Scan0, _rgb.Length);
+            Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
         }
         finally
         {
             _frame.UnlockBits(data);
         }
 
-        using var graphics = Graphics.FromImage(_frame);
-        graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-        if (ShowsSpaceView)
-        {
-            DrawSpaceText(graphics, palette);
-        }
-        else if (_out?.PendingMondainDeparture is not null)
-        {
-            DrawMondainText(graphics, palette);
-        }
-        else if (_gen is { Screen: GenScreen.OutHandoff } && _out is null && _genText is { } loadingText)
-        {
-            foreach (var line in loadingText.Lines(_gen))
-            {
-                DrawText(graphics, line, palette[line.Color]);
-            }
-        }
-        else if (_gen is { } gen && _genText is { } genText)
-        {
-            using var border = new SolidBrush(ToColor(palette[gen.Adapter == VideoAdapter.Cga ? 2 : 1]));
-            using var edge = new Pen(ToColor(palette[^1]));
-            if (_out is { } outSession)
-            {
-                // OUT colour roles (b2ae): text DS:3a76, the warning DS:3a74 and the plain white DS:3a70.
-                bool cga = gen.Adapter == VideoAdapter.Cga;
-                int normal = palette[cga ? 3 : 0xb], warning = palette[cga ? 1 : 0xc];
-                // add3 and ac0a keep four message rows; row 24 is the line being typed.
-                var rows = outSession.MessageRows;
-                for (int i = 0; i < rows.Count; i++)
-                {
-                    DrawText(graphics, new(1, 21 + i, rows[i], 0), normal);
-                }
-
-                // bdfb: the DS:26c6.. labels at column 31 and the four-wide values at column 36; bc8f and bcfa draw
-                // hit points and food below 100 in the warning colour.
-                var values = outSession.StatusValues; // bc8f, bcfa, bd65 and bdb0 redraw at fixed points of an attack.
-                for (int i = 0; i < values.Count; i++)
-                {
-                    DrawText(graphics, new(31, 21 + i, outSession.StatusLabels[i], 0), normal);
-                    DrawText(graphics, new(36, 21 + i, $"{values[i],4}", 0), i < 2 && values[i] < 100 ? warning : normal);
-                }
-
-                if (outSession.DungeonLevelLabel is { } level && outSession.DungeonFacingLabel is { } facing && !outSession.HidesDungeonLabels)
-                {
-                    DrawText(graphics, new(16, 0, level, 0), normal);
-                    DrawText(graphics, new(17, 19, facing, 0), normal);
-                }
-
-                if (outSession.InteractionCells.Count > 0)
-                {
-                    // bfe6 and b9e2 clear the view and place text; colours follow DS:3a70, 3a74 and 3a76 (b2ae).
-                    ClearOutBox(graphics, outSession, palette[0], palette[cga ? 2 : 1]);
-                    foreach (var cell in outSession.InteractionCells)
-                    {
-                        int rgb = cell.Color switch
-                        {
-                            OutTextColor.Readied => palette[cga ? 1 : 0xc],
-                            OutTextColor.Normal => palette[cga ? 3 : 0xb],
-                            _ => palette[^1]
-                        };
-                        if (cell.Text is "►" or "◄")
-                        {
-                            // a3ea and a48c: the caps are pixels, not text.
-                            DrawOutCap(graphics, palette, new(cell.Column, cell.Row, cell.Text == "►"));
-                        }
-                        else
-                        {
-                            DrawText(graphics, new(cell.Column, cell.Row, cell.Text, 0), rgb);
-                        }
-                    }
-                }
-                else if (outSession.IsInteracting && outSession.InteractionLines.Count > 0)
-                {
-                    ClearOutBox(graphics, outSession, palette[0], palette[cga ? 2 : 1]);
-                    DrawOutInteraction(graphics, outSession.InteractionLines, normal);
-                }
-
-                DrawOutFurniture(graphics, palette, outSession);
-            }
-            else
-            {
-                // 05b2: the GEN screens' own border ends at row 199, so it takes the 048a notches at the bottom too.
-                const int bottom = 193;
-                graphics.FillRectangle(border, 0, 0, 320, 7);
-                graphics.FillRectangle(border, 0, 7, 7, bottom - 7);
-                graphics.FillRectangle(border, 313, 7, 7, bottom - 7);
-                graphics.FillRectangle(border, 0, bottom, 320, 7);
-                graphics.DrawRectangle(edge, 7, 7, 305, bottom - 8);
-                GenFrame.DrawNotches(graphics, ToColor(palette[0]));
-                foreach (var line in genText.Lines(gen))
-                {
-                    DrawText(graphics, line, palette[line.Color]);
-                }
-
-                foreach (var cap in genText.Caps(gen))
-                {
-                    GenFrame.DrawCap(graphics, cap, border.Color, edge.Color);
-                }
-            }
-        }
-        else
-        {
-            foreach (var line in _session.Text)
-            {
-                DrawText(graphics, line, palette[line.Color]);
-            }
-        }
-
-        if (ShowsSpaceLiftOffOverOut)
-        {
-            DrawSpaceLiftOffText(graphics, palette);
-        }
-
         Invalidate();
     }
-
-    // Clears the box area for an OUT interaction. The view behind stays visible except for the full-view boxes.
-    private static void ClearOutBox(Graphics graphics, OutSession session, int background, int frame)
-    {
-        using var fill = new SolidBrush(ToColor(background));
-        if (session.InteractionFramesBox)
-        {
-            // 21c2: a074(0x1f,0x17,0x11f,0x7f,0) clears x 31 to 287 and y 23 to 127, inclusive.
-            graphics.FillRectangle(fill, 31, 23, 257, 105);
-
-            // 2168: a88b and a869 draw a 1-pixel frame at x 34 to 284 and y 26 to 124, in DS:3a72.
-            using var pen = new Pen(ToColor(frame));
-            graphics.DrawRectangle(pen, 34, 26, 250, 98);
-        }
-        else if (session.InteractionClearsWindow)
-        {
-            // 5e4f: a074(0x27,0x30,0x118,0x78,0) clears x 39 to 280 and y 48 to 120, inclusive.
-            graphics.FillRectangle(fill, 39, 48, 242, 73);
-        }
-        else
-        {
-            graphics.FillRectangle(fill, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
-        }
-    }
-
-    private void DrawOutInteraction(Graphics graphics, IReadOnlyList<string> lines, int foreground)
-    {
-        const int rows = 14;
-        for (int i = 0; i < lines.Count; i++)
-        {
-            DrawText(graphics, new(2 + 19 * (i / rows), 4 + i % rows, lines[i], 0), foreground);
-        }
-    }
-
-    private void DrawText(Graphics graphics, ScreenText line, int rgb)
-    {
-        using var brush = new SolidBrush(ToColor(rgb));
-        for (int i = 0; i < line.Value.Length; i++)
-        {
-            if (line.Value[i] == ' ')
-            {
-                continue;
-            }
-
-            var cell = new RectangleF((line.Column + i) * 8, line.Row * 8, 8, 8);
-            graphics.DrawString(line.Value[i].ToString(), _font, brush, cell, _glyphFormat);
-        }
-    }
-
-    private static Color ToColor(int rgb) => Color.FromArgb(unchecked((int)0xff000000) | rgb);
 
     protected override void Dispose(bool disposing)
     {
@@ -885,8 +719,7 @@ internal sealed partial class LauncherWindow : Form
         {
             _timer.Dispose();
             _frame.Dispose();
-            _font.Dispose();
-            _glyphFormat.Dispose();
+            _glyphs.Dispose();
             _savePathTip.Dispose();
             _speaker.Dispose();
         }

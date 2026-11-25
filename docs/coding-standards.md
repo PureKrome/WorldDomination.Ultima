@@ -28,6 +28,8 @@ src\
     Application\       WorldDomination.Ultima.One.Application.csproj
     Domain\            WorldDomination.Ultima.One.Domain.csproj
     DomainTests\       WorldDomination.Ultima.One.DomainTests.csproj
+    Presentation\      WorldDomination.Ultima.One.Presentation.csproj       (portable frame composition)
+    PresentationTests\ WorldDomination.Ultima.One.PresentationTests.csproj
   WorldDomination.Ultima.Launcher\
     Application\       WorldDomination.Ultima.Launcher.Application.csproj   (Avalonia, code-only UI, thin)
     Domain\            WorldDomination.Ultima.Launcher.Domain.csproj        (UI-free launcher logic)
@@ -37,7 +39,13 @@ src\
 The launcher never references a game assembly. Where it must share one fact with a game (the `settings.json` path and schema), it compiles that
 game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see [game files](game-files.md#game-settings-settingsjson).
 
-- Application is the host; Domain is the portable core and does not reference Application.
+- Application is the host and the exe (its name is stable); Domain is the portable core and does not reference Application or
+  Presentation. Presentation is the portable host-neutral layer: it references Domain only (no System.Drawing, WinForms or
+  other windowing library) and turns session state into a 320 x 200 pixel buffer. Application references both.
+- `IGlyphSource.GetMask(char, out int top)` is not a strict 8 x 8 mask: it returns one byte per pixel row starting at cell row
+  `top`. The temporary GDI Consolas source needs this because Consolas descenders and accents (`g j p q y _ ( ) , ;` and others)
+  ink the rows above and below the 8 x 8 cell, and the Windows look must stay pixel-identical. A bitmap-font source
+  (#154, Cascadia 8 x 8 masks) returns eight rows with `top` = 0.
 - Add a sibling `ApplicationTests` project only when there are Application tests.
 - Test project folder = `<Folder>Tests`; csproj/assembly = `<Assembly>Tests`.
 - Use the SDK defaults for `AssemblyName` and `RootNamespace`, derived from the csproj file name. Do not set either explicitly.

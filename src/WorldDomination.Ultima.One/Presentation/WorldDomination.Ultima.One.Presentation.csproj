@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Domain\WorldDomination.Ultima.One.Domain.csproj" />
+    <InternalsVisibleTo Include="WorldDomination.Ultima.One.PresentationTests" />
+  </ItemGroup>
+</Project>
