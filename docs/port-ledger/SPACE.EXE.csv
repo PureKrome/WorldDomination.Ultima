@@ -185,7 +185,7 @@ address,size,name,status,port,note
 1000:62d8,107,show_hp,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints HP (clamped 0-9999, low colour below 100) in the Shld slot at text (36,21) on the fatal path; the host hands off to OUT at once and does not draw it"
 1000:6343,107,show_food,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints food (clamped 0-9999, low colour below 100) in the Fuel slot at text (36,22) on the fatal path; the host hands off to OUT at once and does not draw it"
 1000:63ae,75,show_xp,ported,"SpaceSession.Fire,SpaceFlightSession.StatusCells","Caps XP at 9999 and prints it at text (36,23) after a kill (no label); shown once the first kill has happened"
-1000:63f9,75,cap_coins,ported,SpaceSession.ServiceAtStation,Caps record coins at 9999 after the docking cost is paid; the coin printout is host UI and not ported
+1000:63f9,75,cap_coins,ported,"SpaceSession.ServiceAtStation,SpaceFlightSession.StatusCells","Caps record coins at 9999 after the docking cost is paid and prints them at text (36,24) (no label); shown once a paid docking has finished any ship choice"
 1000:6444,121,unused_status_labels,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references
 1000:64bd,41,ztats_dots,ported,SpaceStats.Entry,Dot leaders: the name is padded with dots to 13 columns
 1000:64e6,74,ztats_page_break,ported,"SpaceStats.NextPage,SpaceStats.Cells,SpaceFlightSession.PollStats","Page break: the '► More ◄' marker at row 19, the prompt, then the entry rows (pixel y 39 and below) are cleared and the next 26 entries laid out; the decor bars at rows 0-7 and 152-159 are not drawn (the port's flight screen has none)"

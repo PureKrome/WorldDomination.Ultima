@@ -319,6 +319,30 @@ public sealed class SpaceMessageTests
         beforeEnd.ShouldEndWith(SpaceTexts.NoFeeSecond + "|" + SpaceTexts.NoFeeThird);
         visit.MessageLines.ShouldBe([SpaceTexts.NoFeeFirst, SpaceTexts.NoFeeSecond, SpaceTexts.NoFeeThird, ""]);
         visit.PollTicks.ShouldBe(SpaceFlightSession.TimerTicksPerPoll);
+        visit.StatusCells.ShouldNotContain(cell => cell.Row == 24); // 63f9 runs only on the paid path.
+    }
+
+    [Fact]
+    public void FinishPoll_PaidDockingWithShipChoice_ShowsTheCoinsOnlyOnceAShipIsChosen()
+    {
+        // Arrange.
+        var visit = Start(Departure(coins: 1234));
+        bool shownBeforeDocking = visit.StatusCells.Any(cell => cell.Row == 24);
+        SpaceFlightSessionTests.FlyToBerth(visit);
+        int guard = 0;
+        while (visit.PollTicks != 3 && guard++ < 60)
+        {
+            SpaceFlightSessionTests.Poll(visit, 0);
+        }
+
+        // Act.
+        bool shownWhileChoosing = visit.StatusCells.Any(cell => cell.Row == 24);
+        SpaceFlightSessionTests.Poll(visit, 1);
+
+        // Assert.
+        shownBeforeDocking.ShouldBeFalse();
+        shownWhileChoosing.ShouldBeFalse();
+        visit.StatusCells.ShouldContain(new SpaceTextCell(36, 24, " 734", SpaceTextColor.Normal));
     }
 
     [Fact]

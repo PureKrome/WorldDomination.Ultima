@@ -59,6 +59,9 @@ public sealed class SpaceSession
     internal SpaceMessageLog Log { get; }
     internal bool ExperienceShown { get; private set; }
 
+    // 3567 calls 63f9 after a paid docking, once any ship choice is made; it prints the capped coins at (36,24).
+    internal bool CoinsShown { get; set; }
+
     // The flight banks, loaded on first use.
     internal SpaceAssets Assets => _assets.Value;
 
@@ -71,6 +74,7 @@ public sealed class SpaceSession
     private int EntrySpeed { get; set; }
     internal short RecordSeed => ReadWord(0x32);
     internal short Experience => ReadWord(ExperienceOffset);
+    internal short Coins => ReadWord(CoinsOffset);
     internal short Kills => ReadWord(KillsOffset);
     internal byte[] RecordSnapshot() => _record.ToArray();
 
@@ -333,7 +337,7 @@ public sealed class SpaceSession
             return false;
         }
 
-        // SPACE 63f9 clamps the coins after the docking cost is paid and before they are printed.
+        // SPACE 63f9 clamps the coins after the docking cost is paid and before they are printed (CoinsShown).
         WriteWord(CoinsOffset, Math.Min((short)(coins - DockingCost), MaximumCoins));
         (Fuel, Shields) = Capacity(ShipType);
         return true;

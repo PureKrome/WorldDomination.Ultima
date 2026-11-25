@@ -129,6 +129,7 @@ public sealed class SpaceSectorTravelTests
         visit.Message.ShouldBe(SpaceTexts.Docked);
         visit.Fuel.ShouldBe((short)1000);
         visit.Shields.ShouldBe((short)1000);
+        visit.StatusCells.ShouldContain(new SpaceTextCell(36, 24, "   0", SpaceTextColor.Normal)); // 63f9 without a ship choice.
         SpaceFlightSessionTests.Poll(visit, 4);
         visit.Fuel.ShouldBe((short)995);
     }

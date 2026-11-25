@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 // cursor, the Shld/Fuel readouts and the Ztats frame-title caps.
 public sealed partial class SpaceFlightSession
 {
-    private const int StatusLabelColumn = 31, ShieldRow = 21, FuelRow = 22, ExperienceRow = 23, ValueColumn = 36;
+    private const int StatusLabelColumn = 31, ShieldRow = 21, FuelRow = 22, ExperienceRow = 23, CoinRow = 24, ValueColumn = 36;
     private int _cursorPhase, _cursorFrame = -1;
 
     /// <summary>Whether each of the four message rows starts with the ► prompt marker at column 0 (5662 at (0,24), scrolled with its row).</summary>
@@ -31,7 +31,8 @@ public sealed partial class SpaceFlightSession
 
     /// <summary>
     /// Gets the Shld and Fuel labels (3ade, DS:0f73 and 0f79) and readouts (06fb at (36,21), 0682 at (36,22)): low
-    /// values (below 100) use the red role. The experience at (36,23) appears after the first kill (63ae).
+    /// values (below 100) use the red role. The experience at (36,23) appears after the first kill (63ae), and the
+    /// coins at (36,24) after the first paid docking (63f9); neither has a label or the red role.
     /// </summary>
     public IReadOnlyList<SpaceTextCell> StatusCells
     {
@@ -49,6 +50,11 @@ public sealed partial class SpaceFlightSession
             if (_session.ExperienceShown)
             {
                 cells.Add(new(ValueColumn, ExperienceRow, SpaceReadout.Of(Experience).Text, SpaceTextColor.Normal));
+            }
+
+            if (_session.CoinsShown)
+            {
+                cells.Add(new(ValueColumn, CoinRow, SpaceReadout.Of(_session.Coins).Text, SpaceTextColor.Normal));
             }
 
             return cells;

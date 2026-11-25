@@ -50,6 +50,7 @@ public sealed partial class SpaceFlightSession
         _emptyPolls = 0;
         _dockPolls = 0;
         _dockArrival = true;
+        _session.CoinsShown |= serviced && !_selectingShip;
         if (_selectingShip)
         {
             _session.Log.Print(SpaceTexts.ChooseShip);
@@ -109,6 +110,7 @@ public sealed partial class SpaceFlightSession
                 _session.Flight.SetPose(ship.Pose.X, ship.Pose.Y, ship.Pose.Heading);
                 Redraw();
                 _selectingShip = false;
+                _session.CoinsShown = true;
                 _session.Log.Print(SpaceTexts.InThe);
                 _session.Log.Print(SpaceTexts.BerthSides[selectedBerth]);
                 Line(SpaceTexts.ShipSuffix);

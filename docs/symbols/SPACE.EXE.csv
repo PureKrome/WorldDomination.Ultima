@@ -102,7 +102,7 @@
 1000:62d8,show_hp,Fatal path: HP clamped 0-9999 in the Shld slot (36,21)
 1000:6343,show_food,Fatal path: food clamped 0-9999 in the Fuel slot (36,22)
 1000:63ae,show_xp,XP capped at 9999 at text (36,23) after a kill
-1000:63f9,cap_coins,Caps record coins at 9999 after the docking fee
+1000:63f9,cap_coins,Caps record coins at 9999 after the docking fee and prints them at text (36,24)
 1000:6444,unused_status_labels,Hits:/Food:/Exp./Coin: labels plus values (no callers)
 1000:0fe1,print_at_highlight,Prints a string at a text cell in the highlight colour
 1000:5b4c,print_line,Prints on the last log row, scrolls the four-row window, cursor to column 1

@@ -57,7 +57,8 @@ internal sealed partial class LauncherWindow
         }
     }
 
-    // 3ade, 0682, 06fb, 63ae: the Shld and Fuel labels and readouts, and the experience after the first kill.
+    // 3ade, 0682, 06fb, 63ae, 63f9: the Shld and Fuel labels and readouts, the experience after the first kill and the
+    // coins after the first paid docking.
     private void DrawSpaceStatus(Graphics graphics, SpaceFlightSession space, ReadOnlySpan<int> palette)
     {
         foreach (var cell in space.StatusCells)
