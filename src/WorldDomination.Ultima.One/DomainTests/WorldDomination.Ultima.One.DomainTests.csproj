@@ -9,6 +9,8 @@
     <PackageReference Include="Shouldly" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.One.Domain.csproj" />
+    <!-- The shipped options descriptor, so a test can check it without the Windows host. -->
+    <None Include="..\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
   </ItemGroup>

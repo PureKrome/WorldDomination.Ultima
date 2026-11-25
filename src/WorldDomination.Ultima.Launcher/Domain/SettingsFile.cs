@@ -15,7 +15,7 @@ public abstract record SaveResult
 }
 
 /// <summary>
-/// The game's <c>settings.json</c> (U1-09). The launcher is the writer; the game only reads it. The path and the schema are the game's own
+/// The game's <c>settings.json</c> (U1-09). The launcher writes it here (this still rewrites the whole file from <see cref="GameSettings"/>, until #159 moves it onto <c>SettingsWriter</c>); the game writes only through <c>SettingsWriter</c>. The path and the schema are the game's own
 /// (<see cref="SettingsLocation"/>, <see cref="GameSettings"/>), compiled into this project from the game's source.
 /// </summary>
 public sealed class SettingsFile(string? filePath)

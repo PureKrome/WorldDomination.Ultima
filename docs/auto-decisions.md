@@ -97,6 +97,34 @@ Implementation waits for the in-game overlay (U1-11), see the M2/M3 order below.
 
 - [ ] Approved
 
+## #158: The game writes settings.json (revises the #20 rule)
+
+The #20 decision says the game only reads `settings.json`, and the launcher or the player writes it.
+U1-11 says the overlay auto-saves, which needs the game to write it. The two cannot both stand.
+
+- a. Keep "the game only reads"; the overlay would have to hand changes to the launcher (needs inter-process communication, which option A in [enhancements.md](enhancements.md#how-the-launcher-and-the-game-share-options) rejected).
+- **b. Revise the rule: the game may write `settings.json`, only through `SettingsWriter` (temp file then replace, unknown keys kept, an unreadable or non-object file is never overwritten).** (picked)
+- c. The overlay writes a separate second file that the game merges at start.
+
+**Why b:** U1-11 is an accepted decision and b is the smallest change that satisfies it. The writer
+keeps every property it does not know, so the launcher's and a hand-edited file survive. Nothing
+calls the writer yet; the overlay (#161) will. The launcher keeps its own writer for now.
+
+- [ ] Approved
+
+## #158: A `folder` option kind
+
+The issue lists the kinds bool, choice and int, but its first entry, the game directory, is a path.
+
+- a. Store the game directory as a plain string choice (no validation, not a real choice).
+- **b. Add a fourth kind, `folder`: a full path, and a missing value means the game resolves its own default (the Steam path).** (picked)
+- c. Leave the game directory out of the descriptor.
+
+**Why b:** it reuses the existing rule for `gameDirectory` (a full path, otherwise ignored) and lets
+the launcher menu draw a folder picker from the descriptor, as the issue asks.
+
+- [ ] Approved
+
 ## M2 and M3 order
 
 The owner asked for the remaining M2 and M3 work to start now that M1 plays end to end. There are

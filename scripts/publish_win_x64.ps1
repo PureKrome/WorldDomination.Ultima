@@ -9,8 +9,8 @@ if (!$IsWindows) {
 }
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $exeName = 'WorldDomination.Ultima.One.Application.exe'
-# GPL-3.0: LICENSE and NOTICE ship beside the exe (see the project file).
-$published = @($exeName, 'LICENSE', 'NOTICE')
+# GPL-3.0: LICENSE and NOTICE ship beside the exe, and so does the options descriptor (see the project file).
+$published = @($exeName, 'LICENSE', 'NOTICE', 'ultima1.options.json')
 if (Test-Path -LiteralPath $output) {
     # A previous publish of this script (an empty folder, or one holding only files it publishes) is replaced. Anything else is refused, never deleted.
     $item = Get-Item -LiteralPath $output -Force
@@ -49,4 +49,4 @@ try {
 } finally {
     $stream.Dispose()
 }
-Write-Output "Verified win-x64 publish: $exeName ($($exe.Length) bytes) with LICENSE and NOTICE."
+Write-Output "Verified win-x64 publish: $exeName ($($exe.Length) bytes) with LICENSE, NOTICE and the options descriptor."

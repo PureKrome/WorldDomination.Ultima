@@ -172,7 +172,7 @@ two JSON files with different jobs.
 | File | Holds | Where | Written by |
 |---|---|---|---|
 | Options descriptor | Which options exist: id, label, type, choices, faithful default, live or launcher-only | Beside the game's executable; read-only, ships with the game | Nobody at runtime |
-| `settings.json` | The player's chosen values | The game's folder in the [data root](#data-folder-layout) (U1-09) | Launcher options menu and in-game overlay |
+| `settings.json` | The player's chosen values | The game's folder in the [data root](#data-folder-layout) (U1-09) | Launcher options menu and in-game overlay, through `SettingsWriter` (#158) |
 
 The descriptor ships with the game because the launcher needs it before the game has ever run. The
 launcher's options menu and the game's overlay are both drawn from the same descriptor, so they

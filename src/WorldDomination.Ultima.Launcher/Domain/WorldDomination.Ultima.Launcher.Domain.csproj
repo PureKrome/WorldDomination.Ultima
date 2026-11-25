@@ -9,5 +9,7 @@
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\SteamDefaults.cs" Link="Shared\SteamDefaults.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\GameSettings.cs" Link="Shared\GameSettings.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\GameSettingsJsonContext.cs" Link="Shared\GameSettingsJsonContext.cs" />
+    <!-- The options descriptor, resolver and writer (U1-14) are the game's too, for the same reason. -->
+    <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Options\*.cs" LinkBase="Shared\Options" />
   </ItemGroup>
 </Project>

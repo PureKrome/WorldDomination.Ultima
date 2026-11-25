@@ -21,7 +21,7 @@ public enum GameDirectorySource
 public sealed record ResolvedGameDirectory(string Directory, GameDirectorySource Source);
 
 /// <summary>
-/// Reads the game's <c>settings.json</c> (U1-09). The game only reads it: the player edits it by hand, or the M3 launcher writes it. A missing,
+/// Reads the game's <c>settings.json</c> (U1-09). This class only reads it; the player edits it by hand, the launcher writes it, and the game itself may write it only through <c>SettingsWriter</c> (U1-11 auto-save, revised from the #20 read-only rule). A missing,
 /// unreadable or corrupt file gives the defaults and is never changed, deleted or created.
 /// </summary>
 public sealed class GameSettingsService

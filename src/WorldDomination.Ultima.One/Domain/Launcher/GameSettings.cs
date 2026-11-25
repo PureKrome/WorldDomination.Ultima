@@ -14,6 +14,10 @@ public sealed record GameSettings
     [JsonPropertyName("gameDirectory")]
     public string? GameDirectory { get; init; }
 
+    /// <summary>The video adapter (<c>cga</c>, <c>ega</c> or <c>tandy</c>), or null for the default.</summary>
+    [JsonPropertyName("video")]
+    public string? Video { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

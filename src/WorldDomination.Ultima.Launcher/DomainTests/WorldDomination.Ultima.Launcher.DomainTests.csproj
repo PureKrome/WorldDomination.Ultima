@@ -9,6 +9,11 @@
     <PackageReference Include="Shouldly" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Launcher.Domain.csproj" />
+    <!-- The launcher compiles the game's options code (U1-14), so it runs the game's tests for it, and the shipped descriptor they read. -->
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\OptionsDescriptorTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\EffectiveSettingsTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\SettingsWriterTests.cs" LinkBase="Shared" />
+    <None Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
   </ItemGroup>

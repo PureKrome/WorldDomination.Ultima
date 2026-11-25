@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "game": "ultima1",
+  "options": [
+    {
+      "id": "gameDirectory",
+      "label": "Game directory",
+      "kind": "folder",
+      "scope": "launcherOnly",
+      "default": null
+    },
+    {
+      "id": "video",
+      "label": "Video adapter",
+      "kind": "choice",
+      "scope": "liveWithReload",
+      "default": "ega",
+      "choices": [
+        { "value": "cga", "label": "CGA" },
+        { "value": "ega", "label": "EGA" },
+        { "value": "tandy", "label": "Tandy" }
+      ]
+    }
+  ]
+}

@@ -79,7 +79,9 @@ Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later v
 ### Game settings (`settings.json`)
 
 The game reads one optional file, `settings.json`, from the per-user data root
-([U1-09](decisions.md#decisions-for-m2-and-m3)). The game only reads it: it never creates, rewrites or deletes it. The player can create it by hand.
+([U1-09](decisions.md#decisions-for-m2-and-m3)). The game may write it only through `SettingsWriter` (U1-11 auto-save; an auto-decision pending owner review, see
+[decisions.md](decisions.md#decisions-for-m2-and-m3)): a temporary file in the same folder, then a replace; properties it does not know are kept (comments are not); a file that
+exists but cannot be read or is not a JSON object is never overwritten. Nothing calls the writer yet (the overlay will), so today the game still only reads the file. The player can create it by hand.
 
 | OS | Full path of the file |
 |---|---|
@@ -93,6 +95,7 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 | Property | Type | Meaning | Default |
 |---|---|---|---|
 | `gameDirectory` | string | The folder of the player's Ultima I install. On Windows write `\` as `\\` in JSON, or use `/`. | The Steam path for the OS (see below) |
+| `video` | string | `cga`, `ega` or `tandy`. Part of the options descriptor (below); the game does not apply it yet, so `--video` is still the only way to choose. | `ega` |
 
 ```json
 {
@@ -104,10 +107,31 @@ The game folder is chosen in this order: the `--game-dir` command-line flag (for
 Steam default for the OS (`SteamDefaults`): Windows `<ProgramFilesX86>\Steam\steamapps\common\Ultima I`; Linux `~/.steam/steam/steamapps/common/Ultima I`,
 else `~/.local/share/Steam/steamapps/common/Ultima I` (whichever exists first); macOS `~/Library/Application Support/Steam/steamapps/common/Ultima I`.
 The launcher uses the same Steam roots when there is no registry. The chosen folder always goes through the same startup checks above. A missing file, an unreadable file, invalid JSON or a `gameDirectory` that is not a full path gives the
-defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand) or the [launcher](enhancements.md#launcher-finding-games) writes it. The launcher
+defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand), the [launcher](enhancements.md#launcher-finding-games) or the game's `SettingsWriter` (auto-save) writes it. The launcher
 compiles the game's `SettingsLocation`, `GameSettings` and `GameSettingsJsonContext` source files instead of re-declaring the path and schema, so they cannot drift.
 The game never reads the launcher's own `settings.json` (which port program to run); see the [launcher section](enhancements.md#launcher-finding-games).
 Saves are not affected: they stay at the [U1-07](decisions.md#u1-07-m1-save-storage) default or `--save-dir`.
+
+#### Options descriptor (`ultima1.options.json`)
+
+[U1-14](decisions.md#decisions-for-m2-and-m3): a read-only file beside the game exe (published with it, outside the single-file bundle) that says which options exist. The launcher
+reads it before the game has ever run. Source: `src\WorldDomination.Ultima.One\Domain\Options\`, compiled into the launcher like `GameSettings`. UTF-8 JSON, camelCase, comments and trailing commas
+accepted, unknown properties ignored.
+
+| Property | Meaning |
+|---|---|
+| `schemaVersion` | `1`. |
+| `game` | `ultima1`. |
+| `options[]` | `id` (unique, not case-sensitive; also the `settings.json` property name), `label`, `kind`, `scope`, `default` and the kind's extras. |
+| `kind` (required) | `bool` (true/false), `choice` (`choices[]` of `value` and `label`), `int` (`min` and `max`), `folder` (a full path; `default` null means the game picks its own). |
+| `scope` (required) | `live`, `liveWithReload` or `launcherOnly`. |
+
+A descriptor with a duplicate id, a missing label, kind or scope, a default that is not legal for its option, a choice list with no or repeated values, or a bad int range is rejected. The effective value of an option is
+the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
+(`folder`, `launcherOnly`) and `video` (`choice`, `liveWithReload`, default `ega`).
+
+The launcher's `SettingsFile.Save` still rewrites the whole file from `GameSettings`, so every descriptor option must also exist on `GameSettings` until #159 moves the launcher onto `SettingsWriter`.
+
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known
 DOS layouts. Trailing bytes are tolerated if the required data still passes
