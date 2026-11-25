@@ -31,7 +31,7 @@ internal static partial class Program
 
         if (args is ["--help"])
         {
-            MessageBox.Show(Usage, "Ultima I");
+            new WinFormsHostDialogs().ShowInformation("Ultima I", Usage);
             return 0;
         }
 
@@ -46,7 +46,7 @@ internal static partial class Program
             var files = GameFileInspection.Inspect(directory);
             if (!files.IsOk)
             {
-                MessageBox.Show(files.ToMessage(), "Ultima I - startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                new WinFormsHostDialogs().ShowError("Ultima I - startup error", files.ToMessage());
                 return 1;
             }
 
@@ -58,7 +58,7 @@ internal static partial class Program
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            MessageBox.Show($"{ex.Message}\n\n{Usage}", "Ultima I - startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            new WinFormsHostDialogs().ShowError("Ultima I - startup error", $"{ex.Message}\n\n{Usage}");
             return 1;
         }
     }

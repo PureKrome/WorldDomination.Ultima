@@ -6,26 +6,26 @@ using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
 
-// What the InputRouter asks of the window: the live sessions and the effects that belong to WinForms.
+// What the InputRouter asks of the window: the live sessions (held in the scene) and the effects, which run in the GameRunner.
 internal sealed partial class LauncherWindow
 {
     LauncherSession IInputHost.Launcher => _session;
 
-    GenSession? IInputHost.Gen => _gen;
+    GenSession? IInputHost.Gen => _scene.Gen;
 
-    OutSession? IInputHost.Out => _out;
+    OutSession? IInputHost.Out => _scene.Out;
 
-    MondainSession? IInputHost.Mondain => _mondain;
+    MondainSession? IInputHost.Mondain => _scene.Mondain;
 
-    MondainIntro? IInputHost.MondainIntro => _mondainIntro;
+    MondainIntro? IInputHost.MondainIntro => _scene.MondainIntro;
 
-    bool IInputHost.SpaceLoadFailed => _spaceLoadError is not null;
+    bool IInputHost.SpaceLoadFailed => _scene.SpaceLoadError is not null;
 
-    long? IInputHost.MondainEndingTicks => _mondainEndingClock is { } started ? BiosTicksSince(started) : null;
+    long? IInputHost.MondainEndingTicks => _runner.MondainEndingTicks;
 
-    void IInputHost.SkipLoading() => _loadingSkipped = true;
+    void IInputHost.SkipLoading() => _runner.SkipLoading();
 
-    void IInputHost.AdvanceOut(OutSession session) => AdvanceOut(session);
+    void IInputHost.AdvanceOut(OutSession session) => _runner.AdvanceOut(session);
 
     void IInputHost.Redraw() => DrawFrame();
 
@@ -36,17 +36,12 @@ internal sealed partial class LauncherWindow
     void IInputHost.ShowOutSaveError(string problem)
     {
         DrawFrame();
-        MessageBox.Show(
-            this,
-            problem,
-            "Ultima I - OUT save error",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Error);
+        _dialogs.ShowError("Ultima I - OUT save error", problem);
     }
 
-    void IInputHost.RestartMondainPollClock() => ResetMondainPollClock();
+    void IInputHost.RestartMondainPollClock() => _runner.ResetMondainPollClock();
 
-    void IInputHost.StartMondainFlash(MondainSession encounter) => StartMondainFlash(encounter);
+    void IInputHost.StartMondainFlash(MondainSession encounter) => _runner.StartMondainFlash(encounter);
 
-    void IInputHost.RestartMondainEndingClock() => _mondainEndingClock = System.Diagnostics.Stopwatch.GetTimestamp();
+    void IInputHost.RestartMondainEndingClock() => _runner.RestartMondainEndingClock();
 }

@@ -115,7 +115,7 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 
 ### Sound: `5d26` and the effect table (#76)
 
-`0411` calls `5d26` only if the record's sound flag (`0x38`, `DS:5b14`) is non-zero; `3983` toggles it. `5d26` ignores ids above 9 and calls word `DS:1152 + 2*id`. Ghidra did not split the ten routines at `5d43`–`5e15`; they decode from the EXE bytes to the same pulse lists as OUT's (see [OUT sound notes](OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd)): id 0 is 16 port-61h writes with 1000 loops each, id 1 is 48 writes with `0x163` loops, ids 2–4 are sweeps (`bl` 200, 255, 8; `dh` from `0x7e`), id 5 and id 7 are warbles (`bl`/`bh` `0xc0`/`0x3c` and `5`/`0x0f`), id 6 a rise from `0xa0`, id 8 a fall from `0xfb` and id 9 a sweep (`bl` 4, `dh` from 0). The port plays them through `OutSounds` and the host's `PcSpeakerPlayer`; `SpaceSounds` names the ids SPACE requests.
+`0411` calls `5d26` only if the record's sound flag (`0x38`, `DS:5b14`) is non-zero; `3983` toggles it. `5d26` ignores ids above 9 and calls word `DS:1152 + 2*id`. Ghidra did not split the ten routines at `5d43`–`5e15`; they decode from the EXE bytes to the same pulse lists as OUT's (see [OUT sound notes](OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd)): id 0 is 16 port-61h writes with 1000 loops each, id 1 is 48 writes with `0x163` loops, ids 2–4 are sweeps (`bl` 200, 255, 8; `dh` from `0x7e`), id 5 and id 7 are warbles (`bl`/`bh` `0xc0`/`0x3c` and `5`/`0x0f`), id 6 a rise from `0xa0`, id 8 a fall from `0xfb` and id 9 a sweep (`bl` 4, `dh` from 0). The port plays them through `OutSounds` and the portable `PcSpeakerQueue`; `SpaceSounds` names the ids SPACE requests.
 
 | Id | Call sites |
 |---|---|

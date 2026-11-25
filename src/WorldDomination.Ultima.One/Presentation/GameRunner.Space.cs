@@ -1,55 +1,54 @@
-using System.Diagnostics;
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Space;
 
-namespace WorldDomination.Ultima.One.Application;
+namespace WorldDomination.Ultima.One.Presentation;
 
-internal sealed partial class LauncherWindow
+public sealed partial class GameRunner
 {
     private const int SpaceRetracesPerSecond = 60;
-    private SpaceFlightSession? _space;
-    private string? _spaceLoadError;
-    private long _spaceClock, _spacePolls;
+    private long _spaceClock;
     private long? _spaceScanClock;
     private bool _spaceFrontStarted;
     private int _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
-    private SpaceLiftOff? _spaceLiftOff;
+
+    /// <summary>Gets the SPACE polls processed since the last restart of the poll count.</summary>
+    public long SpacePolls { get; private set; }
 
     // 3a4e: one countdown step per 18 BIOS ticks (none after a key), then flight starts.
     private void AdvanceSpaceLiftOff()
     {
-        long now = Stopwatch.GetTimestamp();
-        if (_spaceLiftOff is null)
+        long now = Clock.Timestamp;
+        if (Scene.SpaceLiftOff is null)
         {
-            _spaceLiftOff = new();
-            Text = "Ultima I - SPACE";
+            Scene.SpaceLiftOff = new();
+            _host.SetTitle("Ultima I - SPACE");
         }
-        else if (BiosTicksSince(_spaceClock) < _spaceLiftOff.WaitTicks)
+        else if (Clock.BiosTicksSince(_spaceClock) < Scene.SpaceLiftOff.WaitTicks)
         {
             return;
         }
 
-        _spaceLiftOff.Step(_input.ReadSpaceKey);
+        Scene.SpaceLiftOff.Step(_input.ReadSpaceKey);
         _spaceClock = now;
-        if (_spaceLiftOff.IsComplete)
+        if (Scene.SpaceLiftOff.IsComplete)
         {
             // The key reader flushes the buffer when it returns a key (6b37).
             _input.ClearSpaceKeys();
         }
 
-        DrawFrame();
+        _host.Redraw();
     }
 
     private void AdvanceSpace(OutSession overworld, OutSpaceDeparture departure)
     {
-        if (_spaceLoadError is not null)
+        if (Scene.SpaceLoadError is not null)
         {
             return;
         }
 
-        if (_space is null)
+        if (Scene.Space is not { } space)
         {
-            if (_spaceLiftOff is not { IsComplete: true })
+            if (Scene.SpaceLiftOff is not { IsComplete: true })
             {
                 AdvanceSpaceLiftOff();
                 return;
@@ -59,76 +58,76 @@ internal sealed partial class LauncherWindow
             return;
         }
 
-        if (_space.ShowingScan)
+        if (space.ShowingScan)
         {
-            AdvanceSpaceScan(overworld, _space);
+            AdvanceSpaceScan(overworld, space);
             return;
         }
 
-        if (_space.ShowingStats)
+        if (space.ShowingStats)
         {
-            AdvanceSpaceStats(overworld, _space);
+            AdvanceSpaceStats(overworld, space);
             return;
         }
 
-        if (_space.IsFrontView)
+        if (space.IsFrontView)
         {
-            AdvanceSpaceFront(overworld, _space);
+            AdvanceSpaceFront(overworld, space);
             return;
         }
 
         bool redraw = false;
-        while (BiosTicksSince(_spaceClock) >= (_spacePolls + 1) * _space.PollTicks)
+        while (Clock.BiosTicksSince(_spaceClock) >= (SpacePolls + 1) * space.PollTicks)
         {
-            _spacePolls++;
-            redraw |= _space.FinishPoll();
-            if (_space.ShowingScan)
+            SpacePolls++;
+            redraw |= space.FinishPoll();
+            if (space.ShowingScan)
             {
-                _spaceScanClock = Stopwatch.GetTimestamp();
-                DrawFrame();
+                _spaceScanClock = Clock.Timestamp;
+                _host.Redraw();
                 return;
             }
 
-            if (_space.ShowingStats)
+            if (space.ShowingStats)
             {
-                DrawFrame();
+                _host.Redraw();
                 return;
             }
 
-            if (_space.IsFrontView)
+            if (space.IsFrontView)
             {
-                StartSpaceFrontPoll(_space);
-                DrawFrame();
+                StartSpaceFrontPoll(space);
+                _host.Redraw();
                 return;
             }
 
-            redraw |= _space.BeginPoll(_input.ReadSpaceKey);
-            if (_space.PendingReturn is { } returned)
+            redraw |= space.BeginPoll(_input.ReadSpaceKey);
+            if (space.PendingReturn is { } returned)
             {
                 ResumeAfterSpace(overworld, returned);
                 return;
             }
 
-            if (_space.PollTicks != _spacePollTicks)
+            if (space.PollTicks != _spacePollTicks)
             {
                 // Docking waits (62af) poll every three BIOS ticks, not two: restart the tick count.
-                _spacePollTicks = _space.PollTicks;
-                _spaceClock = Stopwatch.GetTimestamp();
-                _spacePolls = 0;
+                _spacePollTicks = space.PollTicks;
+                _spaceClock = Clock.Timestamp;
+                SpacePolls = 0;
             }
         }
 
         if (redraw)
         {
-            DrawFrame();
+            _host.Redraw();
         }
     }
 
     private void AdvanceSpaceScan(OutSession overworld, SpaceFlightSession space)
     {
-        long now = Stopwatch.GetTimestamp();
+        long now = Clock.Timestamp;
         long start = _spaceScanClock ?? now;
-        bool blink = BiosTicksSince(start) >= SpaceFlightSession.ScanBlinkTicks;
+        bool blink = Clock.BiosTicksSince(start) >= SpaceFlightSession.ScanBlinkTicks;
         _spaceScanClock = blink ? now : start;
         if (!space.PollScan(_input.ReadSpaceAckKey, blink))
         {
@@ -140,7 +139,7 @@ internal sealed partial class LauncherWindow
             _input.ClearSpaceKeys();
             _spaceScanClock = null;
             _spaceClock = now;
-            _spacePolls = 0;
+            SpacePolls = 0;
             if (!space.IsFrontView)
             {
                 space.BeginPoll(_input.ReadSpaceKey);
@@ -152,7 +151,7 @@ internal sealed partial class LauncherWindow
             }
         }
 
-        DrawFrame();
+        _host.Redraw();
     }
 
     // 662f: the Ztats screen waits for Space or Enter and nothing else runs meanwhile.
@@ -167,8 +166,8 @@ internal sealed partial class LauncherWindow
         {
             _input.ClearSpaceKeys();
             _spaceFrontStarted = false;
-            _spaceClock = Stopwatch.GetTimestamp();
-            _spacePolls = 0;
+            _spaceClock = Clock.Timestamp;
+            SpacePolls = 0;
             if (!space.IsFrontView)
             {
                 space.BeginPoll(_input.ReadSpaceKey);
@@ -180,7 +179,7 @@ internal sealed partial class LauncherWindow
             }
         }
 
-        DrawFrame();
+        _host.Redraw();
     }
 
     private void AdvanceSpaceFront(OutSession overworld, SpaceFlightSession space)
@@ -189,11 +188,11 @@ internal sealed partial class LauncherWindow
         {
             // The hyperjump star passes have no retrace wait; the domain paces them in DOSBox CPU time and the host
             // only presents the frames (#140). _spaceClock holds the previous tick.
-            long now = Stopwatch.GetTimestamp();
-            var elapsed = Stopwatch.GetElapsedTime(_spaceClock, now);
+            long now = Clock.Timestamp;
+            var elapsed = Clock.Elapsed(_spaceClock, now);
             _spaceClock = now;
             space.AdvanceWarp(elapsed, _input.ClearSpaceKeys);
-            DrawFrame();
+            _host.Redraw();
             return;
         }
 
@@ -209,7 +208,7 @@ internal sealed partial class LauncherWindow
         }
         else if (pause != 0)
         {
-            if (BiosTicksSince(_spaceClock) < pause)
+            if (Clock.BiosTicksSince(_spaceClock) < pause)
             {
                 return;
             }
@@ -224,12 +223,12 @@ internal sealed partial class LauncherWindow
                 StartSpaceFrontPoll(space);
             }
 
-            if (Stopwatch.GetElapsedTime(_spaceClock).Ticks * SpaceRetracesPerSecond
+            if (Clock.Elapsed(_spaceClock).Ticks * SpaceRetracesPerSecond
                 < (long)space.FrontRetraces * TimeSpan.TicksPerSecond)
             {
                 if (began)
                 {
-                    DrawFrame();
+                    _host.Redraw();
                 }
 
                 return;
@@ -245,7 +244,7 @@ internal sealed partial class LauncherWindow
         }
 
         _spaceFrontStarted = false;
-        _spaceClock = Stopwatch.GetTimestamp();
+        _spaceClock = Clock.Timestamp;
         if (space.ShowingScan)
         {
             _spaceScanClock = _spaceClock;
@@ -253,24 +252,24 @@ internal sealed partial class LauncherWindow
 
         if (space.ShowingStats)
         {
-            DrawFrame();
+            _host.Redraw();
             return;
         }
 
         if (!space.IsFrontView)
         {
-            _spacePolls = 0;
+            SpacePolls = 0;
             space.BeginPoll(_input.ReadSpaceKey);
         }
 
-        DrawFrame();
+        _host.Redraw();
     }
 
     private void StartSpaceFrontPoll(SpaceFlightSession space)
     {
         space.BeginFrontPoll();
         // DOS starts waiting for retraces after it updates the stars/crosshair (3330).
-        _spaceClock = Stopwatch.GetTimestamp();
+        _spaceClock = Clock.Timestamp;
         _spaceFrontStarted = true;
     }
 
@@ -279,61 +278,59 @@ internal sealed partial class LauncherWindow
         var handoff = departure.Transfer.Handoff;
         try
         {
-            _space = SpaceFlightSession.Start(
+            Scene.Space = SpaceFlightSession.Start(
                 departure,
-                () => SpaceAssets.Load(handoff.Adapter, _outAssets.ReadAsset),
+                () => SpaceAssets.Load(handoff.Adapter, _readAsset),
                 out var immediateReturn,
-                liftOff: _spaceLiftOff);
+                liftOff: Scene.SpaceLiftOff);
             if (immediateReturn is not null)
             {
                 ResumeAfterSpace(overworld, immediateReturn);
                 return;
             }
 
-            Text = $"Ultima I - SPACE ({handoff.Adapter}, slot {handoff.Slot})";
-            _spaceClock = Stopwatch.GetTimestamp();
-            _spacePolls = 0;
-            _space?.BeginPoll(_input.ReadSpaceKey);
+            _host.SetTitle($"Ultima I - SPACE ({handoff.Adapter}, slot {handoff.Slot})");
+            _spaceClock = Clock.Timestamp;
+            SpacePolls = 0;
+            Scene.Space?.BeginPoll(_input.ReadSpaceKey);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             // Keep the pending transfer and do not retry per timer tick or silently resume OUT.
-            _spaceLoadError = ex.Message;
-            Text = "Ultima I - SPACE asset load error";
+            Scene.SpaceLoadError = ex.Message;
+            _host.SetTitle("Ultima I - SPACE asset load error");
             _input.ClearSpaceKeys();
         }
 
-        DrawFrame();
+        _host.Redraw();
     }
 
     private void ResumeAfterSpace(OutSession overworld, OutTransfer returned)
     {
-        if (_space?.FatalReadout is not null)
+        if (Scene.Space?.FatalReadout is not null)
         {
             // 0f25: HP and food are on screen in the Shld and Fuel slots while OUT is launched (0ebd, no wait).
-            DrawFrame();
-            Update();
+            _host.Present();
         }
 
         overworld.ResumeFromTransfer(returned);
-        if (_space is not null)
+        if (Scene.Space is { } space)
         {
-            _speaker.Play(_space.TakeSounds());
+            Speaker.Play(space.TakeSounds());
         }
 
-        _space = null;
-        _spaceLiftOff = null;
+        Scene.Space = null;
+        Scene.SpaceLiftOff = null;
         _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
         _spaceScanClock = null;
         _input.ClearSpaceKeys();
-        _outClockStart = Stopwatch.GetTimestamp();
-        _processedOutTicks = 0;
+        RestartOutClock();
         if (!overworld.IsDead)
         {
             overworld.Notice("Landed."); // Host-only: DOS has no text for the return from SPACE.
         }
 
-        Text = $"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})";
-        DrawFrame();
+        _host.SetTitle($"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})");
+        _host.Redraw();
     }
 }

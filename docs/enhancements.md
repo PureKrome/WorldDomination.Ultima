@@ -54,9 +54,10 @@ single-file publish: [m2-spike.md](m2-spike.md).
 
 **Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` blits the
 320×200 frame that the portable `Presentation` library composes (#151), scaled to 4:3 with
-nearest-neighbour filtering on a 15 ms WinForms timer. Keyboard input is routed by the portable `InputRouter` (#152);
-the WinForms host only translates its key events. Timers and audio are still in
-`LauncherWindow` (#153). `Domain` and `Presentation` are host-independent, so only the host is replaced. [U1-02](decisions.md) already
+nearest-neighbour filtering. Keyboard input is routed by the portable `InputRouter` (#152); a 15 ms WinForms timer only
+calls `GameRunner.Advance()` (#153), which runs the launcher, OUT, SPACE and MONDAIN clocks on an injected `TimeProvider`
+(with `Pause()`/`Resume()` for [U1-11](decisions.md)) and feeds the portable `PcSpeakerQueue`; errors go through
+`IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host is replaced. [U1-02](decisions.md) already
 lists "MonoGame or another portable host" as an open decision.
 
 **What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
@@ -89,9 +90,11 @@ Domain           rules, state, formats (unchanged)
 Presentation     portable library: frame composition into a 320×200 RGB buffer through software primitives and
                  glyph masks (IGlyphSource, with a `top` row offset for fonts that draw outside the cell;
                  FontGlyphSource, #154, returns Cascadia 8×8 masks with top = 0); input routing (HostKey, HostKeyEvent, InputRouter,
-                 IInputHost); later the DOS clock and the audio queue
+                 IInputHost); the `GameRunner` clocks over an injected `TimeProvider` (`GameClock`: pausable, with the BIOS tick count);
+                 the `PcSpeakerQueue` (PCM pulled by `ReadSamples` in any chunk size, phase carried across reads); `IHostDialogs`
 Application      the exe, whose name stays stable for the launcher and `executablePath`: window, texture upload,
-                 scaling, keyboard, timers, audio output, packaging. WinForms today, MonoGame later
+                 scaling, keyboard events, the timer or frame loop that calls `GameRunner.Advance()`, an audio sink that pulls
+                 `PcSpeakerQueue` (a MonoGame `DynamicSoundEffectInstance` feeds it 5 to 10 ms chunks), dialogs, packaging. WinForms today, MonoGame later
                  (auto-decision M2-Q1 b: no separate Host project)
 ```
 

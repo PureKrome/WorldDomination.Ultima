@@ -10,34 +10,24 @@ using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
 
-internal sealed partial class LauncherWindow : Form, IInputHost
+internal sealed partial class LauncherWindow : Form, IInputHost, IGameHost
 {
-    // Nominal PC PIT clock and BIOS divisor. OUT counts timer callbacks, not seconds per turn.
-    private const long PitFrequency = 1_193_182, BiosDivisor = 65_536;
     private readonly LauncherSession _session;
     private readonly string _gameDirectory;
     private readonly PlayerSlotStorage _storage;
     private readonly OutAssetReader _outAssets;
     private readonly Label _savePath;
     private readonly ToolTip _savePathTip = new();
-    private static readonly TimeSpan MinimumLoadingTime = TimeSpan.FromSeconds(3);
-    private readonly Stopwatch _clock = new();
-    private readonly Stopwatch _loadingClock = new();
-    private bool _loadingSkipped;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Bitmap _frame = new(LauncherSession.Width, LauncherSession.Height, PixelFormat.Format32bppRgb);
     private readonly FontGlyphSource _glyphs = new();
     private readonly FrameComposer _composer;
     private readonly FrameScene _scene;
-    private long _processedTicks;
-    private long _outClockStart;
-    private long _processedOutTicks;
-    private int _outCursorPhase;
-    private GenSession? _gen;
-    private GenText? _genText;
-    private OutSession? _out;
-    private readonly PcSpeakerPlayer _speaker = new();
+    private readonly PcSpeakerQueue _speaker = new();
+    private readonly WinFormsSpeakerSink _speakerSink;
+    private readonly IHostDialogs _dialogs;
     private readonly InputRouter _input;
+    private readonly GameRunner _runner;
 
     public LauncherWindow(LauncherSession session, string gameDirectory, PlayerSlotStorage storage)
     {
@@ -45,10 +35,13 @@ internal sealed partial class LauncherWindow : Form, IInputHost
         _scene = new FrameScene(session);
         _composer = new FrameComposer(_glyphs);
         _input = new InputRouter(this);
+        _dialogs = new WinFormsHostDialogs(this);
+        _speakerSink = new WinFormsSpeakerSink(_speaker);
         _gameDirectory = gameDirectory;
         _storage = storage;
         Icon = Environment.ProcessPath is { } exe ? Icon.ExtractAssociatedIcon(exe) : null;
         _outAssets = new OutAssetReader(gameDirectory);
+        _runner = new GameRunner(session, _scene, TimeProvider.System, this, _input, _speaker, _outAssets.ReadAsset);
         _savePath = new Label
         {
             Text = $"Saves: {storage.ActiveDirectory}",
@@ -67,7 +60,7 @@ internal sealed partial class LauncherWindow : Form, IInputHost
         BackColor = Color.Black;
         DoubleBuffered = true;
         KeyPreview = true;
-        _timer.Tick += Advance;
+        _timer.Tick += (_, _) => _runner.Advance();
         DrawFrame();
     }
 
@@ -75,7 +68,7 @@ internal sealed partial class LauncherWindow : Form, IInputHost
     {
         base.OnShown(e);
         Refresh();
-        _loadingClock.Start();
+        _runner.StartLoading();
         _timer.Start();
     }
 
@@ -116,95 +109,13 @@ internal sealed partial class LauncherWindow : Form, IInputHost
     {
         base.OnResize(e);
         Invalidate();
+
     }
-
-    private void Advance(object? sender, EventArgs e)
+    void IGameHost.StartGen(GenHandoff handoff)
     {
-        if (_out is { } outSession)
-        {
-            if (outSession.PendingSpaceDeparture is { } departure)
-            {
-                AdvanceSpace(outSession, departure);
-            }
-            else if (outSession.PendingMondainDeparture is { } finale)
-            {
-                AdvanceMondain(outSession, finale);
-            }
-            else
-            {
-                AdvanceOut(outSession);
-            }
-
-            return;
-        }
-
-        if (_session.Phase == LauncherPhase.Loading)
-        {
-            // Port-only: keep the loading screen visible for a minimum time; any key skips the wait.
-            if (!_loadingSkipped && _loadingClock.Elapsed < MinimumLoadingTime)
-            {
-                return;
-            }
-
-            _loadingClock.Stop();
-            _session.Start(File.ReadAllBytes(LauncherAssets.CastleFilePath(_gameDirectory, _session.Adapter)));
-            _clock.Start();
-            DrawFrame();
-            return;
-        }
-
-        long tick = (long)(_clock.Elapsed.TotalSeconds * LauncherSession.TicksPerSecond);
-        bool redraw = false;
-        while (_processedTicks < tick)
-        {
-            _processedTicks++;
-            redraw |= _session.Tick();
-            if (_session.Handoff is { } handoff)
-            {
-                StartGen(handoff);
-                DrawFrame();
-                return;
-            }
-        }
-
-        if (redraw)
-        {
-            DrawFrame();
-        }
-    }
-
-    private void AdvanceOut(OutSession session)
-    {
-        long ticks = (long)((Int128)Stopwatch.GetElapsedTime(_outClockStart).Ticks * PitFrequency
-            / (TimeSpan.TicksPerSecond * BiosDivisor));
-        bool redraw = false;
-        while (_processedOutTicks < ticks)
-        {
-            _processedOutTicks++;
-            redraw |= session.AdvanceDosTimerTick();
-            _input.DrainOutTypeAhead(session);
-        }
-
-        // c655: the cursor shape changes every three timer ticks (the delay of the b97f and a81d polls).
-        int phase = (int)(_processedOutTicks / OutCursorTicksPerPhase % OutCursorPhases);
-        if (phase != _outCursorPhase)
-        {
-            _outCursorPhase = phase;
-            redraw |= session.CursorCell is not null;
-        }
-
-        if (redraw)
-        {
-            DrawFrame();
-        }
-    }
-
-    private void StartGen(GenHandoff handoff)
-    {
-        _timer.Stop();
-        _genText = new GenText(handoff.Adapter);
-        _gen = new GenSession(handoff, _storage);
-        UpdateGenTitle(_gen);
+        _scene.GenText = new GenText(handoff.Adapter);
+        _scene.Gen = new GenSession(handoff, _storage);
+        UpdateGenTitle(_scene.Gen);
     }
 
     private void StartOut(GenSession gen, OutHandoff handoff)
@@ -213,18 +124,15 @@ internal sealed partial class LauncherWindow : Form, IInputHost
         Refresh();
         try
         {
-            _out = OutSession.Start(handoff, _storage, _outAssets.ReadAsset);
-            _out.Notice("Arrow keys to move"); // Host-only start hint; DOS prints no text here.
+            _scene.Out = OutSession.Start(handoff, _storage, _outAssets.ReadAsset);
+            _scene.Out.Notice("Arrow keys to move"); // Host-only start hint; DOS prints no text here.
             _input.ClearOutTypeAhead();
-            _outClockStart = Stopwatch.GetTimestamp();
-            _processedOutTicks = 0;
-            _timer.Start();
+            _runner.RestartOutClock();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             gen.PressKey('\u001b');
-            MessageBox.Show(this, $"Could not continue slot {handoff.Slot}.\n\n{ex.Message}",
-                "Ultima I - OUT load error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            _dialogs.ShowError("Ultima I - OUT load error", $"Could not continue slot {handoff.Slot}.\n\n{ex.Message}");
         }
     }
 
@@ -242,58 +150,42 @@ internal sealed partial class LauncherWindow : Form, IInputHost
         };
     }
 
-    // Copies the host-held state that the composer reads. The sessions are shared, not copied.
-    private void SyncScene()
+    void IGameHost.Redraw() => DrawFrame();
+
+    void IGameHost.Present()
     {
-        _scene.Gen = _gen;
-        _scene.GenText = _genText;
-        _scene.Out = _out;
-        _scene.OutCursorPhase = _outCursorPhase;
-        _scene.Space = _space;
-        _scene.SpaceLoadError = _spaceLoadError;
-        _scene.SpaceLiftOff = _spaceLiftOff;
-        _scene.Mondain = _mondain;
-        _scene.MondainAssets = _mondainAssets;
-        _scene.MondainLoadError = _mondainLoadError;
-        _scene.MondainAdapter = _mondainAdapter;
-        _scene.MondainPrompt = _input.MondainPrompt switch
-        {
-            HostKey.A => MondainPromptKind.Attack,
-            HostKey.C => MondainPromptKind.Cast,
-            HostKey.R => MondainPromptKind.Ready,
-            _ => MondainPromptKind.None
-        };
-        _scene.MondainEquipment = _input.MondainEquipment;
-        _scene.MondainIntro = _mondainIntro;
-        _scene.MondainStats = _input.MondainStats;
-        _scene.MondainStatsPage = _input.MondainStatsPage;
-        _scene.MondainFlashing = MondainFlashing;
-        _scene.MondainCursorPhase = _mondainCursorPhase;
+        DrawFrame();
+        Update();
     }
+
+    void IGameHost.SetTitle(string title) => Text = title;
+
+    byte[] IGameHost.ReadCastleFile(VideoAdapter adapter) =>
+        File.ReadAllBytes(LauncherAssets.CastleFilePath(_gameDirectory, adapter));
 
     // The sound queues drain with each drawn frame, as they did when the drawing took them.
     private void PlayFrameSounds()
     {
-        if (_gen is null)
+        if (_scene.Gen is null)
         {
             return;
         }
 
         if (_scene.ShowsSpaceView)
         {
-            if (_space is { } space)
+            if (_scene.Space is { } space)
             {
                 _speaker.Play(space.TakeSounds());
             }
         }
-        else if (_out is { PendingMondainDeparture: not null })
+        else if (_scene.Out is { PendingMondainDeparture: not null })
         {
-            if (_mondain is { } encounter && _mondainAssets is not null)
+            if (_scene.Mondain is { } encounter && _scene.MondainAssets is not null)
             {
                 _speaker.Play(encounter.TakeSounds());
             }
         }
-        else if (_out is { } overworld)
+        else if (_scene.Out is { } overworld)
         {
             _speaker.Play(overworld.TakeSounds());
         }
@@ -301,7 +193,7 @@ internal sealed partial class LauncherWindow : Form, IInputHost
 
     private void DrawFrame()
     {
-        SyncScene();
+        _runner.PrepareFrame();
         _composer.Compose(_scene);
         PlayFrameSounds();
         var pixels = _composer.Buffer.Pixels;
@@ -326,7 +218,7 @@ internal sealed partial class LauncherWindow : Form, IInputHost
             _timer.Dispose();
             _frame.Dispose();
             _savePathTip.Dispose();
-            _speaker.Dispose();
+            _speakerSink.Dispose();
         }
         base.Dispose(disposing);
     }

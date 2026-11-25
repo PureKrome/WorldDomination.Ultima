@@ -28,7 +28,7 @@ src\
     Application\       WorldDomination.Ultima.One.Application.csproj
     Domain\            WorldDomination.Ultima.One.Domain.csproj
     DomainTests\       WorldDomination.Ultima.One.DomainTests.csproj
-    Presentation\      WorldDomination.Ultima.One.Presentation.csproj       (portable frame composition)
+    Presentation\      WorldDomination.Ultima.One.Presentation.csproj       (portable: frame composition, input, game clocks, speaker queue)
     PresentationTests\ WorldDomination.Ultima.One.PresentationTests.csproj
   WorldDomination.Ultima.Launcher\
     Application\       WorldDomination.Ultima.Launcher.Application.csproj   (Avalonia, code-only UI, thin)
@@ -45,7 +45,8 @@ game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see 
   Win32 virtual-key codes), `HostModifiers` and `HostKeyEvent` are the host-neutral key events, and `InputRouter` maps them to
   the DOS key reads of each program (launcher, GEN, OUT with its type-ahead, SPACE, MONDAIN), including the CP437 encoding of
   typed text. A host only translates its own events into these and implements `IInputHost` (the sessions and the redraw, clock and
-  dialog effects). Application references both.
+  dialog effects). `GameRunner` drives the launcher, OUT, SPACE and MONDAIN clocks over an injected `TimeProvider` (pausable through
+  `GameClock`) and plays into the `PcSpeakerQueue`; `IGameHost` and `IHostDialogs` are the host callbacks. Application references both.
 - `IGlyphSource.GetMask(char, out int top)` is not a strict 8 x 8 mask: it returns one byte per pixel row starting at cell row
   `top`. The former GDI Consolas source needed this because Consolas descenders and accents (`g j p q y _ ( ) , ;` and others)
   ink the rows above and below the cell. The shipped `FontGlyphSource` (#154: embedded Cascadia Mono rasterised to 8 x 8

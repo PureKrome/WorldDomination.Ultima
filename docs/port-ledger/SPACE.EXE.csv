@@ -21,7 +21,7 @@ address,size,name,status,port,note
 1000:095f,80,spend_fuel,ported,"SpaceSession.SteerFlight,SpaceSession.SetSpeed,SpaceSession.SpendAimFuel,SpaceSession.Fire,SpaceSession.SpendJumpFuel",Spends fuel clamped at 0 and redisplays
 1000:09af,985,generate_sector,ported,"SpaceSectorGrid.GenerateSector,SpaceSectorGrid.PopulateStation","Seeded sector generation: enemies, star, station (both deltas >39), up to two parked ships"
 1000:0d88,309,init_sectors,ported,"SpaceSectorGrid..ctor,SpaceFlight.ArrivalX,SpaceFlightSession.SaveActiveShip","Seeds RNG (seed*3/2), builds 7x7 grid, overrides center sector, places shuttle at (260,90) with stored reserve"
-1000:0ebd,81,return_to_out,ported,"SpaceSession.Return,LauncherWindow.ResumeAfterSpace","Return to OUT: on death drains ship, writes inuse.u1, execs OUT with S; host uses typed OutTransfer instead"
+1000:0ebd,81,return_to_out,ported,"SpaceSession.Return,GameRunner.ResumeAfterSpace","Return to OUT: on death drains ship, writes inuse.u1, execs OUT with S; host uses typed OutTransfer instead"
 1000:0f0e,23,cmd_unknown,ported,SpaceFlightSession.Reject,"Unknown key, F1-F10 and Escape print ""Huh?"" in both views and the error beep (sound 1)"
 1000:0f25,22,fatal_return,ported,SpaceSession.Return,"Fatal path: zeroes HP and food, redisplays them (StatusCells), then returns to OUT with no wait"
 1000:0f3b,39,wait_ack,ported,SpaceFlightSession.PollAceAcknowledgement,Waits for a key or 10001 empty probes
@@ -91,7 +91,7 @@ address,size,name,status,port,note
 1000:386b,280,flight_poll,ported,SpaceFlightSession.AdvanceFlight,"Flight poll: erase, exhaust, move, redraw, overlap->collision else berth->dock"
 1000:3983,59,cmd_noise,ported,"SpaceSession.ToggleSound,SpaceFlightSession.DispatchFlightKey","N: toggles sound flag, prints 'Noise on/off'; prints Noise then on or off, ported into SpaceTexts"
 1000:39be,144,insert_disk_prompt,host,,Disk prompt 'Insert Ultima I diskette' / 'Hit space to continue...' when exec fails
-1000:3a4e,144,liftoff_countdown,ported,"SpaceLiftOff.Step,SpaceLiftOff.BackgroundRows,LauncherWindow.AdvanceSpaceLiftOff,FrameComposer.DrawSpaceLiftOffText","Countdown 10..1 printed on the log row, 18 BIOS ticks per step, a key stops it after that step (read once per step, not dispatched); then a blank line and ""Thou hast lifted off!"". Runs before the first shield check; OUT's last frame stays on screen under the text (no mode set or clear before it, #139); the countdown writes only its own glyph cells on row 24, and each print_line scrolls the log window so the final rows are OUT row 23, OUT row 24 plus the countdown, the lift-off line, a blank row. SpaceLiftOff.BackgroundRows models the scroll; the host captures OUT's rows once. Glyph shapes are the host font (D4)"
+1000:3a4e,144,liftoff_countdown,ported,"SpaceLiftOff.Step,SpaceLiftOff.BackgroundRows,GameRunner.AdvanceSpaceLiftOff,FrameComposer.DrawSpaceLiftOffText","Countdown 10..1 printed on the log row, 18 BIOS ticks per step, a key stops it after that step (read once per step, not dispatched); then a blank line and ""Thou hast lifted off!"". Runs before the first shield check; OUT's last frame stays on screen under the text (no mode set or clear before it, #139); the countdown writes only its own glyph cells on row 24, and each print_line scrolls the log window so the final rows are OUT row 23, OUT row 24 plus the countdown, the lift-off line, a blank row. SpaceLiftOff.BackgroundRows models the scroll; the host captures OUT's rows once. Glyph shapes are the host font (D4)"
 1000:3ade,498,main,ported,"SpaceFlightSession.Start,SpaceFlightSession.BeginPoll,SpaceFlightSession.FinishPoll,SpaceFlightSession.DispatchKey,FrameComposer.DrawSpaceLiftOffText","SPACE main: load record/banks (host), seed, OUT's frame stays under the lift-off countdown (no mode set or clear before 3a4e), draw, zero-shield check, 1500-poll key loop and dispatch"
 1000:3dd6,23,abort,runtime,,abort: prints 'Abnormal program termination' and exits 3
 1000:3ded,27,execl,runtime,,execl-style wrapper over 401d
@@ -161,13 +161,13 @@ address,size,name,status,port,note
 1000:59eb,250,put_pixel_regs,ported,SpaceFlightScene.Pixel,"Set pixel colour, register-argument variant used by lines, fills and cursor"
 1000:5ae8,100,press_space_prompt,ported,"SpaceFlightSession.StatsPrompt,SpaceFlightSession.PollStats","Press Space to continue: at text (1,24); Space or Enter, other keys ignored, no timeout; the prompt row is cleared afterwards"
 1000:5b4c,33,print_line,ported,"SpaceMessageLog.PrintLine,SpaceLiftOff.BackgroundRows,FrameComposer.DrawSpaceLog","Prints on the last log row in the ordinary text colour (DS:5ada), scrolls the four-row window and returns the cursor to column 1"
-1000:5b6d,25,delay_ticks,host,LauncherWindow.AdvanceSpace,Wait N BIOS timer ticks; host uses its BIOS-tick clock
-1000:5b86,59,delay_impl,host,LauncherWindow.AdvanceSpace,"Hooks INT 1Ch, busy-waits for tick count, restores vector"
+1000:5b6d,25,delay_ticks,host,GameRunner.AdvanceSpace,Wait N BIOS timer ticks; host uses its BIOS-tick clock
+1000:5b86,59,delay_impl,host,GameRunner.AdvanceSpace,"Hooks INT 1Ch, busy-waits for tick count, restores vector"
 1000:5bd3,41,clock_seed,ported,SpaceCombatRandom.ClockWord,"DOS time (INT 21h 2Ch) folded to 12-bit word, XOR 91EBh"
 1000:5bfc,80,draw_bottom_bar,ported,SpaceFlightScene.DrawDecorBar,"Draws the accent bar (80,153)-(216,158) with white edge lines at rows 152 and 159 before Ztats; nothing later clears those rows so it stays after the view redraw"
 1000:5c4c,54,draw_top_bar,unused,,"Only reached when DS:0124 is 3; the word starts at 4 and nothing writes it, so Ztats never draws the top bar here"
 1000:5c82,117,scroll_log,ported,"SpaceMessageLog.PrintLine,SpaceLiftOff.BackgroundRows,FrameComposer.DrawSpaceLog","Scrolls the log window (text rows 21-24, columns 0-29, including the column 0 prompt marker) up one line and clears the last row; non-CGA modes use the BIOS scroll of the same window; during the lift-off countdown it also scrolls OUT's pixels (BackgroundRows: shifted up one text row, last row zeroed)"
-1000:5cf7,47,wait_retraces,host,"LauncherWindow.AdvanceSpaceFront,SpaceAssets.Retraces",Wait N vertical retraces (port 3DAh); host times retrace counts on a stopwatch
+1000:5cf7,47,wait_retraces,host,"GameRunner.AdvanceSpaceFront,SpaceAssets.Retraces",Wait N vertical retraces (port 3DAh); host times retrace counts on the game clock
 1000:5d26,29,play_sound_dispatch,ported,"SpaceSounds,OutSounds.Pulses","Sound effect dispatcher: ids 0-9 index the DS:1152 table (5d43-5e15), ids above 9 do nothing. The ten routines decode to the same pulse lists as OUT's table"
 1000:5e35,86,load_file,host,SpaceAssets.Load,Read file (fopen rb/fread/fclose) with 'Insert Ultima I diskette' retry; loads inuse.u1 and sprite banks
 1000:5e8b,86,save_file,host,SpaceSession.Return,Write file (wb) with disk retry; writes inuse.u1 on return; host returns an in-memory OutTransfer
@@ -198,8 +198,8 @@ address,size,name,status,port,note
 1000:6a18,39,set_mode_ega,host,FrameComposer.DrawSpacePixels,Set EGA mode (INT 10h)
 1000:6a3f,153,poll_key,ported,"SpaceKeyboard.Decode,InputRouter.QueueSpaceKey","Nonblocking key read; arrows to 1-4, F1-F10 to C9h-D2h; toggles cursor block (6ad8) when a colour is given"
 1000:6ad8,79,draw_cursor,ported,"SpaceFlightSession.Cursor,FrameComposer.DrawSpaceCursor","Draws the 8x8 cursor frame (DS:2686, five frames, the last blank) at the text cursor in the ordinary text colour before each key read; a key redraws the blank frame and restarts at frame 1"
-1000:6b27,16,flush_keyboard_wrapper,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer wrapper; host clears its key queue
-1000:6b37,32,flush_keyboard,host,LauncherWindow.AdvanceSpaceFront,Flush BIOS keyboard buffer (skipped on PCjr ID FFh)
+1000:6b27,16,flush_keyboard_wrapper,host,GameRunner.AdvanceSpaceFront,Flush BIOS keyboard buffer wrapper; host clears its key queue
+1000:6b37,32,flush_keyboard,host,GameRunner.AdvanceSpaceFront,Flush BIOS keyboard buffer (skipped on PCjr ID FFh)
 1000:6b57,115,fclose,runtime,,fclose
 1000:6bca,74,fopen,runtime,,fopen: find free FILE slot
 1000:6c14,353,_openfile,runtime,,"_openfile: parse r/w/a, b/+ mode and open"
