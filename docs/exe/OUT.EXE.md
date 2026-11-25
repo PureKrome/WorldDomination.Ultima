@@ -742,7 +742,7 @@ you** and you get the reward. The adjacency check (`princess_adjacent`, `249d`) 
 never tests north-east.
 
 Reward:
-- +500 hit points, +500 coins (copper, so 5 gold) and +500 experience. "Thou hast saved the princess of *castle*.
+- +500 hit points, +500 coins (copper, so 5 gold) and +500 experience. "Thou hast saved the princess *name*.
   She giveth thee 500 hit points, pence and experience points."
 - **The time machine:** `4bde`/`4beb` check at least 20 enemy vessels (record `0xa6`) and at least 7,000 XP
   **before** the rescue payout. The hint is shown if both pass. If ownership (`0xa4`) is below nine,

@@ -189,7 +189,7 @@ address,size,name,status,port,note
 1000:8600,225,FUN_1000_8600,ported,OutSurvival.Act,Queue in-range attackers then attack in reverse while HP>0; c3ca redraw by host
 1000:86e1,92,despawn_continent_monsters,ported,OutSurvival.Despawn,Tile>18 on continent removed; count decremented; index rewind kept
 1000:873d,711,dungeon_monster_attack,ported,DungeonRun.MonsterAttack,"Rules, sounds 3 and 2, and DOS texts (Attacked by, Missed!, Armor destroyed!, Thief stole a/an weapon, Hit! N damage!) ported (#72)"
-1000:8a04,197,dungeon_monster_step,ported,DungeonRun.Step,Type-only move with HP left behind; bugs_and_differences.md #3 still says Not ported (stale)
+1000:8a04,197,dungeon_monster_step,ported,DungeonRun.Step,Type-only move with HP left behind (bugs_and_differences.md #3: Kept)
 1000:8ac9,343,dungeon_monsters_act,ported,"DungeonRun.Act,DungeonRun.Chase",Column-major scan; distance<7 chase with carried step result; inner-loop break on death
 1000:8c20,203,FUN_1000_8c20,ported,OutSurvival.Resurrect,Random(3..23)-13 offsets with clamp; same-continent grass/woods; port guards nonterminating loop
 1000:8ceb,51,monsters_act,ported,OutSession.AfterCommand,"Overworld, dungeon, town and castle branches dispatched"
