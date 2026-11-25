@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.One.Domain.Mondain;
 public sealed class MondainTiles
 {
     public const int TileSize = 16;
-    private const int PrefixEnd = 0xa80, MondainFirst = 10, MondainReadCount = 11;
+    private const int BufferEnd = 0xa80, TilesFirst = 10, TilesReadCount = 11, MondainFileCount = 19;
     private readonly VideoAdapter _adapter;
     private readonly byte[] _packed;
     private readonly int _rowBytes;
@@ -22,7 +22,7 @@ public sealed class MondainTiles
         _rowBytes = stride / TileSize;
     }
 
-    /// <summary>Gets the two filenames for the selected mode, in read order.</summary>
+    /// <summary>Gets the two filenames for the selected mode; DOS reads Tiles (DS:0184) before Mondain (DS:0156).</summary>
     public static (string Mondain, string Tiles) FileNames(VideoAdapter adapter) => adapter switch
     {
         VideoAdapter.Cga => ("CGAMOND.BIN", "CGATILES.BIN"),
@@ -31,11 +31,18 @@ public sealed class MondainTiles
         _ => throw new ArgumentOutOfRangeException(nameof(adapter))
     };
 
-    /// <summary>Gets the prefix lengths read by DOS.</summary>
+    /// <summary>Gets the byte counts DOS passes to fread (2019–2045); the Mondain count runs past the end of the file.</summary>
     public static (int Mondain, int Tiles) FileSizes(VideoAdapter adapter)
     {
         int stride = Stride(adapter);
-        return (MondainReadCount * stride, PrefixEnd - stride);
+        return (BufferEnd - stride, TilesReadCount * stride);
+    }
+
+    /// <summary>Gets the shortest files that fill the slots DOS fills: all 19 Mondain tiles and the first 11 map tiles.</summary>
+    public static (int Mondain, int Tiles) MinimumSizes(VideoAdapter adapter)
+    {
+        int stride = Stride(adapter);
+        return (MondainFileCount * stride, TilesReadCount * stride);
     }
 
     private static int Stride(VideoAdapter adapter) => adapter switch
@@ -45,23 +52,24 @@ public sealed class MondainTiles
         _ => throw new ArgumentOutOfRangeException(nameof(adapter))
     };
 
-    /// <summary>Reads the MOND bank then overlays only the OUT prefix (2019–2045).</summary>
+    /// <summary>Places the first 11 map tiles at slot 10, then overlays the Mondain bank from slot 1 (2019–2045).</summary>
     public static MondainTiles? Read(
         VideoAdapter adapter,
         ReadOnlySpan<byte> mondain,
         ReadOnlySpan<byte> tiles)
     {
-        int stride = Stride(adapter);
-        int prefixLength = PrefixEnd - stride;
-        if (mondain.Length < MondainReadCount * stride || tiles.Length < prefixLength)
+        var minimum = MinimumSizes(adapter);
+        if (mondain.Length < minimum.Mondain || tiles.Length < minimum.Tiles)
         {
             return null;
         }
 
-        byte[] packed = new byte[PrefixEnd];
-        // DS:018a gives 11 tiles; the following prefix read covers that entire destination.
-        mondain[..(MondainReadCount * stride)].CopyTo(packed.AsSpan(MondainFirst * stride));
-        tiles[..prefixLength].CopyTo(packed.AsSpan(stride));
+        int stride = Stride(adapter);
+        byte[] packed = new byte[BufferEnd];
+        // DS:0184/018a: *TILES.BIN, 11 tiles into slots 10–20.
+        tiles[..minimum.Tiles].CopyTo(packed.AsSpan(TilesFirst * stride));
+        // DS:0156: *MOND.BIN from slot 1. fread stops at the end of the 19-tile file, so map tile 10 stays in slot 20.
+        mondain[..Math.Min(mondain.Length, BufferEnd - stride)].CopyTo(packed.AsSpan(stride));
         return new(adapter, packed, stride);
     }
 

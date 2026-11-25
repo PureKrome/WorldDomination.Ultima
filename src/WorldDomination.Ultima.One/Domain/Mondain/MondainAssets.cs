@@ -29,8 +29,8 @@ public sealed class MondainAssets
         var arena = MondainArena.Original();
         var names = MondainTiles.FileNames(adapter);
         var sizes = MondainTiles.FileSizes(adapter);
-        byte[] mondain = readFile(names.Mondain, sizes.Mondain);
         byte[] tileFile = readFile(names.Tiles, sizes.Tiles);
+        byte[] mondain = readFile(names.Mondain, sizes.Mondain);
         var tiles = MondainTiles.Read(
             adapter,
             mondain,

@@ -11,10 +11,11 @@ MONDAIN retains video and slot arguments and reads 820 bytes of `inuse.u1` into 
 On disk, DS begins at the MZ header length plus `0x5970`: use the difference between the listing's DS
 and CS (`1597:0000` and `1000:0000`), not `1597h` paragraphs from the start of the image.
 
-The mode-selected `*MOND.BIN` read starts at tile 10. The size words at `DS:018a` select 704 / 1,408 /
-1,408 bytes (11 tiles), **not** the entire 19-tile files on disk. Next, the `*TILES.BIN` read starts at
-tile 1 and ends at buffer offset `0xa80` (2,624 bytes CGA, 2,560 otherwise), overwriting all of the first
-read (`2019–2045`). Tile zero is cleared at startup. The renderer (`3578`) places 16×16 tiles starting
+The first read (`2019`) takes its name from `DS:0184` (`*TILES.BIN`) and its size from `DS:018a`: 704 / 1,408 /
+1,408 bytes, the first 11 map tiles, placed at tile 10. The second read (`2034`) takes its name from `DS:0156`
+(`*MOND.BIN`) and asks for bytes from tile 1 up to buffer offset `0xa80` (2,624 bytes CGA, 2,560 otherwise).
+`load_file` calls `fread(buf, n, 1, f)` (`3e4f–3e5a`), whose byte loop (`4ddb`) stores bytes up to the end of the file; the disk-prompt retry tests only `DS:0071`, not the count. So the read stops at the end of the 19-tile file: tiles 1–19 are the
+whole Mondain bank and tile 20 keeps map tile 10 (`2019–2045`). Tile zero is cleared at startup. The renderer (`3578`) places 16×16 tiles starting
 at pixel (8, 8), with 64/128-byte tile strides and CGA packed pairs, Tandy packed nibbles, or EGA row
 plane pairs. The boss is drawn separately from the grid (`13a3`).
 
@@ -114,7 +115,7 @@ MONDAIN.EXE is never read at runtime: its strings, name tables, start state (pla
 ranges, ending masks, cursor shapes and flash registers are ported into `MondainText` and `MondainData` (DS offsets
 in the comments). Before starting the encounter, the host's bounded asset loader reads only
 the DOS read spans for the
-two tile banks (`*MOND.BIN`, `*TILES.BIN`) and `NIF.BIN`. A load failure leaves the departure pending and shows
+two tile banks (`*TILES.BIN` then `*MOND.BIN`, see the read order above) and `NIF.BIN`. A load failure leaves the departure pending and shows
 an error in place; it does not resume OUT. OUT input and timer ticks stay suspended during the encounter.
 Victory leaves the ending in the current window. Defeat alone resumes the same OUT session with the typed
 death transfer, following a 50-BIOS-tick loss hold (`12ec`). Neither outcome writes a file in the port.

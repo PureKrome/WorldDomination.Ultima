@@ -75,7 +75,7 @@ ending in the current window and never returns to OUT.
 | GEN | first 15 bytes of each `player1-4.u1` | `1000:13b2` |
 | OUT | `playerN.u1` or `inuse.u1` (820) · `CgaTiles.Bin` (3,328) / `EgaTiles.Bin` / `T1KTiles.Bin` (6,656) · `map.bin` (13,104) · `tcd.bin` (6,840) · `cgatown.bin` / `egatown.bin` / `t1ktown.bin` (up to 1,632) | `main`, `load_player`, `load_tiles` |
 | [SPACE](exe/SPACE.EXE.md) | `inuse.u1` · `*Space.Bin` · `*Fight.Bin` | `1000:3b31–3b61` |
-| [MONDAIN](exe/MONDAIN.EXE.md) | `inuse.u1` · `*Mond.Bin` · `*Tiles.Bin` prefix · `nif.bin` (victory) | `1000:2002–2045`, `1000:1f4b–1f53` |
+| [MONDAIN](exe/MONDAIN.EXE.md) | `inuse.u1` · `*Tiles.Bin` (first 11 tiles) · `*Mond.Bin` · `nif.bin` (victory) | `1000:2002–2045`, `1000:1f4b–1f53` |
 
 ## Call sites (evidence)
 

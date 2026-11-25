@@ -46,9 +46,9 @@ public sealed class GameFileInspectionTests : IDisposable
     [InlineData("CGATOWN.BIN", 816)]
     [InlineData("EGATOWN.BIN", 1632)]
     [InlineData("T1KTOWN.BIN", 1632)]
-    [InlineData("CGAMOND.BIN", 704)]
-    [InlineData("EGAMOND.BIN", 1408)]
-    [InlineData("T1KMOND.BIN", 1408)]
+    [InlineData("CGAMOND.BIN", 1216)]
+    [InlineData("EGAMOND.BIN", 2432)]
+    [InlineData("T1KMOND.BIN", 2432)]
     [InlineData("CGASPACE.BIN", 7296)]
     [InlineData("EGAFIGHT.BIN", 3192)]
     public void RequiredFiles_UseTheLoaderMinimums(string name, int size) =>

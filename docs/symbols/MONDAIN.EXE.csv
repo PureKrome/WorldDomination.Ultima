@@ -1,7 +1,7 @@
 # address,name[,comment]
 # Names come from the reviewed port ledger (../port-ledger/MONDAIN.EXE.csv) and ../exe/MONDAIN.EXE.md.
 # ============ program flow ============
-1000:1f85,main,Load inuse.u1 to DS:2058 and tile banks, seed, status panel, intro, arena, then the 1500-poll key loop dispatching via CS:20b1
+1000:1f85,main,Load inuse.u1 to DS:2058 and the tile banks (*Tiles.Bin at 2019 then *Mond.Bin at 2034), seed, status panel, intro, arena, then the 1500-poll key loop dispatching via CS:20b1
 1000:12ec,death,'THOU ART DEAD!', small box, 50-tick hold, writes inuse.u1 and execs OUT with the original args plus 'M'; retries with disk prompt
 1000:138d,lose,Zeroes HP and food, redisplays, then death
 1000:1ea8,victory_prelude,Collapsed boss tile, 'THOU ART VICTORIOUS!' box, sound flag forced on and sound 5 three times, 10 ticks then a key (up to 10000 polls)

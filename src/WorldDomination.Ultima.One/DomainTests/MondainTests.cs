@@ -642,15 +642,11 @@ public sealed class MondainTests
         int stride,
         int prefixPixel)
     {
-        // Arrange.
+        // Arrange. Mondain tile 0 is lit and the rest are blank; every map tile is lit.
         var mond = new byte[19 * stride];
+        mond.AsSpan(0, stride).Fill(0xff);
         var tiles = new byte[52 * stride];
-        tiles.AsSpan(0, 0xa80 - stride).Fill(0xff);
-        tiles.AsSpan(0xa80 - stride).Fill(0x55);
-        for (int offset = 0; offset < mond.Length; offset += stride)
-        {
-            mond[offset] = 0x80;
-        }
+        tiles.AsSpan().Fill(0xff);
 
         // Act.
         var bank = MondainTiles.Read(
@@ -658,22 +654,22 @@ public sealed class MondainTests
             mond,
             tiles).ShouldNotBeNull();
 
-        // Assert.
+        // Assert. Map tiles 0-10 land in slots 10-20, then the 19 Mondain tiles cover slots 1-19.
         bank.Pixel(0, 0, 0).ShouldBe((byte)0);
-        bank.Pixel(10, 0, 0).ShouldBe((byte)prefixPixel);
-        bank.Pixel(0xa80 / stride - 1, 0, 0).ShouldBe((byte)prefixPixel);
+        bank.Pixel(1, 0, 0).ShouldBe((byte)prefixPixel);
+        bank.Pixel(10, 0, 0).ShouldBe((byte)0);
+        bank.Pixel(19, 15, 15).ShouldBe((byte)0);
+        bank.Pixel(20, 0, 0).ShouldBe((byte)prefixPixel);
         Should.Throw<ArgumentOutOfRangeException>(() => bank.Pixel(0xa80 / stride, 0, 0));
 
-        MondainTiles.Read(
-            adapter,
-            mond,
-            tiles.AsSpan(0, 0xa80 - stride - 1)).ShouldBeNull();
+        MondainTiles.Read(adapter, mond.AsSpan(0, 19 * stride - 1), tiles).ShouldBeNull();
+        MondainTiles.Read(adapter, mond, tiles.AsSpan(0, 11 * stride - 1)).ShouldBeNull();
     }
 
     [Theory]
-    [InlineData(VideoAdapter.Cga, "CGAMOND.BIN", 704, "CGATILES.BIN", 2624)]
-    [InlineData(VideoAdapter.Ega, "EGAMOND.BIN", 1408, "EGATILES.BIN", 2560)]
-    [InlineData(VideoAdapter.Tandy, "T1KMOND.BIN", 1408, "T1KTILES.BIN", 2560)]
+    [InlineData(VideoAdapter.Cga, "CGAMOND.BIN", 2624, "CGATILES.BIN", 704)]
+    [InlineData(VideoAdapter.Ega, "EGAMOND.BIN", 2560, "EGATILES.BIN", 1408)]
+    [InlineData(VideoAdapter.Tandy, "T1KMOND.BIN", 2560, "T1KTILES.BIN", 1408)]
     public void Load_SelectedAdapter_ReadsOnlyBoundedFinaleAssets(
         VideoAdapter adapter,
         string mondainName,
@@ -699,7 +695,7 @@ public sealed class MondainTests
             DateTimeOffset.UnixEpoch);
 
         // Assert. MONDAIN.EXE is never read.
-        reads.ShouldBe([(mondainName, mondainLength), (tilesName, tilesLength), ("NIF.BIN", 6720)]);
+        reads.ShouldBe([(tilesName, tilesLength), (mondainName, mondainLength), ("NIF.BIN", 6720)]);
         bundle.Ending.Length.ShouldBe(320 * 168);
         session.CastNeedsDirection.ShouldBeTrue();
         session.ReadyOption(MondainEquipment.Spell, 3).ShouldBe("Magic Missile");
@@ -726,8 +722,10 @@ public sealed class MondainTests
     public void Load_TruncatedFinaleAsset_IdentifiesFile(string truncated)
     {
         // Arrange and act.
+        // DOS asks for more Mondain bytes than the file holds, so truncation is measured against the minimum.
+        var minimum = MondainTiles.MinimumSizes(VideoAdapter.Cga);
         var error = Record.Exception(() => MondainAssets.Load(VideoAdapter.Cga, (name, size) =>
-            new byte[name == truncated ? size - 1 : size]));
+            new byte[name == truncated ? (name == "CGAMOND.BIN" ? minimum.Mondain : size) - 1 : size]));
 
         // Assert.
         error.ShouldBeOfType<InvalidDataException>().Message.ShouldContain(truncated);

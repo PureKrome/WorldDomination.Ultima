@@ -65,7 +65,7 @@ public static class GameFileInspection
             Need(OutTileSet.FileName(adapter), OutTileSet.FileSize(adapter));
             Need(TownTileSet.FileName(adapter), TownTileSet.FileSize(adapter));
             var names = MondainTiles.FileNames(adapter);
-            var mondain = MondainTiles.FileSizes(adapter);
+            var mondain = MondainTiles.MinimumSizes(adapter);
             Need(names.Mondain, mondain.Mondain);
             Need(names.Tiles, mondain.Tiles);
             string prefix = names.Mondain[..3];
