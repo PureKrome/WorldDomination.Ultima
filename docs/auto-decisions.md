@@ -189,3 +189,26 @@ The M2/M3 plan was filed as #150 to #165. These picks unblock it.
 **Plan shape.** 16 slices: the M2 critical path is #150, #151, then #152 / #153 / #154, then #155, then #157. #156, #158 and #160 have no host dependency and start now. M3 host features (#161 to #165) wait for #155. Character creation info (enhancement 4) is deferred until GEN's creation rules are mapped.
 
 - [ ] Approved
+
+## #160: Slot sidecar save rules
+
+The sidecar (`PLAYERn.U1.json`) follows U1-15. These finer points had no rule, so the agent picked:
+
+**A. Foreign, unreadable or newer-schema sidecar when the player presses `Q`**
+
+- **a. Never touch it; skip writing a sidecar. The record still saves, but that session's quest history is lost.** (picked)
+- b. Move it to `.json.bak` and write a fresh one (could overwrite an older `.bak`).
+
+**Why a:** U1-15 says a mismatched sidecar is "ignored, never deleted"; b risks losing the older backup.
+
+**B. `Q` always writes a sidecar, even with no history** (picked), so the identity is on file from the first save. Alternative: write only once there is data.
+
+**C. A `schemaVersion` above 1 is treated as unreadable and left alone** (picked). Alternative: read the known sections of a newer file and keep the rest.
+
+**D. Quest history entry shape: `{castle, reward: "strength" | "gem", value, turns}`** (picked). For strength, `value` is the points gained; for a gem, the continent index. The issue gave no shape.
+
+**E. Two-file atomicity is best effort** (picked). A crash between the sidecar publish and the record rename leaves a newer sidecar beside the older record; both share the identity, so it is harmless. True atomicity across two files is not available on the file system.
+
+**F. A locked or unreadable old sidecar on character replacement is left in place** (picked) rather than blocking the replacement. It is ignored by identity mismatch.
+
+- [ ] Approved (A to F)
