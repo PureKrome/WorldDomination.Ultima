@@ -10,6 +10,7 @@ the repository, dormant, for a possible return to pull requests.
 - The [M1 tracker](https://github.com/PureKrome/WorldDomination.Ultima/issues/1) and native GitHub issue dependencies control the queue. Read the issue, confirm its blockers and asset needs, and claim a `status:ready` issue before editing. Replace `status:ready` with `status:in-progress` and record the session, branch and expected files.
 - An issue waiting on the owner lists each open question under `## Questions needing a decision` (numbered Q1, Q2, ..., each with context, options and an `Answer` line) and carries the `question` label as well as `status:blocked`. Do not start work on it until every answer is recorded. Then remove `question` and record each answer on the issue or in [decisions.md](decisions.md).
 - Every code or docs change is made in a new Git worktree created from `main`, one per issue: `git worktree add .claude/worktrees/<name> -b <branch> main`. Never commit in the main checkout, never switch its branch, and never edit another agent's worktree.
+- Before creating a worktree, run `./scripts/prune_worktrees.ps1` from the main checkout. It removes every clean worktree, and its branch, that has already landed on `main`, including other agents' landed worktrees. It skips anything with uncommitted or unlanded work, the current directory, and any worktree with no commits that is under an hour old (`-WhatIf` lists without removing).
 
 ## Review gates
 
@@ -38,7 +39,10 @@ worktree can be as rough as needed; only the squashed commit reaches `main`.
    and re-evaluate its dependents. Close only issues whose acceptance is met; partial work and
    tracker issues get the comment but stay open. The subagent reports each issue's final state.
 6. Delete the worktree and its branch, from the main checkout:
-   `git worktree remove .claude/worktrees/<name>`, then `git branch -D <branch>`.
+   `git worktree remove .claude/worktrees/<name>`, then `git branch -D <branch>`. Landing is not
+   finished until this is done. Run it from outside the worktree: a process whose working directory is
+   the worktree keeps it locked. So when a subagent lands from its own worktree, the session that
+   started it runs this step once the subagent reports, or runs `./scripts/prune_worktrees.ps1`.
 
 Put the issue number in the commit subject, as the [commit-message rules](#commit-messages) say.
 The issue is closed in step 5, so it does not wait for `main` to be pushed.
