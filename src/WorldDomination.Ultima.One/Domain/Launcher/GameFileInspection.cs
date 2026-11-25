@@ -76,41 +76,29 @@ public static class GameFileInspection
         return sizes.Select(pair => (pair.Key, pair.Value)).ToArray();
     }
 
-    public static GameFileReport Inspect(string gameDirectory)
+    /// <exception cref="AmbiguousGameFileException">Two files differ from a required name only by letter case.</exception>
+    public static GameFileReport Inspect(string gameDirectory, IGameFileResolver? resolver = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(gameDirectory);
+        resolver ??= GameFileResolver.Default;
         var files = RequiredFiles()
-            .Select(file => Check(gameDirectory, file.Name, file.MinimumSize))
+            .Select(file => Check(gameDirectory, file.Name, file.MinimumSize, resolver))
             .ToArray();
         return new GameFileReport(gameDirectory, files);
     }
 
-    private static GameFileCheck Check(string directory, string name, int minimum)
+    private static GameFileCheck Check(string directory, string name, int minimum, IGameFileResolver resolver)
     {
-        long? length = Measure(directory, name);
+        long? length = Measure(directory, name, resolver);
         var state = length is null ? GameFileState.Missing
             : length < minimum ? GameFileState.TooShort
             : GameFileState.Ok;
         return new GameFileCheck(name, minimum, state, length ?? 0);
     }
 
-    private static long? Measure(string directory, string name)
+    private static long? Measure(string directory, string name, IGameFileResolver resolver)
     {
-        if (!Directory.Exists(directory))
-        {
-            return null;
-        }
-
-        var exact = new FileInfo(Path.Combine(directory, name));
-        if (exact.Exists)
-        {
-            return exact.Length;
-        }
-
-        // The asset reader also accepts a different letter case on case-sensitive file systems.
-        var matches = Directory.EnumerateFiles(directory)
-            .Where(file => string.Equals(Path.GetFileName(file), name, StringComparison.OrdinalIgnoreCase))
-            .Take(2).ToArray();
-        return matches.Length == 1 ? new FileInfo(matches[0]).Length : null;
+        string? path = resolver.Find(directory, name);
+        return path is null ? null : new FileInfo(path).Length;
     }
 }

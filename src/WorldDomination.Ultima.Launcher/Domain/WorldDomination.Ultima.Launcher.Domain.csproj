@@ -6,6 +6,7 @@
     <!-- The game's settings.json path and schema are one fact (U1-09). The launcher compiles the game's own files rather than re-declaring them
          or referencing the game assembly (the launcher never references game code). -->
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\SettingsLocation.cs" Link="Shared\SettingsLocation.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\SteamDefaults.cs" Link="Shared\SteamDefaults.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\GameSettings.cs" Link="Shared\GameSettings.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Launcher\GameSettingsJsonContext.cs" Link="Shared\GameSettingsJsonContext.cs" />
   </ItemGroup>

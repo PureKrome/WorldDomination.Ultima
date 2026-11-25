@@ -51,6 +51,11 @@ public sealed record GameStatus(StatusKind Kind, string Summary, IReadOnlyList<s
             $"Settings file: {report.SettingsPath ?? "none (no per-user folder on this system)"}"
         };
 
+        if (report.Error is not null)
+        {
+            lines.Add($"Problem: {report.Error}");
+        }
+
         if (report.MissingExecutables.Count > 0)
         {
             lines.Add($"Missing programs: {string.Join(", ", report.MissingExecutables)}");

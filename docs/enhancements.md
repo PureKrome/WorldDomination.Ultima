@@ -90,12 +90,12 @@ Host.<Library>   window, texture upload, scaling, keyboard, audio output, packag
 
 ### Cross-platform details to settle
 
-- **Per-OS defaults.** `--game-dir` defaults to the Steam path; find the Linux and macOS
-  equivalents (Steam/Proton, GOG). The save default uses `Environment.SpecialFolder.LocalApplicationData`,
-  which maps to `~/.local/share` on Linux and `~/Library/Application Support` on macOS (verify on
-  .NET 11). The Windows-only error text in `Program.cs` needs a neutral wording.
-- **File names.** DOS names are case-insensitive (`CASTLE.16`, `inuse.u1`). Linux file systems are
-  not, so asset lookup must match names case-insensitively.
+- **Per-OS defaults (done, #156).** `--game-dir` defaults per OS (`SteamDefaults`; see [game-files](game-files.md#game-settings-settingsjson)). Usage and error text are OS-neutral.
+  Save default on non-Windows hosts: `Environment.SpecialFolder.LocalApplicationData`. Per the .NET runtime source (`Environment.GetFolderPathCore.Unix`; not re-read here, to be verified on a Mac with .NET 11), the Unix implementation, macOS included, follows the XDG rule: `$XDG_DATA_HOME` or
+  `~/.local/share`, not `~/Library/Application Support`. U1-09 (and the table below) promise `~/Library/Application Support/` for macOS, so the port must
+  compute that path itself (as `SettingsLocation` already does for `settings.json`) rather than rely on `LocalApplicationData`. The decision is unchanged; this is a flag.
+- **File names (done, #156).** DOS names are case-insensitive (`CASTLE.16`, `inuse.u1`). Asset lookup goes through one case-insensitive `GameFileResolver`;
+  case-only duplicates are an explicit error.
 - **Packaging.** Single-file publish for each of the four shipped RIDs, with native libraries
   included. macOS needs an `.app` bundle, code signing and notarisation to avoid
   Gatekeeper warnings; Linux could ship as a tarball or AppImage.

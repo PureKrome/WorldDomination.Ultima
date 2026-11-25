@@ -65,7 +65,11 @@ public sealed class GameSettingsService
     public bool LoadFailed { get; }
 
     /// <summary>Precedence: <c>--game-dir</c> (this run only), then the settings file, then <paramref name="defaultDirectory"/>.</summary>
-    public ResolvedGameDirectory ResolveGameDirectory(string? commandLineDirectory, string defaultDirectory)
+    public ResolvedGameDirectory ResolveGameDirectory(string? commandLineDirectory, string defaultDirectory) =>
+        ResolveGameDirectory(commandLineDirectory, () => defaultDirectory);
+
+    /// <summary>As above, but <paramref name="defaultDirectory"/> is only called when the default is actually used.</summary>
+    public ResolvedGameDirectory ResolveGameDirectory(string? commandLineDirectory, Func<string> defaultDirectory)
     {
         if (!string.IsNullOrWhiteSpace(commandLineDirectory))
         {
@@ -73,7 +77,7 @@ public sealed class GameSettingsService
         }
 
         return string.IsNullOrWhiteSpace(_settings.GameDirectory)
-            ? new(Path.GetFullPath(defaultDirectory), GameDirectorySource.Default)
+            ? new(Path.GetFullPath(defaultDirectory()), GameDirectorySource.Default)
             : new(Path.GetFullPath(_settings.GameDirectory), GameDirectorySource.Settings);
     }
 

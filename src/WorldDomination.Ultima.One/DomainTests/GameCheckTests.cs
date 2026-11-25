@@ -94,6 +94,52 @@ public sealed class GameCheckTests : IDisposable
     }
 
     [Fact]
+    public void Run_AmbiguousCaseDuplicates_ReportsTheErrorInsteadOfThrowing()
+    {
+        // Arrange.
+        string directory = Folder("game");
+        var resolver = new GameFileResolver(_ => [Path.Combine(directory, "OUT.EXE"), Path.Combine(directory, "out.exe")]);
+        var settings = new GameSettingsService(new FakeStore(null), "settings.json");
+
+        // Act.
+        var result = GameCheck.Run(settings, directory, () => Folder("default"), Folder("saves"), "settings.json", resolver);
+
+        // Assert.
+        result.Ready.ShouldBeFalse();
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldNotBeNull().ShouldContain("ambiguous file name");
+        result.MissingExecutables.ShouldBeEmpty();
+        result.Files.ShouldBeEmpty();
+        result.GameDirectory.ShouldBe(directory);
+        result.ToJson().ShouldContain("\"error\":");
+    }
+
+    [Fact]
+    public void Run_CommandLineFolder_NeverEvaluatesTheDefault()
+    {
+        // Arrange.
+        string directory = Populate("game");
+        var settings = new GameSettingsService(new FakeStore(null), "settings.json");
+
+        // Act.
+        var result = GameCheck.Run(settings, directory, () => throw new IOException("no default"), Folder("saves"), "settings.json");
+
+        // Assert.
+        result.Ready.ShouldBeTrue();
+        result.Error.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Run_NoFolderAnywhere_EvaluatesTheDefaultAndItsFailureShows()
+    {
+        // Arrange.
+        var settings = new GameSettingsService(new FakeStore(null), "settings.json");
+
+        // Act and assert.
+        Should.Throw<IOException>(() => GameCheck.Run(settings, null, () => throw new IOException("no default"), Folder("saves"), "settings.json"));
+    }
+
+    [Fact]
     public void Run_MissingFolder_ReportsEverythingMissing()
     {
         // Act.

@@ -23,7 +23,8 @@ public sealed record GameCheckResult(
     string SaveDirectory,
     string? SettingsPath,
     IReadOnlyList<string> MissingExecutables,
-    IReadOnlyList<GameCheckFile> Files)
+    IReadOnlyList<GameCheckFile> Files,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -49,15 +50,28 @@ public static class GameCheck
     public const int SchemaVersion = 1;
     public const string GameName = "ultima1";
 
-    public static GameCheckResult Run(GameSettingsService settings, string? commandLineDirectory, string defaultDirectory, string saveDirectory, string? settingsPath)
+    public static GameCheckResult Run(GameSettingsService settings, string? commandLineDirectory, string defaultDirectory, string saveDirectory, string? settingsPath) =>
+        Run(settings, commandLineDirectory, () => defaultDirectory, saveDirectory, settingsPath);
+
+    /// <summary>As above, but the default folder is only worked out when neither <c>--game-dir</c> nor the settings file names one.</summary>
+    public static GameCheckResult Run(GameSettingsService settings, string? commandLineDirectory, Func<string> defaultDirectory, string saveDirectory, string? settingsPath, IGameFileResolver? resolver = null)
     {
         var resolved = settings.ResolveGameDirectory(commandLineDirectory, defaultDirectory);
-        var missing = ProofOfPurchase.FindMissing(resolved.Directory);
-        var files = GameFileInspection.Inspect(resolved.Directory).Problems
-            .Select(file => new GameCheckFile(file.Name, file.State, file.ActualSize, file.MinimumSize))
-            .ToArray();
-        return new GameCheckResult(
-            SchemaVersion, GameName, missing.Count == 0 && files.Length == 0, resolved.Directory, resolved.Source,
-            saveDirectory, settingsPath, missing, files);
+        try
+        {
+            var missing = ProofOfPurchase.FindMissing(resolved.Directory, resolver);
+            var files = GameFileInspection.Inspect(resolved.Directory, resolver).Problems
+                .Select(file => new GameCheckFile(file.Name, file.State, file.ActualSize, file.MinimumSize))
+                .ToArray();
+            return new GameCheckResult(
+                SchemaVersion, GameName, missing.Count == 0 && files.Length == 0, resolved.Directory, resolved.Source,
+                saveDirectory, settingsPath, missing, files);
+        }
+        catch (AmbiguousGameFileException ex)
+        {
+            // --check always prints a result; the ambiguity is reported instead of escaping.
+            return new GameCheckResult(
+                SchemaVersion, GameName, false, resolved.Directory, resolved.Source, saveDirectory, settingsPath, [], [], ex.Message);
+        }
     }
 }

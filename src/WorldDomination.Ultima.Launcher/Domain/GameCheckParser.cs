@@ -56,7 +56,8 @@ public static class GameCheckParser
             dto.SaveDirectory,
             dto.SettingsPath,
             (dto.MissingExecutables ?? []).Where(name => name is not null).ToArray(),
-            files));
+            files,
+            string.IsNullOrWhiteSpace(dto.Error) ? null : dto.Error));
     }
 
     internal sealed record CheckDto(
@@ -67,7 +68,8 @@ public static class GameCheckParser
         string? SaveDirectory,
         string? SettingsPath,
         List<string>? MissingExecutables,
-        List<FileDto>? Files);
+        List<FileDto>? Files,
+        string? Error = null);
 
     internal sealed record FileDto(string? Name, string? State, long Size, int MinimumSize);
 }

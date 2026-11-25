@@ -12,8 +12,9 @@ internal static partial class Program
 
         --check prints one JSON object describing whether the game can start, then exits (0 ready, 1 not ready, 2 bad arguments). It opens no window.
 
-        --game-dir is for assets only and applies to this run. Without it the game folder in settings.json is used, then the Steam default.
-        Saves default to %LOCALAPPDATA%\WorldDomination.Ultima\One\Saves.
+        --game-dir is for assets only and applies to this run. Without it the game folder in settings.json is used, then the Steam default for this OS.
+        Saves default to the per-user local data folder, under WorldDomination.Ultima/One/Saves.
+        File names in the game folder are matched ignoring letter case.
         The save path must be writable and local, outside the game install, without symlink or junction traversal. There is no fallback.
         """;
 
@@ -40,7 +41,7 @@ internal static partial class Program
             var settings = new GameSettingsService(new FileSettingsStore(), SettingsLocation.Resolve(SettingsEnvironment.Current()));
             string directory = settings.ResolveGameDirectory(
                 commandLineDirectory,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steamapps\common\Ultima I")).Directory;
+                DefaultGameDirectory).Directory;
             ProofOfPurchase.Require(directory);
             var files = GameFileInspection.Inspect(directory);
             if (!files.IsOk)
@@ -80,7 +81,7 @@ internal static partial class Program
             var result = GameCheck.Run(
                 settings,
                 commandLineDirectory,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steamapps\common\Ultima I"),
+                DefaultGameDirectory,
                 saveDirectory,
                 settingsPath);
             WriteStandardOutput(result.ToJson() + Environment.NewLine);
@@ -97,6 +98,10 @@ internal static partial class Program
             return 1;
         }
     }
+
+    private static string DefaultGameDirectory() =>
+        SteamDefaults.Resolve(GameFolderEnvironment.Current(), Directory.Exists)
+        ?? throw new IOException("The OS did not provide a home folder for the default Steam location. Specify --game-dir.");
 
     private static void WriteStandardOutput(string text) => Write(OrConsole(Console.OpenStandardOutput()), text);
 
@@ -183,7 +188,7 @@ internal static partial class Program
             string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (!Path.IsPathFullyQualified(localData))
             {
-                throw new IOException("Windows did not provide a per-user local application data directory. Specify --save-dir.");
+                throw new IOException("The OS did not provide a per-user local application data directory. Specify --save-dir.");
             }
 
             saveDirectory = Path.Combine(localData, "WorldDomination.Ultima", "One", "Saves");

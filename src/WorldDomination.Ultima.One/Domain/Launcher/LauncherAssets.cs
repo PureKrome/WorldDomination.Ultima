@@ -11,6 +11,12 @@ public static class LauncherAssets
 
     public static string CastleFileName(VideoAdapter adapter) => adapter == VideoAdapter.Cga ? "CASTLE.4" : "CASTLE.16";
 
+    /// <summary>The castle picture of the game folder, found in any letter case.</summary>
+    /// <exception cref="FileNotFoundException">The file is not in the folder.</exception>
+    public static string CastleFilePath(string gameDirectory, VideoAdapter adapter, IGameFileResolver? resolver = null) =>
+        (resolver ?? GameFileResolver.Default).Find(gameDirectory, CastleFileName(adapter))
+        ?? throw new FileNotFoundException($"{CastleFileName(adapter)}: file not found.", CastleFileName(adapter));
+
     private const int CgaBankSize = 0x2000, CgaRowBytes = LauncherSession.Width / 4;
 
     internal static int CastleFileSize(VideoAdapter adapter) => adapter == VideoAdapter.Cga

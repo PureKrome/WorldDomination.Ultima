@@ -15,6 +15,7 @@ public sealed record GameCheckFile(string Name, string State, long Size, int Min
 /// <param name="SettingsPath">The game's settings file, or null when the OS gives no per-user folder.</param>
 /// <param name="MissingExecutables">The original program files that were not found.</param>
 /// <param name="Files">The data files that are missing or too short.</param>
+/// <param name="Error">A problem that stopped the check, such as two files that differ only by letter case; null when there is none.</param>
 public sealed record GameCheckReport(
     bool Ready,
     string GameDirectory,
@@ -22,7 +23,8 @@ public sealed record GameCheckReport(
     string SaveDirectory,
     string? SettingsPath,
     IReadOnlyList<string> MissingExecutables,
-    IReadOnlyList<GameCheckFile> Files);
+    IReadOnlyList<GameCheckFile> Files,
+    string? Error = null);
 
 /// <summary>The outcome of running a game's <c>--check</c>: a report, or the reason no report could be read.</summary>
 public abstract record CheckResult

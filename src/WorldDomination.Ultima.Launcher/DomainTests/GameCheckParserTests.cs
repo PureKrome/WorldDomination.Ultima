@@ -42,6 +42,25 @@ public sealed class GameCheckParserTests
     }
 
     [Fact]
+    public void Parse_ErrorProperty_IsKeptOnTheReport()
+    {
+        // Arrange.
+        var result = new CommandResult(1, CheckJson.Ambiguous, string.Empty);
+
+        // Act.
+        var parsed = GameCheckParser.Parse(result);
+
+        // Assert.
+        var report = parsed.ShouldBeOfType<CheckResult.Success>().Report;
+        report.Ready.ShouldBeFalse();
+        report.Error.ShouldBe("OUT.EXE: ambiguous file name.");
+    }
+
+    [Fact]
+    public void Parse_NoErrorProperty_LeavesErrorNull() =>
+        GameCheckParser.Parse(new CommandResult(0, CheckJson.Ready, string.Empty)).ShouldBeOfType<CheckResult.Success>().Report.Error.ShouldBeNull();
+
+    [Fact]
     public void Parse_ExitCodeTwo_ReturnsFailureWithStandardError()
     {
         // Arrange.

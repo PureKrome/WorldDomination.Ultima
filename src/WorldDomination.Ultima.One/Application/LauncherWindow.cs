@@ -525,7 +525,7 @@ internal sealed partial class LauncherWindow : Form
             }
 
             _loadingClock.Stop();
-            _session.Start(File.ReadAllBytes(Path.Combine(_gameDirectory, LauncherAssets.CastleFileName(_session.Adapter))));
+            _session.Start(File.ReadAllBytes(LauncherAssets.CastleFilePath(_gameDirectory, _session.Adapter)));
             _clock.Start();
             DrawFrame();
             return;

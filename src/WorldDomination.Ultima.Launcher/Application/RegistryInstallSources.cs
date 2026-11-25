@@ -1,9 +1,10 @@
 using Microsoft.Win32;
 using WorldDomination.Ultima.Launcher.Domain;
+using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.Launcher.Application;
 
-/// <summary>Reads Steam and GOG install locations from the Windows registry. Windows only for now; elsewhere it reports nothing found.</summary>
+/// <summary>Reads Steam and GOG install locations from the Windows registry. Elsewhere the per-OS default Steam folders are used and GOG reports nothing found.</summary>
 internal sealed class RegistryInstallSources : IInstallSources
 {
     private const string SteamKey = @"Software\Valve\Steam";
@@ -14,7 +15,8 @@ internal sealed class RegistryInstallSources : IInstallSources
     {
         if (!OperatingSystem.IsWindows())
         {
-            return null;
+            // No registry: the per-OS default Steam folders, the same ones the game uses.
+            return SteamDefaults.SteamRoots(GameFolderEnvironment.Current()).FirstOrDefault(Directory.Exists);
         }
 
         // SteamPath uses forward slashes; GetFullPath normalises it.

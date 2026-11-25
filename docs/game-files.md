@@ -32,6 +32,10 @@ files and `CASTLE.4` / `CASTLE.16` (`GameFileInspection` in the Domain project).
 under the largest minimum size any loader needs; trailing bytes are accepted. Any problem is shown in the
 startup box and exits with code 1.
 
+File names in the game folder are matched ignoring letter case, so `castle.16` and `Out.Exe` work on Linux. One injected resolver
+(`GameFileResolver`) does this for the proof-of-purchase check, the file inspection, the castle picture and the `OUT` asset reads. When two files
+differ only by case, startup stops with an "ambiguous file name" error (`AmbiguousGameFileException`, an `IOException`) rather than choosing one.
+
 ### Check mode (`--check`)
 
 `--check` runs the same game-folder choice (see below) and save-folder choice as a normal start, then the proof-of-purchase and file checks above, and
@@ -54,6 +58,7 @@ Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later v
 | `settingsPath` | string or null | Where `settings.json` is looked for (U1-09), or null when the OS gives no per-user folder. |
 | `missingExecutables` | string list | The proof-of-purchase EXEs not found. |
 | `files` | list | One entry per data file that is not ok: `name`, `state` (`missing` or `tooShort`), `size` (0 when missing) and `minimumSize`. |
+| `error` | string, optional | Present only when the check could not finish, for example `OUT.EXE: ambiguous file name` when two files differ only by letter case. `ready` is then false and the lists are empty. The check still prints JSON and exits 1. |
 
 ```json
 {
@@ -87,7 +92,7 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 
 | Property | Type | Meaning | Default |
 |---|---|---|---|
-| `gameDirectory` | string | The folder of the player's Ultima I install. On Windows write `\` as `\\` in JSON, or use `/`. | The Steam path, `%ProgramFiles(x86)%\Steam\steamapps\common\Ultima I` |
+| `gameDirectory` | string | The folder of the player's Ultima I install. On Windows write `\` as `\\` in JSON, or use `/`. | The Steam path for the OS (see below) |
 
 ```json
 {
@@ -96,7 +101,9 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 ```
 
 The game folder is chosen in this order: the `--game-dir` command-line flag (for that run only), then `gameDirectory` in `settings.json`, then the
-Steam default. The chosen folder always goes through the same startup checks above. A missing file, an unreadable file, invalid JSON or a `gameDirectory` that is not a full path gives the
+Steam default for the OS (`SteamDefaults`): Windows `<ProgramFilesX86>\Steam\steamapps\common\Ultima I`; Linux `~/.steam/steam/steamapps/common/Ultima I`,
+else `~/.local/share/Steam/steamapps/common/Ultima I` (whichever exists first); macOS `~/Library/Application Support/Steam/steamapps/common/Ultima I`.
+The launcher uses the same Steam roots when there is no registry. The chosen folder always goes through the same startup checks above. A missing file, an unreadable file, invalid JSON or a `gameDirectory` that is not a full path gives the
 defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand) or the [launcher](enhancements.md#launcher-finding-games) writes it. The launcher
 compiles the game's `SettingsLocation`, `GameSettings` and `GameSettingsJsonContext` source files instead of re-declaring the path and schema, so they cannot drift.
 The game never reads the launcher's own `settings.json` (which port program to run); see the [launcher section](enhancements.md#launcher-finding-games).

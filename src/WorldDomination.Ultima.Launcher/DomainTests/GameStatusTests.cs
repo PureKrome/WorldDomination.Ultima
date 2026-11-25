@@ -23,6 +23,20 @@ public sealed class GameStatusTests
     }
 
     [Fact]
+    public void From_ReportWithError_ShowsTheProblemInTheDetails()
+    {
+        // Arrange.
+        var result = GameCheckParser.Parse(new CommandResult(1, CheckJson.Ambiguous, string.Empty));
+
+        // Act.
+        var status = GameStatus.From(result, null, Port);
+
+        // Assert.
+        status.Kind.ShouldBe(StatusKind.NotFound);
+        status.Details.ShouldContain("Problem: OUT.EXE: ambiguous file name.");
+    }
+
+    [Fact]
     public void From_NotReadyReport_ListsEveryMissingThing()
     {
         // Arrange.

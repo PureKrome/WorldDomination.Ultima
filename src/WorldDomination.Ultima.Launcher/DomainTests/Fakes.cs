@@ -65,6 +65,10 @@ internal static class CheckJson
         {"schemaVersion":1,"game":"ultima1","ready":true,"gameDirectory":"G","gameDirectorySource":"commandLine","saveDirectory":"S","settingsPath":"P","missingExecutables":[],"files":[]}
         """;
 
+    public const string Ambiguous = """
+        {"schemaVersion":1,"game":"ultima1","ready":false,"gameDirectory":"G","gameDirectorySource":"default","saveDirectory":"S","settingsPath":null,"missingExecutables":[],"files":[],"error":"OUT.EXE: ambiguous file name."}
+        """;
+
     public const string NotReady = """
         {
           "schemaVersion": 1,
