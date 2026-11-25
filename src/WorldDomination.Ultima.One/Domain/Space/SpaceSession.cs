@@ -30,7 +30,7 @@ public sealed class SpaceSession
     {
     }
 
-    // The assets load on first use: a fatal start returns to OUT without opening the flight banks.
+    // The assets load on first use (the cockpit is drawn even on a fatal start, 3bd8-3bf6).
     internal SpaceSession(Func<SpaceAssets> loadAssets, OutSpaceDeparture departure, SpaceMessageLog log)
     {
         ArgumentNullException.ThrowIfNull(loadAssets);

@@ -23,7 +23,7 @@ address,size,name,status,port,note
 1000:0d88,309,init_sectors,ported,"SpaceSectorGrid..ctor,SpaceFlight.ArrivalX,SpaceFlightSession.SaveActiveShip","Seeds RNG (seed*3/2), builds 7x7 grid, overrides center sector, places shuttle at (260,90) with stored reserve"
 1000:0ebd,81,return_to_out,ported,"SpaceSession.Return,LauncherWindow.ResumeAfterSpace","Return to OUT: on death drains ship, writes inuse.u1, execs OUT with S; host uses typed OutTransfer instead"
 1000:0f0e,23,cmd_unknown,ported,SpaceFlightSession.Reject,"Unknown key, F1-F10 and Escape print ""Huh?"" in both views and the error beep (sound 1)"
-1000:0f25,22,fatal_return,ported,SpaceSession.Return,"Fatal path: zeroes HP and food, redisplays, then returns to OUT"
+1000:0f25,22,fatal_return,ported,SpaceSession.Return,"Fatal path: zeroes HP and food, redisplays them (StatusCells), then returns to OUT with no wait"
 1000:0f3b,39,wait_ack,ported,SpaceFlightSession.PollAceAcknowledgement,Waits for a key or 10001 empty probes
 1000:0f62,90,draw_panel_outline,ported,SpaceFlightScene.DrawScan,"Draws panel outline (34,26)-(284,124) and homes text cursor (5,4)"
 1000:0fbc,37,draw_panel,ported,SpaceFlightScene.DrawScan,"Clears inset panel (31,23)-(287,127) then outlines it; Ace use covered by 21fc row"
@@ -57,7 +57,7 @@ address,size,name,status,port,note
 1000:1a6d,14,cmd_transact_refused,ported,SpaceTexts.Refusal,"T: ""Transact?""; plays the error beep (sound 1)"
 1000:1a7b,14,cmd_unlock_refused,ported,SpaceTexts.Refusal,"U: ""Unlock?""; plays the error beep (sound 1)"
 1000:1a89,14,cmd_xit_refused,ported,SpaceTexts.Refusal,"X: ""X-it?""; plays the error beep (sound 1)"
-1000:1a97,94,cmd_pass,ported,SpaceFrontView.Pass,"Space: 'Pass' in flight; front view recentres crosshair, stops drift, clears viewport ('Center' shown as 'Pass')"
+1000:1a97,94,cmd_pass,ported,SpaceFrontView.Pass,"Space: 'Pass' in flight (DS:0c86, only when DS:01f2 is 0); front view recentres crosshair, stops drift, clears viewport and prints 'Center' (DS:0c8b)"
 1000:1af5,44,in_viewport,ported,SpaceFrontView.InViewport,Front viewport test 20<x<300 and 20<y<140
 1000:1b21,158,new_star,ported,SpaceFrontView.NewStar,Spawns a star in a random quadrant relative to the crosshair
 1000:1bbf,42,sign,ported,"SpaceFrontView.AdvanceFighter,SpaceFlight.JumpDirection",Sign function (-1/0/1)
@@ -182,8 +182,8 @@ address,size,name,status,port,note
 1000:624c,41,screen_quadrant,unused,,"Screen quadrant from (x>83, y>77); no callers or pointer references"
 1000:6275,58,read_key_upper,ported,"SpaceFlightSession.HandleStationKey,InputRouter.ReadSpaceKey","Read key, uppercase, wait 3 ticks if none else 1 tick"
 1000:62af,41,wait_key_1500,ported,"SpaceFlightSession.HandleStationKey,SpaceFlightSession.PollTicks","Docking key wait: 1,500 polls (three BIOS ticks each, one after a key), then zero; the coin refusal ends and the ship choice re-prompts"
-1000:62d8,107,show_hp,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints HP (clamped 0-9999, low colour below 100) in the Shld slot at text (36,21) on the fatal path; the host hands off to OUT at once and does not draw it"
-1000:6343,107,show_food,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints food (clamped 0-9999, low colour below 100) in the Fuel slot at text (36,22) on the fatal path; the host hands off to OUT at once and does not draw it"
+1000:62d8,107,show_hp,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints HP (clamped 0-9999, low colour below 100) in the Shld slot at text (36,21) on the fatal path; SpaceFlightSession.StatusCells shows it in place of the Shld readout and the host draws one frame before the handoff; no wait follows (0ebd runs straight to save_file and execl); see D8"
+1000:6343,107,show_food,ported,"SpaceSession.FatalReadout,SpaceReadout.Of","Prints food (clamped 0-9999, low colour below 100) in the Fuel slot at text (36,22) on the fatal path; SpaceFlightSession.StatusCells shows it in place of the Fuel readout and the host draws one frame before the handoff; no wait follows (0ebd runs straight to save_file and execl); see D8"
 1000:63ae,75,show_xp,ported,"SpaceSession.Fire,SpaceFlightSession.StatusCells","Caps XP at 9999 and prints it at text (36,23) after a kill (no label); shown once the first kill has happened"
 1000:63f9,75,cap_coins,ported,"SpaceSession.ServiceAtStation,SpaceFlightSession.StatusCells","Caps record coins at 9999 after the docking cost is paid and prints them at text (36,24) (no label); shown once a paid docking has finished any ship choice"
 1000:6444,121,unused_status_labels,unused,,Status panel labels Hits:/Food:/Exp./Coin: plus values; no callers or pointer references

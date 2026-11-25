@@ -39,8 +39,12 @@ public sealed partial class SpaceFlightSession
         Redraw();
     }
 
-    /// <summary>Starts flight unless the startup shield check already requires an OUT return.</summary>
-    public static SpaceFlightSession? Start(
+    /// <summary>
+    /// Starts flight. When the startup shield check already requires an OUT return, the session is still built
+    /// (3bd8-3bf6 draw the cockpit, then 0f25 prints HP and food before the exec), so the host can paint that frame;
+    /// <paramref name="returned" /> is then set.
+    /// </summary>
+    public static SpaceFlightSession Start(
         OutSpaceDeparture departure,
         Func<SpaceAssets> loadAssets,
         out OutTransfer? returned,
@@ -50,7 +54,7 @@ public sealed partial class SpaceFlightSession
         ArgumentNullException.ThrowIfNull(loadAssets);
         var session = new SpaceSession(loadAssets, departure, liftOff?.Log ?? new());
         returned = session.PendingReturn;
-        return returned is null ? new(session, session.Assets, clock ?? TimeProvider.System) : null;
+        return new(session, session.Assets, clock ?? TimeProvider.System);
     }
 
     /// <summary>Gets the active ship's remaining fuel.</summary>
@@ -68,7 +72,7 @@ public sealed partial class SpaceFlightSession
     /// <summary>Gets the four text rows (screen rows 21-24), oldest first (5b4c).</summary>
     public IReadOnlyList<string> MessageLines => _session.Log.Lines;
 
-    /// <summary>Gets HP and food as shown on the fatal path just before OUT is launched, or null.</summary>
+    /// <summary>Gets HP and food as shown on the fatal path just before OUT is launched, or null. They replace the Shld and Fuel readouts in <see cref="StatusCells"/>.</summary>
     public SpaceFatalReadout? FatalReadout => _session.FatalReadout;
 
     /// <summary>

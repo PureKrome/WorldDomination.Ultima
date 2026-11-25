@@ -308,6 +308,13 @@ internal sealed partial class LauncherWindow
 
     private void ResumeAfterSpace(OutSession overworld, OutTransfer returned)
     {
+        if (_space?.FatalReadout is not null)
+        {
+            // 0f25: HP and food are on screen in the Shld and Fuel slots while OUT is launched (0ebd, no wait).
+            DrawFrame();
+            Update();
+        }
+
         overworld.ResumeFromTransfer(returned);
         if (_space is not null)
         {

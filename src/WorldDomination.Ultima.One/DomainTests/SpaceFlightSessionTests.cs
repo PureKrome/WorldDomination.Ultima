@@ -167,22 +167,45 @@ public sealed class SpaceFlightSessionTests
     }
 
     [Fact]
-    public void Start_NoShields_ReturnsWithoutOpeningFlightAssets()
+    public void StatusCells_FatalDocking_ShowsHpAndFoodInTheShieldAndFuelSlots()
     {
-        // Arrange.
+        // Arrange. A ship type below 4 cannot dock: 0f25 zeroes HP and food and 62d8/6343 print them in red.
+        var departure = Departure(VideoAdapter.Tandy);
+        var record = departure.Transfer.Record.Bytes.ToArray();
+        SpaceFlightFixture.Word(record, 0x2e, 3);
+        var visit = Start(new(new(departure.Transfer.Handoff, new PlayerRecord(record))));
+        var before = visit.StatusCells;
+
+        // Act.
+        FlyToBerth(visit);
+        var after = visit.StatusCells;
+
+        // Assert.
+        before.Single(c => c is { Column: 36, Row: 21 }).ShouldBe(new(36, 21, " 654", SpaceTextColor.Normal));
+        visit.PendingReturn.ShouldNotBeNull();
+        visit.FatalReadout.ShouldBe(new(new("   0", true), new("   0", true)));
+        after.Single(c => c is { Column: 36, Row: 21 }).ShouldBe(new(36, 21, "   0", SpaceTextColor.Highlight));
+        after.Single(c => c is { Column: 36, Row: 22 }).ShouldBe(new(36, 22, "   0", SpaceTextColor.Highlight));
+        after.Count(c => c.Row is 21 or 22).ShouldBe(4);
+    }
+
+    [Fact]
+    public void Start_NoShields_BuildsTheCockpitWithHpAndFoodThenReturns()
+    {
+        // Arrange. 3bde-3bf6: redraw_view, show_fuel, show_shields, then fatal_return prints HP and food.
         var departure = Departure(VideoAdapter.Ega, shields: 0);
 
         // Act.
-        var visit = SpaceFlightSession.Start(
-            departure,
-            () => throw new InvalidOperationException("The fatal return must not read files."),
-            out var returned);
+        var visit = SpaceFlightSession.Start(departure, () => SpaceFlightFixture.Assets(VideoAdapter.Ega), out var returned);
 
         // Assert.
-        visit.ShouldBeNull();
         var transfer = returned.ShouldNotBeNull();
+        visit.PendingReturn.ShouldBeSameAs(transfer);
         BinaryPrimitives.ReadInt16LittleEndian(transfer.Record.Bytes[0x16..]).ShouldBe((short)0);
+        visit.FatalReadout.ShouldBe(new(new("   0", true), new("   0", true)));
+        visit.StatusCells.Single(c => c is { Column: 36, Row: 22 }).Color.ShouldBe(SpaceTextColor.Highlight);
     }
+
 
     [Fact]
     public void Load_PaddedBanks_ReadsOnlyTheBankLength()

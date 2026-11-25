@@ -38,8 +38,8 @@ public sealed partial class SpaceFlightSession
     {
         get
         {
-            var shield = SpaceReadout.Of(Shields);
-            var fuel = SpaceReadout.Of(Fuel);
+            // 0f25 -> 62d8, 6343: on the fatal path HP and food are printed over the same two slots before OUT is launched.
+            var (shield, fuel) = _session.FatalReadout ?? new(SpaceReadout.Of(Shields), SpaceReadout.Of(Fuel));
             List<SpaceTextCell> cells =
             [
                 new(StatusLabelColumn, ShieldRow, SpaceTexts.ShieldLabel, SpaceTextColor.Normal),
