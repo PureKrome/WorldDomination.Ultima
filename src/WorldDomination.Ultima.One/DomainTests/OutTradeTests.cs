@@ -76,11 +76,13 @@ public sealed class OutTradeTests
         // Act.
         Keys(session, "TB");
         var screen = session.InteractionLines;
+        bool framed = session.InteractionFramesBox; // 2f3b to 32f8 call 21c2 before the banner.
         Keys(session, " ");
         bool leftOver = session.IsInteracting;
 
         // Assert. The banner is part of the screen only while the transaction runs.
         screen.Take(banner.Length).ShouldBe(banner);
+        framed.ShouldBeTrue();
         session.InteractionLines.ShouldBeEmpty();
         leftOver.ShouldBeFalse();
     }
@@ -103,6 +105,7 @@ public sealed class OutTradeTests
         Keys(session, "\r");
         string[] window = [.. session.InteractionLines];
         bool clearsWindow = session.InteractionClearsWindow; // Read before Space completes the box.
+        bool soldFramed = session.InteractionFramesBox;
         string line = session.InteractionText;
         Keys(session, " ");
 
@@ -114,6 +117,8 @@ public sealed class OutTradeTests
         typing.ShouldEndWith("3");
         window.Last().ShouldBe(new string(' ', 0x12) + OutText.SoldBang);
         clearsWindow.ShouldBeTrue(); // 5e6c clears only its window.
+        soldFramed.ShouldBeTrue(); // The entry frame stays on the purchase box.
+        window[0].Trim().Length.ShouldBeGreaterThan(0); // Screen() keeps the shop name at row 4, above the Sold! line.
         line.ShouldEndWith("3" + OutText.PacksFood);
         session.Food.ShouldBe(food + 30);
         session.IsInteracting.ShouldBeFalse();
@@ -369,6 +374,7 @@ public sealed class OutTradeTests
         sounds.ShouldBe([1]);
         box.Last().ShouldBe(new string(' ', 8) + OutText.NotAfford); // 5ea4: column 8, row 9.
         session.InteractionClearsWindow.ShouldBeTrue(); // 5ea4 clears only its window.
+        session.InteractionFramesBox.ShouldBeTrue(); // The entry frame stays on the purchase box.
     }
 
     [Theory]

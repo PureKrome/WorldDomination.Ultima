@@ -28,6 +28,10 @@ internal sealed class OutDialogue(
     // for every later screen of that transaction.
     private IReadOnlyList<string> _banner = [];
 
+    // The shop entry banner (2f3b, 2ff6, 30c0, 31b1, 3240, 32f8) is drawn inside the framed box (21c2), so every reply
+    // screen that carries it is framed too.
+    private bool _shopBanner;
+
     internal bool Active => _reply is not null;
     internal string Prompt { get; private set; } = "";
     internal IReadOnlyList<string> Lines { get; private set; } = [];
@@ -70,6 +74,7 @@ internal sealed class OutDialogue(
 
         _reply = null;
         _banner = [];
+        _shopBanner = false;
         Lines = [];
         Cells = [];
         ClearsWindow = false;
@@ -91,7 +96,7 @@ internal sealed class OutDialogue(
         bool framed = false)
     {
         PromptIsOwnLine = ownLine;
-        FramesBox = framed;
+        FramesBox = framed || _shopBanner;
         Prompt = prompt;
         Cells = Array.AsReadOnly((cells ?? []).ToArray());
         Lines = Array.AsReadOnly(_banner.Concat(lines ?? []).ToArray());
@@ -191,6 +196,7 @@ internal sealed class OutDialogue(
         }
 
         _banner = OutBanners.ShopLines(visit.CounterTile, visit.LayoutIndex);
+        _shopBanner = true;
         int row = OutBanners.ListRow(visit.CounterTile, visit.LayoutIndex);
         if (visit.CounterTile is 0x38 or 0x39)
         {
@@ -335,6 +341,7 @@ internal sealed class OutDialogue(
     {
         _quantity = "";
         string price = shops.FoodPrice.ToString(CultureInfo.InvariantCulture);
+        _shopBanner = true;
         _banner = OutBanners.Compose(
             [.. OutBanners.Resolve(OutBanners.Shop(_visit!.CounterTile, _visit.LayoutIndex)),
                 (5, row + 2, OutText.PacksCost + price + OutText.Pence),
@@ -367,6 +374,7 @@ internal sealed class OutDialogue(
     private string? Pause(IEnumerable<string> screen, string line, Action? complete = null, bool printed = true, bool windowed = false)
     {
         _banner = [];
+        _shopBanner = false;
         string? reply = Ask(
             printed ? line : _line,
             _ =>
@@ -374,7 +382,8 @@ internal sealed class OutDialogue(
                 complete?.Invoke();
                 return line;
             },
-            screen);
+            screen,
+            framed: windowed); // The purchase boxes keep the entry frame (5e4f inside 21c2).
         ClearsWindow = windowed;
         return reply;
     }
@@ -548,7 +557,7 @@ internal sealed class OutDialogue(
 
     // 622c shows its text, polls once (2141) and ends on the word printed at the cursor; the port waits for a key.
     internal string? TavernScreen(string word, IEnumerable<string> lines, Func<string?> next) =>
-        Ask(At(_line, _column, word), _ => next() is { } result ? At(_line, _column, result) : null, lines);
+        Ask(At(_line, _column, word), _ => next() is { } result ? At(_line, _column, result) : null, lines, framed: true);
 
     // bc20 leaves the first six characters of DS:26a3 ("Ready ") on the line; bb99, bbc6 and bbf3 add their label at
     // column 7 and ba63 ends the line with the name; an unknown key prints DS:26be.

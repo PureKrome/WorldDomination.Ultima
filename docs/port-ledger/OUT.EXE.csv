@@ -55,12 +55,12 @@ address,size,name,status,port,note
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
 1000:2b6d,529,town_attack,ported,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, Missed! (DS:01e1) for a miss or an empty cell, alert, king immunity, kill XP and castle-only jester key ported; every other actor tile skips the name table (2c9f) and takes 2d4a with no name, the scan stops at the first actor (#124)"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
-1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) ported verbatim (#120) and shown above the list from the B/S key, list row 7 or 6"
-1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) ported verbatim (#120) and shown above the list
-1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop",Weapon shop name (DS:0660-06cc) ported verbatim (#120) and shown above the list
-1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop",Magic shop name (DS:06dc-0733) ported verbatim (#120) and shown above the list
-1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop",Food shop name (DS:0747-07d3) ported verbatim (#120) and shown above the prompt
-1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6) ported verbatim (#120), heads every tavern screen"
+1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) ported verbatim (#120) and shown above the list from the B/S key, list row 7 or 6" Drawn inside the framed box (21c2, #147).
+1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147).
+1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop",Weapon shop name (DS:0660-06cc) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147).
+1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop",Magic shop name (DS:06dc-0733) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147).
+1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop",Food shop name (DS:0747-07d3) ported verbatim (#120) and shown above the prompt Drawn inside the framed box (21c2, #147).
+1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6) ported verbatim (#120), heads every tavern screen" Drawn inside the framed box (21c2, #147).
 1000:33b0,128,FUN_1000_33b0,ported,DungeonView.DrawSide,Left sloped wall edges from DS:3808/3814
 1000:3430,128,FUN_1000_3430,ported,DungeonView.DrawSide,Right sloped wall edges
 1000:34b0,170,draw_front_wall,ported,DungeonView.FrontWall,Depth 0 inset by 8
