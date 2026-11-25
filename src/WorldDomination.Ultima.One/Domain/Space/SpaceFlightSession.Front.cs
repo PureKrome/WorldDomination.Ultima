@@ -59,7 +59,7 @@ public sealed partial class SpaceFlightSession
     /// <summary>Advances the stars and aim before waiting for the speed-dependent retraces.</summary>
     public void BeginFrontPoll()
     {
-        if (!IsFrontView || _frontPollOpen || ShowingAce || ShowingScan || ShowingStats || PendingReturn is not null)
+        if (!IsFrontView || _frontPollOpen || Warping || ShowingAce || ShowingScan || ShowingStats || PendingReturn is not null)
         {
             return;
         }

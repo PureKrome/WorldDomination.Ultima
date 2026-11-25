@@ -189,6 +189,18 @@ internal sealed partial class LauncherWindow
 
     private void AdvanceSpaceFront(OutSession overworld, SpaceFlightSession space)
     {
+        if (space.Warping)
+        {
+            // The hyperjump star passes have no retrace wait; the domain paces them in DOSBox CPU time and the host
+            // only presents the frames (#140). _spaceClock holds the previous tick.
+            long now = Stopwatch.GetTimestamp();
+            var elapsed = Stopwatch.GetElapsedTime(_spaceClock, now);
+            _spaceClock = now;
+            space.AdvanceWarp(elapsed, _spaceKeys.Clear);
+            DrawFrame();
+            return;
+        }
+
         int pause = space.FrontPauseTicks;
         if (space.AwaitingAceAcknowledgement)
         {

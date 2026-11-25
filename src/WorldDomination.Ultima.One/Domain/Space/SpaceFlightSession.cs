@@ -12,6 +12,9 @@ public sealed partial class SpaceFlightSession
     private const int PassPolls = 1500;
     private readonly SpaceSession _session;
     private readonly SpaceFlightScene _scene;
+
+    // Lets tests plot a marker pixel to prove the warp never clears the viewport.
+    internal SpaceFlightScene Scene => _scene;
     private readonly SpaceAssets _assets;
     private readonly SpaceSectorGrid _grid;
     private readonly SpaceCombatRandom _random;

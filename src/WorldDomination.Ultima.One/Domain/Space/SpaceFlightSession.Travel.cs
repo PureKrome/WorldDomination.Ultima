@@ -7,6 +7,7 @@ public sealed partial class SpaceFlightSession
     private int _jumpSpeed, _jumpPolls, _jumpPollsPerSpeed;
     private ushort _warpSeed;
     private bool _jumpDecelerating, _scanMarkerVisible;
+    private TimeSpan _warpBudget;
 
     /// <summary>Gets the current zero-based grid coordinates.</summary>
     public (int X, int Y) SectorPosition => _sectorPosition;
@@ -64,18 +65,54 @@ public sealed partial class SpaceFlightSession
 
         if (!_jumpDecelerating)
         {
-            // The two warp passes have no retrace wait in DOS; batch them before deceleration.
-            _front.DrawWarp(_warpSeed);
-            _jumpDecelerating = true;
-        }
-        else
-        {
-            _jumpSpeed--;
+            // 213f, 2164: the two warp passes have no retrace wait, so their pace is DOSBox CPU time. The host feeds
+            // that time to AdvanceWarp; deceleration resumes when the last step is drawn.
+            // 2110-211d: "Lightspeed!" is printed after the dots, and the cursor returns to column 10, before the passes.
+            _session.Log.Print(SpaceTexts.Lightspeed);
+            _session.Log.SetColumn(10);
+            _front.BeginWarp(_warpSeed);
+            Warping = true;
+            _warpBudget = TimeSpan.Zero;
+            return;
         }
 
+        _jumpSpeed--;
         if (_jumpSpeed == _session.Speed)
         {
             CompleteJump(clearKeys);
+        }
+    }
+
+    /// <summary>Gets whether the hyperjump star passes are being drawn; no front poll runs meanwhile.</summary>
+    public bool Warping { get; private set; }
+
+    /// <summary>
+    /// Draws every warp step that <paramref name="elapsed" /> pays for (about 11 ms for each of the 201 trail steps
+    /// and 17 ms for each of the 200 erase steps, see <c>SpaceWarp</c>), then resumes the deceleration after the last.
+    /// </summary>
+    public void AdvanceWarp(TimeSpan elapsed, Action clearKeys)
+    {
+        ArgumentNullException.ThrowIfNull(clearKeys);
+        if (!Warping)
+        {
+            return;
+        }
+
+        _warpBudget += elapsed;
+        while (Warping && _warpBudget >= _front.WarpStepDuration)
+        {
+            _warpBudget -= _front.WarpStepDuration;
+            if (!_front.StepWarp())
+            {
+                continue;
+            }
+
+            Warping = false;
+            _jumpDecelerating = true;
+            if (_jumpSpeed == _session.Speed)
+            {
+                CompleteJump(clearKeys);
+            }
         }
     }
 
@@ -91,10 +128,8 @@ public sealed partial class SpaceFlightSession
         // The arrival call to 254b leaves the fighter unset while DS:c9c is set.
         _front.ResetFighter();
 
-        // 2192-2215: "Lightspeed!" after the dots, then the cursor returns to column 10 and the padded completion
-        // text overwrites both, ending the line.
-        _session.Log.Print(SpaceTexts.Lightspeed);
-        _session.Log.SetColumn(10);
+        // 21bb: the padded completion text overwrites the dots and "Lightspeed!" (printed when the warp began) and ends
+        // the line.
         Line(SpaceTexts.HyperJumpDone);
     }
 

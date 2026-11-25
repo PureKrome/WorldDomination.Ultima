@@ -48,6 +48,10 @@ public sealed class SpaceSectorTravelTests
         {
             exactFuel.BeginFrontPoll();
             exactFuel.FinishFrontPoll(UnexpectedKey, NoFlush);
+            if (exactFuel.Warping)
+            {
+                exactFuel.AdvanceWarp(SpaceWarp.Total, NoFlush);
+            }
         }
 
         var before = (exactFuel.Fuel, exactFuel.SectorPosition);
@@ -206,6 +210,10 @@ public sealed class SpaceSectorTravelTests
         {
             visit.BeginFrontPoll();
             visit.FinishFrontPoll(UnexpectedKey, NoFlush);
+            if (visit.Warping)
+            {
+                visit.AdvanceWarp(SpaceWarp.Total, NoFlush);
+            }
         }
 
         // 2192-2215: the completion text overwrites from column 10 of the row that held the title, dots and Lightspeed.

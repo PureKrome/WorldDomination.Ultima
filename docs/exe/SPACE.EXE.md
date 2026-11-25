@@ -95,7 +95,7 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 ### Provisional sector travel (#16)
 
 - `0d8e–0d9d` triples the record seed (`0x32`), truncates to AX, and signed-divides that word by two. `5803` sets the RNG word; `5fff` (`6006–6033`) adds `0x9248`, rotates the 16-bit sum right three, and folds the low ten bits onto the requested interval. `09af` consumes draws X-major then Y, including the original center before override. A station is rejected unless **both** feature deltas exceed 39; the first berth draws modulo four, the second modulo three (`0c72–0caa`). Each sector owns its encounter word, feature coordinates and four slots (`DS:26c0`, `X * 0x196 + Y * 0x3a`; slots start at `+0x0a`).
-- `H` requires front view and 100 fuel. `2003` ramps cockpit polls up through speed 8, suppresses enemy fire and keyboard dispatch, then runs the warp star passes and decelerates. On completion it deducts 100, restores the prior speed, reseeds using `5bd3` plus `0x4d2`, and flushes buffered keys. The host batches the untimed 201/200-step warp passes; the resulting display is not a frame-by-frame DOS reproduction.
+- `H` requires front view and 100 fuel. `2003` ramps cockpit polls up through speed 8, suppresses enemy fire and keyboard dispatch, then runs the warp star passes and decelerates. On completion it deducts 100, restores the prior speed, reseeds using `5bd3` plus `0x4d2`, and flushes buffered keys. The two warp passes are drawn step by step, paced to DOSBox time ([Hyperjump warp passes](#hyperjump-warp-passes-213f-and-2164-140)).
 - `1e1c` steps by velocity signs, or by heading if both components are zero, wrapping each sector index independently. It transfers only the active ship to the first free destination slot, resets its local pose to `(260,90)` without changing heading or velocity, and does not affect the local wrap rules. At `21ec` DOS calls `1e1c` while `DS:c9c` is still set, so `254b` leaves the fighter unset (`2551`); the flag clears at `21f1`. The port likewise leaves the fighter unset on arrival. The first ordinary cockpit poll advances stars and waits for retraces before spawning it (`3347`, `3355`, `33e0`); the next poll moves it.
 - Independent CGA runs in DOS and WinForms used normal inputs with record seed 1. Both reached sector `(2,3)` from `(3,3)` for 100 fuel, and scan dismissal did not issue the dismissal key as a flight command. The Windows run hit one fighter with a ten-fuel shot, gaining 100 XP and one vessel kill without writing the numbered slot. That run preceded the fighter-order fix; the corrected spawn order is covered by a deterministic test. This was not a post-jump landing or a complete campaign run.
 - `I` opens a modal scan in either view (`14e5`/`142b`); threats obscure stations, stations obscure the first feature, and the current sector glyph blinks at seven BIOS callbacks per phase. An acknowledgement returns to the same view without dispatching a flight command. `259e` draws Earth only at home and otherwise uses the current sector's scenery and slots. `3741`/`3567`/`37e0` handle local berth contact and selection; a station with no other ship services without opening selection.
@@ -126,6 +126,26 @@ These were map-view landing runs on the parent, not cockpit or combat smoke test
 | 9 | `1c34` and `1dd0`, the start and end of every `1c2a` star pass (two per front-view poll) |
 
 `5d26` is reached only through `0411`, and ids 3–7 are never requested. The host drops a sound-9 tick if another sound is queued and, when the two-sound backlog is full, drops the oldest sound instead of the new one (see [differences](../bugs_and_differences.md)).
+
+### Hyperjump warp passes (`213f` and `2164`, #140)
+
+`2003` runs `1c2a` 201 times with mode `DS:5ffe` = 1, then reseeds with the same seed (`set_random_seed(seed | 0xbbbb)`, `init_stars`) and runs it 200 times with mode 3. Before pass 1 it erases the 40 saved star pixels (`20cc–2106`); it never clears the viewport. Each step erases the crosshair (`1c5e`, modes 1 and 3; only mode 2, the deceleration, redraws it, and `21b2` draws it once at the end). Mode 1 skips the erase of the old star pixel (`1cbd`), so pass 1 leaves a trail behind every star. Mode 3 erases the pixel drawn one step earlier, so pass 2 removes the trails and leaves the last dots of each star. `put_pixel` writes video memory directly and neither pass calls `wait_retraces` (`5cf7`; the loop at `213f` and `2164` has none); only the deceleration loop does (`2191`–`219f`, count `DS:0c9e + 2*speed`), as `front_poll` does for the ramp. The port's front polls wait the same retrace counts per step, so the ramp and deceleration timing is honoured, at a nominal 60 Hz.
+
+Pass pace is CPU time, so the port calibrates it to the Steam DOSBox setting (`cycles=500`, 500,000 instructions per second, 2 µs each, the same reference as the sound loops, [differences](../bugs_and_differences.md) row 5 and D5). Instruction counts from the listing on the CGA/Tandy `put_pixel` path (`59cb`: 13 to `59f2`, 2 mode tests, 19 body, 8 epilogue = 42; `in_viewport` `1af5` = 18 on the inside path):
+
+| Part of one star (`1c69–1d71`) | Instructions |
+|---|---|
+| two quotients and `sign` tests (`1c69–1c96`, `1ca4`, `1ca8`) | 17 + 2 |
+| mode check (`1cbd`, `1cc2`) | 2 |
+| old pixel erase, mode 3 only (`1cc4–1cf1`: 6 + 18 + 3 + 8 + 42 + 1) | 78 more |
+| move and new `in_viewport` (`1cf3–1d21`: 14 + 18 + 3) | 35 |
+| draw (`1d2d–1d4d`: 11 + 42 + 1) | 54 |
+| save old position (`1d4f–1d71`) | 11 |
+| **total** | **121 (pass 1), 199 (pass 2)** |
+
+A step is 40 stars plus the crosshair erase (two `draw_line` calls of five pixels, estimated at 600, not counted) plus about 40 for the prologue, loop and the two `play_sound` calls with the sound flag off. Pass 1: 40 × 121 + 640 = 5,480 instructions = 10.96 ms. Pass 2: 40 × 199 + 640 = 8,600 instructions = 17.2 ms. Total 201 × 10.96 + 200 × 17.2 = 5.64 s. With sound on, each step adds two sound-9 sweeps (50 delay loops, 0.2 ms each), about 3 to 4 percent, which the port leaves out. The EGA path adds `out` instructions to `put_pixel`; `new_star` respawns are not counted. This is an approximation, not a measurement.
+
+`SpaceFlightSession.AdvanceWarp(elapsed)` pays the steps out of a time budget and the host passes the real elapsed time each timer tick, so a slower tick draws several steps in one frame without changing the end state. No front poll runs while `Warping`.
 
 ### Z)tats (#77)
 

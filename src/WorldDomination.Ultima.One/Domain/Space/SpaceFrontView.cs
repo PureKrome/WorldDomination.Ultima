@@ -12,7 +12,8 @@ internal sealed class SpaceFrontView(
     private (int X, int Y) _aim = (CenterX, CenterY), _aimVelocity, _fighter;
     private (int X, int Y) _attackOrigin, _attackEnd;
     private bool _erasePlayerShot, _attackBeam, _enemyHit, _restoreCrosshair;
-    private int _frame, _framePolls;
+    private int _frame, _framePolls, _warpStep;
+    private ushort _warpSeed;
 
     internal (int X, int Y) FighterPosition => _fighter;
 
@@ -52,14 +53,14 @@ internal sealed class SpaceFrontView(
 
     // SPACE 3330: stars/crosshair first, then retrace wait, then the moving target and attack.
     // 1c2a plays sound 9 first (1c34) and again just before it returns (1dd0).
-    internal void AdvanceStars(bool leaveTrails = false)
+    internal void AdvanceStars(bool leaveTrails = false, bool warping = false)
     {
         play?.Invoke(SpaceSounds.Star);
-        MoveStars(leaveTrails);
+        MoveStars(leaveTrails, warping);
         play?.Invoke(SpaceSounds.Star);
     }
 
-    private void MoveStars(bool leaveTrails)
+    private void MoveStars(bool leaveTrails, bool warping)
     {
         if (_erasePlayerShot)
         {
@@ -69,8 +70,9 @@ internal sealed class SpaceFrontView(
         }
 
         bool aiming = _aimVelocity != default;
-        if (aiming)
+        if (aiming || warping)
         {
+            // 1c5e: both warp passes erase the crosshair first; only the cruise path (mode 2) redraws it.
             scene.DrawCrosshair(_aim.X, _aim.Y, visible: false);
         }
 
@@ -190,22 +192,38 @@ internal sealed class SpaceFrontView(
         _framePolls = 20;
     }
 
-    internal void DrawWarp(ushort seed)
+    // 20cc-2106: erase the 40 saved star pixels (there is no viewport clear), reseed and start pass 1.
+    internal void BeginWarp(ushort seed)
     {
-        scene.ClearViewport();
-        random.Reseed(seed);
-        InitializeStars();
-        for (int i = 0; i < 201; i++)
+        foreach (var (x, y) in _oldStars)
         {
-            AdvanceStars(leaveTrails: true);
+            if (InViewport(x, y))
+            {
+                scene.DrawStar(x, y, visible: false);
+            }
         }
 
+        _warpSeed = seed;
+        _warpStep = 0;
         random.Reseed(seed);
         InitializeStars();
-        for (int i = 0; i < 200; i++)
+    }
+
+    /// <summary>Gets the DOSBox time the next warp step takes.</summary>
+    internal TimeSpan WarpStepDuration => _warpStep < SpaceWarp.TrailSteps ? SpaceWarp.TrailStep : SpaceWarp.EraseStep;
+
+    // 213f and 2164: 201 steps without erasing, then a reseeded replay of 200 steps that erases. Returns true when done.
+    internal bool StepWarp()
+    {
+        AdvanceStars(leaveTrails: _warpStep < SpaceWarp.TrailSteps, warping: true);
+        _warpStep++;
+        if (_warpStep == SpaceWarp.TrailSteps)
         {
-            AdvanceStars();
+            random.Reseed(_warpSeed);
+            InitializeStars();
         }
+
+        return _warpStep == SpaceWarp.TrailSteps + SpaceWarp.EraseSteps;
     }
 
     internal void RestoreJumpCrosshair() => scene.DrawCrosshair(_aim.X, _aim.Y, visible: true);
