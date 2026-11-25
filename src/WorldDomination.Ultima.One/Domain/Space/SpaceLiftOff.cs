@@ -18,7 +18,15 @@ public sealed class SpaceLiftOff
     /// <summary>Gets the BIOS timer callbacks to wait before the next <see cref="Step"/>.</summary>
     public int WaitTicks { get; private set; }
 
+    /// <summary>
+    /// Gets, for each of the four log rows (text rows 21-24), which row of the screen the log held when SPACE started
+    /// (0 = row 21 ... 3 = row 24) its background pixels come from, or -1 once <c>5c82</c> has cleared them. The
+    /// scroll moves pixels, so OUT's old rows and the glyphs written on them travel together.
+    /// </summary>
+    public IReadOnlyList<int> BackgroundRows => _backgroundRows;
+
     internal SpaceMessageLog Log { get; } = new();
+    private readonly int[] _backgroundRows = [0, 1, 2, 3];
 
     /// <summary>
     /// Runs one countdown step: prints the number, then reads one key. A key stops the countdown after this step;
@@ -35,8 +43,8 @@ public sealed class SpaceLiftOff
         WaitTicks = 0;
         if (_closing)
         {
-            Log.PrintLine(SpaceTexts.EndLine);
-            Log.PrintLine(SpaceTexts.LiftedOff);
+            PrintLine(SpaceTexts.EndLine);
+            PrintLine(SpaceTexts.LiftedOff);
             IsComplete = true;
             return;
         }
@@ -52,5 +60,13 @@ public sealed class SpaceLiftOff
         WaitTicks = keyPressed ? 0 : TicksPerStep;
         _number--;
         _closing = _number == 0 || keyPressed;
+    }
+
+    // 5b4c then 5c82: the whole four-row window moves up one text row and the last row is cleared.
+    private void PrintLine(string text)
+    {
+        Log.PrintLine(text);
+        Array.Copy(_backgroundRows, 1, _backgroundRows, 0, _backgroundRows.Length - 1);
+        _backgroundRows[^1] = -1;
     }
 }

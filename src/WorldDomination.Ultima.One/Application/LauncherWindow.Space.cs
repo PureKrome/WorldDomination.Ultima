@@ -17,6 +17,7 @@ internal sealed partial class LauncherWindow
     private bool _spaceFrontStarted;
     private int _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
     private SpaceLiftOff? _spaceLiftOff;
+    private int[]? _spaceLiftOffBand; // OUT's pixels under the SPACE log rows when the countdown began
 
     // 3a4e: one countdown step per 18 BIOS ticks (none after a key), then flight starts.
     private void AdvanceSpaceLiftOff()
@@ -307,6 +308,7 @@ internal sealed partial class LauncherWindow
 
         _space = null;
         _spaceLiftOff = null;
+        _spaceLiftOffBand = null;
         _spacePollTicks = SpaceFlightSession.TimerTicksPerPoll;
         _spaceScanClock = null;
         _spaceKeys.Clear();

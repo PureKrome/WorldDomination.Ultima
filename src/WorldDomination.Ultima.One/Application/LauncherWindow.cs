@@ -647,6 +647,13 @@ internal sealed partial class LauncherWindow : Form
         palette[^1],
         palette[0]);
 
+    // 3ade: SPACE sets no video mode and clears nothing before the lift-off countdown (3a4e), so OUT's last frame stays
+    // on screen under it until the first SPACE draw.
+    private bool ShowsSpaceLiftOffOverOut =>
+        _out?.PendingSpaceDeparture is not null && _space is null && _spaceLoadError is null;
+
+    private bool ShowsSpaceView => _out?.PendingSpaceDeparture is not null && !ShowsSpaceLiftOffOverOut;
+
     private void DrawFrame()
     {
         var indices = _session.Pixels;
@@ -658,7 +665,7 @@ internal sealed partial class LauncherWindow : Form
                 _rgb[i] = palette[indices[i]];
             }
         }
-        else if (_out?.PendingSpaceDeparture is not null)
+        else if (ShowsSpaceView)
         {
             DrawSpacePixels(palette);
         }
@@ -708,7 +715,7 @@ internal sealed partial class LauncherWindow : Form
 
         using var graphics = Graphics.FromImage(_frame);
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-        if (_out?.PendingSpaceDeparture is not null)
+        if (ShowsSpaceView)
         {
             DrawSpaceText(graphics, palette);
         }
@@ -812,6 +819,11 @@ internal sealed partial class LauncherWindow : Form
             {
                 DrawText(graphics, line, palette[line.Color]);
             }
+        }
+
+        if (ShowsSpaceLiftOffOverOut)
+        {
+            DrawSpaceLiftOffText(graphics, palette);
         }
 
         Invalidate();
