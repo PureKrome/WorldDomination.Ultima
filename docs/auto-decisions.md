@@ -111,3 +111,81 @@ feature are drawn by the host, and M2 replaces the host.
 so they run alongside. New issues are filed for each slice.
 
 - [ ] Approved
+
+## M2 and M3 design questions
+
+The M2/M3 plan was filed as #150 to #165. These picks unblock it.
+
+**M2-Q1. Project layout for the host-neutral code** (#151)
+
+- a. `Application` becomes a library and a new `Host.MonoGame` project becomes the exe (renames the exe).
+- **b. Keep `Application` as the exe; add a portable `WorldDomination.Ultima.One.Presentation` library (frame composition, input routing, clock, audio queue) with `PresentationTests`.** (picked)
+- c. One project with folders, tested through the exe.
+
+**Why b:** the launcher, scripts and players' stored `executablePath` all use the current exe name; b keeps it, and still gives a testable host-free layer.
+
+- [ ] Approved
+
+**M2-Q2. Text font off Windows** (#154; revises U1-19)
+
+- **a. Embed an OFL monospace font (Cascadia Mono, the closest to Consolas), rasterized once into 1-bpp 8x8 masks.** (picked)
+- b. Use the IBM PC 8x8 BIOS font for all text (reverses U1-19; copyright unclear).
+- c. Use an OS font where one exists (different pixels per OS, untestable).
+
+**Why a:** Consolas cannot be shipped and is not on Linux or macOS. a keeps the look you accepted in U1-19 and gives identical pixels on every OS.
+
+- [ ] Approved
+
+**M2-Q3. Host-only UI without WinForms** (#155)
+
+- **a. Errors in an SDL message box (works before any window exists); the save path drawn as a thin strip under the frame, like today's label.** (picked)
+- b. Errors drawn inside the game window; save path in the window title.
+- c. Errors to stderr and a log; path only in `--check`.
+
+**Why a:** closest to today's behaviour, and covers startup errors.
+
+- [ ] Approved
+
+**M2-Q4. Overlay drawing surface** (#161)
+
+- **a. A separate fixed 640x400 overlay buffer, same glyph renderer, over the dimmed frame, scaled like the frame.** (picked)
+- b. Inside the 320x200 frame (cramped).
+- c. Native window resolution (layout depends on window size; hard to test).
+
+**Why a:** deterministic and testable, with room for labels.
+
+- [ ] Approved
+
+**M2-Q5. Overlay key on non-US layouts** (#161)
+
+- a. MonoGame `Keys.OemTilde` only; document the limit.
+- **b. Read the physical key (`SDL_SCANCODE_GRAVE`) if the spike (#150) confirms it is reachable; otherwise fall back to a.** (picked)
+- c. A different or second key (a decision change).
+
+**Why b:** U1-11 says "the physical key left of 1", which only the scancode gives on DE, FR and Nordic layouts.
+
+- [ ] Approved
+
+**M2-Q6. Where save slot details appear** (#163)
+
+- **a. A "Save slots" panel in the `~` overlay, also on GEN's Continue screen.** (picked)
+- b. In the launcher options menu.
+- c. Both.
+
+**Why a:** one place, no extra screen space needed; b can be added later.
+
+- [ ] Approved
+
+**M2-Q7. macOS distribution** (#157)
+
+- **a. Bare single files for osx-arm64 and osx-x64, ad-hoc signed, with a documented Gatekeeper workaround; `.app` and notarisation follow #19 signing.** (picked)
+- b. An unsigned `.app` bundle in M2.
+- c. No macOS build until notarisation.
+
+**Why a:** arm64 refuses unsigned binaries; ad-hoc signing is free. Notarisation needs a paid Apple account, which is your call.
+
+- [ ] Approved
+
+**Plan shape.** 16 slices: the M2 critical path is #150, #151, then #152 / #153 / #154, then #155, then #157. #156, #158 and #160 have no host dependency and start now. M3 host features (#161 to #165) wait for #155. Character creation info (enhancement 4) is deferred until GEN's creation rules are mapped.
+
+- [ ] Approved
