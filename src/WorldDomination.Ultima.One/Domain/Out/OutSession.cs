@@ -102,6 +102,8 @@ public sealed partial class OutSession
     public IReadOnlyList<string> InteractionLines => _dialogue.Lines;
     /// <summary>Placed text for the Z)tats page or Ready menu, which replaces the view; empty otherwise.</summary>
     public IReadOnlyList<OutTextCell> InteractionCells => IsInteracting ? _dialogue.Cells : [];
+    /// <summary>Whether the active box clears only its DOS window (5e4f) and leaves the view behind visible.</summary>
+    public bool InteractionClearsWindow => IsInteracting && _dialogue.ClearsWindow;
     /// <summary>Whether the dungeon level and facing labels are hidden: ad9d and ad4d clear them for Z)tats, Ready and death.</summary>
     public bool HidesDungeonLabels => IsDead || InteractionCells.Count > 0;
     /// <summary>The 10c2 command line for an attack the readied weapon cannot make: DS:0228, its short name (DS:2804) and DS:0235.</summary>

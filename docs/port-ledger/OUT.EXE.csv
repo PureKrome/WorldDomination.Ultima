@@ -135,7 +135,7 @@ address,size,name,status,port,note
 1000:5d34,125,steal_armour,ported,InteriorVisit.Find,"random(1,5) armour; 'Thou dost find' with 'a ' only for armour 5; count capped at 255"
 1000:5db1,158,cmd_steal,ported,"OutSession.Steal, InteriorVisit.Steal",Counters 0x37/0x39/0x3b in towns and castles; 'Steal - nothing here!' and outdoor/dungeon 'Steal?' with sound 1
 1000:5e4f,29,FUN_1000_5e4f,host,LauncherWindow.DrawOutInteraction,clears shop/tavern message box
-1000:5e6c,28,FUN_1000_5e6c,ported,"OutDialogue.Offer,OutDialogue.Transport,OutDialogue.Pause","Clears the window (5e4f) and places Sold! (DS:0da6) at column 18, row 9, then waits for a key (2141)"
+1000:5e6c,28,FUN_1000_5e6c,ported,"OutDialogue.Offer,OutDialogue.Transport,OutDialogue.FinishFood,OutDialogue.Pause","Clears the window (5e4f) and places Sold! (DS:0da6) at column 18, row 9, then waits for a key (2141)"
 1000:5e88,28,FUN_1000_5e88,ported,"OutDialogue.Offer,OutDialogue.Pause","Clears the window (5e4f) and places Done! (DS:0dac) at column 18, row 9, then waits for a key (2141)"
 1000:5ea4,37,FUN_1000_5ea4,ported,OutDialogue.NoMoney,"Clears the window, places Thou canst not afford it! (DS:0db2) at column 8, row 9, plays sound 1 and waits for a key"
 1000:5ec9,660,FUN_1000_5ec9,ported,"OutTavern.AfterDrink,OutTavern.Tip","Seduced screen and tips 1-8 (tip 2 adds wench./lecher. from DS:3a8c, tip 8 is the two-page Mondain story) ported verbatim (#120); each screen waits for a key"

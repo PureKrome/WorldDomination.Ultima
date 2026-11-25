@@ -376,7 +376,7 @@ returning to the command loop. See [the provisional port](#provisional-campaign-
 
 ### Town supplies, Ready and transport — provisional #11
 
-Shop boxes (ledger rows `5e6c` Sold! `DS:0da6`, `5e88` Done! `DS:0dac`, `5ea4` Thou canst not afford it! `DS:0db2` with sound 1): each clears the window (`5e4f`), places its text with `21e7` (column 18, 18, 8; row 9) and waits in `2141`.
+Shop boxes (ledger rows `5e6c` Sold! `DS:0da6`, `5e88` Done! `DS:0dac`, `5ea4` Thou canst not afford it! `DS:0db2` with sound 1): each clears the window (`5e4f`), places its text with `21e7` (column 18, 18, 8; row 9) and waits in `2141`. The port clears only that window and keeps the view visible behind it (`OutSession.InteractionClearsWindow`).
 
 - **T)ransact** (`7b17`, `7377`) reads the TCD cell underfoot, including the hidden counter markers
   `0x36`–`0x3e`; adjacency to a visible NPC is not the trigger. Food (`6de3`) is sold in lots

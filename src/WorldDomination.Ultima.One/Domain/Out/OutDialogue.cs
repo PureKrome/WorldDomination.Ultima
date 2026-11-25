@@ -39,6 +39,9 @@ internal sealed class OutDialogue(
     /// <summary>Placed text for the Z)tats and Ready screens, which replace the whole view; empty for other prompts.</summary>
     internal IReadOnlyList<OutTextCell> Cells { get; private set; } = [];
 
+    /// <summary>Whether the box clears only its DOS window (5e4f) and leaves the view behind visible: the shop boxes 5e6c, 5e88 and 5ea4.</summary>
+    internal bool ClearsWindow { get; private set; }
+
     internal void Start(char command, Func<string?> immediate)
     {
         switch (command)
@@ -66,6 +69,7 @@ internal sealed class OutDialogue(
         _banner = [];
         Lines = [];
         Cells = [];
+        ClearsWindow = false;
         _visit = null;
         Message = message;
         return true;
@@ -243,7 +247,8 @@ internal sealed class OutDialogue(
                     OutPurchase.Bought => Pause(
                         Screen((0x12, 9, OutText.SoldBang)),
                         At(_line, _column, OutItemNames.Get(OutItemKind.Vehicle, index)),
-                        sale.Complete),
+                        sale.Complete,
+                        windowed: true),
                     _ => Acknowledge(sale.Problem ?? "")
                 };
             },
@@ -297,7 +302,8 @@ internal sealed class OutDialogue(
 
                 return Pause(
                     Screen((0x12, 9, selling ? OutText.DoneBang : OutText.SoldBang)),
-                    At(_line, _column, OutItemNames.Get(kind, index)));
+                    At(_line, _column, OutItemNames.Get(kind, index)),
+                    windowed: true);
             },
             // 6c53 omits Steal from display but applies the same parity check to its letter.
             stock.Where(index => kind != OutItemKind.Spell || index != 4)
@@ -308,7 +314,7 @@ internal sealed class OutDialogue(
     private string? NoMoney()
     {
         play(RefusalSound);
-        return Pause(Screen((8, 9, OutText.NotAfford)), At(_line, _column, OutText.NoneLower));
+        return Pause(Screen((8, 9, OutText.NotAfford)), At(_line, _column, OutText.NoneLower), windowed: true);
     }
 
     // The letter, DS:0417, the name at one column, DS:1183 and the price at another (a966, space padded).
@@ -340,7 +346,8 @@ internal sealed class OutDialogue(
             OutPurchase.NoMoney => NoMoney(),
             _ => Pause(
                 Screen((0x12, 9, OutText.SoldBang)),
-                At(_line, FoodColumn, _quantity) + OutText.PacksFood)
+                At(_line, FoodColumn, _quantity) + OutText.PacksFood,
+                windowed: true)
         };
     }
 
@@ -351,10 +358,10 @@ internal sealed class OutDialogue(
 
     // 2141 waits for a key; the host requires one instead of timing the busy poll loop. The answer is already on the
     // command line when it was printed before the window (a purchase, "nothing" before the cannot-afford box).
-    private string? Pause(IEnumerable<string> screen, string line, Action? complete = null, bool printed = true)
+    private string? Pause(IEnumerable<string> screen, string line, Action? complete = null, bool printed = true, bool windowed = false)
     {
         _banner = [];
-        return Ask(
+        string? reply = Ask(
             printed ? line : _line,
             _ =>
             {
@@ -362,6 +369,8 @@ internal sealed class OutDialogue(
                 return line;
             },
             screen);
+        ClearsWindow = windowed;
+        return reply;
     }
 
     // D)rop (204d): DS:0429 stays on the line while the key is read; then DS:03d7, DS:040e or DS:041a follows "Drop "

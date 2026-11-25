@@ -102,6 +102,7 @@ public sealed class OutTradeTests
         string typing = session.InteractionText;
         Keys(session, "\r");
         string[] window = [.. session.InteractionLines];
+        bool clearsWindow = session.InteractionClearsWindow; // Read before Space completes the box.
         string line = session.InteractionText;
         Keys(session, " ");
 
@@ -112,6 +113,7 @@ public sealed class OutTradeTests
         offer.ShouldContain(text => text.EndsWith(OutText.WishPurchase, StringComparison.Ordinal));
         typing.ShouldEndWith("3");
         window.Last().ShouldBe(new string(' ', 0x12) + OutText.SoldBang);
+        clearsWindow.ShouldBeTrue(); // 5e6c clears only its window.
         line.ShouldEndWith("3" + OutText.PacksFood);
         session.Food.ShouldBe(food + 30);
         session.IsInteracting.ShouldBeFalse();
@@ -128,11 +130,13 @@ public sealed class OutTradeTests
         // Act.
         Keys(session, "TS");
         string[] window = [.. session.InteractionLines];
+        bool clearsWindow = session.InteractionClearsWindow; // Read before Space completes the box.
         Keys(session, " ");
 
         // Assert.
         window.ShouldContain(new string(' ', 9) + OutText.NoUsedFood);
         session.InteractionText.ShouldEndWith(OutText.NoneLower);
+        clearsWindow.ShouldBeFalse(); // NoUsedFood is not a 5e4f box: the view is still cleared in full.
     }
 
     [Fact]
@@ -364,6 +368,7 @@ public sealed class OutTradeTests
         // Assert.
         sounds.ShouldBe([1]);
         box.Last().ShouldBe(new string(' ', 8) + OutText.NotAfford); // 5ea4: column 8, row 9.
+        session.InteractionClearsWindow.ShouldBeTrue(); // 5ea4 clears only its window.
     }
 
     [Theory]

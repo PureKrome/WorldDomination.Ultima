@@ -784,7 +784,8 @@ internal sealed partial class LauncherWindow : Form
                         graphics,
                         outSession.InteractionLines,
                         palette[0],
-                        normal);
+                        normal,
+                        outSession.InteractionClearsWindow);
                 }
 
                 DrawOutFurniture(graphics, palette, outSession);
@@ -825,11 +826,21 @@ internal sealed partial class LauncherWindow : Form
         Graphics graphics,
         IReadOnlyList<string> lines,
         int background,
-        int foreground)
+        int foreground,
+        bool windowOnly)
     {
         const int rows = 14;
         using var fill = new SolidBrush(ToColor(background));
-        graphics.FillRectangle(fill, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
+        if (windowOnly)
+        {
+            // 5e4f: a074(0x27,0x30,0x118,0x78,0) clears x 39 to 280 and y 48 to 120, inclusive; the view behind stays.
+            graphics.FillRectangle(fill, 39, 48, 242, 73);
+        }
+        else
+        {
+            graphics.FillRectangle(fill, 9, 9, OutSession.ViewWidth - 2, OutSession.ViewHeight - 2);
+        }
+
         for (int i = 0; i < lines.Count; i++)
         {
             DrawText(graphics, new(2 + 19 * (i / rows), 4 + i % rows, lines[i], 0), foreground);
