@@ -300,9 +300,9 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 |---|---|---|---|
 | Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
 | Video adapter: CGA, EGA, Tandy | Yes | Saved at once, applies on restart (#161) | The original loads its tile set once at startup; switching live means rebuilding every session, a Domain change, so the overlay saves it and the next start uses it |
-| Display: window size, fullscreen, aspect, filters (#3) | Yes | Yes | Window resizes immediately |
+| Display: window size (2x, 3x, 4x of 320 x 240), full screen, fit or whole-number scaling, 4:3 or square pixels (#162, stage 1 of #3) | Yes | Yes (live) | Window resizes immediately; defaults are the M2 look. Filters (stage 2) are not built |
 | Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
-| Audio volume and mute (#7) | Yes | Yes | |
+| Audio volume (0 to 100) and mute (#162, stage 2 of #7) | Yes | Yes (live) | Scale the sink's samples; mute gives zeros. `cmd_noise` keeps its own in-game toggle, independent of mute (U1-13) |
 | Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
 
 CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
@@ -393,8 +393,7 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
 ### Stages
 
 1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
-   fit-to-screen scaling, correct 4:3 or square-pixel modes. M3; in M2 the MonoGame host keeps
-   today's fixed 4:3 nearest-neighbour scaling.
+   fit-to-screen scaling, correct 4:3 or square-pixel modes. **Built (#162)** as live options (`windowSize`, `fullscreen`, `scaling`, `aspect`); `FrameLayout` holds the rectangle maths, and the defaults (640 x 480 window, fit, 4:3) are the M2 behaviour. Fullscreen is borderless at the desktop size. Whole-number scaling uses 320 x 240 steps at 4:3 and 320 x 200 steps with square pixels, and falls back to fit when not even 1x fits.
 2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
    shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
 3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
@@ -484,7 +483,8 @@ Tandy machines may also use their three-voice sound chip; this is unverified.
    as the original. Reverse-engineer the sound routines and synthesise the same tones (square waves
    at the programmed frequencies and durations) through the host's audio stream. `cmd_noise` keeps its
    original toggle.
-2. **Ideas, not decided:** volume control, and optional user-supplied sound or music packs mapped to
+2. **Volume and mute: built (#162)** as live options (default 100 and off). They scale the samples the host plays; `cmd_noise` is unaffected.
+3. **Ideas, not decided:** optional user-supplied sound or music packs mapped to
    game events. Nothing is shipped.
 
 ---

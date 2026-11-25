@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Options;
+using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -44,6 +45,10 @@ internal sealed record OverlaySetup(
                 _ => null
             }
             : null;
+
+    /// <summary>The display and audio options for this run (command line, then the file, then the descriptor defaults); the defaults without a usable descriptor.</summary>
+    internal DisplayAudioOptions DisplayAudio() =>
+        DisplayAudioOptions.From(Descriptor is DescriptorResult.Valid valid ? EffectiveSettings.Resolve(valid.Descriptor, SettingsText, CommandLine) : null);
 
     private static DescriptorResult ReadDescriptor(DiskSettingsFileSystem disk, string path)
     {

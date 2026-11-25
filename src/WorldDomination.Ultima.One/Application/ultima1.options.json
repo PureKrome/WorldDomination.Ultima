@@ -20,6 +20,63 @@
         { "value": "ega", "label": "EGA" },
         { "value": "tandy", "label": "Tandy" }
       ]
+    },
+    {
+      "id": "windowSize",
+      "label": "Window size",
+      "kind": "choice",
+      "scope": "live",
+      "default": "2x",
+      "choices": [
+        { "value": "2x", "label": "640 x 480" },
+        { "value": "3x", "label": "960 x 720" },
+        { "value": "4x", "label": "1280 x 960" }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Full screen",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
+    },
+    {
+      "id": "scaling",
+      "label": "Scaling",
+      "kind": "choice",
+      "scope": "live",
+      "default": "fit",
+      "choices": [
+        { "value": "fit", "label": "Fit window" },
+        { "value": "integer", "label": "Whole-number steps" }
+      ]
+    },
+    {
+      "id": "aspect",
+      "label": "Pixel shape",
+      "kind": "choice",
+      "scope": "live",
+      "default": "4:3",
+      "choices": [
+        { "value": "4:3", "label": "4:3 (as on DOS)" },
+        { "value": "square", "label": "Square pixels" }
+      ]
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "kind": "int",
+      "scope": "live",
+      "default": 100,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "mute",
+      "label": "Mute",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
     }
   ]
 }

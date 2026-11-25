@@ -32,6 +32,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private readonly int[] _upload = new int[PixelBuffer.Width * PixelBuffer.Height];
     private readonly int[] _overlayUpload = new int[OverlayBuffer.Width * OverlayBuffer.Height];
     private readonly GameOverlay _overlay;
+    private readonly DisplayAudioOptions _display;
     private MonoGameSpeakerSink? _speakerSink;
     private SpriteBatch? _batch;
     private Texture2D? _frame, _strip, _overlayFrame;
@@ -53,12 +54,15 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _savePathText = $"Saves: {storage.ActiveDirectory}";
         _outAssets = new OutAssetReader(gameDirectory);
         _runner = new GameRunner(session, _scene, TimeProvider.System, this, _input, _speaker, _outAssets.ReadAsset);
+        _display = setup.DisplayAudio();
         _overlay = CreateOverlay(setup);
         _input.Overlay = _overlay;
         _graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = 640,
-            PreferredBackBufferHeight = 480,
+            IsFullScreen = _display.Fullscreen,
+            HardwareModeSwitch = false, // Borderless full screen: no display mode change.
+            PreferredBackBufferWidth = _display.Fullscreen ? DesktopWidth : _display.WindowWidth,
+            PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight,
             SynchronizeWithVerticalRetrace = true
         };
         Window.Title = "Ultima I";
@@ -84,7 +88,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _batch = new SpriteBatch(GraphicsDevice);
         _frame = new Texture2D(GraphicsDevice, PixelBuffer.Width, PixelBuffer.Height, false, SurfaceFormat.Color);
         _overlayFrame = new Texture2D(GraphicsDevice, OverlayBuffer.Width, OverlayBuffer.Height, false, SurfaceFormat.Color);
-        _speakerSink = new MonoGameSpeakerSink(_speaker); // Created at load: the audio device takes about a second to start.
+        _speakerSink = new MonoGameSpeakerSink(_speaker, _display); // Created at load: the audio device takes about a second to start.
         DrawFrame();
         _runner.StartLoading();
     }
@@ -101,6 +105,19 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     {
         base.Draw(gameTime);
         RenderToScreen();
+    }
+
+    private static int DesktopWidth => GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width;
+
+    private static int DesktopHeight => GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height;
+
+    // Window size and full screen apply through the GraphicsDeviceManager: full screen is borderless at the desktop size, and leaving it returns to the chosen window size.
+    private void ApplyWindow()
+    {
+        _graphics.IsFullScreen = _display.Fullscreen;
+        _graphics.PreferredBackBufferWidth = _display.Fullscreen ? DesktopWidth : _display.WindowWidth;
+        _graphics.PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight;
+        _graphics.ApplyChanges();
     }
 
     private void Resized()
@@ -126,7 +143,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         int width = GraphicsDevice.PresentationParameters.BackBufferWidth;
         int height = GraphicsDevice.PresentationParameters.BackBufferHeight;
         GraphicsDevice.Clear(Color.Black);
-        var frame = FrameLayout.Frame(width, height);
+        var frame = _display.Frame(width, height);
         _batch.Begin(samplerState: SamplerState.PointClamp);
         _batch.Draw(_overlay.IsOpen && _overlayFrame is not null ? OverlayTexture(_overlayFrame) : _frame, new Rectangle(frame.X, frame.Y, frame.Width, frame.Height), Color.White);
         var strip = FrameLayout.Strip(width, height);

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="GlyphMasks.txt" LogicalName="GlyphMasks.txt" />
+    <None Include="..\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <!-- Only for the Keys enum, so MonoGameKeyMapTests checks the numbers against the real names. -->
     <PackageReference Include="MonoGame.Framework.DesktopGL" />

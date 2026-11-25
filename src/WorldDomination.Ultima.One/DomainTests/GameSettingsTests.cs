@@ -8,6 +8,33 @@ public sealed class GameSettingsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    [Fact]
+    public void TryParse_DisplayAndAudioOptions_AreRead()
+    {
+        // Act.
+        var settings = GameSettings.TryParse("""{ "windowSize": "3x", "fullscreen": true, "scaling": "integer", "aspect": "square", "volume": 25, "mute": true }""");
+
+        // Assert.
+        settings.ShouldNotBeNull();
+        settings.WindowSize.ShouldBe("3x");
+        settings.Fullscreen.ShouldBe(true);
+        settings.Scaling.ShouldBe("integer");
+        settings.Aspect.ShouldBe("square");
+        settings.Volume.ShouldBe(25);
+        settings.Mute.ShouldBe(true);
+    }
+
+    [Fact]
+    public void TryParse_OldFileWithoutTheNewOptions_LeavesThemNull()
+    {
+        // Act.
+        var settings = GameSettings.TryParse("""{ "video": "cga" }""");
+
+        // Assert.
+        settings.ShouldNotBeNull();
+        (settings.WindowSize, settings.Fullscreen, settings.Scaling, settings.Aspect, settings.Volume, settings.Mute).ShouldBe((null, null, null, null, null, null));
+    }
+
     private string SettingsPath => Path.Combine(_root, "data", "settings.json");
 
     private string Folder(string name) => Path.GetFullPath(Path.Combine(_root, name));

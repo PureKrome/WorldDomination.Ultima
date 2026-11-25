@@ -18,6 +18,30 @@ public sealed record GameSettings
     [JsonPropertyName("video")]
     public string? Video { get; init; }
 
+    /// <summary>The window size (<c>2x</c>, <c>3x</c> or <c>4x</c> times 320 x 240), or null for the default.</summary>
+    [JsonPropertyName("windowSize")]
+    public string? WindowSize { get; init; }
+
+    /// <summary>Whether the game starts full screen, or null for the default (off).</summary>
+    [JsonPropertyName("fullscreen")]
+    public bool? Fullscreen { get; init; }
+
+    /// <summary>The scaling mode (<c>fit</c> or <c>integer</c>), or null for the default.</summary>
+    [JsonPropertyName("scaling")]
+    public string? Scaling { get; init; }
+
+    /// <summary>The pixel shape (<c>4:3</c> or <c>square</c>), or null for the default.</summary>
+    [JsonPropertyName("aspect")]
+    public string? Aspect { get; init; }
+
+    /// <summary>The volume from 0 to 100, or null for the default (100).</summary>
+    [JsonPropertyName("volume")]
+    public int? Volume { get; init; }
+
+    /// <summary>Whether sound is muted, or null for the default (off).</summary>
+    [JsonPropertyName("mute")]
+    public bool? Mute { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

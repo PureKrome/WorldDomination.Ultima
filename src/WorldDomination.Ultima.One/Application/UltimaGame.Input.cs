@@ -65,6 +65,24 @@ internal sealed partial class UltimaGame
         // reloading them live would change Domain rules (U1-12). The choice is saved and the next start uses it.
         var applier = new OverlayApplier();
         applier.Register(OverlaySetup.VideoId, _ => OptionApplyOutcome.AppliesOnRestart);
+
+        // Display and audio options apply live: scaling, pixel shape, volume and mute are read on the next draw or audio chunk;
+        // the window size and full screen go through the graphics device.
+        foreach (string id in DisplayAudioOptions.Ids)
+        {
+            string optionId = id;
+            applier.Register(optionId, value =>
+            {
+                _ = _display.Set(optionId, value);
+                if (optionId is DisplayAudioOptions.WindowSizeId or DisplayAudioOptions.FullscreenId)
+                {
+                    ApplyWindow();
+                }
+
+                return OptionApplyOutcome.Applied;
+            });
+        }
+
         return new GameOverlay(_runner, setup.Descriptor, setup.SettingsText, setup.CommandLine, setup.Writer, applier);
     }
 

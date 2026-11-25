@@ -14,12 +14,14 @@ internal sealed class MonoGameSpeakerSink : IDisposable
 {
     private const int ChunkSamples = PcSpeakerQueue.SampleRate / 100, TargetPendingChunks = 4;
     private readonly PcSpeakerQueue _queue;
+    private readonly DisplayAudioOptions _options;
     private readonly DynamicSoundEffectInstance? _instance;
     private readonly short[] _samples = new short[ChunkSamples];
 
-    internal MonoGameSpeakerSink(PcSpeakerQueue queue)
+    internal MonoGameSpeakerSink(PcSpeakerQueue queue, DisplayAudioOptions options)
     {
         _queue = queue;
+        _options = options;
         try
         {
             // Render every sound now so the first footstep pays for neither rendering nor audio start-up.
@@ -52,6 +54,7 @@ internal sealed class MonoGameSpeakerSink : IDisposable
             while (_instance.PendingBufferCount < TargetPendingChunks)
             {
                 _ = _queue.ReadSamples(_samples);
+                _options.ApplyGain(_samples); // Volume and mute act on what is heard; cmd_noise (U1-13) already decided what the queue holds.
                 _instance.SubmitBuffer(MemoryMarshal.AsBytes(_samples.AsSpan()).ToArray());
             }
         }

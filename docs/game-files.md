@@ -96,6 +96,12 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 |---|---|---|---|
 | `gameDirectory` | string | The folder of the player's Ultima I install. On Windows write `\` as `\\` in JSON, or use `/`. | The Steam path for the OS (see below) |
 | `video` | string | `cga`, `ega` or `tandy`. Part of the options descriptor (below). The game reads it at start; `--video` wins for that run. The overlay saves a change at once and it applies on the next start. | `ega` |
+| `windowSize` | string | `2x`, `3x` or `4x`: the window is 320 x 240 times that (640 x 480, 960 x 720, 1280 x 960). Applies live. | `2x` |
+| `fullscreen` | bool | Borderless full screen at the desktop size. Applies live. | `false` |
+| `scaling` | string | `fit` (largest frame that fits) or `integer` (whole-number multiples, falling back to fit when 1x does not fit). Applies live. | `fit` |
+| `aspect` | string | `4:3` (the DOS shape, 1.2 times taller pixels) or `square` (8:5 frame). Applies live. | `4:3` |
+| `volume` | int | 0 to 100; scales the played samples. Applies live. | `100` |
+| `mute` | bool | Silences all sound; `cmd_noise` (the in-game sound toggle) stays independent. Applies live. | `false` |
 
 ```json
 {
@@ -128,7 +134,7 @@ accepted, unknown properties ignored.
 
 A descriptor with a duplicate id, a missing label, kind or scope, a default that is not legal for its option, a choice list with no or repeated values, or a bad int range is rejected. The effective value of an option is
 the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
-(`folder`, `launcherOnly`) and `video` (`choice`, `liveWithReload`, default `ega`).
+(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162).
 
 The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, so a missing or invalid descriptor disables the launcher's options menu with a reason.
 
