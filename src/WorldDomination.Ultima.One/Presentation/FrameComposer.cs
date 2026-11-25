@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 /// <summary>
 /// Draws one 320 x 200 frame of the game from a <see cref="FrameScene"/> into <see cref="Buffer"/>: the indexed
 /// pixels first, then the text and the furniture (borders, notches, caps, cursors, boxes) on top, in the order the
-/// WinForms host drew them with GDI. It uses no windowing library; glyphs come from an <see cref="IGlyphSource"/>.
+/// host drew them with GDI before #155. It uses no windowing library; glyphs come from an <see cref="IGlyphSource"/>.
 /// </summary>
 public sealed partial class FrameComposer
 {

@@ -1,7 +1,7 @@
 namespace WorldDomination.Ultima.One.Presentation;
 
 /// <summary>
-/// A physical key as a host reports it. The values are the Win32 virtual-key codes, so the WinForms host casts its key
+/// A physical key as a host reports it. The values are the Win32 virtual-key codes, so a host can cast its key
 /// code and another host maps its own enum onto these names. Only the keys the game reads are named.
 /// </summary>
 public enum HostKey

@@ -21,7 +21,7 @@ plane pairs. The boss is drawn separately from the grid (`13a3`).
 
 After 1,500 polls with no input, the dispatch loop substitutes Space (`2072–20ac`). Movement checks the destination arena cell and boss position (`0696`). Attacks use directional tracing and a hit roll (`0831`, `0944`). Cast reads the selected spell (`0x2c`) and stock (`0x80` onward) and spends a charge for a stocked nonzero spell before resolving its effect (`0ed3`). Boss HP/form, arena tiles, and encounter flags are local rather than player-record fields.
 
-### WinForms key mappings
+### Key mappings
 
 The executable's table at `CS:20b1` selects the command, and `4aa5` maps the DOS cursor scan codes.
 Source inspection confirms the host wiring for the following subset:

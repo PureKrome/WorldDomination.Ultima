@@ -2,9 +2,9 @@
 
 These rules are **strict**. Deviations require an explicit note in the commit message.
 
-**Ultima I M1:** Use the layout in section 2 and keep the WinForms host. The M1
-release is a Windows x64 single file; cross-platform verification applies to
-Domain and its tests, not the WinForms executable. The launcher is built (win-x64
+**Ultima I:** Use the layout in section 2. M2 replaced the WinForms host with MonoGame DesktopGL (#155). The M1
+release is a Windows x64 single file (still published for win-x64 only; the other RIDs wait for #157); cross-platform verification applies to
+Domain, Presentation and their tests, not the MonoGame executable. The launcher is built (win-x64
 only); the portable packaging rules still describe future work. See the [decision register](decisions.md).
 
 ## 1. Workspace and naming
@@ -40,7 +40,7 @@ The launcher never references a game assembly. Where it must share one fact with
 game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see [game files](game-files.md#game-settings-settingsjson).
 
 - Application is the host and the exe (its name is stable); Domain is the portable core and does not reference Application or
-  Presentation. Presentation is the portable host-neutral layer: it references Domain only (no System.Drawing, WinForms or
+  Presentation. Presentation is the portable host-neutral layer: it references Domain only (no System.Drawing, WinForms, MonoGame or
   other windowing library) and turns session state into a 320 x 200 pixel buffer. It also routes input: `HostKey` (values equal to the
   Win32 virtual-key codes), `HostModifiers` and `HostKeyEvent` are the host-neutral key events, and `InputRouter` maps them to
   the DOS key reads of each program (launcher, GEN, OUT with its type-ahead, SPACE, MONDAIN), including the CP437 encoding of

@@ -62,7 +62,7 @@ post-command work uses the **destination** zone. Entering from outdoors performs
 outdoor key poll but skips the outdoor spawn, actors and food; leaving takes those
 outdoor updates on the exit turn even though its key poll was indoors.
 An unknown printable DOS key dispatches `7e69` and takes a turn just like Space. Every key stub in the dispatch table at `CS:8f13` (`8f8b`–`9046`) is `call handler; jmp 9054`, so every command, including F and I and every refusal, takes a turn.
-The port counts polls in Domain; WinForms
+The port counts polls in Domain; the host
 supplies nominal PC BIOS callbacks (PIT clock ÷ 65,536), not a separate seconds-per-turn rule.
 
 ### Location type: `[8b9a]`
@@ -94,7 +94,7 @@ does not choose the location.
 The port lazily reads the two interior assets on first entry and keeps local coordinates, draw state and
 actor placement outside the player record. A new visit starts from the layout and actor templates;
 castle doors are reset on entry. Q still takes a turn but cannot save inside (`5b54`). The port checks
-the listing and synthetic fixtures, not a live DOS or WinForms interior.
+the listing and synthetic fixtures, not a live DOS or host interior.
 
 The original #10 slice used static NPCs. Castle turns and the rescue path are now covered by
 [provisional #14](#provisional-campaign-port-14). Since #58, towns use the same NPC turn (`8ceb` runs `2a73`
@@ -565,7 +565,7 @@ therefore never reaches the 29-character cut in `OutMessageArea`, which is only 
 (`8d1e`) has one more `add3` before its two lines; it is only called to swap the original diskettes
 (`load_file`, `exec_with_player`, `save_file`), which the host never does, so the port has no path to it.
 
-WinForms uses nominal BIOS cadence and omits the per-key wait, audio
+The host uses nominal BIOS cadence and omits the per-key wait, audio
 and input-buffer flushing. No foreground host parity run was
 performed. The [provisional #13 dungeon port](OUT-dungeons.md#provisional-combat-port-13)
 shares `DS:267c` with the overworld, including the generator's reseeds. Controlled

@@ -5,7 +5,7 @@ param([Parameter(Mandatory)][string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 if (!$IsWindows) {
-    throw 'Publish the WinForms host on Windows.'
+    throw 'Publish the win-x64 build on Windows.'
 }
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $exeName = 'WorldDomination.Ultima.One.Application.exe'

@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 
 /// <summary>
 /// The host-neutral PC speaker: queues OUT's sound routines and renders them as 16-bit mono square-wave PCM that a
-/// host sink pulls with <see cref="ReadSamples"/> (a WinForms player, or a MonoGame dynamic sound instance fed in
+/// host sink pulls with <see cref="ReadSamples"/> (the MonoGame dynamic sound instance, fed in
 /// short chunks). Each sound plays to its end before the next starts, as in DOS; the backlog and the sound-9 tick
 /// rules are recorded in the bugs and differences list.
 /// </summary>

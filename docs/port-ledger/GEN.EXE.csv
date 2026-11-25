@@ -27,10 +27,10 @@ address,size,name,status,port,note
 1000:1423,50,FUN_1000_1423,ported,GenSession.PressKey,First free slot via Array.IndexOf(default); unusable slots count as occupied
 1000:1455,102,FUN_1000_1455,ported,GenText.AddRoster,Numbered rows col 15 rows 6-9; port also shows slot problem text (host text not in EXE)
 1000:14bb,248,FUN_1000_14bb,ported,"GenSession.PressKey, GenText.Lines","1-4/Esc replacement; port adds Y/N confirm, 'Replace slot N? (Y-N)' host text not in EXE"
-1000:15b3,144,insert_disk_prompt,host,LauncherWindow.StartOut,Disk prompt replaced by host error dialog (IHostDialogs) on OUT load failure (host text not in EXE)
-1000:1643,153,launch_out,ported,"GenSession.PressKey, LauncherWindow.StartOut, OutSession.Start","Video+1-based slot handoff, 'Please wait whilst thy game loads'; exec retry replaced by host error"
+1000:15b3,144,insert_disk_prompt,host,UltimaGame.StartOut,Disk prompt replaced by host error dialog (IHostDialogs) on OUT load failure (host text not in EXE)
+1000:1643,153,launch_out,ported,"GenSession.PressKey, UltimaGame.StartOut, OutSession.Start","Video+1-based slot handoff, 'Please wait whilst thy game loads'; exec retry replaced by host error"
 1000:16dc,375,FUN_1000_16dc,ported,"GenSession.PressKey, GenText.Lines","Empty roster Enter->create slot 1, 1-4 occupied->OUT, Esc; 'No usable saves. Press ESCAPE.' host text not in EXE"
-1000:1853,245,main,ported,"GenSession.PressKey, LauncherWindow.StartGen",Menu loop A/B; argv 'C' CGA flag replaced by launcher adapter (documented)
+1000:1853,245,main,ported,"GenSession.PressKey, UltimaGame.StartGen",Menu loop A/B; argv 'C' CGA flag replaced by launcher adapter (documented)
 1000:1948,27,execl,runtime,,execl; host replaces OUT exec with OutSession.Start
 1000:1963,26,FUN_1000_1963,runtime,,execv-style wrapper (passes environ DS:0058 to 1f4e); no callers
 1000:197d,115,FUN_1000_197d,runtime,,fclose

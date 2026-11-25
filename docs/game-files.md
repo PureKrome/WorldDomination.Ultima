@@ -40,7 +40,7 @@ differ only by case, startup stops with an "ambiguous file name" error (`Ambiguo
 
 `--check` runs the same game-folder choice (see below) and save-folder choice as a normal start, then the proof-of-purchase and file checks above, and
 prints the result. It opens no window, plays no intro and writes no file (not even the save folder). The separate launcher (U1-10) runs the game
-exe this way and reads the result; it never references game code. It works from the WinForms exe: output goes to the redirected or inherited
+exe this way and reads the result; it never references game code. It works from the MonoGame `WinExe` (no console window): the published exe prints the JSON to the redirected or inherited
 standard output (`& exe --check | Out-String` works, and so does a parent console). Only `--game-dir` and `--save-dir` may be combined with it.
 
 Exit code: `0` ready, `1` not ready (or a folder that cannot be read), `2` bad arguments (a message goes to stderr, nothing to stdout).

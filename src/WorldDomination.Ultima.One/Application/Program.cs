@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Saves;
@@ -18,7 +19,6 @@ internal static partial class Program
         The save path must be writable and local, outside the game install, without symlink or junction traversal. There is no fallback.
         """;
 
-    [STAThread]
     private static int Main(string[] args)
     {
         if (args.Contains("--check"))
@@ -26,12 +26,11 @@ internal static partial class Program
             return RunCheck(args);
         }
 
-        ApplicationConfiguration.Initialize();
-        System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        SdlNative.Preload();
 
         if (args is ["--help"])
         {
-            new WinFormsHostDialogs().ShowInformation("Ultima I", Usage);
+            new SdlHostDialogs().ShowInformation("Ultima I", Usage);
             return 0;
         }
 
@@ -46,28 +45,39 @@ internal static partial class Program
             var files = GameFileInspection.Inspect(directory);
             if (!files.IsOk)
             {
-                new WinFormsHostDialogs().ShowError("Ultima I - startup error", files.ToMessage());
+                new SdlHostDialogs().ShowError("Ultima I - startup error", files.ToMessage());
                 return 1;
             }
 
             var storage = new PlayerSlotStorage(saveDirectory, directory);
             var session = new LauncherSession(adapter, originalArgument);
-            using var window = new LauncherWindow(session, directory, storage);
-            System.Windows.Forms.Application.Run(window);
-            return 0;
+            return RunGame(session, directory, storage);
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            new WinFormsHostDialogs().ShowError("Ultima I - startup error", $"{ex.Message}\n\n{Usage}");
+            new SdlHostDialogs().ShowError("Ultima I - startup error", $"{ex.Message}\n\n{Usage}");
             return 1;
         }
     }
 
+    // Kept out of Main so --check never loads MonoGame.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int RunGame(LauncherSession session, string directory, PlayerSlotStorage storage)
+    {
+        using var game = new UltimaGame(session, directory, storage);
+        game.Run();
+        return 0;
+    }
+
     private static int RunCheck(string[] args)
     {
-        // This is a WinExe: attach to the parent console so output works when started from a console. A redirected pipe or file is inherited as is.
+        // This is a WinExe on Windows: attach to the parent console so output works when started from a console. A redirected pipe or file is inherited as is.
         const uint AttachParentProcess = 0xFFFFFFFF;
-        AttachConsole(AttachParentProcess);
+        if (OperatingSystem.IsWindows())
+        {
+            AttachConsole(AttachParentProcess);
+        }
+
         try
         {
             var (commandLineDirectory, saveDirectory, _, originalArgument) = ParseOptions(args.Where(arg => arg != "--check").ToArray());
@@ -118,7 +128,7 @@ internal static partial class Program
 
         try
         {
-            return new FileStream(@"\\.\CONOUT$", FileMode.Open, FileAccess.Write);
+            return !OperatingSystem.IsWindows() ? Stream.Null : new FileStream(@"\\.\CONOUT$", FileMode.Open, FileAccess.Write);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

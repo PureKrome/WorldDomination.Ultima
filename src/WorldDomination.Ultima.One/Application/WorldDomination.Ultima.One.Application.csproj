@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- A GUI exe on Windows (no console window); check mode attaches to the parent console there. -->
     <OutputType>WinExe</OutputType>
-    <TargetFramework>$(TargetFramework)-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
-    <!-- Needed only by the generated P/Invoke stub for AttachConsole (check mode).-->
+    <!-- Needed only by the generated P/Invoke stubs (AttachConsole in check mode, SDL). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>..\..\..\assets\branding\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.One.Domain.csproj" />
     <ProjectReference Include="..\Presentation\WorldDomination.Ultima.One.Presentation.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
   </ItemGroup>
   <ItemGroup>
     <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->

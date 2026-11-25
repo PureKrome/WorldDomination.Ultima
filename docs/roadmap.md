@@ -34,7 +34,7 @@ Status of what's done: [game-files.md](game-files.md).
 - [x] Chests and traps: `cmd_unlock` (`7cf2`) rolls for the trap and calls `7b63`; `cmd_open` (`59d7`) handles coffins.
 - [x] Rewards: `0761` credits capped coins; `0953` rolls kill rewards and accumulates a trip HP bonus paid on exit (`56f7`).
 - [x] Kill notification: `0953` calls `08ee` before rewards. #14 consumes the raw monster type from #13.
-- [ ] Controlled DOS runtime comparison for combat, loot, spells and RNG continuation on exit; WinForms input
+- [ ] Controlled DOS runtime comparison for combat, loot, spells and RNG continuation on exit; host input
   and adapter-specific visual parity, including wireframe, sprites and ladder strokes.
 
 ### 5. Other OUT.EXE pieces
@@ -56,6 +56,7 @@ Status of what's done: [game-files.md](game-files.md).
 ## Host
 
 - [x] **Launcher** (#22, #159): [first version and options menu](enhancements.md#launcher-finding-games), including "Skip this menu" and the Options action. Open: banner, Linux and macOS detection.
+- [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Open: Linux and macOS publishes (#157), manual Windows smoke.
 
 ## Tooling ideas
 

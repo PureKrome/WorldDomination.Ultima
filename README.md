@@ -144,7 +144,7 @@ beside the launcher's build output.
 
 The faithful port will keep each DOS module in one application. The Windows
 host handles the display, input and clock; the platform-neutral core exposes
-the intro and GEN state, save-name parsing, and typed handoffs without WinForms dependencies. The separate
+the intro and GEN state, save-name parsing, and typed handoffs without host dependencies. The separate
 multiplayer version is planned to use an authoritative server and Internet
 clients; there is no networking in this milestone.
 

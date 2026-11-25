@@ -807,7 +807,7 @@ public sealed class InputRouterTests : IDisposable
         bool alt = router.PressKey(K(HostKey.A, Alt));
         bool ctrl = router.PressKey(K(HostKey.A, Ctrl));
 
-        // Assert. The program is busy, so the key never reaches WinForms.
+        // Assert. The program is busy, so the key never reaches the host.
         alt.ShouldBeTrue();
         ctrl.ShouldBeTrue();
         router.ReadSpaceKey().ShouldBe((byte)0);

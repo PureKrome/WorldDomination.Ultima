@@ -8,6 +8,8 @@
   <ItemGroup>
     <EmbeddedResource Include="GlyphMasks.txt" LogicalName="GlyphMasks.txt" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- Only for the Keys enum, so MonoGameKeyMapTests checks the numbers against the real names. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="..\Presentation\WorldDomination.Ultima.One.Presentation.csproj" />

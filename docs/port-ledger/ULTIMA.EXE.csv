@@ -13,14 +13,14 @@ address,size,name,status,port,note
 1000:0744,379,dissolve_plot_cell,ported,"LauncherSession.PlotLogo,LauncherAssets.LogoPixel","4 columns per cell stride 69, upper+lower half, split at 199; LauncherData.LogoLeft/LogoRight ported from DS:3262/4320 (EXE not read)"
 1000:08bf,103,dissolve_region,ported,LauncherSession.AdvanceFizzle,"Box (21,20)-(297,83) grid constants rows 31, cols 69 inlined"
 1000:0926,257,curtain_reveal_logo,ported,"LauncherSession.BeginTitle,LauncherSession.AdvanceCurtain,LauncherCurtain","Clears rows 20-83 only (fill_rect 0,0x14,0x13f,0x53,0); steps are one column of a row pair, top then bottom pixel, paid from a time budget at DOSBox cycles=500 (~0.99 s; D9 pending approval); the full-screen clear on the text and castle key paths is the caller (0d3f), not 0926"
-1000:0a27,208,title_and_launch_gen,ported,"LauncherSession.Tick,LauncherWindow.StartGen",Credits text and 60-tick wait match; execl replaced by in-process GEN; disk-prompt retry (4443/4469) is host: no prompt if GEN.EXE missing
+1000:0a27,208,title_and_launch_gen,ported,"LauncherSession.Tick,UltimaGame.StartGen",Credits text and 60-tick wait match; execl replaced by in-process GEN; disk-prompt retry (4443/4469) is host: no prompt if GEN.EXE missing
 1000:0af7,110,load_castle_picture,ported,"LauncherAssets.CastleFileName,LauncherAssets.DecodeCastle,GameRunner.Advance",CASTLE.4 for CGA else CASTLE.16
 1000:0b65,163,show_castle_animated,ported,LauncherSession.Tick,"Castle palette, 100 frames of 3-tick flags at x123/x196, second flag skipped on key, then back to fizzle"
 1000:0c08,324,intro_text_and_castle,ported,LauncherSession.Tick,"Two 75-tick text screens then castle; key -> title. Initial print of 44a6 (no string in strings.txt, likely blanks) modelled as text clear"
 1000:0d4c,103,dissolve_logo,ported,"LauncherSession.BeginFizzle,LauncherSession.AdvanceFizzle","Clear, dissolve, fix-up pixel (0x59,0x33) in logo colour"
 1000:0db3,70,intro_logo,ported,LauncherSession.Tick,"5-tick pause, 'Presents...' at (14,13), 45-tick wait; key during dissolve -> title"
 1000:0df9,84,main,ported,"Program.Main,LauncherSession..ctor,GameRunner.Advance","argv[1] kept for GEN, 'C' forces CGA, loading screen, castle load, intro loops; critical-error handler is host"
-1000:0e4d,27,execl,runtime,,execl library call; host equivalent is LauncherWindow.StartGen
+1000:0e4d,27,execl,runtime,,execl library call; host equivalent is UltimaGame.StartGen
 1000:0e68,26,execv,runtime,,execv; never called
 1000:0e82,276,exit,runtime,,exit
 1000:0f96,115,fclose,runtime,,fclose
@@ -120,7 +120,7 @@ address,size,name,status,port,note
 1000:3ccd,28,blit_castle_cga,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",CGA screen-dump blit replaced by decoded buffer copy
 1000:3ce9,129,convert_castle_to_ega,host,LauncherAssets.DecodeCastle,EGA planar conversion; port decodes packed 4bpp directly
 1000:3d6a,70,blit_castle_ega,host,"LauncherAssets.DecodeCastle,LauncherSession.Tick",EGA plane blit replaced by decoded buffer copy
-1000:3db0,153,poll_key,ported,"InputRouter.PressKey,LauncherSession.PressKey,DosKey.IsAccepted","Only ASCII keys, arrows and F1-F10 skip; other extended keys (Home, PgUp, Ins) and lone modifiers ignored; host maps WinForms keys to DOS ASCII/scan"
+1000:3db0,153,poll_key,ported,"InputRouter.PressKey,LauncherSession.PressKey,DosKey.IsAccepted","Only ASCII keys, arrows and F1-F10 skip; other extended keys (Home, PgUp, Ins) and lone modifiers ignored; host maps MonoGame keys to DOS ASCII/scan (MonoGameKeyMap)"
 1000:3e49,79,toggle_cursor_block,host,,Cursor XOR block; never visible in ULTIMA since every poll_key call passes 0
 1000:3e98,16,flush_keyboard_wrapper,unused,,flush_keyboard_wrapper; no callers or references
 1000:3ea8,32,flush_keyboard,host,LauncherSession.PressKey,BIOS buffer flush; port keeps a single pending-key flag

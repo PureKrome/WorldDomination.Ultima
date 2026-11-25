@@ -27,9 +27,9 @@ moved.
 - All three jobs run the Ultima I and the launcher `DomainTests` with synthetic fixtures. Each
   publishes `domain-coverage-*` and `launcher-domain-coverage-*` Cobertura artifacts and reports
   Domain line coverage in its job summary. A missing or invalid report or coverage below **90%**
-  fails the job. This is a Domain-only gate, not a WinForms or Avalonia coverage claim.
+  fails the job. This is a Domain-only gate, not a host (MonoGame) or Avalonia coverage claim.
   Platform-dependent fixture skips are visible in the test log.
-- `Windows baseline` also builds the solution, including the WinForms host. It publishes the
+- `Windows baseline` also builds the solution, including the MonoGame host. It publishes the
   Release host as `win-x64`, self-contained and single-file, to a new scratch directory. Only the
   verified x64 executable is uploaded as `ultima-one-win-x64`; the job fails on sidecars or extra
   output. It does the same for the launcher (trimmed), uploaded as `ultima-launcher-win-x64`. This

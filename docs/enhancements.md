@@ -1,6 +1,6 @@
 # Enhancements after M1
 
-**Status: planning only.** Nothing here starts until M1 (the faithful port, on WinForms) is complete.
+**Status: planning only.** M1 (the faithful port) is complete; M2 began with the MonoGame host (#155).
 **M2** switches the host to MonoGame and runs on Windows, Linux and macOS (#1). **M3** adds the
 launcher, settings and every other enhancement (#2–#8). Every item
 is a deliberate deviation from DOS behaviour, so each one needs `review:human` approval and an
@@ -52,13 +52,13 @@ These apply to every enhancement below.
 **Goal:** run on Windows, Linux and macOS. Spike findings for MonoGame DesktopGL on .NET 11 and
 single-file publish: [m2-spike.md](m2-spike.md).
 
-**Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` blits the
-320×200 frame that the portable `Presentation` library composes (#151), scaled to 4:3 with
-nearest-neighbour filtering. Keyboard input is routed by the portable `InputRouter` (#152); a 15 ms WinForms timer only
+**Today (#155):** `Application` is a MonoGame DesktopGL `WinExe` targeting `net11.0`. `UltimaGame` uploads the
+320×200 frame that the portable `Presentation` library composes (#151) to a texture and draws it at 4:3 (`FrameLayout`) with
+point sampling, with the save path in a strip below it. Keyboard input is routed by the portable `InputRouter` (#152); each MonoGame update only
 calls `GameRunner.Advance()` (#153), which runs the launcher, OUT, SPACE and MONDAIN clocks on an injected `TimeProvider`
 (with `Pause()`/`Resume()` for [U1-11](decisions.md)) and feeds the portable `PcSpeakerQueue`; errors go through
-`IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host is replaced. [U1-02](decisions.md) already
-lists "MonoGame or another portable host" as an open decision.
+`IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host was replaced ([U1-08](decisions.md), implemented in #155).
+The scaling rule is `FrameLayout`: the largest whole-pixel 4:3 rectangle above a 24 px save-path strip, centred, point-sampled, not forced to integer multiples (the rule the WinForms host used).
 
 **What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
 the screen, read the keyboard, run a timer, and (for #7) play generated audio. It does not need a
@@ -72,7 +72,7 @@ scene graph, physics or an editor. That favours a thin library over a full engin
 | **FNA** | Exact XNA 4 reimplementation, now on SDL3 | Very stable, excellent Linux/macOS record, SDL3 GPU backends (Metal/Vulkan/D3D). | Usually consumed as source/submodule plus native libs (fnalibs) rather than a single NuGet; more build setup. No UI widgets. |
 | **Raylib-cs** | C# bindings for raylib | Smallest API: window, texture, input and audio in a few calls. Native libs come in the NuGet. Quick to learn. | Thinner ecosystem in .NET; immediate-mode only; bindings lag raylib releases. No UI widgets beyond raygui. |
 | **SDL3 bindings (SDL3-CS / Silk.NET)** | Direct access to SDL3 | The cross-platform standard underneath most options; full control; GPU API on Metal/Vulkan/D3D12. | We write the plumbing (texture upload, audio stream, loop) ourselves. More code to own. |
-| **Avalonia UI** | Cross-platform XAML UI toolkit | Real widgets, so a rich launcher and settings screens are easy. `WriteableBitmap` can show the framebuffer. Closest to today's WinForms model. | Not a game framework: no audio, frame pacing is less precise, and fullscreen/game input needs care. Audio would need a second library (e.g. OpenAL/SDL). |
+| **Avalonia UI** | Cross-platform XAML UI toolkit | Real widgets, so a rich launcher and settings screens are easy. `WriteableBitmap` can show the framebuffer. Closest to the old WinForms model. | Not a game framework: no audio, frame pacing is less precise, and fullscreen/game input needs care. Audio would need a second library (e.g. OpenAL/SDL). |
 | **Godot (.NET)** | Full game engine with editor | Strong export pipeline for all OSes, audio, shaders. | Heavy for a 320×200 framebuffer. Editor/scene workflow fights the code-first, test-first layout. .NET export to macOS/Linux has rough edges. |
 | **.NET MAUI** | Microsoft's cross-platform UI | First-party. | No Linux desktop support. Ruled out. |
 
@@ -94,7 +94,7 @@ Presentation     portable library: frame composition into a 320×200 RGB buffer 
                  the `PcSpeakerQueue` (PCM pulled by `ReadSamples` in any chunk size, phase carried across reads); `IHostDialogs`
 Application      the exe, whose name stays stable for the launcher and `executablePath`: window, texture upload,
                  scaling, keyboard events, the timer or frame loop that calls `GameRunner.Advance()`, an audio sink that pulls
-                 `PcSpeakerQueue` (a MonoGame `DynamicSoundEffectInstance` feeds it 5 to 10 ms chunks), dialogs, packaging. WinForms today, MonoGame later
+                 `PcSpeakerQueue` (a MonoGame `DynamicSoundEffectInstance` feeds it 5 to 10 ms chunks), dialogs (SDL message box), packaging. MonoGame since #155
                  (auto-decision M2-Q1 b: no separate Host project)
 ```
 
@@ -113,7 +113,7 @@ Application      the exe, whose name stays stable for the launcher and `executab
 
 ### Decided (owner, 2026-11-22)
 
-To be recorded as a revision of [U1-02](decisions.md):
+Recorded as [U1-08](decisions.md), which supersedes [U1-02](decisions.md); the host is implemented in #155 (win-x64; the other RIDs are #157):
 
 - **MonoGame replaces WinForms.** MonoGame supplies the window, input, rendering and audio, so the
   WinForms host is removed rather than kept alongside. The swap touches only the host; Domain does

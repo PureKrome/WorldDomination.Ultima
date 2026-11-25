@@ -75,7 +75,7 @@ launcher test project's report; CI gates both). Check Presentation the same way 
 and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura`
 (its `coverage.settings.xml` leaves Domain out of that report; CI does not gate it yet). When the change
 touches packaging or the host project, also run
-`./scripts/publish_win_x64.ps1 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`). Both replace a
+`./scripts/publish_win_x64.ps1 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
 previous publish (a folder holding only that exe, `LICENSE` and `NOTICE`, or an empty one) and refuse any other existing folder.
 
 A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks

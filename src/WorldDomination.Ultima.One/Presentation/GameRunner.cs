@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 
 /// <summary>
 /// Drives the game clocks for any host: the launcher intro, OUT's timer ticks, SPACE's polls and MONDAIN's polls.
-/// The host calls <see cref="Advance"/> from its own loop (a WinForms timer or a MonoGame update). Every duration comes
+/// The host calls <see cref="Advance"/> from its own loop (a MonoGame update). Every duration comes
 /// from the injected <see cref="TimeProvider"/> through <see cref="GameClock"/>, so tests step time exactly and
 /// <see cref="Pause"/> freezes every clock together. The sessions live in the <see cref="FrameScene"/>.
 /// </summary>

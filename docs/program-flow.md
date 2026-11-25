@@ -61,7 +61,7 @@ its shuttle departure. A completed SPACE transfer resumes the same OUT session.
 Zero shields on entry return automatically. Otherwise, the player can steer the shuttle
 to Earth, dock, or use the cockpit to [hyperjump to other sectors and fight their
 encounters](exe/SPACE.EXE.md#provisional-sector-travel-16). Sector travel is provisional:
-synthetic tests cover jump, combat, and return; WinForms and original DOS travel
+synthetic tests cover jump, combat, and return; host and original DOS travel
 runtime verification is still pending. The host starts
 [MONDAIN](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps) from its pending departure and
 pauses OUT. A defeat resumes the same OUT session with an in-memory death transfer; victory leaves the
