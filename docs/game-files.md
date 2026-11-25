@@ -162,3 +162,30 @@ So all five share a runtime, and runtime functions identified in one apply to al
 | `PLAYER1.U1`–`PLAYER4.U1` | 820 each | GEN, OUT | GEN reads roster names (`1000:13b2`) and writes the initialized record (`1000:12d2`); OUT loads the selected slot from GEN (`1000:03e9`) and Q writes it outdoors (`1000:5b0e`). Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |
 | `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | DOS transfer record, not a roster slot. OUT writes it before launching SPACE or MONDAIN (`1000:1135`) and reads it on an alternate load (`1000:03e9`). SPACE reads it on entry and writes it on landing or death; MONDAIN reads it on entry and writes it on death, not victory. See [handoff call sites](program-flow.md#call-sites-evidence). The port carries this payload in memory. | ✅ |
 | `PLAYER1.U1.json`-`PLAYER4.U1.json` (and `.bak`) | port only | OUT Q, GEN replace | Slot sidecar beside the record ([U1-15](decisions.md#decisions-for-m2-and-m3)): schema version, identity (name and seed word `0x32`) and feature sections such as quest history. Optional; a missing or foreign one loads as empty and is never deleted. Written with the record on Q, same staging and `.bak` rules. Not a DOS file: [format](formats.md#slot-sidecar-playernu1json-port-only) | ✅ |
+
+## Running the published game on Linux and macOS
+
+`./scripts/publish_game.ps1 -Runtime <rid> -OutputDirectory <dir>` publishes one self-contained single file for
+`win-x64`, `linux-x64`, `osx-arm64` or `osx-x64` (cross-publishing from Windows works; the script checks the file
+header and refuses a foreign output folder). On Linux and macOS the file has no extension, and `LICENSE`, `NOTICE`
+and `ultima1.options.json` sit beside it. The first run extracts the native SDL2 and OpenAL libraries to a
+temporary folder (`DOTNET_BUNDLE_EXTRACT_BASE_DIR` overrides it).
+
+**Linux (x86-64).** `chmod +x WorldDomination.Ultima.One.Application` if the copy lost the executable bit. The
+target needs glibc, an X11 or Wayland session, and OpenGL drivers (Mesa on most distributions); the bundled
+natives cover SDL2 and OpenAL. Error boxes use SDL, which falls back to `zenity` or `kdialog` or stderr.
+
+**macOS (Apple Silicon `osx-arm64`, Intel `osx-x64`).** The binary is signed ad hoc only (`codesign --force --sign -`,
+done by the publish script when it runs on a Mac; a Windows cross-publish skips it, so run that command once on a
+Mac before use). It is not notarised, so Gatekeeper blocks a downloaded copy. Either remove the quarantine flag:
+
+```sh
+xattr -d com.apple.quarantine WorldDomination.Ultima.One.Application
+chmod +x WorldDomination.Ultima.One.Application
+```
+
+or right-click the file in Finder, choose Open, then confirm Open in the dialog (on recent macOS: System Settings,
+Privacy and Security, "Open Anyway"). An `.app` bundle and notarisation are a later step after release signing
+(#19), per [auto-decision M2-Q7](auto-decisions.md#m2-and-m3-design-questions).
+
+Neither OS has been run yet; the checklist is in [m2-spike.md](m2-spike.md#left-for-the-owner-to-test-manually).

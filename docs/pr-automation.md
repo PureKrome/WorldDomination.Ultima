@@ -40,7 +40,7 @@ moved.
 To reproduce the Windows publish and shape check locally from the repository root:
 
 ```powershell
-./scripts/publish_win_x64.ps1 -OutputDirectory (Join-Path ([IO.Path]::GetTempPath()) "ultima-$([guid]::NewGuid())")
+./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory (Join-Path ([IO.Path]::GetTempPath()) "ultima-$([guid]::NewGuid())")
 ```
 
 ## Classification is not approval

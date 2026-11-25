@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -18,7 +19,7 @@ internal static partial class SdlNative
     {
         var assembly = typeof(SdlNative).Assembly;
         EnsureResolver();
-        foreach (string name in Names("SDL2"))
+        foreach (string name in Names(NativeLibraryNames.Sdl))
         {
             if (NativeLibrary.TryLoad(name, assembly, null, out _))
             {
@@ -26,7 +27,7 @@ internal static partial class SdlNative
             }
         }
 
-        foreach (string name in Names("openal"))
+        foreach (string name in Names(NativeLibraryNames.OpenAl))
         {
             if (NativeLibrary.TryLoad(name, assembly, null, out _))
             {
@@ -67,16 +68,8 @@ internal static partial class SdlNative
         }
     }
 
-    private static string[] Names(string library) =>
-        (library, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()) switch
-        {
-            ("SDL2", true, _) => ["SDL2.dll"],
-            ("SDL2", _, true) => ["libSDL2-2.0.0.dylib", "libSDL2.dylib"],
-            ("SDL2", _, _) => ["libSDL2-2.0.so.0", "libSDL2.so"],
-            (_, true, _) => ["openal.dll", "soft_oal.dll"],
-            (_, _, true) => ["libopenal.dylib", "libopenal.1.dylib"],
-            _ => ["libopenal.so", "libopenal.so.1"]
-        };
+    private static IReadOnlyList<string> Names(string library) =>
+        NativeLibraryNames.Candidates(library, OperatingSystem.IsWindows() ? HostOs.Windows : OperatingSystem.IsMacOS() ? HostOs.MacOs : HostOs.Linux);
 
     // The "SDL2" in the DllImports below is a logical name; map it to the file this OS ships.
     private static void EnsureResolver()
@@ -94,7 +87,7 @@ internal static partial class SdlNative
     {
         if (name == "SDL2")
         {
-            foreach (string candidate in Names("SDL2"))
+            foreach (string candidate in Names(NativeLibraryNames.Sdl))
             {
                 if (NativeLibrary.TryLoad(candidate, assembly, path, out var handle))
                 {

@@ -56,7 +56,7 @@ Status of what's done: [game-files.md](game-files.md).
 ## Host
 
 - [x] **Launcher** (#22, #159): [first version and options menu](enhancements.md#launcher-finding-games), including "Skip this menu" and the Options action. Open: banner, Linux and macOS detection.
-- [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Open: Linux and macOS publishes (#157), manual Windows smoke.
+- [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Linux, macOS (arm64, x64) and Windows single-file publishes (#157, `publish_game.ps1`, unsigned on Linux and ad-hoc signed on macOS). Open: manual Windows, Linux and macOS smoke.
 
 ## Tooling ideas
 

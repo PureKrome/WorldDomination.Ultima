@@ -1,52 +1,6 @@
 #Requires -Version 7.0
+# Kept for existing callers; the work is in publish_game.ps1.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$OutputDirectory)
 
-$ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $true
-if (!$IsWindows) {
-    throw 'Publish the win-x64 build on Windows.'
-}
-$output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
-$exeName = 'WorldDomination.Ultima.One.Application.exe'
-# GPL-3.0: LICENSE and NOTICE ship beside the exe, and so does the options descriptor (see the project file).
-$published = @($exeName, 'LICENSE', 'NOTICE', 'ultima1.options.json')
-if (Test-Path -LiteralPath $output) {
-    # A previous publish of this script (an empty folder, or one holding only files it publishes) is replaced. Anything else is refused, never deleted.
-    $item = Get-Item -LiteralPath $output -Force
-    $existing = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $output -Force) } else { $null }
-    $isPreviousPublish = $item.PSIsContainer -and !($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
-        @($existing | Where-Object { $_.PSIsContainer -or $published -cnotcontains $_.Name }).Count -eq 0
-    if (!$isPreviousPublish) {
-        throw "Publish output must be a new directory or a previous publish (an empty folder or one holding only $($published -join ', ')): $output"
-    }
-    Remove-Item -LiteralPath $output -Recurse -Force
-}
-
-$project = Join-Path (Split-Path $PSScriptRoot -Parent) 'src/WorldDomination.Ultima.One/Application/WorldDomination.Ultima.One.Application.csproj'
-dotnet publish $project --configuration Release --runtime win-x64 --self-contained true `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:DebugType=None -p:DebugSymbols=false --output $output
-
-$entries = @(Get-ChildItem -LiteralPath $output -Force)
-$unexpected = @($entries | Where-Object {
-    $_.PSIsContainer -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $published -cnotcontains $_.Name })
-if ($entries.Count -ne $published.Count -or $unexpected.Count -ne 0) {
-    throw "Expected only $($published -join ', ') in publish output; found: $($entries.Name -join ', ')"
-}
-$exe = $entries | Where-Object Name -ceq $exeName
-
-$stream = $exe.OpenRead()
-try {
-    $pe = [System.Reflection.PortableExecutable.PEReader]::new($stream)
-    try {
-        if ($pe.PEHeaders.CoffHeader.Machine -ne [System.Reflection.PortableExecutable.Machine]::Amd64) {
-            throw "Expected an x64 Windows executable: $exeName"
-        }
-    } finally {
-        $pe.Dispose()
-    }
-} finally {
-    $stream.Dispose()
-}
-Write-Output "Verified win-x64 publish: $exeName ($($exe.Length) bytes) with LICENSE, NOTICE and the options descriptor."
+& (Join-Path $PSScriptRoot 'publish_game.ps1') -Runtime win-x64 -OutputDirectory $OutputDirectory
