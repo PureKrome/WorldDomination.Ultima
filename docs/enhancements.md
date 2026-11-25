@@ -49,7 +49,8 @@ These apply to every enhancement below.
 
 ## 1. Cross-platform
 
-**Goal:** run on Windows, Linux and macOS.
+**Goal:** run on Windows, Linux and macOS. Spike findings for MonoGame DesktopGL on .NET 11 and
+single-file publish: [m2-spike.md](m2-spike.md).
 
 **Today:** `Application` is a WinForms `WinExe` targeting `net11.0-windows`. `LauncherWindow` draws
 a 320×200 `Bitmap` scaled to 4:3 with nearest-neighbour filtering on a 15 ms WinForms timer.
