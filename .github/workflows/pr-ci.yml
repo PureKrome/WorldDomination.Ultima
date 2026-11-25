@@ -1,7 +1,9 @@
 name: PR CI
 
-# Unprivileged build and test of PR code. It tests the PR head commit itself, so a successful run
-# is bound to that exact SHA. Its completion starts the trusted follow-up workflows.
+# Unprivileged build and test of PR code on Linux only (owner decision, #6): the game is cross-platform, so
+# one Linux job checks every PR, and the release workflow runs the Windows, Linux and macOS matrix.
+# It tests the PR head commit itself, so a successful run is bound to that exact SHA. Its completion
+# starts the trusted follow-up workflows.
 on:
   pull_request:
     branches: [main]
@@ -15,21 +17,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  baseline:
-    name: ${{ matrix.check }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: windows-latest
-            check: Windows baseline
-          - runner: ubuntu-latest
-            check: Linux Domain
-          # The current coverage collector ships an osx-x64 native runtime.
-          - runner: macos-15-intel
-            check: macOS Domain
+  linux:
+    # Keep this name in step with the default -RequiredCheck of scripts/process_pr_queue.ps1.
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,63 +30,44 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - name: Build Windows host and solution without game assets
-        if: runner.os == 'Windows'
+      - name: Build solution without game assets
         shell: pwsh
         run: dotnet build
-      - name: Test Domain and enforce line coverage
+      # Each gated assembly is tested alone so its Cobertura report holds that assembly only. Tests tagged
+      # RequiresAssets skip themselves when the original files are absent.
+      - name: Test Ultima I Domain and enforce line coverage
         id: coverage
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'ultima-domain-coverage'
-          $testArgs = @('--project', 'src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj')
-          if ($IsWindows) { $testArgs += '--no-build' }
-          dotnet test @testArgs --results-directory $results --coverage --coverage-output domain.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj --results-directory $results --coverage --coverage-output domain.cobertura.xml --coverage-output-format cobertura
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'domain.cobertura.xml')
-      - name: Upload Domain Cobertura report
-        if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: domain-coverage-${{ runner.os }}
-          path: ${{ runner.temp }}/ultima-domain-coverage/domain.cobertura.xml
-          if-no-files-found: error
       - name: Test launcher Domain and enforce line coverage
         id: launcher-coverage
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'launcher-domain-coverage'
-          $testArgs = @('--project', 'src/WorldDomination.Ultima.Launcher/DomainTests/WorldDomination.Ultima.Launcher.DomainTests.csproj')
-          if ($IsWindows) { $testArgs += '--no-build' }
-          dotnet test @testArgs --results-directory $results --coverage --coverage-output launcher-domain.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.Launcher/DomainTests/WorldDomination.Ultima.Launcher.DomainTests.csproj --results-directory $results --coverage --coverage-output launcher-domain.cobertura.xml --coverage-output-format cobertura
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'launcher-domain.cobertura.xml') -AssemblyName WorldDomination.Ultima.Launcher.Domain
-      - name: Upload launcher Domain Cobertura report
-        if: ${{ !cancelled() && steps.launcher-coverage.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: launcher-domain-coverage-${{ runner.os }}
-          path: ${{ runner.temp }}/launcher-domain-coverage/launcher-domain.cobertura.xml
-          if-no-files-found: error
-      - name: Publish and verify Windows x64 single executable
-        if: runner.os == 'Windows'
+      - name: Test Presentation and enforce line coverage
+        id: presentation-coverage
+        if: ${{ !cancelled() }}
         shell: pwsh
-        run: ./scripts/publish_win_x64.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-win-x64')
-      - name: Upload verified Windows executable
-        if: runner.os == 'Windows'
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP 'presentation-coverage'
+          dotnet test --no-build --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --results-directory $results --coverage --coverage-output presentation.cobertura.xml --coverage-output-format cobertura
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.One.Presentation
+      - name: Upload Cobertura reports
+        if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped') }}
         uses: actions/upload-artifact@v7
         with:
-          name: ultima-one-win-x64
-          path: ${{ runner.temp }}/ultima-win-x64/WorldDomination.Ultima.One.Application.exe
-          if-no-files-found: error
-      - name: Publish and verify Windows x64 launcher single executable
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./scripts/publish_launcher_win_x64.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-win-x64')
-      - name: Upload verified Windows launcher executable
-        if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v7
-        with:
-          name: ultima-launcher-win-x64
-          path: ${{ runner.temp }}/launcher-win-x64/WorldDomination.Ultima.Launcher.Application.exe
-          if-no-files-found: error
+          name: domain-coverage-${{ runner.os }}
+          path: |
+            ${{ runner.temp }}/ultima-domain-coverage/domain.cobertura.xml
+            ${{ runner.temp }}/launcher-domain-coverage/launcher-domain.cobertura.xml
+            ${{ runner.temp }}/presentation-coverage/presentation.cobertura.xml
+          if-no-files-found: warn

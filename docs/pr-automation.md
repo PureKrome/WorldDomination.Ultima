@@ -1,7 +1,8 @@
 # PR automation
 
 **Dormant:** work currently lands directly on `main` ([U1-17](decisions.md)), so these workflows
-do not run. They apply again if pull requests return.
+do not run. They apply again if pull requests return. The [Release](#release-workflow) workflow is
+not PR automation: it runs when a `v*` tag is pushed or is started manually.
 
 How PRs to `main` are checked, classified and gated. The review rules themselves are in
 [workflow](workflow.md); this page covers the automation that applies them. It is a
@@ -11,7 +12,8 @@ How PRs to `main` are checked, classified and gated. The review rules themselves
 
 | Workflow | Trigger | Runs | Privilege |
 |---|---|---|---|
-| [PR CI](../.github/workflows/pr-ci.yml) | PR to `main` | `Windows baseline`, `Linux Domain` and `macOS Domain` on the exact PR head | Read-only, PR code |
+| [PR CI](../.github/workflows/pr-ci.yml) | PR to `main` | One `Linux` job on the exact PR head | Read-only, PR code |
+| [Release](../.github/workflows/release.yml) | Push of a `v*` tag; manual run | `Windows`, `Linux` and `macOS` jobs: build, test, publish | Read-only, no secrets; not part of the PR gate |
 | [PR gate signal](../.github/workflows/pr-gate-signal.yml) | Review submitted, edited or dismissed; `review:*` label added or removed | A no-op whose completion wakes the gate | No token permissions |
 | [Technical PR gate](../.github/workflows/technical-pr-gate.yml) | Successful PR CI or gate signal; optional hourly sweep; manual run | Classification and merge-gate preview | Read-only, default-branch code only |
 
@@ -24,20 +26,42 @@ moved.
 
 ## Asset-free delivery checks
 
-- All three jobs run the Ultima I and the launcher `DomainTests` with synthetic fixtures. Each
-  publishes `domain-coverage-*` and `launcher-domain-coverage-*` Cobertura artifacts and reports
-  Domain line coverage in its job summary. A missing or invalid report or coverage below **90%**
-  fails the job. This is a Domain-only gate, not a host (MonoGame) or Avalonia coverage claim.
-  Platform-dependent fixture skips are visible in the test log.
-- `Windows baseline` also builds the solution, including the MonoGame host. It publishes the
-  Release host as `win-x64`, self-contained and single-file, to a new scratch directory. Only the
-  verified x64 executable is uploaded as `ultima-one-win-x64`; the job fails on sidecars or extra
-  output. It does the same for the launcher (trimmed), uploaded as `ultima-launcher-win-x64`. This
-  checks packaging, not gameplay or host test coverage.
+PR CI runs on Linux only (owner decision, [#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)):
+the game is cross-platform MonoGame, so one runner checks every PR and the other operating systems are
+checked at release.
+
+- The `Linux` job builds the solution, then runs the Ultima I `DomainTests`, the launcher `DomainTests` and
+  the Ultima I `PresentationTests` with synthetic fixtures. Tests tagged `RequiresAssets` skip themselves
+  because no original files are present. Each project writes its own Cobertura report, and
+  [`check_domain_coverage.ps1`](../scripts/check_domain_coverage.ps1) reports the line coverage in the job
+  summary for `WorldDomination.Ultima.One.Domain`, `WorldDomination.Ultima.Launcher.Domain` and
+  `WorldDomination.Ultima.One.Presentation`. A missing or invalid report or coverage below **90%** fails the
+  job. The three reports upload as `domain-coverage-Linux`. This is not a claim about the MonoGame or
+  Avalonia host code.
+- The job does not publish. Packaging is checked by the release workflow (below), or locally with
+  `publish_game.ps1`.
 - No original assets or live saves are needed or uploaded. These are PR build artifacts, not
   releases, and the trusted gate does not consume them.
 
-To reproduce the Windows publish and shape check locally from the repository root:
+## Release workflow
+
+[Release](../.github/workflows/release.yml) runs when a `v*` tag is pushed, or manually (`workflow_dispatch`).
+It is the only place Windows and macOS run, so a platform may break here rather than on a PR; the owner accepts
+that risk. A matrix runs `dotnet build` and `dotnet test` (asset-free) on each system, then publishes
+single-file, self-contained builds with the scripts that verify the file set and header:
+
+| Job | Publishes | Artifacts |
+|---|---|---|
+| `Windows` | `publish_game.ps1 -Runtime win-x64`, `publish_launcher_win_x64.ps1` | `ultima-one-win-x64`, `ultima-launcher-win-x64` |
+| `Linux` | `publish_game.ps1 -Runtime linux-x64` | `ultima-one-linux-x64` |
+| `macOS` | `publish_game.ps1 -Runtime osx-arm64` and `osx-x64`, ad-hoc codesigned because the runner is a Mac | `ultima-one-osx-arm64`, `ultima-one-osx-x64` |
+
+Each artifact holds the single file with `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`.
+The workflow creates no GitHub Release and uses no secrets; signing and notarization are undecided
+([#19](https://github.com/PureKrome/WorldDomination.Ultima/issues/19)). Artifacts are zips, so Linux and macOS
+users restore the execute bit. Nothing here has run on GitHub yet; the first tag or manual run is the check.
+
+To reproduce a publish and shape check locally from the repository root:
 
 ```powershell
 ./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory (Join-Path ([IO.Path]::GetTempPath()) "ultima-$([guid]::NewGuid())")
@@ -80,10 +104,10 @@ An eligible PR is merged with a squash merge conditional on that head SHA.
 This private repository's current plan cannot enforce required checks with branch protection or
 rulesets. CI makes failures visible; it does not prevent someone with merge access from bypassing
 them. Before any attended merge (including a `review:human` PR), verify that `PR CI` succeeded on
-the current head SHA and that `Windows baseline`, `Linux Domain` and `macOS Domain` all passed.
-The technical gate helper requires those three check names by default; do not substitute results
-from another commit or treat an older Windows-only run as sufficient. If the plan later supports
-required checks, configure these names on `main` after verifying them in a hosted PR run.
+the current head SHA and that its `Linux` job passed. The technical gate helper requires that check
+name by default; do not substitute results from another commit. If the plan later supports required
+checks, configure `Linux` on `main` after verifying it in a hosted PR run. The Release workflow is
+not a PR check.
 
 ## Re-evaluation without sleeping runners
 

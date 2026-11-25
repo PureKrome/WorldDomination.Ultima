@@ -10,7 +10,7 @@ implies approval. See docs/pr-automation.md.
 [CmdletBinding()]
 param(
     [string[]]$TrustedReviewer = @(),
-    [string[]]$RequiredCheck = @('Windows baseline', 'Linux Domain', 'macOS Domain'),
+    [string[]]$RequiredCheck = @('Linux'),
     [int]$Number,
     [string]$ExpectedHead,
     [switch]$Apply

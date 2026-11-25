@@ -1,0 +1,104 @@
+name: Release
+
+# Full three-OS check and single-file publish for a release (owner decision, #6). A pushed version tag or a
+# manual run builds, tests and publishes on Windows, Linux and macOS. The risk that a platform breaks here
+# rather than on a PR is accepted: PR CI runs Linux only.
+# It uploads workflow artifacts only. It creates no GitHub Release and uses no secrets: signing is undecided (#19).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+          - name: Linux
+            runner: ubuntu-latest
+          # Publishes both macOS runtimes: only a Mac can ad-hoc codesign them.
+          - name: macOS
+            runner: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build solution
+        shell: pwsh
+        run: dotnet build
+      - name: Test (asset-free; RequiresAssets tests skip themselves)
+        shell: pwsh
+        run: dotnet test --no-build
+      - name: Publish game win-x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-win-x64')
+      - name: Publish launcher win-x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/publish_launcher_win_x64.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-win-x64')
+      - name: Publish game linux-x64
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-linux-x64')
+      - name: Publish game osx-arm64 (ad-hoc signed)
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-osx-arm64')
+      - name: Publish game osx-x64 (ad-hoc signed)
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-osx-x64')
+      # Each folder holds the single file, LICENSE, NOTICE and (game) ultima1.options.json; the scripts
+      # fail on anything else. Artifacts are zips, so Unix users restore the execute bit with chmod +x.
+      - name: Upload game win-x64
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-one-win-x64
+          path: ${{ runner.temp }}/game-win-x64/*
+          if-no-files-found: error
+      - name: Upload launcher win-x64
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-launcher-win-x64
+          path: ${{ runner.temp }}/launcher-win-x64/*
+          if-no-files-found: error
+      - name: Upload game linux-x64
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-one-linux-x64
+          path: ${{ runner.temp }}/game-linux-x64/*
+          if-no-files-found: error
+      - name: Upload game osx-arm64
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-one-osx-arm64
+          path: ${{ runner.temp }}/game-osx-arm64/*
+          if-no-files-found: error
+      - name: Upload game osx-x64
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-one-osx-x64
+          path: ${{ runner.temp }}/game-osx-x64/*
+          if-no-files-found: error
