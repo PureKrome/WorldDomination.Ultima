@@ -402,7 +402,7 @@ public sealed class InputRouterTests : IDisposable
         // Assert.
         handled.ShouldBeTrue();
         host.Advances.ShouldBe(1);
-        host.Out!.CommandLine.ShouldNotBeEmpty();
+        host.Out!.CommandLine.ShouldBe("Huh?");
         host.Redraws.ShouldBe(1);
     }
 
@@ -585,7 +585,6 @@ public sealed class InputRouterTests : IDisposable
     [InlineData(HostKey.C)]
     [InlineData(HostKey.E)]
     [InlineData(HostKey.F)]
-    [InlineData(HostKey.Q)]
     [InlineData(HostKey.A)]
     public void PressKey_OutOtherCommandKeys_AreDispatchedAndRedraw(HostKey key)
     {
@@ -595,9 +594,10 @@ public sealed class InputRouterTests : IDisposable
         // Act.
         bool handled = router.PressKey(K(key));
 
-        // Assert. Q may also show the host save-failure dialog (it draws first, in the host).
+        // Assert. Q is covered by its own test: it shows the save-failure dialog instead of redrawing.
         handled.ShouldBeTrue();
-        (host.Redraws + (host.SaveError is null ? 0 : 1)).ShouldBeGreaterThanOrEqualTo(1);
+        host.Redraws.ShouldBe(1);
+        host.SaveError.ShouldBeNull();
     }
 
     [Fact]
@@ -611,11 +611,9 @@ public sealed class InputRouterTests : IDisposable
 
         // Assert.
         handled.ShouldBeTrue();
-        if (host.SaveError is not null)
-        {
-            host.Out!.CommandLine.ShouldNotBeNull();
-            host.Redraws.ShouldBe(0);
-        }
+        host.SaveError.ShouldNotBeNullOrWhiteSpace();
+        host.Out!.MessageRows.ShouldContain("Save failed.");
+        host.Redraws.ShouldBe(0);
     }
 
     [Fact]
@@ -991,34 +989,31 @@ public sealed class InputRouterTests : IDisposable
     }
 
     [Theory]
-    [InlineData(HostKey.B)]
-    [InlineData(HostKey.D)]
-    [InlineData(HostKey.E)]
-    [InlineData(HostKey.F)]
-    [InlineData(HostKey.H)]
-    [InlineData(HostKey.K)]
-    [InlineData(HostKey.O)]
-    [InlineData(HostKey.Q)]
-    [InlineData(HostKey.S)]
-    [InlineData(HostKey.T)]
-    [InlineData(HostKey.U)]
-    [InlineData(HostKey.V)]
-    [InlineData(HostKey.X)]
-    public void PressKey_MondainRefusals_AddADistinctRefusalLine(HostKey key)
+    [InlineData(HostKey.B, "Board?")]
+    [InlineData(HostKey.D, "Drop?")]
+    [InlineData(HostKey.E, "Enter?")]
+    [InlineData(HostKey.F, "Fire?")]
+    [InlineData(HostKey.H, "Hyperjump?")]
+    [InlineData(HostKey.K, "Klimb?")]
+    [InlineData(HostKey.O, "Open?")]
+    [InlineData(HostKey.Q, "Quit...is not allowed!")]
+    [InlineData(HostKey.S, "Steal...he's watching,", "That would be foolish!")]
+    [InlineData(HostKey.T, "Transact...Mondain will", "not negotiate!")]
+    [InlineData(HostKey.U, "Unlock?")]
+    [InlineData(HostKey.V, "View?")]
+    [InlineData(HostKey.X, "Xit?")]
+    public void PressKey_MondainRefusals_AddADistinctRefusalLine(HostKey key, params string[] expected)
     {
         // Arrange.
         var (host, router) = Mondain();
-        
 
         // Act.
         router.PressKey(K(key));
 
         // Assert.
-        host.Mondain!.Messages.Count.ShouldBeGreaterThan(0);
-        host.Mondain.Messages[^1].ShouldNotBeNullOrWhiteSpace();
+        host.Mondain!.Messages.ShouldBe(expected);
         host.Redraws.ShouldBe(1);
     }
-
     [Fact]
     public void PressKey_MondainRefusals_EachKeyHasItsOwnText()
     {
@@ -1103,7 +1098,8 @@ public sealed class InputRouterTests : IDisposable
         router.PressKey(K(HostKey.D4, Shift));
 
         // Assert. It falls to the typed-key table and prints the unrecognised line, which still finishes a command.
-        host.Mondain!.Messages.ShouldNotBeEmpty();
+        host.Mondain!.Messages.ShouldBe(["Huh?"]);
+        host.Redraws.ShouldBe(1);
     }
 
     [Fact]
