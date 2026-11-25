@@ -268,6 +268,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 | Display: window size, fullscreen, aspect, filters (#3) | Yes | Yes | Window resizes immediately |
 | Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
 | Audio volume and mute (#7) | Yes | Yes | |
+| Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
 
 CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
 saved settings for that run without overwriting them.
