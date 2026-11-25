@@ -354,7 +354,7 @@ another monster's HP was left behind. The port preserves this.
 - **Damage = `random_range(2, Strength + weapon × 8)`** (`0ca8`), using the readied weapon ID, **before**
   `09c6` rolls `random_range(1,100)` against Agility + 50. The hit draw is used even if terrain prevents the hit:
   wall/secret door/field under the player always blocks, and from a door only open or ladder cells can be hit.
-- If damage < monster HP: "Hit! n damage!". Otherwise it's killed:
+- `0a35`/`0a44` print DS:01ac "Hit! " first unless the damage is 10,000 (Kill spell). If damage < monster HP: "Hit! n damage!". Otherwise it is killed, printed as "Hit! <name> killed!" (" destroyed!" for the Kill spell, no prefix):
   1. `0aa7` calls `08ee` with the raw monster type, **before** any reward. `08ee` probes its type table at
      `CS:090b` and uses `5085` for a matching campaign notification (see [quests](OUT.EXE.md#the-eight-quests)).
      The port exposes this point as `OutSession.DungeonMonsterKilled`; the #14 consumer updates the quest
@@ -363,6 +363,13 @@ another monster's HP was left behind. The port preserves this.
   3. Clear the type flag and cell type/HP, then at `0b45` roll XP `random_range(2, level² + 10)`.
      Cap displayed XP at 9,999 (`bd65`); add twice the **roll**, not twice the clamped XP delta, to `[ad54]`.
   4. Try a replacement spawn.
+- Row 24 after a kill (#141): `0953` prints `Hit! `, the name and ` killed!` (`ac0a`, a finished row), `Thou dost find: ` (`a043`) and
+  `0761` (`0af4`). A gain above 0 finishes its own rows, so `bd65`'s `9fd6(1,0x18)` only parks the cursor on a blank row. A gain capped
+  to 0 prints nothing, so the prefix stays on row 24 and the cursor returns to column 1. The next prints are the monsters
+  (`8ceb` → `8ac9`, each message by `ac0a`) and then `draw_dungeon_view` (`414a`, called from the main loop at `907f`) with `3ba5`, `3bf5` and
+  `3c13` naming what it draws (far to near, then the chest or coffin underfoot at `451a` in `414a`). The first print lands at column 1 over the
+  prefix and every later one is a row of its own, so `Chest` over `Thou ` gives `Chestdost find: `. This is faithful, not a
+  bug; `OutSession.AfterCommand` overlays the first new line the same way (`DungeonChestLabelTests`).
 - `b4ed` cannot finish an equal-bound damage roll when its masked draw is nonzero (weapon upper bound 2
   or missile Intelligence 1). The port returns `StalledRoll` without post-command actors or a completed turn,
   retaining the draw (and any spell charge already consumed); it does not invent damage.

@@ -282,7 +282,7 @@ internal sealed partial class DungeonRun
 
         // 0aa7: campaign notification before coins, flag clearing, XP and replacement.
         MonsterKilled?.Invoke(type);
-        messages.Add(name + (destroyed ? OutText.Destroyed : OutText.Killed));
+        messages.Add((destroyed ? "" : OutText.HitPrefix) + name + (destroyed ? OutText.Destroyed : OutText.Killed)); // 0a35/0a44: DS:01ac "Hit! " first unless the Kill spell.
         AwardCoins(record, _random.Next(2, Level * 3 + 10 + type), messages, resetCursor: true); // 0953 calls bd65 after 0761.
         _usedTypes[type % TypesPerFloor] = false;
         Grid.SetMonster(target, DungeonLevel.Empty);
