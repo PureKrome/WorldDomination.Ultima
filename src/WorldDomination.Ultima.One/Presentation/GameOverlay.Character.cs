@@ -118,7 +118,7 @@ public sealed partial class GameOverlay
         switch (session.EditCharacter(CharacterEdit.Empty.With(field.Id, target)))
         {
             case CharacterEditResult.Applied:
-                SetStatus(CharacterUnsavedNote, isError: false);
+                SetStatus(string.Empty, isError: false); // The unsaved note line says it already; a stale error goes.
                 _runner.RedrawScene(); // The status panel and the overlay backdrop show the new values.
                 break;
             case CharacterEditResult.Rejected rejected:

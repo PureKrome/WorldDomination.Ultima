@@ -453,7 +453,7 @@ a real save, always available, no bound. The name and the seed word: fixed (Q3, 
   calls it through `CharacterSlotEditor` (read slot, apply, `PlayerSlotStorage.UpdateSlot`, the staged write and sidecar OUT `Q` uses). Same edit, same bytes
   (tested). A value out of range is refused, never clamped.
 - **Overlay page.** "Edit character" is in the Tab cycle only while OUT runs with a character loaded. Left/Right change by 1, Shift by 10, Ctrl by 100, Home and End jump to
-  the lowest and highest. It shows "Edits are not saved until you press Q outdoors in the game." and, once edited, "Edited: written to the slot on the next Q."
+  the lowest and highest. It shows "Edits are not saved until you press Q outdoors in the game." and, once edited, a red unsaved-edits line "Edited: written to the slot on the next Q." (shown once; a successful edit leaves the status line empty, #180)
 - **No quit warning.** The original has no quit command (`Q` saves and keeps playing, `5b54`), so there is no exit path in the game to warn on; closing the window loses
   unsaved play of any kind, edits included. Documented, not warned.
 - **Launcher.** An "Edit character..." button in the game's options menu opens a window: pick a slot, change values, Save. It needs the save and game folders the port's

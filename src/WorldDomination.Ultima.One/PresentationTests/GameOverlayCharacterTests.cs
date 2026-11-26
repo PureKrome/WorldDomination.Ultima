@@ -158,7 +158,7 @@ public sealed class GameOverlayCharacterTests
         Value(session, "race").ShouldBe(1);
         harness.Overlay.CharacterRows[0].Value.ShouldBe("Elf");
         harness.Overlay.CharacterEditsUnsaved.ShouldBeTrue();
-        harness.Overlay.Status.ShouldBe(GameOverlay.CharacterUnsavedNote);
+        harness.Overlay.Status.ShouldBeEmpty(); // The unsaved note is shown once, on its own line (#180).
         harness.Overlay.StatusIsError.ShouldBeFalse();
         Directory.GetFileSystemEntries(harness.Scratch.FullName).ShouldBe(before);
         harness.SettingsFileText.ShouldBeNull();
@@ -315,7 +315,7 @@ public sealed class GameOverlayCharacterTests
     }
 
     [Fact]
-    public void Compose_EditPage_DrawsTheSelectionBarTheSaveNoteAndTheUnsavedLine()
+    public void Compose_EditPage_DrawsTheSelectionBarTheSaveNoteAndTheUnsavedLineOnce()
     {
         // Arrange.
         using var harness = WithCharacter(out _);
@@ -337,7 +337,7 @@ public sealed class GameOverlayCharacterTests
         goodBefore.ShouldBeFalse();
         Has(composer, Bar).ShouldBeTrue();
         Has(composer, Bad).ShouldBeTrue(); // The "written on the next Q" line.
-        Has(composer, Good).ShouldBeTrue(); // The status line.
+        Has(composer, Good).ShouldBeFalse(); // The status line does not repeat it (#180).
         GameOverlay.CharacterSaveNote.ShouldContain("Q");
     }
 
