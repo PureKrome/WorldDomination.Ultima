@@ -351,10 +351,6 @@ public sealed class GameRunnerGenTests : IDisposable
         {
         }
 
-        public void SetTitle(string title)
-        {
-        }
-
         public byte[] ReadCastleFile(VideoAdapter adapter) => new byte[64_000];
 
         public void StartGen(GenHandoff handoff)

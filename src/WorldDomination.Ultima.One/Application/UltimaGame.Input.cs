@@ -34,7 +34,7 @@ internal sealed partial class UltimaGame
 
     void IInputHost.StartOut(GenSession gen, OutHandoff handoff) => StartOut(gen, handoff);
 
-    void IInputHost.GenChanged(GenSession gen) => UpdateGenTitle(gen);
+    void IInputHost.GenChanged(GenSession gen) => RefreshTitle();
 
     void IInputHost.ShowOutSaveError(string problem)
     {

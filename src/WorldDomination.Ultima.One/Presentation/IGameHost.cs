@@ -13,10 +13,6 @@ public interface IGameHost
     /// <summary>Draws the scene and presents it at once, not at the next paint (the fatal SPACE readout, before OUT is launched).</summary>
     void Present();
 
-    /// <summary>Sets the window title.</summary>
-    /// <param name="title">The new title.</param>
-    void SetTitle(string title);
-
     /// <summary>Reads the castle picture file the launcher intro shows once its loading screen ends.</summary>
     /// <param name="adapter">The video adapter in use.</param>
     /// <returns>The file bytes.</returns>

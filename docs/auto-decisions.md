@@ -545,9 +545,11 @@ technical details with the enum casing, for example `Ultima I - Overworld (Ega, 
 
 - **Icon.** The branding icon is embedded as `Icon.bmp` in the game (a 128 x 128, 32-bit BMP with alpha, made from `assets/branding/icon-256.png`
   by `scripts/New-WindowIcon.ps1`) and as `LauncherIcon.ico` in the launcher, set on every launcher window.
-- **Title (owner pick: name and stage).** `WorldDomination Ultima I - <stage>`, with no adapter or slot: Character Selection, Character Generation,
-  Character Replacement, Save Error, Overworld, Space, Mondain; `(asset load error)` is appended when a stage's files cannot be loaded, and the bare
-  app name is shown before a stage is known. Message box titles use the same app name. One helper (`WindowTitle`) holds them.
+- **Title (owner pick: name and stage).** `WorldDomination Ultima I - <stage>`, with no adapter or slot: Main Menu, Character Selection, Character
+  Generation, Character Replacement, Save Error, then where the player is: Overworld, Town, Castle, Dungeon, Space or Mondain; `(asset load error)` is
+  appended when a trip's files cannot be loaded, and the bare app name is shown during the launcher intro. Message box titles use the same app name.
+  `WindowTitle.Of` works the title out from the live scene and the host shows it after every drawn frame, so it follows the zone (#184; the first
+  version set it only when a program started).
 
 **Owner, 2026-11-27:** asked for this and picked the title form.
 

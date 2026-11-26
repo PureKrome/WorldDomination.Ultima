@@ -38,6 +38,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private SpriteBatch? _batch;
     private Texture2D? _frame, _overlayFrame, _panelFrame;
     private bool _panelShown;
+    private string? _title;
     private int _overlayShownVersion = -1;
     private readonly OverlayKeyMapper _overlayKeys = new();
     private bool _suppressText;
@@ -191,7 +192,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     {
         _scene.GenText = new GenText(handoff.Adapter);
         _scene.Gen = new GenSession(handoff, _storage);
-        UpdateGenTitle(_scene.Gen);
+        RefreshTitle();
     }
 
     private void StartOut(GenSession gen, OutHandoff handoff)
@@ -212,25 +213,19 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         }
     }
 
-    private void UpdateGenTitle(GenSession gen)
+    // The title follows the scene (#184): worked out after every drawn frame, and set only when it changes.
+    private void RefreshTitle()
     {
-        Window.Title = gen.Screen switch
+        string title = WindowTitle.Of(_scene);
+        if (title != _title)
         {
-            GenScreen.CharacterSelection => WindowTitle.For(WindowTitle.CharacterSelection),
-            GenScreen.Creation => WindowTitle.For(WindowTitle.CharacterGeneration),
-            GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation => WindowTitle.For(WindowTitle.CharacterReplacement),
-            GenScreen.SaveError => WindowTitle.For(WindowTitle.SaveError),
-            GenScreen.OutHandoff when gen.Handoff is { } handoff =>
-                WindowTitle.For(WindowTitle.Overworld),
-            _ => WindowTitle.AppName
-        };
+            Window.Title = _title = title;
+        }
     }
 
     void IGameHost.Redraw() => DrawFrame();
 
     void IGameHost.Present() => Present();
-
-    void IGameHost.SetTitle(string title) => Window.Title = title;
 
     byte[] IGameHost.ReadCastleFile(VideoAdapter adapter) =>
         File.ReadAllBytes(LauncherAssets.CastleFilePath(_gameDirectory, adapter));
@@ -279,6 +274,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _overlayShownVersion = -1;
         _runner.PrepareFrame();
         _composer.Compose(_scene);
+        RefreshTitle();
         PlayFrameSounds();
         if (_frame is null)
         {

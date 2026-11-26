@@ -218,15 +218,13 @@ public sealed class GameRunnerTests : IDisposable
         // Act. The first call creates the countdown and steps it.
         Step(TimeSpan.Zero);
         var liftOff = _scene.SpaceLiftOff.ShouldNotBeNull();
-        int titles = _host.Titles.Count;
         int wait = liftOff.WaitTicks;
         Step(Seconds(0.01));
         int redrawsWhileWaiting = _host.Redraws;
         Step(Seconds((wait + 1) * 65_536.0 / 1_193_182));
 
         // Assert.
-        _host.Titles.ShouldContain(WindowTitle.For(WindowTitle.Space));
-        titles.ShouldBe(1);
+        WindowTitle.Of(_scene).ShouldBe(WindowTitle.For(WindowTitle.Space));
         _host.Redraws.ShouldBeGreaterThan(redrawsWhileWaiting);
     }
 
@@ -327,7 +325,7 @@ public sealed class GameRunnerTests : IDisposable
 
         // Assert.
         _scene.SpaceLoadError.ShouldNotBeNull();
-        _host.Titles.ShouldContain(WindowTitle.LoadError(WindowTitle.Space));
+        WindowTitle.Of(_scene).ShouldBe(WindowTitle.LoadError(WindowTitle.Space));
         _host.Redraws.ShouldBe(redraws);
     }
 
@@ -568,7 +566,7 @@ public sealed class GameRunnerTests : IDisposable
 
         // Assert.
         _scene.MondainLoadError.ShouldNotBeNull();
-        _host.Titles.ShouldContain(WindowTitle.LoadError(WindowTitle.Mondain));
+        WindowTitle.Of(_scene).ShouldBe(WindowTitle.LoadError(WindowTitle.Mondain));
         _host.Redraws.ShouldBe(redraws);
     }
 
@@ -705,7 +703,7 @@ public sealed class GameRunnerTests : IDisposable
         // Assert.
         _scene.Space.ShouldBeNull();
         _scene.SpaceLiftOff.ShouldBeNull();
-        _host.Titles.Last().ShouldBe(WindowTitle.For(WindowTitle.Overworld));
+        WindowTitle.Of(_scene).ShouldBe(WindowTitle.For(WindowTitle.Overworld));
         _runner.ProcessedOutTicks.ShouldBeLessThan(20);
         // 0f25: HP and food were presented once, while OUT was still waiting to resume (#168).
         _host.Presents.ShouldBe([true]);
@@ -767,7 +765,7 @@ public sealed class GameRunnerTests : IDisposable
         _scene.Mondain.ShouldBeNull();
         _scene.MondainIntro.ShouldBeNull();
         _scene.Out.PendingMondainDeparture.ShouldBeNull();
-        _host.Titles.Last().ShouldBe(WindowTitle.For(WindowTitle.Overworld));
+        WindowTitle.Of(_scene).ShouldBe(WindowTitle.For(WindowTitle.Overworld));
         noisy.ProcessedOutTicks.ShouldBe(0);
     }
 
@@ -826,7 +824,6 @@ public sealed class GameRunnerTests : IDisposable
 
         public int GenStarts { get; private set; }
 
-        public List<string> Titles { get; } = [];
 
         public LauncherSession Launcher => owner._session;
 
@@ -868,7 +865,6 @@ public sealed class GameRunnerTests : IDisposable
 
         public void RestartMondainEndingClock() => owner._runner.RestartMondainEndingClock();
 
-        public void SetTitle(string title) => Titles.Add(title);
 
         public byte[] ReadCastleFile(VideoAdapter adapter)
         {

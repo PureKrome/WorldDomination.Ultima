@@ -110,7 +110,6 @@ public sealed partial class GameRunner
 
     private void StartMondain(OutTransfer departure)
     {
-        _host.SetTitle(WindowTitle.For(WindowTitle.Mondain));
         try
         {
             var assets = MondainAssets.Load(departure.Handoff.Adapter, _readAsset);
@@ -130,7 +129,6 @@ public sealed partial class GameRunner
         {
             // The entry transfer remains pending. Do not roll back, resume, or retry every timer tick.
             Scene.MondainLoadError = ex.Message;
-            _host.SetTitle(WindowTitle.LoadError(WindowTitle.Mondain));
         }
     }
 
@@ -144,7 +142,6 @@ public sealed partial class GameRunner
         _mondainEndingClock = null;
         _input.ResetMondain();
         RestartOutClock();
-        _host.SetTitle(WindowTitle.For(WindowTitle.Overworld));
         _host.Redraw();
     }
 
