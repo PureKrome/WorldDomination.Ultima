@@ -39,7 +39,7 @@ internal sealed partial class UltimaGame
     void IInputHost.ShowOutSaveError(string problem)
     {
         Present();
-        _dialogs.ShowError("Ultima I - OUT save error", problem);
+        _dialogs.ShowError($"{WindowTitle.AppName} - OUT save error", problem);
     }
 
     void IInputHost.RestartMondainPollClock() => _runner.ResetMondainPollClock();

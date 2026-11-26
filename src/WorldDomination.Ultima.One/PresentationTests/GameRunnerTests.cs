@@ -225,7 +225,7 @@ public sealed class GameRunnerTests : IDisposable
         Step(Seconds((wait + 1) * 65_536.0 / 1_193_182));
 
         // Assert.
-        _host.Titles.ShouldContain("Ultima I - SPACE");
+        _host.Titles.ShouldContain(WindowTitle.For(WindowTitle.Space));
         titles.ShouldBe(1);
         _host.Redraws.ShouldBeGreaterThan(redrawsWhileWaiting);
     }
@@ -327,7 +327,7 @@ public sealed class GameRunnerTests : IDisposable
 
         // Assert.
         _scene.SpaceLoadError.ShouldNotBeNull();
-        _host.Titles.ShouldContain("Ultima I - SPACE asset load error");
+        _host.Titles.ShouldContain(WindowTitle.LoadError(WindowTitle.Space));
         _host.Redraws.ShouldBe(redraws);
     }
 
@@ -568,7 +568,7 @@ public sealed class GameRunnerTests : IDisposable
 
         // Assert.
         _scene.MondainLoadError.ShouldNotBeNull();
-        _host.Titles.ShouldContain("Ultima I - MONDAIN asset load error");
+        _host.Titles.ShouldContain(WindowTitle.LoadError(WindowTitle.Mondain));
         _host.Redraws.ShouldBe(redraws);
     }
 
@@ -705,7 +705,7 @@ public sealed class GameRunnerTests : IDisposable
         // Assert.
         _scene.Space.ShouldBeNull();
         _scene.SpaceLiftOff.ShouldBeNull();
-        _host.Titles.Last().ShouldStartWith("Ultima I - Overworld (");
+        _host.Titles.Last().ShouldBe(WindowTitle.For(WindowTitle.Overworld));
         _runner.ProcessedOutTicks.ShouldBeLessThan(20);
         // 0f25: HP and food were presented once, while OUT was still waiting to resume (#168).
         _host.Presents.ShouldBe([true]);
@@ -767,7 +767,7 @@ public sealed class GameRunnerTests : IDisposable
         _scene.Mondain.ShouldBeNull();
         _scene.MondainIntro.ShouldBeNull();
         _scene.Out.PendingMondainDeparture.ShouldBeNull();
-        _host.Titles.Last().ShouldStartWith("Ultima I - Overworld (");
+        _host.Titles.Last().ShouldBe(WindowTitle.For(WindowTitle.Overworld));
         noisy.ProcessedOutTicks.ShouldBe(0);
     }
 

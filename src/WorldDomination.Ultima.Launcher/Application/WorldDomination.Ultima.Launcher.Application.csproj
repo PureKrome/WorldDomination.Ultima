@@ -20,5 +20,7 @@
   <ItemGroup>
     <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->
     <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- The window icon (#181): ApplicationIcon only sets the exe icon Explorer shows. -->
+    <EmbeddedResource Include="..\..\..\assets\branding\icon.ico" LogicalName="LauncherIcon.ico" />
   </ItemGroup>
 </Project>

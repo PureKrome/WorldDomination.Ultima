@@ -72,7 +72,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
             PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight,
             SynchronizeWithVerticalRetrace = true
         };
-        Window.Title = "Ultima I";
+        Window.Title = WindowTitle.AppName;
         Window.AllowUserResizing = true;
         Window.ClientSizeChanged += (_, _) => Resized();
         Window.KeyDown += OnKeyDown;
@@ -233,7 +233,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             gen.PressKey('\u001b');
-            _dialogs.ShowError("Ultima I - OUT load error", $"Could not continue slot {handoff.Slot}.\n\n{ex.Message}");
+            _dialogs.ShowError($"{WindowTitle.AppName} - OUT load error", $"Could not continue slot {handoff.Slot}.\n\n{ex.Message}");
         }
     }
 
@@ -241,13 +241,13 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     {
         Window.Title = gen.Screen switch
         {
-            GenScreen.CharacterSelection => $"Ultima I - Character Selection ({gen.Adapter})",
-            GenScreen.Creation => $"Ultima I - Character Generation ({gen.Creation.Step}, slot {gen.Creation.Slot})",
-            GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation => "Ultima I - Character Replacement",
-            GenScreen.SaveError => "Ultima I - Save Error",
+            GenScreen.CharacterSelection => WindowTitle.For(WindowTitle.CharacterSelection),
+            GenScreen.Creation => WindowTitle.For(WindowTitle.CharacterGeneration),
+            GenScreen.ReplacementSelection or GenScreen.ReplacementConfirmation => WindowTitle.For(WindowTitle.CharacterReplacement),
+            GenScreen.SaveError => WindowTitle.For(WindowTitle.SaveError),
             GenScreen.OutHandoff when gen.Handoff is { } handoff =>
-                $"Ultima I - Overworld ({handoff.Adapter}, slot {handoff.Slot})",
-            _ => $"Ultima I - GEN ({gen.Adapter})"
+                WindowTitle.For(WindowTitle.Overworld),
+            _ => WindowTitle.AppName
         };
     }
 

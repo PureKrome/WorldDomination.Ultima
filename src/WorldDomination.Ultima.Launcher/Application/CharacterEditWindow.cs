@@ -28,6 +28,7 @@ internal sealed class CharacterEditWindow : Window
     {
         _menu = menu;
         Title = "Edit character";
+        Icon = LauncherIcon.Window;
         Width = 560;
         Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;

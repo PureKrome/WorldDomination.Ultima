@@ -27,6 +27,7 @@ internal sealed class OptionsWindow : Window
         _game = game;
         _report = report;
         Title = $"Options - {title}";
+        Icon = LauncherIcon.Window;
         Width = 560;
         SizeToContent = SizeToContent.Height;
         CanResize = false;

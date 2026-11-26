@@ -16,5 +16,7 @@
     <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- The options descriptor (U1-14) ships beside the exe so the launcher can read it before the game has ever run. -->
     <None Include="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- MonoGame takes the window and taskbar icon only from an embedded BMP named Icon.bmp (#181); scripts/New-WindowIcon.ps1 makes it. -->
+    <EmbeddedResource Include="..\..\..\assets\branding\icon.bmp" LogicalName="Icon.bmp" />
   </ItemGroup>
 </Project>

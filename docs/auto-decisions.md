@@ -533,3 +533,19 @@ labelled toggle, off by default.
 **Owner, 2026-11-27:** approved.
 
 - [x] Approved
+
+## #181: Window icon and title (owner request, 2026-11-27)
+
+The game window and taskbar showed MonoGame's default icon: MonoGame DesktopGL takes the window icon only from an embedded BMP resource named
+`Icon.bmp`, and the exe's `ApplicationIcon` is used by Explorer alone. The launcher's Avalonia windows set no icon either. The title showed
+technical details with the enum casing, for example `Ultima I - Overworld (Ega, slot 3)`.
+
+- **Icon.** The branding icon is embedded as `Icon.bmp` in the game (a 128 x 128, 32-bit BMP with alpha, made from `assets/branding/icon-256.png`
+  by `scripts/New-WindowIcon.ps1`) and as `LauncherIcon.ico` in the launcher, set on every launcher window.
+- **Title (owner pick: name and stage).** `WorldDomination Ultima I - <stage>`, with no adapter or slot: Character Selection, Character Generation,
+  Character Replacement, Save Error, Overworld, Space, Mondain; `(asset load error)` is appended when a stage's files cannot be loaded, and the bare
+  app name is shown before a stage is known. Message box titles use the same app name. One helper (`WindowTitle`) holds them.
+
+**Owner, 2026-11-27:** asked for this and picked the title form.
+
+- [x] Approved

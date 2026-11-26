@@ -110,7 +110,7 @@ public sealed partial class GameRunner
 
     private void StartMondain(OutTransfer departure)
     {
-        _host.SetTitle($"Ultima I - MONDAIN ({departure.Handoff.Adapter}, slot {departure.Handoff.Slot})");
+        _host.SetTitle(WindowTitle.For(WindowTitle.Mondain));
         try
         {
             var assets = MondainAssets.Load(departure.Handoff.Adapter, _readAsset);
@@ -130,7 +130,7 @@ public sealed partial class GameRunner
         {
             // The entry transfer remains pending. Do not roll back, resume, or retry every timer tick.
             Scene.MondainLoadError = ex.Message;
-            _host.SetTitle("Ultima I - MONDAIN asset load error");
+            _host.SetTitle(WindowTitle.LoadError(WindowTitle.Mondain));
         }
     }
 
@@ -144,7 +144,7 @@ public sealed partial class GameRunner
         _mondainEndingClock = null;
         _input.ResetMondain();
         RestartOutClock();
-        _host.SetTitle($"Ultima I - Overworld ({loss.Outlook.Handoff.Adapter}, slot {loss.Outlook.Handoff.Slot})");
+        _host.SetTitle(WindowTitle.For(WindowTitle.Overworld));
         _host.Redraw();
     }
 

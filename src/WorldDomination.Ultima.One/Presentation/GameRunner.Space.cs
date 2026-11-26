@@ -21,7 +21,7 @@ public sealed partial class GameRunner
         if (Scene.SpaceLiftOff is null)
         {
             Scene.SpaceLiftOff = new();
-            _host.SetTitle("Ultima I - SPACE");
+            _host.SetTitle(WindowTitle.For(WindowTitle.Space));
         }
         else if (Clock.BiosTicksSince(_spaceClock) < Scene.SpaceLiftOff.WaitTicks)
         {
@@ -289,7 +289,7 @@ public sealed partial class GameRunner
                 return;
             }
 
-            _host.SetTitle($"Ultima I - SPACE ({handoff.Adapter}, slot {handoff.Slot})");
+            _host.SetTitle(WindowTitle.For(WindowTitle.Space));
             _spaceClock = Clock.Timestamp;
             SpacePolls = 0;
             Scene.Space?.BeginPoll(_input.ReadSpaceKey);
@@ -298,7 +298,7 @@ public sealed partial class GameRunner
         {
             // Keep the pending transfer and do not retry per timer tick or silently resume OUT.
             Scene.SpaceLoadError = ex.Message;
-            _host.SetTitle("Ultima I - SPACE asset load error");
+            _host.SetTitle(WindowTitle.LoadError(WindowTitle.Space));
             _input.ClearSpaceKeys();
         }
 
@@ -330,7 +330,7 @@ public sealed partial class GameRunner
             overworld.Notice("Landed."); // Host-only: DOS has no text for the return from SPACE.
         }
 
-        _host.SetTitle($"Ultima I - Overworld ({returned.Handoff.Adapter}, slot {returned.Handoff.Slot})");
+        _host.SetTitle(WindowTitle.For(WindowTitle.Overworld));
         _host.Redraw();
     }
 }

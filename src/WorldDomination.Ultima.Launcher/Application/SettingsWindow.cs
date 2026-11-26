@@ -27,6 +27,7 @@ internal sealed class SettingsWindow : Window
         _port.Text = "Loading...";
         _save.IsEnabled = false;
         Title = $"Settings - {title}";
+        Icon = LauncherIcon.Window;
         Width = 560;
         SizeToContent = SizeToContent.Height;
         CanResize = false;

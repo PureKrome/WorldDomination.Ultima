@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Options;
 using WorldDomination.Ultima.One.Domain.Saves;
+using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.Application;
 
@@ -31,7 +32,7 @@ internal static partial class Program
 
         if (args is ["--help"])
         {
-            new SdlHostDialogs().ShowInformation("Ultima I", Usage);
+            new SdlHostDialogs().ShowInformation(WindowTitle.AppName, Usage);
             return 0;
         }
 
@@ -47,7 +48,7 @@ internal static partial class Program
             var files = GameFileInspection.Inspect(directory);
             if (!files.IsOk)
             {
-                new SdlHostDialogs().ShowError("Ultima I - startup error", files.ToMessage());
+                new SdlHostDialogs().ShowError($"{WindowTitle.AppName} - startup error", files.ToMessage());
                 return 1;
             }
 
@@ -62,7 +63,7 @@ internal static partial class Program
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            new SdlHostDialogs().ShowError("Ultima I - startup error", $"{ex.Message}\n\n{Usage}");
+            new SdlHostDialogs().ShowError($"{WindowTitle.AppName} - startup error", $"{ex.Message}\n\n{Usage}");
             return 1;
         }
     }
