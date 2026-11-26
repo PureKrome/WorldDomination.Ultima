@@ -342,15 +342,15 @@ public sealed class SlotSidecarTests : IDisposable
             storage.CaptureReplacement(1));
         var sidecar = storage.ReadSidecar(1, new PlayerRecord(replacement));
 
-        // Assert.
-        File.Exists(path).ShouldBeFalse();
+        // Assert. A fresh, empty sidecar is written for the new character (#160).
+        AssertEmptySidecar(path, Name, PlayerRecordFixture.Seed);
         File.ReadAllText(path + ".bak").ShouldBe(written);
         File.ReadAllBytes(RecordPath(storage, 1) + ".bak").ShouldBe(original);
         sidecar.QuestHistory.ShouldBeEmpty();
     }
 
     [Fact]
-    public void WriteSlot_NewCharacterInEmptySlot_LeavesStraySidecarAlone()
+    public void WriteSlot_NewCharacterInEmptySlot_OverwritesStraySidecarWithAnEmptyOne()
     {
         // Arrange.
         var storage = CreateStorage();
@@ -362,8 +362,31 @@ public sealed class SlotSidecarTests : IDisposable
         storage.WriteSlot(2, new PlayerRecord(PlayerRecordFixture.Create()), SlotWriteDisposition.CreateNew);
 
         // Assert.
-        File.ReadAllText(path).ShouldBe(stray);
+        AssertEmptySidecar(path, Name, PlayerRecordFixture.Seed);
+        File.ReadAllText(path + ".bak").ShouldBe(stray);
         storage.ReadSidecar(2, new PlayerRecord(PlayerRecordFixture.Create())).QuestHistory.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WriteSlot_NewCharacterInEmptySlot_CreatesAnEmptySidecar()
+    {
+        // Arrange.
+        var storage = CreateStorage();
+        string path = SidecarPath(storage, 2);
+
+        // Act.
+        storage.WriteSlot(2, new PlayerRecord(PlayerRecordFixture.Create()), SlotWriteDisposition.CreateNew);
+
+        // Assert.
+        AssertEmptySidecar(path, Name, PlayerRecordFixture.Seed);
+        File.Exists(path + ".bak").ShouldBeFalse();
+    }
+
+    private static void AssertEmptySidecar(string path, string name, ushort seed)
+    {
+        SlotSidecar.Parse(File.ReadAllBytes(path), new SlotIdentity(name, seed), out var sidecar).ShouldBe(SidecarStatus.Usable);
+        sidecar!.QuestHistory.ShouldBeEmpty();
+        JsonNode.Parse(File.ReadAllText(path))!.AsObject().Select(p => p.Key).ShouldBe(["schemaVersion", "identity"]);
     }
 
     [Theory]

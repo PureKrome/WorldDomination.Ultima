@@ -100,7 +100,8 @@ public sealed class PlayerSlotStorageTests : IDisposable
         string[] installEntries = Directory.GetFileSystemEntries(Install);
 
         // Assert.
-        Path.GetFileName(activeEntries.ShouldHaveSingleItem()).ShouldBe("PLAYER4.U1");
+        // The record and its new, empty sidecar (#160).
+        activeEntries.Select(Path.GetFileName).Order(StringComparer.Ordinal).ShouldBe(["PLAYER4.U1", "PLAYER4.U1.json"]);
         name.ShouldBe("A");
         record.ShouldBeOfType<PlayerRecord>().Bytes.ToArray().ShouldBe(bytes);
         installEntries.ShouldBeEmpty();
@@ -174,7 +175,7 @@ public sealed class PlayerSlotStorageTests : IDisposable
         slotAfterSecond.ShouldBe(Bytes('C'));
         backupAfterSecond.ShouldBe(Bytes('B'));
         otherAfter.ShouldBe(Bytes('X'));
-        entryCount.ShouldBe(3);
+        entryCount.ShouldBe(5); // Slot, its .bak, the other slot, and the slot's sidecar with its .bak (#160).
     }
 
     [Fact]
@@ -208,6 +209,7 @@ public sealed class PlayerSlotStorageTests : IDisposable
         var storage = Open();
         storage.WriteSlot(1, new PlayerRecord(Bytes('A')), SlotWriteDisposition.CreateNew);
         string slot = Path.Combine(Active, "PLAYER1.U1");
+        string sidecarBefore = File.ReadAllText(slot + ".json");
         Exception? problem;
 
         // Act.
@@ -225,7 +227,9 @@ public sealed class PlayerSlotStorageTests : IDisposable
         slotAfter.ShouldBe(Bytes('A'));
         // The old record was staged as backup before the OS denied replacing the slot.
         backupAfter.ShouldBe(Bytes('A'));
-        entryCount.ShouldBe(2);
+        // The sidecar was rolled back to its pre-write content; both files keep their .bak (#160).
+        File.ReadAllText(slot + ".json").ShouldBe(sidecarBefore);
+        entryCount.ShouldBe(4);
     }
 
     [Fact]

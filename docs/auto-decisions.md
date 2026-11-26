@@ -239,6 +239,7 @@ The sidecar (`PLAYERn.U1.json`) follows U1-15. These finer points had no rule, s
 - Corrupt: it is overwritten and is now clean.
 - Old, bad, unknown or newer schema: it is overwritten and is now up to date.
 - A foreign identity is overwritten too.
+- Creating a character (in an empty slot or as a replacement) writes the record and an empty sidecar together, overwriting any existing sidecar (owner, 2026-11-26).
 
 Reading still never changes the file. The overwrite keeps the old file as `PLAYERn.U1.json.bak`, under the same U1-07 rule as every save. A file the OS will not open (locked, access denied, or a directory) still cannot be replaced, so it is skipped and the record still saves, as before. U1-15, formats.md, game-files.md and enhancements.md are updated to match.
 
@@ -246,7 +247,7 @@ Reading still never changes the file. The overwrite keeps the old file as `PLAYE
 
 **E. Two-file atomicity is best effort** (picked). A crash between the sidecar publish and the record rename leaves a newer sidecar beside the older record; both share the identity, so it is harmless. True atomicity across two files is not available on the file system.
 
-**F. A locked or unreadable old sidecar on character replacement is left in place** (picked) rather than blocking the replacement. It is ignored by identity mismatch.
+**F. A locked or unreadable old sidecar on character replacement is left in place** (picked) rather than blocking the replacement. Since the owner ruling it is the only case where no empty sidecar is written: the OS will not let the file be replaced, so it is skipped and the record still saves. A new character normally has a different seed word, so the old file is then ignored by identity mismatch, and the next `Q` overwrites it once it can be opened.
 
 - [x] A and C replaced by the owner ruling above; B, D, E and F still pending approval
 

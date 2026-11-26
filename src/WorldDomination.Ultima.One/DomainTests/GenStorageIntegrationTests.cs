@@ -66,7 +66,7 @@ public sealed class GenStorageIntegrationTests : IDisposable
         hitPoints.ShouldBe(150);
         moveResult.ShouldBe(OutMoveResult.Moved);
         after.ShouldBe(before);
-        entryCount.ShouldBe(2);
+        entryCount.ShouldBe(3); // Malformed slot 1, new slot 2 and its empty sidecar (#160).
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class GenStorageIntegrationTests : IDisposable
         saveProblem.ShouldNotBeNull().ShouldContain("confirmed save slot changed");
         active.ShouldBe(arrived);
         backup.ShouldBe(new byte[] { 3 });
-        entryCount.ShouldBe(5);
+        entryCount.ShouldBe(6); // Four slots, slot 3's .bak, and the sidecar the other storage wrote (#160).
     }
 
     [Fact]

@@ -96,9 +96,9 @@ public sealed partial class PlayerSlotStorage(string activeDirectory, string ins
 
     /// <summary>Commits the record or reports an error by throwing; never retries in another directory.</summary>
     /// <remarks>
-    /// ReplaceConfirmed requires the snapshot that was shown and approved by the player. With no
-    /// <paramref name="sidecar"/> (a new or replaced character) any existing sidecar is retired to its
-    /// <c>.bak</c>, so the slot starts fresh; with one, it is written beside the record (U1-15).
+    /// ReplaceConfirmed requires the snapshot that was shown and approved by the player. The sidecar is always
+    /// written beside the record (U1-15, #160): with no <paramref name="sidecar"/> (a new or replaced character) an
+    /// empty one with the record's identity, overwriting any existing file, which is kept as the <c>.bak</c>.
     /// </remarks>
     public void WriteSlot(int slot, PlayerRecord record, SlotWriteDisposition disposition,
         SlotReplacementSnapshot? approved = null, SlotSidecar? sidecar = null)
@@ -146,7 +146,7 @@ public sealed partial class PlayerSlotStorage(string activeDirectory, string ins
 
             string? stagedRecord = null;
             string? stagedBackup = null;
-            using var companion = new SidecarCommit(this, identity, name, sidecar, replacing: existing is not null);
+            using var companion = new SidecarCommit(this, identity, name, sidecar ?? SlotSidecar.Create(SlotIdentity.From(record)));
             try
             {
                 using (var stream = CreateTemporary(out stagedRecord))

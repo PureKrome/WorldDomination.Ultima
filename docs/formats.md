@@ -180,8 +180,9 @@ byte-identical. UTF-8 JSON, one object:
 - `dungeonMaps` (#164), ordered by last visit (the last entry is the most recent): `x`, `y` (the dungeon entrance on the overworld) and `level` 1 to 10, and `rows`, 11 strings of 11 characters (row = cell y, column = cell x, the 11 x 11 grid of [dungeon levels](#dungeon-levels-generated-in-memory-only)). Characters: `?` not seen, `.` open, `#` wall (a secret door not yet found is a wall), `D` door (a found secret door too), `^` ladder up, `v` ladder down. Chests, coffins, monsters and force fields are never stored. Recorded from every drawn view whatever the dungeon map setting. An entry this build cannot read (bad level, wrong row shape, a repeated level) is kept as it is on rewrite.
 - In a usable file, every other top-level property is an unknown section and is written back unchanged.
 - OUT `Q` writes it with the record, always replacing an existing file: staged, previous version kept as
-  `PLAYERn.U1.json.bak`. Only a file that cannot be opened (locked, denied, a directory) is skipped, so the record still saves. Replacing a character moves
-  the old sidecar to `.json.bak` and starts empty.
+  `PLAYERn.U1.json.bak`. Only a file that cannot be opened (locked, denied, a directory) is skipped, so the record still saves. Creating a character (new slot or
+  replacement) writes an empty sidecar (schema version and identity only) with the record, overwriting any existing
+  file, which is kept as `.json.bak` (#160).
 
 ### Editable fields and their bounds (port only)
 

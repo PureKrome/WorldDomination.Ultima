@@ -56,21 +56,19 @@ public sealed partial class PlayerSlotStorage
     {
         private readonly PlayerSlotStorage _storage;
         private readonly string _identityToken, _name, _backupName;
-        private readonly SlotSidecar? _sidecar;
+        private readonly SlotSidecar _sidecar;
         private readonly string? _existing;
-        private readonly bool _active, _replacing;
+        private readonly bool _active;
         private string? _stagedNew, _stagedBackup, _publishedBackup;
         private bool _committed;
 
-        internal SidecarCommit(PlayerSlotStorage storage, string identityToken, string recordName, SlotSidecar? sidecar,
-            bool replacing)
+        internal SidecarCommit(PlayerSlotStorage storage, string identityToken, string recordName, SlotSidecar sidecar)
         {
             _storage = storage;
             _identityToken = identityToken;
             _name = recordName + SlotSidecar.FileSuffix;
             _backupName = recordName + SidecarBackupSuffix;
             _sidecar = sidecar;
-            _replacing = replacing;
             try
             {
                 _existing = storage.FindFile(_name);
@@ -81,7 +79,7 @@ public sealed partial class PlayerSlotStorage
 
                 // Owner rule (#160): an existing sidecar is always overwritten, whatever its state (foreign, corrupt,
                 // unknown or newer schema). ReadSidecar already gave the caller a fresh sidecar for an unusable file,
-                // and the old file is kept as the .bak under the U1-07 rules.
+                // a new or replaced character gets an empty one, and the old file is kept as the .bak (U1-07).
                 _active = true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -92,21 +90,20 @@ public sealed partial class PlayerSlotStorage
             }
         }
 
-        // Retiring (a replaced character, no sidecar given) has work only when a file exists, whoever it belongs to:
-        // a replaced character must not inherit it, and it is kept as the previous version.
-        private bool Retiring => _sidecar is null && _existing is not null && _replacing;
-        private bool Writing => _sidecar is not null && _active;
-
         internal void Stage()
         {
-            if (Writing)
+            if (!_active)
             {
-                using var stream = _storage.CreateTemporary(out _stagedNew);
-                stream.Write(_sidecar!.ToUtf8());
+                return;
+            }
+
+            using (var stream = _storage.CreateTemporary(out _stagedNew))
+            {
+                stream.Write(_sidecar.ToUtf8());
                 stream.Flush(flushToDisk: true);
             }
 
-            if ((Writing || Retiring) && _existing is not null)
+            if (_existing is not null)
             {
                 using var source = File.OpenRead(_existing);
                 using var destination = _storage.CreateTemporary(out _stagedBackup);
@@ -117,7 +114,7 @@ public sealed partial class PlayerSlotStorage
 
         internal void Publish()
         {
-            if (!Writing && !Retiring)
+            if (!_active)
             {
                 return;
             }
@@ -132,15 +129,8 @@ public sealed partial class PlayerSlotStorage
             }
 
             _committed = true;
-            if (Writing)
-            {
-                File.Move(_stagedNew!, _existing ?? Path.Combine(_storage.ActiveDirectory, _name), overwrite: _existing is not null);
-                _stagedNew = null;
-            }
-            else
-            {
-                File.Delete(_existing!);
-            }
+            File.Move(_stagedNew!, _existing ?? Path.Combine(_storage.ActiveDirectory, _name), overwrite: _existing is not null);
+            _stagedNew = null;
         }
 
         /// <summary>Puts the pre-write sidecar state back after the record rename failed. Best effort.</summary>

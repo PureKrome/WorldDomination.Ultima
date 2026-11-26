@@ -355,11 +355,11 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
   read, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map; the next Q
   overwrites it.
 - **Lifecycle:** follows [U1-07](decisions.md#u1-07-m1-save-storage). Written with the same
-  temporary-file-then-replace method, alongside the record on OUT `Q`. Replacing a character in a slot
-  starts a fresh sidecar, keeping the old one with the retained previous record version. Manual copy
-  means copying both files.
+  temporary-file-then-replace method, alongside the record on OUT `Q`. Creating a character (in an
+  empty slot or as a replacement) writes an empty sidecar with the record, overwriting any existing file and keeping
+  it as the `.bak` (#160). Manual copy means copying both files.
 - **Optional:** a slot without a sidecar loads normally; the features start empty.
-- **Status (#160):** the file, identity check, staged write with `.bak` and fresh-start-on-replace are in the Domain
+- **Status (#160):** the file, identity check, staged write with `.bak` and the empty sidecar written at creation are in the Domain
   (`SlotSidecar`, `PlayerSlotStorage`), format in [formats.md](formats.md#slot-sidecar-playernu1json-port-only). The
   `questHistory` (#160) and `dungeonMaps` (#164) sections are written. Decisions the issue left open: Q always overwrites an
   existing sidecar, whatever its state (foreign, corrupt, unknown or newer schema), keeping the old file as the `.bak`
