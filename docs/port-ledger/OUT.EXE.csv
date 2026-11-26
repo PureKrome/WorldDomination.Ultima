@@ -98,9 +98,9 @@ address,size,name,status,port,note
 1000:45c8,58,seed_dungeon_layout,ported,DungeonLevel..ctor,reseed entranceX*5+Y*3+level*17+seed
 1000:4602,351,spawn_dungeon_monster,ported,"DungeonRun.Spawn,DungeonRun.Populate",
 1000:4761,727,generate_dungeon_level,ported,"DungeonLevel..ctor,DungeonRun.Generate","terrain, blocks, clock-seeded items, ladders, 3 spawns"
-1000:4a38,66,turn_around,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn around'
-1000:4a82,66,turn_left,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn left'
-1000:4acc,66,turn_right,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn right'
+1000:4a38,66,turn_around,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn around'; the opt-in freeTurning option (#179) skips the monster pass (8ceb) after it
+1000:4a82,66,turn_left,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn left'; the opt-in freeTurning option (#179) skips the monster pass (8ceb) after it
+1000:4acc,66,turn_right,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn right'; the opt-in freeTurning option (#179) skips the monster pass (8ceb) after it
 1000:4b16,93,move_forward,ported,"DungeonRun.Forward,OutSession.NavigateDungeon",sound 0 on block; 'Forward - path blocked!'
 1000:4b73,53,dungeon_move,ported,"OutSession.NavigateDungeon,InputRouter.ToDungeonCommand",
 1000:4bb0,38,enter_dungeon,ported,"OutSession.TryEnterDungeon,DungeonRun..ctor","level 1 (1,1) facing south bonus 0"
@@ -192,7 +192,7 @@ address,size,name,status,port,note
 1000:8a04,197,dungeon_monster_step,ported,DungeonRun.Step,Type-only move with HP left behind (bugs_and_differences.md #3: Kept)
 1000:8ac9,343,dungeon_monsters_act,ported,"DungeonRun.Act,DungeonRun.Chase",Column-major scan; distance<7 chase with carried step result; inner-loop break on death
 1000:8c20,203,FUN_1000_8c20,ported,OutSurvival.Resurrect,Random(3..23)-13 offsets with clamp; same-continent grass/woods; port guards nonterminating loop
-1000:8ceb,51,monsters_act,ported,OutSession.AfterCommand,"Overworld, dungeon, town and castle branches dispatched"
+1000:8ceb,51,monsters_act,ported,OutSession.AfterCommand,"Overworld, dungeon, town and castle branches dispatched; the dungeon branch is skipped after a turn when freeTurning is on (#179, port difference)"
 1000:8d1e,144,insert_disk_prompt,host,,Insert-diskette prompt; no disk swapping in the host; its extra add3 scroll before the two lines has no port path (#135)
 1000:8dae,415,main,ported,"OutSession.Start,OutSession.AfterCommand,OutSession.PollWithoutKey","Startup loads, seed, death check, 1500-poll Space, spawn<11, turn++, act, food; argv via OutHandoff"
 1000:908b,27,execl,host,OutSession.CaptureTransfer,execl to SPACE/MONDAIN replaced by in-process module handoff

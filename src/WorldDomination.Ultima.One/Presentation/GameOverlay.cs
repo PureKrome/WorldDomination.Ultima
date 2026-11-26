@@ -25,6 +25,9 @@ public sealed partial class GameOverlay
     /// <summary>The option id that lets the dungeon map show what the game hides (unfound secret doors, monsters on explored cells).</summary>
     public const string MapRevealsId = "mapReveals";
 
+    /// <summary>The option id of free turning: turning in a dungeon leaves the monsters waiting (opt-in, U1-12).</summary>
+    public const string FreeTurningId = "freeTurning";
+
     private readonly GameRunner _runner;
     private readonly OptionsDescriptor? _descriptor;
     private readonly SettingsWriter _writer;
@@ -105,6 +108,9 @@ public sealed partial class GameOverlay
 
     /// <summary>Gets a value indicating whether the dungeon map also shows unfound secret doors and the monsters on explored cells (<c>mapReveals</c>).</summary>
     public bool MapRevealsEnabled => IsOn(MapRevealsId);
+
+    /// <summary>Gets a value indicating whether free turning is on (the <c>freeTurning</c> option).</summary>
+    public bool FreeTurningEnabled => IsOn(FreeTurningId);
 
     /// <summary>Gets the pages Tab cycles through, in order: the options, then each page that is available.</summary>
     public IReadOnlyList<OverlayPage> Pages

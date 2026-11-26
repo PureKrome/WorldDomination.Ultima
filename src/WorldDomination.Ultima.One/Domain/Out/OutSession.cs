@@ -52,6 +52,12 @@ public sealed partial class OutSession
 
     internal event Action<int>? DungeonMonsterKilled;
     internal DungeonRun? ActiveDungeon => _dungeon;
+
+    /// <summary>
+    /// Gets or sets whether turning in a dungeon is free (the <c>freeTurning</c> option, an opt-in gameplay change under U1-12): when set, turning left,
+    /// right or around still counts as a turn and redraws the view, but the monsters neither move nor attack after it. Off (the DOS rule) by default.
+    /// </summary>
+    public bool FreeTurning { get; set; }
     internal InteriorVisit? ActiveInterior => _interior;
 
     /// <summary>The active OUT zone.</summary>
@@ -895,7 +901,7 @@ public sealed partial class OutSession
 
         if (result != DungeonCommandResult.StalledRoll)
         {
-            AfterCommand();
+            AfterCommand(monstersWait: FreeTurning && result == DungeonCommandResult.Turned);
         }
 
         return result;
@@ -907,7 +913,7 @@ public sealed partial class OutSession
         return DungeonCommandResult.Turned;
     }
 
-    private void AfterCommand(bool enteringInterior = false)
+    private void AfterCommand(bool enteringInterior = false, bool monstersWait = false)
     {
         // 9054–9075: check the zone after the command, not before it.
         _showPollTiles = false;
@@ -931,7 +937,12 @@ public sealed partial class OutSession
             // 0761 prints nothing for a gain capped to 0, so the prefix its caller printed stays open and the next text continues it.
             var dangling = _dungeon?.TakeOpenRow() ?? default;
             int firstNew = _turnMessages.Count;
-            _dungeon?.Act(_record, _turnMessages);
+            // The free turning option (U1-12, off by default) skips the monsters' moves and attacks after a turn; DOS always runs them.
+            if (!monstersWait)
+            {
+                _dungeon?.Act(_record, _turnMessages);
+            }
+
             if (_dungeon is { } active)
             {
                 // 9054: draw_dungeon_view runs after the monsters; 3ba5, 3bf5 and 3c13 print the visible

@@ -50,6 +50,10 @@ public sealed record GameSettings
     [JsonPropertyName("mapReveals")]
     public bool? MapReveals { get; init; }
 
+    /// <summary>Whether turning in a dungeon leaves the monsters waiting (an opt-in gameplay change), or null for the default (off: they act, as in DOS).</summary>
+    [JsonPropertyName("freeTurning")]
+    public bool? FreeTurning { get; init; }
+
     /// <summary>Whether the quest log panel is available in the overlay, or null for the default (off).</summary>
     [JsonPropertyName("questLog")]
     public bool? QuestLog { get; init; }

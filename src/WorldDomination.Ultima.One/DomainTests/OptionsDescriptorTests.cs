@@ -359,7 +359,7 @@ public sealed class OptionsDescriptorTests
         // Assert.
         var descriptor = result.ShouldBeOfType<DescriptorResult.Valid>().Descriptor;
         descriptor.Game.ShouldBe("ultima1");
-        descriptor.Options.Select(option => option.Id).ShouldBe(["gameDirectory", "video", "windowSize", "fullscreen", "scaling", "aspect", "volume", "mute", "dungeonMap", "mapReveals", "questLog", "creationInfo"]);
+        descriptor.Options.Select(option => option.Id).ShouldBe(["gameDirectory", "video", "windowSize", "fullscreen", "scaling", "aspect", "volume", "mute", "dungeonMap", "mapReveals", "freeTurning", "questLog", "creationInfo"]);
         foreach (var option in descriptor.Options)
         {
             names.ShouldContain(option.Id);

@@ -515,3 +515,19 @@ Mondain's resisted cast and the SPACE stat reads are traced but are not creation
 **Setting.** `creationInfo` (bool, default off, live; `GameSettings.CreationInfo`, `ultima1.options.json`). It is saved at once like the other overlay options.
 
 - [ ] Approved
+
+## Free turning (owner request, 2026-11-26)
+
+The owner asked for a setting so that turning does not move the monsters. In DOS every dungeon command, turns included, ends with the monster pass (the view at `9054`
+is drawn after it; ported as `DungeonRun.Act`), so a turn lets every monster in range step or attack. A gameplay change, so under U1-12 it is a separate,
+labelled toggle, off by default.
+
+- **Option.** `freeTurning` ("Free turning"), bool, live. Off is the DOS rule.
+- **What changes.** When on, turning left, right or around skips the monster pass only: no monster moves and none attacks. The turn still counts (the turn
+  counter advances), the view is redrawn and recorded, and the town and castle rules are untouched. Every other command (Forward, Pass, Search, Attack,
+  Climb, Open, Unlock, Cast) keeps the monster pass. The random stream differs from DOS while it is on, as the skipped pass draws no numbers.
+- **Host text (D3).** The option label `Free turning`.
+
+**Owner, 2026-11-27:** approved.
+
+- [x] Approved

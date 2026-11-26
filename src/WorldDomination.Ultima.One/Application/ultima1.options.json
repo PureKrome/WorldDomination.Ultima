@@ -93,6 +93,13 @@
       "default": false
     },
     {
+      "id": "freeTurning",
+      "label": "Free turning",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
+    },
+    {
       "id": "questLog",
       "label": "Quest log",
       "kind": "bool",
