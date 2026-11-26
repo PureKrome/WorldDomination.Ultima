@@ -85,7 +85,7 @@ public sealed class CharacterEditSidecarTests
     [InlineData("newer")]
     [InlineData("history")]
     [InlineData("seed")]
-    public void Edit_ASidecarThatIsNotThisCharacters_IsLeftUntouchedAndTheRecordIsStillSaved(string kind)
+    public void Edit_ASidecarThatIsNotThisCharacters_IsOverwrittenCleanAndTheRecordIsSaved(string kind)
     {
         // Arrange.
         string foreign = kind switch
@@ -105,9 +105,12 @@ public sealed class CharacterEditSidecarTests
         // Assert.
         result.ShouldBeOfType<CharacterEditResult.Applied>();
         BinaryPrimitives.ReadInt16LittleEndian(File.ReadAllBytes(path).AsSpan(0x28)).ShouldBe((short)321);
-        File.ReadAllText(path + ".json").ShouldBe(foreign);
-        File.Exists(path + ".json.bak").ShouldBeFalse();
-        storage.ReadSidecar(1, new PlayerRecord(File.ReadAllBytes(path))).QuestHistory.ShouldBeEmpty();
+        var record = new PlayerRecord(File.ReadAllBytes(path));
+        SlotSidecar.Parse(File.ReadAllBytes(path + ".json"), SlotIdentity.From(record), out var written)
+            .ShouldBe(SidecarStatus.Usable);
+        written!.QuestHistory.ShouldBeEmpty();
+        File.ReadAllText(path + ".json.bak").ShouldBe(foreign);
+        storage.ReadSidecar(1, record).QuestHistory.ShouldBeEmpty();
     }
 
     [Fact]

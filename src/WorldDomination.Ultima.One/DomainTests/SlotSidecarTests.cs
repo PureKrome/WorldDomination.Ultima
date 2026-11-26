@@ -60,16 +60,28 @@ public sealed class SlotSidecarTests : IDisposable
         after.ShouldBe(json);
     }
 
-    [Fact]
-    public void UpdateSlot_ForeignSidecar_WritesRecordAndLeavesForeignFileUntouched()
+    [Theory]
+    [InlineData("foreign")]
+    [InlineData("garbage")]
+    [InlineData("newerSchema")]
+    [InlineData("unknownSchema")]
+    [InlineData("badHistory")]
+    public void UpdateSlot_UnusableSidecar_IsOverwrittenWithACleanCurrentFile(string problem)
     {
         // Arrange.
         var storage = CreateStorage();
         byte[] original = PlayerRecordFixture.Create();
         Seed(storage, 1, original);
         string path = SidecarPath(storage, 1);
-        string foreign = Json("Someone Else", 9);
-        File.WriteAllText(path, foreign);
+        string old = problem switch
+        {
+            "foreign" => Json("Someone Else", 9, history: Entry(4)),
+            "garbage" => "{ not json",
+            "newerSchema" => Json(Name, PlayerRecordFixture.Seed, schema: 2, history: Entry(4)),
+            "unknownSchema" => Json(Name, PlayerRecordFixture.Seed, schema: 0, history: Entry(4)),
+            _ => Json(Name, PlayerRecordFixture.Seed, history: "\"oops\"")
+        };
+        File.WriteAllText(path, old);
         var occupant = storage.CaptureReplacement(1);
         byte[] next = (byte[])original.Clone();
         next[^1] ^= 1;
@@ -81,8 +93,12 @@ public sealed class SlotSidecarTests : IDisposable
 
         // Assert.
         File.ReadAllBytes(RecordPath(storage, 1)).ShouldBe(next);
-        File.ReadAllText(path).ShouldBe(foreign);
-        File.Exists(path + ".bak").ShouldBeFalse();
+        sidecar.QuestHistory.ShouldBe([new QuestHistoryEntry(1, QuestReward.Strength, 3, 5)]);
+        SlotSidecar.Parse(File.ReadAllBytes(path), new SlotIdentity(Name, PlayerRecordFixture.Seed), out var written)
+            .ShouldBe(SidecarStatus.Usable);
+        written!.QuestHistory.ShouldBe([new QuestHistoryEntry(1, QuestReward.Strength, 3, 5)]);
+        ((int)JsonNode.Parse(File.ReadAllText(path))!["schemaVersion"]!).ShouldBe(1);
+        File.ReadAllText(path + ".bak").ShouldBe(old);
     }
 
     [Fact]

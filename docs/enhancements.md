@@ -348,12 +348,12 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
 
 - **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
 - **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
-  (`dungeonMaps`, `questHistory`). Unknown sections are kept on rewrite, so newer files survive older
-  builds.
+  (`dungeonMaps`, `questHistory`). Unknown sections in a usable file are kept on rewrite.
 - **Identity check:** the character's name and the record's seed word (offset `0x32`), which is set
   at creation and differs between characters ([formats.md](formats.md)). Nothing writes
-  the seed after creation (traced in OUT, GEN, SPACE and MONDAIN: [formats.md](formats.md#the-seed-word-is-written-only-at-creation-trace)). If the identity does not match the slot, the sidecar is ignored, not
-  deleted, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map.
+  the seed after creation (traced in OUT, GEN, SPACE and MONDAIN: [formats.md](formats.md#the-seed-word-is-written-only-at-creation-trace)). If the identity does not match the slot, the sidecar is ignored when
+  read, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map; the next Q
+  overwrites it.
 - **Lifecycle:** follows [U1-07](decisions.md#u1-07-m1-save-storage). Written with the same
   temporary-file-then-replace method, alongside the record on OUT `Q`. Replacing a character in a slot
   starts a fresh sidecar, keeping the old one with the retained previous record version. Manual copy
@@ -361,9 +361,9 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
 - **Optional:** a slot without a sidecar loads normally; the features start empty.
 - **Status (#160):** the file, identity check, staged write with `.bak` and fresh-start-on-replace are in the Domain
   (`SlotSidecar`, `PlayerSlotStorage`), format in [formats.md](formats.md#slot-sidecar-playernu1json-port-only). The
-  `questHistory` (#160) and `dungeonMaps` (#164) sections are written. Decisions the issue left open: a sidecar that
-  is foreign, unreadable or from a newer schema is left exactly as it is, so Q does not write one for that slot (history
-  for that session is lost on exit); Q always writes the sidecar, even with no history, so the identity is on file.
+  `questHistory` (#160) and `dungeonMaps` (#164) sections are written. Decisions the issue left open: Q always overwrites an
+  existing sidecar, whatever its state (foreign, corrupt, unknown or newer schema), keeping the old file as the `.bak`
+  (owner, 2026-11-26); Q always writes the sidecar, even with no history, so the identity is on file.
 
 ### Open questions
 

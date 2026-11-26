@@ -8,15 +8,15 @@ internal enum SidecarStatus
 {
     Usable,
 
-    /// <summary>The file belongs to another character; leave it alone.</summary>
+    /// <summary>The file belongs to another character; ignore it when reading (the next save overwrites it).</summary>
     IdentityMismatch,
 
-    /// <summary>Not JSON in the expected shape, or a newer schema than this build understands; leave it alone.</summary>
+    /// <summary>Not JSON in the expected shape, or a schema this build does not understand; ignore it when reading (the next save overwrites it).</summary>
     Unreadable
 }
 
 /// <summary>The per-slot companion file <c>PLAYERn.U1.json</c> (U1-15): data the 820-byte record has no room for.</summary>
-/// <remarks>Sections other than the ones this build knows are kept verbatim so newer files survive older builds.</remarks>
+/// <remarks>In a usable file, sections other than the ones this build knows are kept verbatim on rewrite.</remarks>
 public sealed class SlotSidecar
 {
     public const int SchemaVersion = 1;

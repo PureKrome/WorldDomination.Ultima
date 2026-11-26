@@ -76,13 +76,13 @@ public sealed partial class PlayerSlotStorage
                 _existing = storage.FindFile(_name);
                 if (_existing is not null)
                 {
-                    using var probe = File.OpenRead(_existing); // Locked or denied: not ours to touch.
+                    using var probe = File.OpenRead(_existing); // Locked or denied: cannot be replaced, so skip it.
                 }
 
-                // A file we cannot use belongs to someone else (or a newer build): never touch it.
-                _active = _existing is null
-                    || sidecar is null
-                    || TryReadSidecar(_existing, sidecar.Identity, out _) == SidecarStatus.Usable;
+                // Owner rule (#160): an existing sidecar is always overwritten, whatever its state (foreign, corrupt,
+                // unknown or newer schema). ReadSidecar already gave the caller a fresh sidecar for an unusable file,
+                // and the old file is kept as the .bak under the U1-07 rules.
+                _active = true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

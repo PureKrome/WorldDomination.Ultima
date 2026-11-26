@@ -222,16 +222,25 @@ The M2/M3 plan was filed as #150 to #165. These picks unblock it.
 
 The sidecar (`PLAYERn.U1.json`) follows U1-15. These finer points had no rule, so the agent picked:
 
-**A. Foreign, unreadable or newer-schema sidecar when the player presses `Q`**
+**A. Foreign, unreadable or newer-schema sidecar when the player presses `Q`** (superseded by the owner ruling below)
 
-- **a. Never touch it; skip writing a sidecar. The record still saves, but that session's quest history is lost.** (picked)
+- ~~a. Never touch it; skip writing a sidecar. The record still saves, but that session's quest history is lost.~~ (picked overnight, superseded)
 - b. Move it to `.json.bak` and write a fresh one (could overwrite an older `.bak`).
 
-**Why a:** U1-15 says a mismatched sidecar is "ignored, never deleted"; b risks losing the older backup.
+**Why a (superseded):** U1-15 then said a mismatched sidecar is "ignored, never deleted"; b risks losing the older backup.
 
 **B. `Q` always writes a sidecar, even with no history** (picked), so the identity is on file from the first save. Alternative: write only once there is data.
 
-**C. A `schemaVersion` above 1 is treated as unreadable and left alone** (picked). Alternative: read the known sections of a newer file and keep the rest.
+**C. ~~A `schemaVersion` above 1 is treated as unreadable and left alone~~** (picked overnight, superseded by the owner ruling below). Alternative: read the known sections of a newer file and keep the rest.
+
+**Owner ruling (2026-11-26), replacing A and C:** `Q` always overwrites an existing sidecar, whatever its state.
+
+- Missing: a new file is written.
+- Corrupt: it is overwritten and is now clean.
+- Old, bad, unknown or newer schema: it is overwritten and is now up to date.
+- A foreign identity is overwritten too.
+
+Reading still never changes the file. The overwrite keeps the old file as `PLAYERn.U1.json.bak`, under the same U1-07 rule as every save. A file the OS will not open (locked, access denied, or a directory) still cannot be replaced, so it is skipped and the record still saves, as before. U1-15, formats.md, game-files.md and enhancements.md are updated to match.
 
 **D. Quest history entry shape: `{castle, reward: "strength" | "gem", value, turns}`** (picked). For strength, `value` is the points gained; for a gem, the continent index. The issue gave no shape.
 
@@ -239,7 +248,7 @@ The sidecar (`PLAYERn.U1.json`) follows U1-15. These finer points had no rule, s
 
 **F. A locked or unreadable old sidecar on character replacement is left in place** (picked) rather than blocking the replacement. It is ignored by identity mismatch.
 
-- [ ] Approved (A to F)
+- [x] A and C replaced by the owner ruling above; B, D, E and F still pending approval
 
 ## Port differences recorded overnight
 
