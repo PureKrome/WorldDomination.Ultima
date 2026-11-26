@@ -86,6 +86,13 @@
       "default": false
     },
     {
+      "id": "mapReveals",
+      "label": "Map reveals",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
+    },
+    {
       "id": "questLog",
       "label": "Quest log",
       "kind": "bool",

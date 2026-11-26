@@ -22,6 +22,39 @@ public sealed partial class OutSession
     /// <returns>The name.</returns>
     public static string DungeonName(int x, int y) => OutData.LocationNames[OutData.LocationAt((x, y))];
 
+    /// <summary>
+    /// The monsters on the current dungeon level, with their cells and their type (the index of the DS:3930 name table; 11 is the mimic),
+    /// in map coordinates; empty outside a dungeon. Invisible ones are included. For the map's "reveals" option only: reading it changes nothing.
+    /// </summary>
+    public IReadOnlyList<(int X, int Y, int Type)> DungeonMonsters
+    {
+        get
+        {
+            List<(int X, int Y, int Type)> monsters = [];
+            if (_dungeon is { } dungeon)
+            {
+                for (int y = 0; y < DungeonMap.Size; y++)
+                {
+                    for (int x = 0; x < DungeonMap.Size; x++)
+                    {
+                        int type = dungeon.Grid.MonsterAt((x, y));
+                        if (type != DungeonLevel.Empty)
+                        {
+                            monsters.Add((x, y, type));
+                        }
+                    }
+                }
+            }
+
+            return monsters;
+        }
+    }
+
+    /// <summary>The name the game prints for a dungeon monster type (DS:3930, "Mimic" for type 11), for the map legend.</summary>
+    /// <param name="type">The type, as in <see cref="DungeonMonsters"/>.</param>
+    /// <returns>The name.</returns>
+    public static string DungeonMonsterName(int type) => DungeonData.PrintedName(type);
+
     /// <summary>The level label as the game prints it (DS:0883 with the level), without the padding.</summary>
     /// <param name="level">The level, 1 to 10.</param>
     /// <returns>The text.</returns>

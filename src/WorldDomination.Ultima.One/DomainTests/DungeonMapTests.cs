@@ -88,7 +88,7 @@ public sealed class DungeonMapTests : IDisposable
         seen[(1, 3)].ShouldBe(DungeonMapFeature.Open);
         seen[(1, 4)].ShouldBe(DungeonMapFeature.Open);
         seen.Keys.ShouldNotContain((1, 5)); // A visible monster stops the view like a wall.
-        Enum.GetValues<DungeonMapFeature>().Select(feature => feature.ToString()).ShouldBe(["Unseen", "Open", "Wall", "Door", "LadderUp", "LadderDown"]);
+        Enum.GetValues<DungeonMapFeature>().Select(feature => feature.ToString()).ShouldBe(["Unseen", "Open", "Wall", "Door", "LadderUp", "LadderDown", "SecretDoor", "FoundSecretDoor"]);
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class DungeonMapTests : IDisposable
 
 
     [Fact]
-    public void Mark_SecretDoor_ShowsAsAWallUntilItIsFoundAndThenStaysADoor()
+    public void Mark_SecretDoor_IsStoredAsHiddenUntilFoundAndThenStaysFound()
     {
         // Arrange. The level is generated again on every visit, so the secret door is hidden again the second time.
         var book = new DungeonMapBook();
@@ -237,9 +237,65 @@ public sealed class DungeonMapTests : IDisposable
 
         // Assert.
         found.ShouldBeTrue();
-        before.ShouldBe(DungeonMapFeature.Wall);
-        after.ShouldBe(DungeonMapFeature.Door);
-        book.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.Door);
+        before.ShouldBe(DungeonMapFeature.SecretDoor);
+        after.ShouldBe(DungeonMapFeature.FoundSecretDoor);
+        book.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.FoundSecretDoor);
+    }
+
+    [Fact]
+    public void Mark_MapsFromBeforeSecretDoorsWereStored_UpgradeOnTheNextSighting()
+    {
+        // Arrange. An older map held a found secret door as a door and an unfound one as a wall.
+        var map = new DungeonMapBook();
+        _ = map.Record(48, 11, 1, [(2, 1, DungeonMapFeature.Door), (3, 1, DungeonMapFeature.Wall)]);
+
+        // Act. The level is generated again, so both are hidden secret doors when seen now.
+        _ = map.Record(48, 11, 1, [(2, 1, DungeonMapFeature.SecretDoor), (3, 1, DungeonMapFeature.SecretDoor)]);
+
+        // Assert.
+        map.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.FoundSecretDoor);
+        map.Maps[0].At(3, 1).ShouldBe(DungeonMapFeature.SecretDoor);
+    }
+
+    [Fact]
+    public void ToUtf8_Parse_SecretDoorsRoundTripAsLowerAndUpperS()
+    {
+        // Arrange.
+        var identity = new SlotIdentity("QA Walker", 7);
+        var sidecar = SlotSidecar.Create(identity);
+        _ = sidecar.RecordDungeonCells(48, 11, 2, [(2, 1, DungeonMapFeature.SecretDoor), (3, 1, DungeonMapFeature.SecretDoor), (3, 1, DungeonMapFeature.Door)]);
+
+        // Act.
+        byte[] bytes = sidecar.ToUtf8();
+        _ = SlotSidecar.Parse(bytes, identity, out var reloaded);
+
+        // Assert.
+        string text = System.Text.Encoding.UTF8.GetString(bytes);
+        text.ShouldContain("??sS");
+        var map = reloaded!.DungeonMaps.ShouldHaveSingleItem();
+        map.At(2, 1).ShouldBe(DungeonMapFeature.SecretDoor);
+        map.At(3, 1).ShouldBe(DungeonMapFeature.FoundSecretDoor);
+    }
+
+    [Theory]
+    [InlineData(1, "Skeleton")]
+    [InlineData(11, "Mimic")]
+    [InlineData(24, "Balron")]
+    public void DungeonMonsterName_IsTheNameTheGamePrints(int type, string name) =>
+        OutSession.DungeonMonsterName(type).ShouldBe(name);
+
+    [Fact]
+    public void DungeonMonsters_InADungeon_ListsEachMonsterWithItsCellAndType()
+    {
+        // Arrange.
+        var (session, _, _) = StartInDungeon();
+
+        // Act.
+        var monsters = session.DungeonMonsters;
+
+        // Assert. Every listed monster is inside the grid with a type from the name table.
+        monsters.ShouldAllBe(monster => monster.X >= 0 && monster.X < DungeonMap.Size && monster.Y >= 0 && monster.Y < DungeonMap.Size);
+        monsters.ShouldAllBe(monster => monster.Type >= 0 && monster.Type < 25);
     }
 
     [Fact]

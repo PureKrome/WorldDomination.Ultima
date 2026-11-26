@@ -36,6 +36,13 @@ public sealed partial class InputRouter(IInputHost host)
             return true;
         }
 
+        // F11 and F12 hide or show the side panel's map and quest log; DOS ignores both keys, so no program misses them.
+        if (Panel is not null && Panel.PressKey(key))
+        {
+            host.Redraw();
+            return true;
+        }
+
         if (host.Out is { } outSession)
         {
             if (outSession.PendingSpaceDeparture is not null)
@@ -86,6 +93,9 @@ public sealed partial class InputRouter(IInputHost host)
 
     /// <summary>Gets or sets the in-game overlay, or null when the host has none (the key then reaches the programs as it always did).</summary>
     public GameOverlay? Overlay { get; set; }
+
+    /// <summary>Gets or sets the side panel whose parts F11 and F12 hide or show, or null when the host has none.</summary>
+    public SidePanel? Panel { get; set; }
 
     /// <summary>
     /// Gets whether the overlay key is typed text rather than the overlay key right now: only GEN's character name entry

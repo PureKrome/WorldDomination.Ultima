@@ -46,6 +46,10 @@ public sealed record GameSettings
     [JsonPropertyName("dungeonMap")]
     public bool? DungeonMap { get; init; }
 
+    /// <summary>Whether the dungeon map also shows what the game hides (unfound secret doors, monsters on explored cells), or null for the default (off).</summary>
+    [JsonPropertyName("mapReveals")]
+    public bool? MapReveals { get; init; }
+
     /// <summary>Whether the quest log panel is available in the overlay, or null for the default (off).</summary>
     [JsonPropertyName("questLog")]
     public bool? QuestLog { get; init; }

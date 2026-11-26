@@ -9,15 +9,21 @@ public enum DungeonMapFeature : byte
     /// <summary>Open floor. Force fields, chests, coffins and monsters are not remembered, so a cell holding one shows as open.</summary>
     Open,
 
-    /// <summary>A wall. A secret door not yet found is drawn as a wall by the game and is remembered as one.</summary>
+    /// <summary>A wall.</summary>
     Wall,
 
-    /// <summary>A door, including a secret door once it has been found.</summary>
+    /// <summary>A door (an ordinary one; a secret door once found is <see cref="FoundSecretDoor"/>).</summary>
     Door,
 
     /// <summary>A ladder up.</summary>
     LadderUp,
 
     /// <summary>A ladder down.</summary>
-    LadderDown
+    LadderDown,
+
+    /// <summary>A secret door not yet found: the game draws it as a wall, and the map shows it as one unless the map reveals hidden things.</summary>
+    SecretDoor,
+
+    /// <summary>A secret door that has been found (with the I command); it stays found on later visits, when the game hides it again.</summary>
+    FoundSecretDoor
 }

@@ -47,8 +47,10 @@ public sealed class DungeonMap
     internal bool Matches(int entranceX, int entranceY, int level) =>
         EntranceX == entranceX && EntranceY == entranceY && Level == level;
 
-    // A wall never replaces a door: a secret door that was found stays a door, even though the level is generated again on the next
-    // visit with the door hidden. Nothing else changes a fixed cell, so the latest sighting wins.
+    // A found secret door stays found, even though the level is generated again on the next visit with the door hidden. A cell seen
+    // both as a secret door and as a door is a secret door that was found (I turns it into a door). Maps written before secret doors
+    // were stored hold a found one as a door and an unfound one as a wall, so a wall never replaces a door. Nothing else changes a
+    // fixed cell, so otherwise the latest sighting wins.
     internal bool Mark(int x, int y, DungeonMapFeature feature)
     {
         if (!InGrid(x, y) || feature == DungeonMapFeature.Unseen)
@@ -57,12 +59,19 @@ public sealed class DungeonMap
         }
 
         var current = _cells[y * Size + x];
-        if (current == feature || (current == DungeonMapFeature.Door && feature == DungeonMapFeature.Wall))
+        var next = (current, feature) switch
+        {
+            (DungeonMapFeature.FoundSecretDoor, _) => DungeonMapFeature.FoundSecretDoor,
+            (DungeonMapFeature.SecretDoor, DungeonMapFeature.Door) or (DungeonMapFeature.Door, DungeonMapFeature.SecretDoor) => DungeonMapFeature.FoundSecretDoor,
+            (DungeonMapFeature.Door, DungeonMapFeature.Wall) => DungeonMapFeature.Door,
+            _ => feature
+        };
+        if (next == current)
         {
             return false;
         }
 
-        _cells[y * Size + x] = feature;
+        _cells[y * Size + x] = next;
         return true;
     }
 

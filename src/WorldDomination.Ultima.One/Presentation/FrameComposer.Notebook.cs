@@ -7,11 +7,15 @@ public sealed partial class FrameComposer
 {
     // Host-only labels (D3, pending approval): the page titles, the empty-page word and the key help.
     private const string MapTitle = "DUNGEON MAP", QuestTitle = "QUEST LOG", NothingYet = "(none)";
-    private const string MapHelp = "Esc or ~: close and continue", QuestHelp = "Up/Down: scroll    Esc or ~: close and continue";
+    private const string CloseHelp = "Esc or ~: close and continue", ScrollHelp = "Up/Down: scroll";
 
     // The map is drawn as pixels on a grid of CellPixels squares, under these text lines: the title, a blank, the caption, the facing.
-    private const int CellPixels = 16, MapFirstLine = 4, MapLines = DungeonMap.Size * CellPixels / PixelBuffer.CellSize;
+    private const int CellPixels = 16, MapPixels = DungeonMap.Size * CellPixels, MapFirstLine = 4, MapLines = MapPixels / PixelBuffer.CellSize;
     private const int FloorColor = 0x000066, WallColor = 0xaaaaaa, DoorColor = 0xaa5500, LadderColor = 0x55ff55, PlayerColor = 0xffff55;
+
+    // A secret door is an S (host-only, D3): grey on dark grey while hidden (shown only when the map reveals), white on the door colour once found.
+    private const char SecretLetter = 'S';
+    private const int HiddenSecretColor = 0xaaaaaa, HiddenSecretFill = 0x555555, FoundSecretColor = 0xffffff;
 
     /// <summary>The width in text columns of a panel's contents, for the notebook pages to wrap to.</summary>
     internal const int InnerWidth = InnerColumns;
@@ -29,7 +33,25 @@ public sealed partial class FrameComposer
     };
 
     // The key help line that follows the page's own help: Tab names the next page.
-    private static string TabHelp(GameOverlay overlay) => $"Tab: {PageName(overlay.NextPage)}    Esc or ~: close and continue";
+    private static string TabHelp(GameOverlay overlay) => $"Tab: {PageName(overlay.NextPage)}    {CloseHelp}";
+
+    // The key help at the foot of a notebook page: the page's own keys (if any), then the close key once, after the Tab hint when there are other pages.
+    private static IEnumerable<PanelLine> NotebookHelp(GameOverlay overlay, string? pageKeys)
+    {
+        if (overlay.Pages.Count > 1)
+        {
+            if (pageKeys is not null)
+            {
+                yield return Plain(0, pageKeys, NoteColor);
+            }
+
+            yield return Plain(0, TabHelp(overlay), NoteColor);
+        }
+        else
+        {
+            yield return Plain(0, pageKeys is null ? CloseHelp : pageKeys + "    " + CloseHelp, NoteColor);
+        }
+    }
 
     private static List<PanelLine> QuestLogLines(GameOverlay overlay)
     {
@@ -51,12 +73,7 @@ public sealed partial class FrameComposer
         }
 
         lines.Add(Plain(0, string.Empty, TextColor));
-        lines.Add(Plain(0, all.Count > OverlayNotebook.QuestWindow ? QuestHelp : MapHelp, NoteColor));
-        if (overlay.Pages.Count > 1)
-        {
-            lines.Add(Plain(0, TabHelp(overlay), NoteColor));
-        }
-
+        lines.AddRange(NotebookHelp(overlay, all.Count > OverlayNotebook.QuestWindow ? ScrollHelp : null));
         return lines;
     }
 
@@ -81,13 +98,19 @@ public sealed partial class FrameComposer
             lines.Add(Plain(0, string.Empty, TextColor));
         }
 
-        lines.Add(Plain(0, string.Empty, TextColor));
-        lines.Add(Plain(0, MapHelp, NoteColor));
-        if (overlay.Pages.Count > 1)
+        // The legend, when the map draws letters, sits between the grid and the key help.
+        if (shown is not null)
         {
-            lines.Add(Plain(0, TabHelp(overlay), NoteColor));
+            var legend = PackLegend(MapLegend(shown, overlay.MapRevealsEnabled ? overlay.Scene?.Out : null), InnerColumns);
+            if (legend.Count > 0)
+            {
+                lines.Add(Plain(0, string.Empty, TextColor));
+                lines.AddRange(legend.Select(parts => new PanelLine(false, parts)));
+            }
         }
 
+        lines.Add(Plain(0, string.Empty, TextColor));
+        lines.AddRange(NotebookHelp(overlay, null));
         return lines;
     }
 
@@ -102,62 +125,101 @@ public sealed partial class FrameComposer
         }
 
         const int cell = PixelBuffer.CellSize;
-        int originX = left * cell + (PanelColumns * cell - DungeonMap.Size * CellPixels) / 2, originY = (top + 1 + MapFirstLine) * cell;
+        DrawMapGrid(Overlay, shown, overlay.MapRevealsEnabled ? overlay.Scene?.Out : null, left * cell + (PanelColumns * cell - MapPixels) / 2, (top + 1 + MapFirstLine) * cell);
+    }
+
+    // Draws the remembered cells of a level and, when the player is on it, the player, with the grid's top left at (originX, originY).
+    // With a session to reveal from (the mapReveals option), unfound secret doors show as a grey S and, on the level the player is on,
+    // each monster standing on an explored cell shows as its letter.
+    private void DrawMapGrid(CellCanvas target, OverlayNotebook.MapShown shown, OutSession? reveal, int originX, int originY)
+    {
         for (int y = 0; y < DungeonMap.Size; y++)
         {
             for (int x = 0; x < DungeonMap.Size; x++)
             {
-                DrawMapCell(shown.Map.At(x, y), originX + x * CellPixels, originY + y * CellPixels);
+                DrawMapCell(target, shown.Map.At(x, y), reveal is not null, originX + x * CellPixels, originY + y * CellPixels);
+            }
+        }
+
+        if (reveal is not null && shown.Position is not null)
+        {
+            foreach (var (x, y, type) in reveal.DungeonMonsters)
+            {
+                if (shown.Map.At(x, y) != DungeonMapFeature.Unseen)
+                {
+                    var (letter, color) = MonsterMarks.For(type);
+                    DrawMapLetter(target, letter, color, FloorColor, originX + x * CellPixels, originY + y * CellPixels);
+                }
             }
         }
 
         if (shown.Position is { } position && shown.Facing is { } facing)
         {
-            DrawPlayer(originX + position.X * CellPixels, originY + position.Y * CellPixels, facing);
+            DrawPlayer(target, originX + position.X * CellPixels, originY + position.Y * CellPixels, facing);
         }
     }
 
-    private void DrawMapCell(DungeonMapFeature feature, int x, int y)
+    // A letter centred on a filled cell: a secret door's S or a monster's mark.
+    private void DrawMapLetter(CellCanvas target, char letter, int color, int fill, int x, int y)
+    {
+        target.FillRect(x + 1, y + 1, CellPixels - 2, CellPixels - 2, fill);
+        target.DrawGlyphAt(_glyphs, letter, x + (CellPixels - PixelBuffer.CellSize) / 2, y + (CellPixels - PixelBuffer.CellSize) / 2, color);
+    }
+
+    /// <summary>What a remembered cell is drawn as: an unfound secret door looks like the wall the game draws unless the map reveals it.</summary>
+    /// <param name="feature">The remembered feature.</param>
+    /// <param name="reveal">Whether the map reveals what the game hides.</param>
+    /// <returns>The feature to draw.</returns>
+    internal static DungeonMapFeature ShownFeature(DungeonMapFeature feature, bool reveal) =>
+        feature == DungeonMapFeature.SecretDoor && !reveal ? DungeonMapFeature.Wall : feature;
+
+    private void DrawMapCell(CellCanvas target, DungeonMapFeature feature, bool reveal, int x, int y)
     {
         const int gap = 1, size = CellPixels - 2 * gap;
-        switch (feature)
+        switch (ShownFeature(feature, reveal))
         {
             case DungeonMapFeature.Open:
-                Overlay.FillRect(x + gap, y + gap, size, size, FloorColor);
+                target.FillRect(x + gap, y + gap, size, size, FloorColor);
                 break;
             case DungeonMapFeature.Wall:
-                Overlay.FillRect(x + gap, y + gap, size, size, WallColor);
+                target.FillRect(x + gap, y + gap, size, size, WallColor);
+                break;
+            case DungeonMapFeature.SecretDoor:
+                DrawMapLetter(target, SecretLetter, HiddenSecretColor, HiddenSecretFill, x, y);
+                break;
+            case DungeonMapFeature.FoundSecretDoor:
+                DrawMapLetter(target, SecretLetter, FoundSecretColor, DoorColor, x, y);
                 break;
             case DungeonMapFeature.Door:
-                Overlay.FillRect(x + gap, y + gap, size, size, DoorColor);
-                Overlay.FillRect(x + 5, y + 5, CellPixels - 10, CellPixels - 10, FloorColor);
+                target.FillRect(x + gap, y + gap, size, size, DoorColor);
+                target.FillRect(x + 5, y + 5, CellPixels - 10, CellPixels - 10, FloorColor);
                 break;
             case DungeonMapFeature.LadderUp or DungeonMapFeature.LadderDown:
-                DrawLadder(x, y, feature == DungeonMapFeature.LadderUp);
+                DrawLadder(target, x, y, feature == DungeonMapFeature.LadderUp);
                 break;
         }
     }
 
     // A ladder (two rails and three rungs) on open floor, with a small triangle at its top for up and at its foot for down.
-    private void DrawLadder(int x, int y, bool up)
+    private static void DrawLadder(CellCanvas target, int x, int y, bool up)
     {
-        Overlay.FillRect(x + 1, y + 1, CellPixels - 2, CellPixels - 2, FloorColor);
-        Overlay.FillRect(x + 4, y + 4, 2, 8, LadderColor);
-        Overlay.FillRect(x + 10, y + 4, 2, 8, LadderColor);
+        target.FillRect(x + 1, y + 1, CellPixels - 2, CellPixels - 2, FloorColor);
+        target.FillRect(x + 4, y + 4, 2, 8, LadderColor);
+        target.FillRect(x + 10, y + 4, 2, 8, LadderColor);
         foreach (int rung in new[] { 5, 8, 11 })
         {
-            Overlay.FillRect(x + 6, y + rung, 4, 1, LadderColor);
+            target.FillRect(x + 6, y + rung, 4, 1, LadderColor);
         }
 
         for (int i = 0; i < 3; i++)
         {
             int row = up ? y + 1 + i : y + 14 - i;
-            Overlay.FillRect(x + 8 - (i + 1), row, 2 * (i + 1), 1, LadderColor);
+            target.FillRect(x + 8 - (i + 1), row, 2 * (i + 1), 1, LadderColor);
         }
     }
 
     // A filled triangle that points the way the player faces: north is up, as the grid's y grows southwards.
-    private void DrawPlayer(int x, int y, OutDirection facing)
+    private static void DrawPlayer(CellCanvas target, int x, int y, OutDirection facing)
     {
         const int half = 5;
         for (int i = 0; i <= 2 * half; i++)
@@ -166,16 +228,16 @@ public sealed partial class FrameComposer
             switch (facing)
             {
                 case OutDirection.North:
-                    Overlay.FillRect(x + 8 - span, y + 3 + i, 2 * span, 1, PlayerColor);
+                    target.FillRect(x + 8 - span, y + 3 + i, 2 * span, 1, PlayerColor);
                     break;
                 case OutDirection.South:
-                    Overlay.FillRect(x + 8 - span, y + 13 - i, 2 * span, 1, PlayerColor);
+                    target.FillRect(x + 8 - span, y + 13 - i, 2 * span, 1, PlayerColor);
                     break;
                 case OutDirection.West:
-                    Overlay.FillRect(x + 3 + i, y + 8 - span, 1, 2 * span, PlayerColor);
+                    target.FillRect(x + 3 + i, y + 8 - span, 1, 2 * span, PlayerColor);
                     break;
                 default:
-                    Overlay.FillRect(x + 13 - i, y + 8 - span, 1, 2 * span, PlayerColor);
+                    target.FillRect(x + 13 - i, y + 8 - span, 1, 2 * span, PlayerColor);
                     break;
             }
         }

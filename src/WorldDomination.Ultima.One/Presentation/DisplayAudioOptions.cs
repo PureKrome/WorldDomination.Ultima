@@ -60,6 +60,13 @@ public sealed class DisplayAudioOptions
     /// <returns>The frame destination.</returns>
     public PixelRect Frame(int clientWidth, int clientHeight) => FrameLayout.Frame(clientWidth, clientHeight, Scaling, Aspect);
 
+    /// <summary>The frame and side panel rectangles for a window of this client size under the current scaling and aspect.</summary>
+    /// <param name="clientWidth">The client width.</param>
+    /// <param name="clientHeight">The client height.</param>
+    /// <returns>The frame and panel destinations.</returns>
+    public (PixelRect Frame, PixelRect Panel) FrameWithPanel(int clientWidth, int clientHeight) =>
+        FrameLayout.WithPanel(clientWidth, clientHeight, Scaling, Aspect);
+
     /// <summary>Reads every option from the resolved settings. An option missing from the descriptor keeps its default.</summary>
     /// <param name="settings">The settings for this run, or null when there is no usable descriptor.</param>
     /// <returns>The options.</returns>

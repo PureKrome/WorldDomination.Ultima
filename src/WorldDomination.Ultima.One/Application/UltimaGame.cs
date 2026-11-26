@@ -32,10 +32,13 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private readonly int[] _upload = new int[PixelBuffer.Width * PixelBuffer.Height];
     private readonly int[] _overlayUpload = new int[OverlayBuffer.Width * OverlayBuffer.Height];
     private readonly GameOverlay _overlay;
+    private readonly SidePanel _panel;
+    private readonly int[] _panelUpload = new int[SidePanelBuffer.Width * SidePanelBuffer.Height];
     private readonly DisplayAudioOptions _display;
     private MonoGameSpeakerSink? _speakerSink;
     private SpriteBatch? _batch;
-    private Texture2D? _frame, _strip, _overlayFrame;
+    private Texture2D? _frame, _strip, _overlayFrame, _panelFrame;
+    private bool _panelShown;
     private int _overlayShownVersion = -1;
     private readonly OverlayKeyMapper _overlayKeys = new();
     private int _stripWidth;
@@ -59,6 +62,8 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _overlay.Slots = storage;
         _overlay.Scene = _scene;
         _input.Overlay = _overlay;
+        _panel = new SidePanel(_overlay);
+        _input.Panel = _panel;
         _graphics = new GraphicsDeviceManager(this)
         {
             IsFullScreen = _display.Fullscreen,
@@ -90,6 +95,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _batch = new SpriteBatch(GraphicsDevice);
         _frame = new Texture2D(GraphicsDevice, PixelBuffer.Width, PixelBuffer.Height, false, SurfaceFormat.Color);
         _overlayFrame = new Texture2D(GraphicsDevice, OverlayBuffer.Width, OverlayBuffer.Height, false, SurfaceFormat.Color);
+        _panelFrame = new Texture2D(GraphicsDevice, SidePanelBuffer.Width, SidePanelBuffer.Height, false, SurfaceFormat.Color);
         _speakerSink = new MonoGameSpeakerSink(_speaker, _display); // Created at load: the audio device takes about a second to start.
         DrawFrame();
         _runner.StartLoading();
@@ -158,9 +164,15 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         int width = GraphicsDevice.PresentationParameters.BackBufferWidth;
         int height = GraphicsDevice.PresentationParameters.BackBufferHeight;
         GraphicsDevice.Clear(Color.Black);
-        var frame = _display.Frame(width, height);
+        // The side panel, when it was drawn with the last frame, takes room to the frame's right and the pair is centred.
+        var (frame, panel) = _panelShown ? _display.FrameWithPanel(width, height) : (_display.Frame(width, height), default);
         _batch.Begin(samplerState: SamplerState.PointClamp);
         _batch.Draw(_overlay.IsOpen && _overlayFrame is not null ? OverlayTexture(_overlayFrame) : _frame, new Rectangle(frame.X, frame.Y, frame.Width, frame.Height), Color.White);
+        if (_panelShown && _panelFrame is not null)
+        {
+            _batch.Draw(_panelFrame, new Rectangle(panel.X, panel.Y, panel.Width, panel.Height), Color.White);
+        }
+
         var strip = FrameLayout.Strip(width, height);
         if (strip.Width > 0 && strip.Height == FrameLayout.StripHeight)
         {
@@ -299,6 +311,19 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
 
         FrameUpload.ToRgba(_composer.Buffer.Pixels, _upload);
         _frame.SetData(_upload);
+        DrawSidePanel();
+    }
+
+    // The side panel is redrawn with every frame from the same session, so it never lags the game; the layout follows what was drawn.
+    private void DrawSidePanel()
+    {
+        _panelShown = _panelFrame is not null && _panel.IsVisible;
+        if (_panelShown)
+        {
+            _composer.ComposeSidePanel(_panel);
+            FrameUpload.ToRgba(_composer.Panel.Pixels, _panelUpload);
+            _panelFrame!.SetData(_panelUpload);
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -308,6 +333,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
             _speakerSink?.Dispose();
             _frame?.Dispose();
             _overlayFrame?.Dispose();
+            _panelFrame?.Dispose();
             _strip?.Dispose();
             _batch?.Dispose();
             _graphics.Dispose();

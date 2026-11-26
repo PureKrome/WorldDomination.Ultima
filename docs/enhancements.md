@@ -301,7 +301,8 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
 | Video adapter: CGA, EGA, Tandy | Yes | Saved at once, applies on restart (#161) | The original loads its tile set once at startup; switching live means rebuilding every session, a Domain change, so the overlay saves it and the next start uses it |
 | Display: window size (2x, 3x, 4x of 320 x 240), full screen, fit or whole-number scaling, 4:3 or square pixels (#162, stage 1 of #3) | Yes | Yes (live) | Window resizes immediately; defaults are the M2 look. Filters (stage 2) are not built |
-| Dungeon map and quest log pages (#164) | Yes | Yes (live) | `dungeonMap` and `questLog`, off by default. Each adds a page to the overlay Tab cycle; the map is recorded either way |
+| Dungeon map and quest log pages (#164) | Yes | Yes (live) | `dungeonMap` and `questLog`, off by default. Each adds a page to the overlay Tab cycle and a part of the side panel beside the frame (the map only in a dungeon; F11 and F12 hide or show each part, [auto-decision](auto-decisions.md#side-panel-beside-the-game-frame-owner-request-2026-11-26)); the map is recorded either way |
+| Map reveals | Yes | Yes (live) | `mapReveals`, off by default. The dungeon map also shows unfound secret doors (grey `S`) and live monsters on explored cells as letters ([auto-decision](auto-decisions.md#dungeon-map-reveals-owner-request-2026-11-26)) |
 | Character creation info page (#175) | Yes | Yes (live) | `creationInfo`, off by default. Adds the "Creation info" page to the overlay while GEN creates a character |
 | Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
 | Audio volume (0 to 100) and mute (#162, stage 2 of #7) | Yes | Yes (live) | Scale the sink's samples; mute gives zeros. `cmd_noise` keeps its own in-game toggle, independent of mute (U1-13) |
@@ -467,7 +468,7 @@ correct across visits.
 - Record cells as they appear in the first-person view (within its visible depth), not the whole
   level. A cell is "seen" once drawn.
 - Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
-  monsters, because they change every visit. Secret doors appear only once discovered.
+  monsters, because they change every visit. Secret doors appear only once discovered (unless the Map reveals option is on).
 - Key the map by character, dungeon (entrance position) and level.
 - Persist in the [slot sidecar](#slot-sidecar-files). A new character in that slot starts
   with no map.

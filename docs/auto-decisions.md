@@ -341,7 +341,7 @@ so the last entry is "the level seen most recently".
 
 **Secret doors.** A secret door is drawn as a wall by the game, so it is stored as a wall. `Search` makes it a door and the next view stores a door. The level is
 generated again each visit with the door hidden again, so the map never lets a wall replace a door: a found secret door stays a door. Nothing about an undiscovered
-secret door is stored.
+secret door is stored. (Revised by [Dungeon map reveals](#dungeon-map-reveals-owner-request-2026-11-26).)
 
 **Facing (open question).**
 - **a. A filled yellow triangle on the player's cell pointing the way the player faces (north is up, as the grid's y grows southwards), plus the game's facing name
@@ -365,6 +365,52 @@ quest words (`0x3a + 2 * castle`, -1), done and not yet reported (1) too, reward
 Quest log). The Tab hint on every page now names the next page.
 
 - [ ] Approved
+
+## Side panel beside the game frame (owner request, 2026-11-26)
+
+The owner asked for the dungeon map and quest log while playing, not only behind the overlay, which pauses the game. Owner picks: **a side panel beside the frame;
+the map only while in a dungeon, the quest log all the time; hotkeys hide or show each part when its setting is on.** Host-only; it reads the running session and
+changes no rule, record or timer (U1-12).
+
+- **Where.** A 256 x 400 panel (`SidePanelBuffer`, the overlay's pixel scale) to the right of the frame, as tall as the frame and 256/640 of its width, the pair
+  centred (`FrameLayout.WithPanel`, for both scaling modes and both pixel shapes). The original 320 x 200 frame is drawn unchanged; while the panel shows it gets
+  640/896 of the window width, so a 4:3 window shrinks it (a wide or full-screen window loses little). Nothing shows, and the frame keeps the whole width, when
+  neither part has anything to show.
+- **What.** Map part (option `dungeonMap`, only while in a dungeon): the page's title, the dungeon name, level and facing, the same grid and colours. Quest part
+  (option `questLog`, whenever OUT runs): open quests before done ones, wrapped to 28 columns, as many lines as fit, then `...`. No new settings.
+- **Keys (picked).** F11 hides or shows the map, F12 the quest log, for this run only (not saved). Every program maps F11 and F12 to a scan code DOS ignores
+  (`InputRouter.ToDosKey`, SPACE and MONDAIN read only F1 to F10), so no original key is lost. A key whose option is off, a modified key, and any key before OUT
+  starts or while the overlay is open reach the game as before.
+- **Host text (D3).** `...` and the hints `F11: map` and `F12: quests` at the panel's foot (only for parts whose option is on).
+- **Also fixed.** The map and quest log overlay pages printed "Esc or ~: close and continue" twice when another page followed in the Tab cycle; it now appears once.
+
+**Owner, 2026-11-27:** approved.
+
+- [x] Approved
+
+## Dungeon map reveals (owner request, 2026-11-26)
+
+The owner asked the map to show unfound secret doors and monsters. Both are things the game hides, so they sit behind their own option. Owner picks:
+**a separate `mapReveals` option (bool, off by default, live); monsters only on cells already explored; each monster type as a letter and colour.**
+This revises #164 ("nothing about an undiscovered secret door is stored"). Reading the session for it changes no rule, record, random draw or timer (U1-12).
+
+- **Secret doors.** The map now stores a seen secret door as one (`s` in the sidecar) and, once `I` turns it into a door, as a found secret door (`S`); a
+  found one stays found when a later visit hides it again. Older maps upgrade on the next sighting (a door seen hidden becomes found, a wall seen hidden
+  becomes unfound). Drawing: unfound shows as the wall the game draws unless `mapReveals` is on, then as a grey `S` on dark grey; found always shows as a
+  white `S` on the door colour (the player found it, so nothing is revealed).
+- **Monsters (`mapReveals` only).** On the level the player is on, every monster standing on an explored cell shows as its letter, live each turn; cells never
+  seen stay dark and hide what stands there. Invisible monsters (gelatinous cube, invisible seeker, the mimic) show too, as the option reveals hidden things.
+- **Letters (host-only, D3).** One per type of the DS:3930 table, the first letter of the game name where it is free, otherwise another letter of the name or
+  lower case (`S` is kept for the secret door, so Skeleton is `K`): R Ranger, K Skeleton, T Thief, r Giant rat, B Bat, s Spider, V Viper, O Orc, C Cyclops, G Gelatinous cube, E Ettin, M Mimic, l Lizard man,
+  m Minatour, c Carrion creeper, t Tangler, g Gremlin, W Wandering eyes, w Wraith, L Lich, I Invisible seeker, P Mind whipper, Z Zorn, D Daemon, b Balron.
+  Colours are EGA colours that read on the dark floor ([MonsterMarks](../src/WorldDomination.Ultima.One/Presentation/MonsterMarks.cs)).
+- **Legend (owner request, 2026-11-27).** Under the grid, on the overlay page and in the side panel (at most four rows there), one entry per letter the map
+  draws: `S secret door` first, then each monster type on an explored cell of the players level in table order, the letter in its colour and the games
+  name (DS:3930, `Mimic` for type 11). Entries pack two spaces apart. No letters, no legend.
+
+**Owner, 2026-11-27:** approved.
+
+- [x] Approved
 
 ## #165: Character editing (the traced bounds and the page)
 

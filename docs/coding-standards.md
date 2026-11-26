@@ -46,7 +46,7 @@ game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see 
   the DOS key reads of each program (launcher, GEN, OUT with its type-ahead, SPACE, MONDAIN), including the CP437 encoding of
   typed text. A host only translates its own events into these and implements `IInputHost` (the sessions and the redraw, clock and
   dialog effects). `GameRunner` drives the launcher, OUT, SPACE and MONDAIN clocks over an injected `TimeProvider` (pausable through
-  `GameClock`) and plays into the `PcSpeakerQueue`; `GameOverlay` is the in-game options menu (it pauses the runner; `FrameComposer.ComposeOverlay` draws it into a 640 x 400 `OverlayBuffer`; `InputRouter.PressOverlayKey` toggles it); `IGameHost` and `IHostDialogs` are the host callbacks. Application references both.
+  `GameClock`) and plays into the `PcSpeakerQueue`; `GameOverlay` is the in-game options menu (it pauses the runner; `FrameComposer.ComposeOverlay` draws it into a 640 x 400 `OverlayBuffer`; `InputRouter.PressOverlayKey` toggles it); `SidePanel` is the live map and quest log beside the frame (`FrameComposer.ComposeSidePanel` into a `SidePanelBuffer`, placed by `FrameLayout.WithPanel`; see [auto-decisions](auto-decisions.md#side-panel-beside-the-game-frame-owner-request-2026-11-26)); `IGameHost` and `IHostDialogs` are the host callbacks. Application references both.
 - `IGlyphSource.GetMask(char, out int top)` is not a strict 8 x 8 mask: it returns one byte per pixel row starting at cell row
   `top`. The former GDI Consolas source needed this because Consolas descenders and accents (`g j p q y _ ( ) , ;` and others)
   ink the rows above and below the cell. The shipped `FontGlyphSource` (#154: embedded Cascadia Mono rasterised to 8 x 8

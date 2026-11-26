@@ -22,6 +22,9 @@ public sealed partial class GameOverlay
     /// <summary>The option ids of the two notebook pages (enhancements 6 and 8).</summary>
     public const string DungeonMapId = "dungeonMap", QuestLogId = "questLog";
 
+    /// <summary>The option id that lets the dungeon map show what the game hides (unfound secret doors, monsters on explored cells).</summary>
+    public const string MapRevealsId = "mapReveals";
+
     private readonly GameRunner _runner;
     private readonly OptionsDescriptor? _descriptor;
     private readonly SettingsWriter _writer;
@@ -99,6 +102,9 @@ public sealed partial class GameOverlay
 
     /// <summary>Gets a value indicating whether the "Quest log" page is available (the <c>questLog</c> option is on).</summary>
     public bool QuestLogEnabled => IsOn(QuestLogId);
+
+    /// <summary>Gets a value indicating whether the dungeon map also shows unfound secret doors and the monsters on explored cells (<c>mapReveals</c>).</summary>
+    public bool MapRevealsEnabled => IsOn(MapRevealsId);
 
     /// <summary>Gets the pages Tab cycles through, in order: the options, then each page that is available.</summary>
     public IReadOnlyList<OverlayPage> Pages

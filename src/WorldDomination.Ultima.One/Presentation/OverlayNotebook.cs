@@ -40,16 +40,25 @@ internal static class OverlayNotebook
     }
 
     /// <summary>The quest log as wrapped lines with their colour class, in the order they are drawn.</summary>
-    internal static IReadOnlyList<(string Text, QuestLineKind Kind)> QuestLines(OutSession? session)
+    internal static IReadOnlyList<(string Text, QuestLineKind Kind)> QuestLines(OutSession? session) =>
+        QuestLines(session?.QuestLog ?? [], FrameComposer.InnerWidth);
+
+    /// <summary>The quest log for the side panel: wrapped to its narrower width, with the quests still open before the done ones.</summary>
+    /// <param name="session">The running OUT session, or null.</param>
+    /// <param name="columns">The width to wrap to.</param>
+    internal static IReadOnlyList<(string Text, QuestLineKind Kind)> OpenFirstQuestLines(OutSession? session, int columns) =>
+        QuestLines((session?.QuestLog ?? []).OrderBy(entry => entry.Done), columns);
+
+    private static List<(string Text, QuestLineKind Kind)> QuestLines(IEnumerable<OutQuestEntry> entries, int columns)
     {
         List<(string, QuestLineKind)> lines = [];
-        foreach (var entry in session?.QuestLog ?? [])
+        foreach (var entry in entries)
         {
-            lines.AddRange(FrameComposer.WrapText((entry.Done ? DoneMarker : OpenMarker) + entry.Heading, FrameComposer.InnerWidth)
+            lines.AddRange(FrameComposer.WrapText((entry.Done ? DoneMarker : OpenMarker) + entry.Heading, columns)
                 .Select(text => (text, entry.Done ? QuestLineKind.DoneHeading : QuestLineKind.OpenHeading)));
             foreach (string line in entry.Lines)
             {
-                lines.AddRange(FrameComposer.WrapText(line, FrameComposer.InnerWidth - DoneMarker.Length)
+                lines.AddRange(FrameComposer.WrapText(line, columns - DoneMarker.Length)
                     .Select(text => (new string(' ', DoneMarker.Length) + text, QuestLineKind.Body)));
             }
         }

@@ -11,6 +11,7 @@ internal sealed class DungeonMapBook
     internal const string SectionName = "dungeonMaps";
     private const string XName = "x", YName = "y", LevelName = "level", RowsName = "rows";
     private const char UnseenChar = '?', OpenChar = '.', WallChar = '#', DoorChar = 'D', UpChar = '^', DownChar = 'v';
+    private const char SecretChar = 's', FoundSecretChar = 'S';
     private readonly List<DungeonMap> _maps = [];
     private readonly List<JsonNode?> _foreign = [];
 
@@ -136,6 +137,8 @@ internal sealed class DungeonMapBook
         DungeonMapFeature.Door => DoorChar,
         DungeonMapFeature.LadderUp => UpChar,
         DungeonMapFeature.LadderDown => DownChar,
+        DungeonMapFeature.SecretDoor => SecretChar,
+        DungeonMapFeature.FoundSecretDoor => FoundSecretChar,
         _ => UnseenChar
     };
 
@@ -147,6 +150,8 @@ internal sealed class DungeonMapBook
         DoorChar => DungeonMapFeature.Door,
         UpChar => DungeonMapFeature.LadderUp,
         DownChar => DungeonMapFeature.LadderDown,
+        SecretChar => DungeonMapFeature.SecretDoor,
+        FoundSecretChar => DungeonMapFeature.FoundSecretDoor,
         _ => null
     };
 }

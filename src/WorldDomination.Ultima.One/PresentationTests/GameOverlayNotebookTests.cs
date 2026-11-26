@@ -198,7 +198,7 @@ public sealed class GameOverlayNotebookTests
         using var harness = Harness("""{ "dungeonMap": true }""");
         harness.Overlay.Open();
         harness.Overlay.PressKey(K(HostKey.Tab));
-        int lines = 4 + 22 + 1 + 1 + 1;
+        int lines = 4 + 22 + 1 + 1;
 
         // Act.
         var (composer, left, top) = Composed(harness, lines);
@@ -217,7 +217,7 @@ public sealed class GameOverlayNotebookTests
         harness.Overlay.Open();
         harness.Overlay.PressKey(K(HostKey.Tab));
         var shown = OverlayNotebook.Map(harness.Out).ShouldNotBeNull();
-        int lines = 4 + 22 + 1 + 1 + 1;
+        int lines = 4 + 22 + 1 + 1;
 
         // Act.
         var (composer, left, top) = Composed(harness, lines);
@@ -244,7 +244,7 @@ public sealed class GameOverlayNotebookTests
         harness.Overlay.Open();
         harness.Overlay.PressKey(K(HostKey.Tab));
         var shown = OverlayNotebook.Map(harness.Out).ShouldNotBeNull();
-        int lines = 4 + 22 + 1 + 1 + 1;
+        int lines = 4 + 22 + 1 + 1;
 
         // Act.
         var (composer, left, top) = Composed(harness, lines);
@@ -270,7 +270,7 @@ public sealed class GameOverlayNotebookTests
 
         // Act.
         harness.Overlay.PressKey(K(HostKey.Tab));
-        var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1 + 1);
+        var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1);
 
         // Assert.
         before.ShouldBe([OverlayPage.Options, OverlayPage.EditCharacter]); // The edit page is there whenever OUT runs (#165).
@@ -289,7 +289,7 @@ public sealed class GameOverlayNotebookTests
         harness.Overlay.Open();
         harness.Overlay.PressKey(K(HostKey.Tab));
         var map = OverlayNotebook.Map(harness.Out)!.Map;
-        var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1 + 1);
+        var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1);
         int originX = left * 8 + 168, originY = (top + 1 + 4) * 8;
 
         // Act.
@@ -327,7 +327,7 @@ public sealed class GameOverlayNotebookTests
         harness.StartOut(session);
         harness.Overlay.Open();
         harness.Overlay.PressKey(K(HostKey.Tab));
-        var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1 + 1);
+        var (composer, left, top) = Composed(harness, 4 + 22 + 1 + 1);
         int x = left * 8 + 168 + 16, y = (top + 1 + 4) * 8 + 16;
 
         // Act. The arrow is eleven pixels long: a narrow apex on the side it faces and a wide base opposite.
@@ -371,7 +371,7 @@ public sealed class GameOverlayNotebookTests
         harness.Overlay.PressKey(K(HostKey.Tab));
 
         // Act.
-        var (composer, left, top) = Composed(harness, 2 + 1 + 1 + 1 + 1);
+        var (composer, left, top) = Composed(harness, 2 + 1 + 1 + 1);
 
         // Assert.
         Pixel(composer, (left + 2) * 8 + 4, (top + 1 + 2) * 8 + 4).ShouldBe(Grey);
@@ -421,7 +421,7 @@ public sealed class GameOverlayNotebookTests
         harness.Overlay.PressKey(K(HostKey.Tab));
 
         // Act.
-        var (composer, left, top) = Composed(harness, 2 + 5 + 1 + 1 + 1);
+        var (composer, left, top) = Composed(harness, 2 + 5 + 1 + 1);
 
         // Assert. Lines 2 and 4 are the headings; the first character of the marker is "[".
         Pixel(composer, (left + 2) * 8 + 4, (top + 1 + 2) * 8 + 4).ShouldBe(Title);
