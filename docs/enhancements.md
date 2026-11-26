@@ -469,7 +469,7 @@ correct across visits.
 - Record cells as they appear in the first-person view (within its visible depth), not the whole
   level. A cell is "seen" once drawn.
 - Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
-  monsters, because they change every visit. Secret doors appear only once discovered (unless the Map reveals option is on).
+  monsters, because they change every visit. Secret doors appear only once discovered, and only for that visit: they are hidden again when the level is left or generated again (#183), unless the Map reveals option is on.
 - Key the map by character, dungeon (entrance position) and level.
 - Persist in the [slot sidecar](#slot-sidecar-files). A new character in that slot starts
   with no map.
@@ -478,7 +478,7 @@ correct across visits.
   (owner, 2026-11-22; [U1-12](decisions.md#decisions-for-m2-and-m3)). **Seen cells are recorded even while
   the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#decisions-for-m2-and-m3)).
 
-**Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; a read-only "Dungeon map" overlay page (setting `dungeonMap`, off by default) draws the current level, or the one seen last, on the 640 x 400 overlay with the player's arrow. A secret door stays a wall until found; force fields are not stored. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
+**Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; a read-only "Dungeon map" overlay page (setting `dungeonMap`, off by default) draws the current level, or the one seen last, on the 640 x 400 overlay with the player's arrow. A secret door stays a wall until found (and is hidden again when the level is left, #183); force fields are not stored. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
 
 ---
 

@@ -37,6 +37,18 @@ internal sealed class DungeonMapBook
         return book;
     }
 
+    /// <summary>Hides every found secret door again, on every level (a level was left or generated again, #183). Returns whether anything changed.</summary>
+    internal bool HideFoundSecretDoors()
+    {
+        bool changed = false;
+        foreach (var map in _maps)
+        {
+            changed |= map.HideFoundSecretDoors();
+        }
+
+        return changed;
+    }
+
     /// <summary>Marks the cells seen in one view and moves that level to the end of the list. Returns whether anything changed.</summary>
     internal bool Record(int entranceX, int entranceY, int level, IEnumerable<(int X, int Y, DungeonMapFeature Feature)> cells)
     {

@@ -7,6 +7,9 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 // changes the record, the random stream or any timing (U1-12).
 public sealed partial class OutSession
 {
+    // The dungeon grid the map last recorded from; a different one is a level generated again (#183).
+    private DungeonLevel? _recordedGrid;
+
     /// <summary>The dungeon levels seen so far, oldest visit first (the last is the most recent), recorded whatever the setting.</summary>
     public IReadOnlyList<DungeonMap> DungeonMaps => _sidecar.DungeonMaps;
 
@@ -60,7 +63,19 @@ public sealed partial class OutSession
     /// <returns>The text.</returns>
     public static string DungeonLevelText(int level) => OverlayLevel(OutText.LevelLabel, level).Trim();
 
-    // 9054: the view is drawn after every command, so every drawn view marks its cells (never chests, coffins or monsters).
-    private void RecordDungeonView(DungeonRun dungeon) =>
+    // 9054: the view is drawn after every command, so every drawn view marks its cells (never chests, coffins or monsters). A grid not
+    // seen before is a level generated again (entering, or a ladder), with its secret doors hidden: the map forgets the ones found (#183).
+    private void RecordDungeonView(DungeonRun dungeon)
+    {
+        if (!ReferenceEquals(dungeon.Grid, _recordedGrid))
+        {
+            _recordedGrid = dungeon.Grid;
+            ForgetFoundSecretDoors();
+        }
+
         _ = _sidecar.RecordDungeonCells(dungeon.Entrance.X, dungeon.Entrance.Y, dungeon.Level, DungeonSight.Seen(dungeon));
+    }
+
+    // The player left the level (out of the dungeon, or dead): the game will hide its secret doors again, so the map does now (#183).
+    private void ForgetFoundSecretDoors() => _ = _sidecar.HideFoundSecretDoors();
 }

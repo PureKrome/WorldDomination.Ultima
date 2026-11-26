@@ -40,7 +40,7 @@ internal static partial class SdlNative
 
     internal static void ShowInformation(IntPtr owner, string title, string message) => Show(MessageBoxInformation, title, message, owner);
 
-    /// <summary>Asks SDL to keep the window at least this big (the frame and strip would otherwise be crushed).</summary>
+    /// <summary>Asks SDL to keep the window at least this big (the frame would otherwise be crushed).</summary>
     internal static void SetMinimumWindowSize(IntPtr window, int width, int height)
     {
         EnsureResolver();

@@ -85,6 +85,9 @@ public sealed class SlotSidecar
     internal bool RecordDungeonCells(int entranceX, int entranceY, int level, IEnumerable<(int X, int Y, DungeonMapFeature Feature)> cells) =>
         _maps.Record(entranceX, entranceY, level, cells);
 
+    /// <summary>Hides every found secret door again (a level was left or generated again, #183). Returns whether anything changed.</summary>
+    internal bool HideFoundSecretDoors() => _maps.HideFoundSecretDoors();
+
     internal static SidecarStatus Parse(ReadOnlySpan<byte> utf8, SlotIdentity expected, out SlotSidecar? sidecar)
     {
         sidecar = null;

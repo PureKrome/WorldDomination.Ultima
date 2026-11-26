@@ -24,6 +24,6 @@ public enum DungeonMapFeature : byte
     /// <summary>A secret door not yet found: the game draws it as a wall, and the map shows it as one unless the map reveals hidden things.</summary>
     SecretDoor,
 
-    /// <summary>A secret door that has been found (with the I command); it stays found on later visits, when the game hides it again.</summary>
+    /// <summary>A secret door found with the I command during this visit; it is hidden again when the level is left or generated again, as the game hides it (#183).</summary>
     FoundSecretDoor
 }

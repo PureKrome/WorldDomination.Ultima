@@ -897,6 +897,7 @@ public sealed partial class OutSession
         {
             dungeon.AwardExitBonus(_record, _turnMessages);
             _dungeon = null;
+            ForgetFoundSecretDoors();
         }
 
         if (result != DungeonCommandResult.StalledRoll)
@@ -1356,6 +1357,7 @@ public sealed partial class OutSession
 
         _survival.BeginDeath();
         _dungeon = null;
+        ForgetFoundSecretDoors();
         _interior = null;
         _deathTicks = 0;
         IsDead = true;

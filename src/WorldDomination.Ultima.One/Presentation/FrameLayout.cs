@@ -56,7 +56,7 @@ public static class FrameLayout
     /// <param name="clientHeight">The client height.</param>
     /// <param name="scaling">Fit or whole-number scaling.</param>
     /// <param name="aspect">4:3 or square pixels.</param>
-    /// <returns>The destination of the frame, centred above the strip.</returns>
+    /// <returns>The destination of the frame, centred in the window.</returns>
     public static PixelRect Frame(int clientWidth, int clientHeight, FrameScaling scaling, PixelAspect aspect)
     {
         int viewportHeight = Math.Max(0, clientHeight);

@@ -345,7 +345,7 @@ so the last entry is "the level seen most recently".
 
 **Secret doors.** A secret door is drawn as a wall by the game, so it is stored as a wall. `Search` makes it a door and the next view stores a door. The level is
 generated again each visit with the door hidden again, so the map never lets a wall replace a door: a found secret door stays a door. Nothing about an undiscovered
-secret door is stored. (Revised by [Dungeon map reveals](#dungeon-map-reveals-owner-request-2026-11-26).)
+secret door is stored. (Revised by [Dungeon map reveals](#dungeon-map-reveals-owner-request-2026-11-26) and #183: a found door is hidden again when the level is left or generated again.)
 
 **Facing (open question).**
 - **a. A filled yellow triangle on the player's cell pointing the way the player faces (north is up, as the grid's y grows southwards), plus the game's facing name
@@ -398,9 +398,10 @@ The owner asked the map to show unfound secret doors and monsters. Both are thin
 **a separate `mapReveals` option (bool, off by default, live); monsters only on cells already explored; each monster type as a letter and colour.**
 This revises #164 ("nothing about an undiscovered secret door is stored"). Reading the session for it changes no rule, record, random draw or timer (U1-12).
 
-- **Secret doors.** The map now stores a seen secret door as one (`s` in the sidecar) and, once `I` turns it into a door, as a found secret door (`S`); a
-  found one stays found when a later visit hides it again. Older maps upgrade on the next sighting (a door seen hidden becomes found, a wall seen hidden
-  becomes unfound). Drawing: unfound shows as the wall the game draws unless `mapReveals` is on, then as a grey `S` on dark grey; found always shows as a
+- **Secret doors.** The map now stores a seen secret door as one (`s` in the sidecar) and, once `I` turns it into a door, as a found secret door (`S`) for the rest of
+  that visit. The game generates a level again on every visit with its secret doors hidden, so leaving the level (a ladder, leaving the dungeon, death)
+  or entering it again hides the found ones on the map too: the avatar must search again (owner, 2026-11-27, #183). Older maps upgrade on the next
+  sighting (a door or a wall seen hidden becomes an unfound secret door). Drawing: unfound shows as the wall the game draws unless `mapReveals` is on, then as a grey `S` on dark grey; found always shows as a
   white `S` on the door colour (the player found it, so nothing is revealed).
 - **Monsters (`mapReveals` only).** On the level the player is on, every monster standing on an explored cell shows as its letter, live each turn; cells never
   seen stay dark and hide what stands there. Invisible monsters (gelatinous cube, invisible seeker, the mimic) show too, as the option reveals hidden things.

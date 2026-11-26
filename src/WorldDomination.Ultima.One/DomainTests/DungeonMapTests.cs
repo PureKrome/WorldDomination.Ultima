@@ -216,7 +216,7 @@ public sealed class DungeonMapTests : IDisposable
 
 
     [Fact]
-    public void Mark_SecretDoor_IsStoredAsHiddenUntilFoundAndThenStaysFound()
+    public void Mark_SecretDoor_IsHiddenUntilFoundAndHiddenAgainWhenTheLevelHidesIt()
     {
         // Arrange. The level is generated again on every visit, so the secret door is hidden again the second time.
         var book = new DungeonMapBook();
@@ -239,7 +239,7 @@ public sealed class DungeonMapTests : IDisposable
         found.ShouldBeTrue();
         before.ShouldBe(DungeonMapFeature.SecretDoor);
         after.ShouldBe(DungeonMapFeature.FoundSecretDoor);
-        book.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.FoundSecretDoor);
+        book.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.SecretDoor); // The next visit hides it again (#183).
     }
 
     [Fact]
@@ -252,8 +252,8 @@ public sealed class DungeonMapTests : IDisposable
         // Act. The level is generated again, so both are hidden secret doors when seen now.
         _ = map.Record(48, 11, 1, [(2, 1, DungeonMapFeature.SecretDoor), (3, 1, DungeonMapFeature.SecretDoor)]);
 
-        // Assert.
-        map.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.FoundSecretDoor);
+        // Assert. Both are hidden: the old door was found on an earlier visit, and the game hid it again (#183).
+        map.Maps[0].At(2, 1).ShouldBe(DungeonMapFeature.SecretDoor);
         map.Maps[0].At(3, 1).ShouldBe(DungeonMapFeature.SecretDoor);
     }
 
@@ -470,6 +470,55 @@ public sealed class DungeonMapTests : IDisposable
         turned.ShouldBeGreaterThan(atEntry);
         exit.ShouldBe(DungeonCommandResult.Exited);
         again.SeenCount.ShouldBeGreaterThanOrEqualTo(turned);
+    }
+
+    [Fact]
+    public void FoundSecretDoor_LeavingTheDungeonAndComingBack_IsHiddenAgainUntilSearchedFor()
+    {
+        // Arrange. A secret door right ahead of the player on the entry level.
+        var (session, _, _) = StartInDungeon();
+        var run = session.ActiveDungeon.ShouldNotBeNull();
+        var (dx, dy) = DungeonRun.Delta(run.Facing);
+        var door = (X: run.Position.X + dx, Y: run.Position.Y + dy);
+        run.Grid[door.X, door.Y] = DungeonCell.SecretDoor;
+        _ = session.NavigateDungeon(DungeonCommand.Pass);
+        var seen = session.DungeonMaps[0].At(door.X, door.Y);
+
+        // Act.
+        _ = session.NavigateDungeon(DungeonCommand.Search);
+        var found = session.DungeonMaps[0].At(door.X, door.Y);
+        ReturnToTheLadder(session);
+        _ = session.NavigateDungeon(DungeonCommand.Climb);
+        var afterLeaving = session.DungeonMaps[0].At(door.X, door.Y);
+
+        // Assert. Seen hidden, found with I, hidden again as soon as the level is left.
+        seen.ShouldBe(DungeonMapFeature.SecretDoor);
+        found.ShouldBe(DungeonMapFeature.FoundSecretDoor);
+        afterLeaving.ShouldBe(DungeonMapFeature.SecretDoor);
+    }
+
+    [Fact]
+    public void FoundSecretDoor_ALevelGeneratedAgain_HidesTheFoundOnes()
+    {
+        // Arrange. A found secret door on the map, then a fresh visit (a new grid).
+        var (session, _, _) = StartInDungeon();
+        var run = session.ActiveDungeon.ShouldNotBeNull();
+        var (dx, dy) = DungeonRun.Delta(run.Facing);
+        var door = (X: run.Position.X + dx, Y: run.Position.Y + dy);
+        run.Grid[door.X, door.Y] = DungeonCell.SecretDoor;
+        _ = session.NavigateDungeon(DungeonCommand.Pass);
+        _ = session.NavigateDungeon(DungeonCommand.Search);
+        var found = session.DungeonMaps[0].At(door.X, door.Y);
+
+        // Act. Out and back in: the level is generated again, here without the door in view.
+        ReturnToTheLadder(session);
+        _ = session.NavigateDungeon(DungeonCommand.Climb);
+        _ = session.EnterDungeon();
+        var again = session.DungeonMaps[0].At(door.X, door.Y);
+
+        // Assert.
+        found.ShouldBe(DungeonMapFeature.FoundSecretDoor);
+        again.ShouldNotBe(DungeonMapFeature.FoundSecretDoor); // The planted door is not in the generated level, so the cell shows what is there now; leaving pins the hidden value.
     }
 
     [Fact]
