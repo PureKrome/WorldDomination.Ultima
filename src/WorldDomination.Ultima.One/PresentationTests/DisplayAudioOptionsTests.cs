@@ -17,39 +17,39 @@ public sealed class FrameLayoutModeTests
     [Fact]
     public void Fit_with_square_pixels_is_eight_by_five_and_centred()
     {
-        // Viewport 456 high: width = min(640, 456 * 8 / 5 = 729) = 640, height = 400.
-        FrameLayout.Frame(640, 480, FrameScaling.Fit, PixelAspect.Square).ShouldBe(new PixelRect(0, 28, 640, 400));
+        // The whole 480 high: width = min(640, 480 * 8 / 5 = 768) = 640, height = 400.
+        FrameLayout.Frame(640, 480, FrameScaling.Fit, PixelAspect.Square).ShouldBe(new PixelRect(0, 40, 640, 400));
 
-        // Tall window, width-bound: 800 x 1000, viewport 976: width 800, height 500.
-        FrameLayout.Frame(800, 1000, FrameScaling.Fit, PixelAspect.Square).ShouldBe(new PixelRect(0, 238, 800, 500));
+        // Tall window, width-bound: 800 x 1000: width 800, height 500.
+        FrameLayout.Frame(800, 1000, FrameScaling.Fit, PixelAspect.Square).ShouldBe(new PixelRect(0, 250, 800, 500));
 
-        // Wide window, height-bound: 1920 x 1080, viewport 1056: width 1689, height 1055.
+        // Wide window, height-bound: 1920 x 1080: width 1728, height 1080.
         var wide = FrameLayout.Frame(1920, 1080, FrameScaling.Fit, PixelAspect.Square);
-        (wide.Width, wide.Height).ShouldBe((1689, 1055));
-        wide.X.ShouldBe((1920 - 1689) / 2);
+        (wide.Width, wide.Height).ShouldBe((1728, 1080));
+        wide.X.ShouldBe((1920 - 1728) / 2);
     }
 
     [Fact]
     public void Integer_with_four_by_three_uses_whole_multiples_of_320_by_240()
     {
-        // 640 x 480: viewport 456 is below 480, so 1x: 320 x 240 centred.
-        FrameLayout.Frame(640, 480, FrameScaling.Integer, PixelAspect.Dos43).ShouldBe(new PixelRect(160, 108, 320, 240));
+        // 640 x 480: exactly 2x, so the default window is filled.
+        FrameLayout.Frame(640, 480, FrameScaling.Integer, PixelAspect.Dos43).ShouldBe(new PixelRect(0, 0, 640, 480));
 
-        // 960 x 744: exactly 3x plus the strip.
-        FrameLayout.Frame(960, 744, FrameScaling.Integer, PixelAspect.Dos43).ShouldBe(new PixelRect(0, 0, 960, 720));
+        // 960 x 744: 3x, centred in the 24 spare rows.
+        FrameLayout.Frame(960, 744, FrameScaling.Integer, PixelAspect.Dos43).ShouldBe(new PixelRect(0, 12, 960, 720));
 
-        // 1920 x 1080: viewport 1056, min(1920 / 320 = 6, 1056 / 240 = 4) = 4.
-        FrameLayout.Frame(1920, 1080, FrameScaling.Integer, PixelAspect.Dos43).ShouldBe(new PixelRect(320, 48, 1280, 960));
+        // 1920 x 1080: min(1920 / 320 = 6, 1080 / 240 = 4) = 4.
+        FrameLayout.Frame(1920, 1080, FrameScaling.Integer, PixelAspect.Dos43).ShouldBe(new PixelRect(320, 60, 1280, 960));
     }
 
     [Fact]
     public void Integer_with_square_pixels_uses_whole_multiples_of_320_by_200()
     {
-        // 640 x 480: viewport 456, min(2, 2) = 2 -> 640 x 400.
-        FrameLayout.Frame(640, 480, FrameScaling.Integer, PixelAspect.Square).ShouldBe(new PixelRect(0, 28, 640, 400));
+        // 640 x 480: min(2, 2) = 2 -> 640 x 400.
+        FrameLayout.Frame(640, 480, FrameScaling.Integer, PixelAspect.Square).ShouldBe(new PixelRect(0, 40, 640, 400));
 
-        // 1000 x 800: viewport 776, min(3, 3) = 3 -> 960 x 600.
-        FrameLayout.Frame(1000, 800, FrameScaling.Integer, PixelAspect.Square).ShouldBe(new PixelRect(20, 88, 960, 600));
+        // 1000 x 800: min(3, 4) = 3 -> 960 x 600.
+        FrameLayout.Frame(1000, 800, FrameScaling.Integer, PixelAspect.Square).ShouldBe(new PixelRect(20, 100, 960, 600));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class FrameLayoutModeTests
     [InlineData(FrameScaling.Fit, PixelAspect.Square)]
     [InlineData(FrameScaling.Integer, PixelAspect.Dos43)]
     [InlineData(FrameScaling.Integer, PixelAspect.Square)]
-    public void The_frame_never_leaves_the_window_or_covers_the_strip(FrameScaling scaling, PixelAspect aspect)
+    public void The_frame_never_leaves_the_window(FrameScaling scaling, PixelAspect aspect)
     {
         foreach ((int width, int height) in new[] { (336, 280), (640, 480), (960, 720), (1280, 960), (1920, 1080), (2560, 1440), (500, 2000) })
         {
@@ -72,7 +72,7 @@ public sealed class FrameLayoutModeTests
             frame.X.ShouldBeGreaterThanOrEqualTo(0);
             frame.Y.ShouldBeGreaterThanOrEqualTo(0);
             (frame.X + frame.Width).ShouldBeLessThanOrEqualTo(width);
-            (frame.Y + frame.Height).ShouldBeLessThanOrEqualTo(FrameLayout.Strip(width, height).Y);
+            (frame.Y + frame.Height).ShouldBeLessThanOrEqualTo(height);
         }
     }
 }
@@ -186,7 +186,7 @@ public sealed class DisplayAudioOptionsTests
         var options = new DisplayAudioOptions();
         options.Set(DisplayAudioOptions.ScalingId, new OptionValue.Text("integer"));
         options.Set(DisplayAudioOptions.AspectId, new OptionValue.Text("square"));
-        options.Frame(1000, 800).ShouldBe(new PixelRect(20, 88, 960, 600));
+        options.Frame(1000, 800).ShouldBe(new PixelRect(20, 100, 960, 600));
     }
 
     [Fact]

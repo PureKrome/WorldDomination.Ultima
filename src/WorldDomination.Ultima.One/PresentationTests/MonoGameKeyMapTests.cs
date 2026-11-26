@@ -73,15 +73,14 @@ public sealed class FrameLayoutTests
     [Fact]
     public void Fills_the_default_window_as_the_winforms_host_did()
     {
-        FrameLayout.Frame(640, 480).ShouldBe(new PixelRect(16, 0, 608, 456));
-        FrameLayout.Strip(640, 480).ShouldBe(new PixelRect(0, 456, 640, 24));
+        FrameLayout.Frame(640, 480).ShouldBe(new PixelRect(0, 0, 640, 480)); // The whole window: there is no strip (#182).
     }
 
     [Fact]
     public void Letterboxes_a_wide_window_and_pillarboxes_a_tall_one()
     {
-        FrameLayout.Frame(1920, 1080).ShouldBe(new PixelRect(256, 0, 1408, 1056));
-        FrameLayout.Frame(800, 1000).ShouldBe(new PixelRect(0, 188, 800, 600));
+        FrameLayout.Frame(1920, 1080).ShouldBe(new PixelRect(240, 0, 1440, 1080));
+        FrameLayout.Frame(800, 1000).ShouldBe(new PixelRect(0, 200, 800, 600));
     }
 
     [Fact]
@@ -93,11 +92,10 @@ public sealed class FrameLayoutTests
     }
 
     [Fact]
-    public void Survives_a_window_smaller_than_the_strip()
+    public void Survives_a_tiny_or_empty_window()
     {
-        FrameLayout.Frame(10, 10).ShouldBe(new PixelRect(5, 0, 0, 0));
-        FrameLayout.Strip(10, 10).ShouldBe(new PixelRect(0, 0, 10, 10));
-        FrameLayout.Strip(-1, -1).ShouldBe(new PixelRect(0, 0, 0, 0));
+        FrameLayout.Frame(10, 10).ShouldBe(new PixelRect(0, 1, 10, 7));
+        FrameLayout.Frame(-1, -1).Width.ShouldBe(0);
     }
 }
 
@@ -114,44 +112,4 @@ public sealed class FrameUploadTests
     [Fact]
     public void Rejects_a_short_destination() =>
         Should.Throw<ArgumentOutOfRangeException>(() => FrameUpload.ToRgba(new int[2], new int[1]));
-}
-
-public sealed class SaveStripTests
-{
-    private sealed class BlockGlyphs : IGlyphSource
-    {
-        public ReadOnlySpan<byte> GetMask(char character, out int top)
-        {
-            top = 0;
-            return character == ' ' ? [] : new byte[] { 0xff, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0xff };
-        }
-    }
-
-    [Fact]
-    public void Draws_ink_for_short_text_at_double_size()
-    {
-        var pixels = SaveStrip.Render(new BlockGlyphs(), "a", 640);
-        pixels.Length.ShouldBe(640 * FrameLayout.StripHeight);
-        pixels.Count(p => p != 0).ShouldBeGreaterThan(8 * 8);
-        pixels.Max().ShouldBe(0xd0d0d0);
-    }
-
-    [Fact]
-    public void Cuts_long_text_with_an_ellipsis_and_stays_inside_the_strip()
-    {
-        var pixels = SaveStrip.Render(new BlockGlyphs(), new string('a', 200), 336);
-        pixels.Length.ShouldBe(336 * FrameLayout.StripHeight);
-        pixels.Count(p => p != 0).ShouldBeGreaterThan(0);
-    }
-
-    [Fact]
-    public void Handles_a_strip_too_narrow_for_any_text()
-    {
-        SaveStrip.Render(new BlockGlyphs(), "abc", 0).ShouldBeEmpty();
-        SaveStrip.Render(new BlockGlyphs(), "abc", 12).Length.ShouldBe(12 * FrameLayout.StripHeight);
-    }
-
-    [Fact]
-    public void Draws_nothing_for_blank_text() =>
-        SaveStrip.Render(new BlockGlyphs(), "   ", 640).ShouldAllBe(p => p == 0);
 }

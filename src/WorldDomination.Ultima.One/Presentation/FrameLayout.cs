@@ -28,19 +28,16 @@ public enum PixelAspect
 }
 
 /// <summary>
-/// Where the 320 x 200 frame and the save-path strip go in a window. By default the frame is the largest 4:3 rectangle that
-/// fits above the strip, centred, with whole-pixel division (the rule the WinForms host used:
+/// Where the 320 x 200 frame goes in a window. By default the frame is the largest 4:3 rectangle that
+/// fits the window, centred, with whole-pixel division (the rule the WinForms host used:
 /// <c>width = min(clientWidth, viewportHeight * 4 / 3)</c>, <c>height = width * 3 / 4</c>), so the scale is not forced to
 /// a whole number; the host samples the frame by nearest neighbour. The scaling and pixel-aspect options (enhancement 3, stage 1)
 /// choose an integer scale or square pixels instead; their defaults give exactly the rule above.
 /// </summary>
 public static class FrameLayout
 {
-    /// <summary>The save-path strip height, in pixels.</summary>
-    public const int StripHeight = 24;
-
-    /// <summary>The smallest client size the host allows (the 4:3 frame stays at least 320 x 240 plus the strip).</summary>
-    public const int MinimumWidth = 336, MinimumHeight = 280;
+    /// <summary>The smallest client size the host allows (the 4:3 frame stays at least 320 x 240).</summary>
+    public const int MinimumWidth = 336, MinimumHeight = 256;
 
     /// <summary>The frame's width in source pixels.</summary>
     public const int SourceWidth = 320;
@@ -62,7 +59,7 @@ public static class FrameLayout
     /// <returns>The destination of the frame, centred above the strip.</returns>
     public static PixelRect Frame(int clientWidth, int clientHeight, FrameScaling scaling, PixelAspect aspect)
     {
-        int viewportHeight = Math.Max(0, clientHeight - StripHeight);
+        int viewportHeight = Math.Max(0, clientHeight);
 
         // The shape as a ratio num:den (4:3 or 8:5), and the base height of one whole-number step (240 or 200).
         (int num, int den, int baseHeight) = aspect == PixelAspect.Square ? (8, 5, SourceHeight) : (4, 3, 240);
@@ -97,15 +94,5 @@ public static class FrameLayout
         int panelWidth = frame.Width * panelUnits / frameUnits;
         int left = (clientWidth - frame.Width - panelWidth) / 2;
         return (frame with { X = left }, new PixelRect(left + frame.Width, frame.Y, panelWidth, frame.Height));
-    }
-
-    /// <summary>Gets the strip rectangle, docked at the bottom of the window.</summary>
-    /// <param name="clientWidth">The client width.</param>
-    /// <param name="clientHeight">The client height.</param>
-    /// <returns>The strip rectangle.</returns>
-    public static PixelRect Strip(int clientWidth, int clientHeight)
-    {
-        int height = Math.Min(StripHeight, Math.Max(0, clientHeight));
-        return new PixelRect(0, Math.Max(0, clientHeight) - height, Math.Max(0, clientWidth), height);
     }
 }

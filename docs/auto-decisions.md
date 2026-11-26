@@ -174,7 +174,9 @@ The M2/M3 plan was filed as #150 to #165. These picks unblock it.
 
 **Why a:** closest to today's behaviour, and covers startup errors.
 
-- [ ] Approved
+**Owner, 2026-11-27 (#182):** errors stay in SDL message boxes; the save path strip is removed and the game shows no save path.
+
+- [x] Amended
 
 **M2-Q4. Overlay drawing surface** (#161)
 

@@ -43,7 +43,7 @@ the design detail and remaining open questions are in [enhancements.md](enhancem
 selects a per-user default, manual copy, and the safety rules below. The Windows
 default is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`; other hosts use
 their OS-appropriate per-user data directory. An explicit `--save-dir` overrides
-the default. The resolved path should be visible to the player.
+the default. The game does not show the resolved path (owner, 2026-11-27, #182: the strip under the frame was removed); `--check` still reports it (`saveDirectory`).
 
 **One active directory.** GEN Continue, character creation and OUT saves use only the
 exact resolved save directory. The roster starts empty unless that directory

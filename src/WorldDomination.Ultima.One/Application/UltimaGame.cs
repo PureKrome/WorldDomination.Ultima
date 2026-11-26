@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.One.Application;
 
 /// <summary>
 /// The MonoGame host. Every update advances the game clocks; every draw puts the composed 320 x 200 frame on screen at 4:3
-/// (see <see cref="FrameLayout"/>) with the save path in a strip below it. It owns no rules: the Presentation layer
+/// (see <see cref="FrameLayout"/>), with the side panel beside it when shown. It owns no rules: the Presentation layer
 /// composes, routes input and times the game, and this class only translates between it and MonoGame.
 /// </summary>
 internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
@@ -20,7 +20,6 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private readonly string _gameDirectory;
     private readonly PlayerSlotStorage _storage;
     private readonly OutAssetReader _outAssets;
-    private readonly string _savePathText;
     private readonly GraphicsDeviceManager _graphics;
     private readonly ConsolasGlyphSource _glyphs = new();
     private readonly FrameComposer _composer;
@@ -37,11 +36,10 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private readonly DisplayAudioOptions _display;
     private MonoGameSpeakerSink? _speakerSink;
     private SpriteBatch? _batch;
-    private Texture2D? _frame, _strip, _overlayFrame, _panelFrame;
+    private Texture2D? _frame, _overlayFrame, _panelFrame;
     private bool _panelShown;
     private int _overlayShownVersion = -1;
     private readonly OverlayKeyMapper _overlayKeys = new();
-    private int _stripWidth;
     private bool _suppressText;
     private bool _applyingWindow;
 
@@ -54,7 +52,6 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         _dialogs = new SdlHostDialogs(() => Window.Handle);
         _gameDirectory = gameDirectory;
         _storage = storage;
-        _savePathText = $"Saves: {storage.ActiveDirectory}";
         _outAssets = new OutAssetReader(gameDirectory);
         _runner = new GameRunner(session, _scene, TimeProvider.System, this, _input, _speaker, _outAssets.ReadAsset);
         _display = setup.DisplayAudio();
@@ -173,12 +170,6 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
             _batch.Draw(_panelFrame, new Rectangle(panel.X, panel.Y, panel.Width, panel.Height), Color.White);
         }
 
-        var strip = FrameLayout.Strip(width, height);
-        if (strip.Width > 0 && strip.Height == FrameLayout.StripHeight)
-        {
-            _batch.Draw(StripTexture(strip.Width), new Rectangle(strip.X, strip.Y, strip.Width, strip.Height), Color.White);
-        }
-
         _batch.End();
     }
 
@@ -194,22 +185,6 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         }
 
         return texture;
-    }
-
-    private Texture2D StripTexture(int width)
-    {
-        if (_strip is not null && _stripWidth == width)
-        {
-            return _strip;
-        }
-
-        _strip?.Dispose();
-        _strip = new Texture2D(GraphicsDevice, width, FrameLayout.StripHeight, false, SurfaceFormat.Color);
-        int[] pixels = SaveStrip.Render(_glyphs, _savePathText, width);
-        FrameUpload.ToRgba(pixels, pixels);
-        _strip.SetData(pixels);
-        _stripWidth = width;
-        return _strip;
     }
 
     void IGameHost.StartGen(GenHandoff handoff)
@@ -335,7 +310,6 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
             _frame?.Dispose();
             _overlayFrame?.Dispose();
             _panelFrame?.Dispose();
-            _strip?.Dispose();
             _batch?.Dispose();
             _graphics.Dispose();
         }

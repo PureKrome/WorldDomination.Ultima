@@ -54,11 +54,11 @@ single-file publish: [m2-spike.md](m2-spike.md).
 
 **Today (#155):** `Application` is a MonoGame DesktopGL `WinExe` targeting `net11.0`. `UltimaGame` uploads the
 320×200 frame that the portable `Presentation` library composes (#151) to a texture and draws it at 4:3 (`FrameLayout`) with
-point sampling, with the save path in a strip below it. Keyboard input is routed by the portable `InputRouter` (#152); each MonoGame update only
+point sampling (no save path strip since #182). Keyboard input is routed by the portable `InputRouter` (#152); each MonoGame update only
 calls `GameRunner.Advance()` (#153), which runs the launcher, OUT, SPACE and MONDAIN clocks on an injected `TimeProvider`
 (with `Pause()`/`Resume()` for [U1-11](decisions.md)) and feeds the portable `PcSpeakerQueue`; errors go through
 `IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host was replaced ([U1-08](decisions.md), implemented in #155).
-The scaling rule is `FrameLayout`: the largest whole-pixel 4:3 rectangle above a 24 px save-path strip, centred, point-sampled, not forced to integer multiples (the rule the WinForms host used).
+The scaling rule is `FrameLayout`: the largest whole-pixel 4:3 rectangle that fits the window, centred, point-sampled, not forced to integer multiples (the rule the WinForms host used).
 
 **What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
 the screen, read the keyboard, run a timer, and (for #7) play generated audio. It does not need a
