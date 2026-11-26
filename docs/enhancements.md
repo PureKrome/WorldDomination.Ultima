@@ -89,7 +89,7 @@ Shape the host so the choice is swappable:
 Domain           rules, state, formats (unchanged)
 Presentation     portable library: frame composition into a 320×200 RGB buffer through software primitives and
                  glyph masks (IGlyphSource, with a `top` row offset for fonts that draw outside the cell;
-                 FontGlyphSource, #154, returns Cascadia 8×8 masks with top = 0); input routing (HostKey, HostKeyEvent, InputRouter,
+                 ConsolasGlyphSource, see U1-19); input routing (HostKey, HostKeyEvent, InputRouter,
                  IInputHost); the `GameRunner` clocks over an injected `TimeProvider` (`GameClock`: pausable, with the BIOS tick count);
                  the `PcSpeakerQueue` (PCM pulled by `ReadSamples` in any chunk size, phase carried across reads); `IHostDialogs`
 Application      the exe, whose name stays stable for the launcher and `executablePath`: window, texture upload,

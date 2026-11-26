@@ -162,7 +162,9 @@ The M2/M3 plan was filed as #150 to #165. These picks unblock it.
 
 **Why a:** Consolas cannot be shipped and is not on Linux or macOS. a keeps the look you accepted in U1-19 and gives identical pixels on every OS.
 
-- [ ] Approved
+**Owner, 2026-11-27: overruled.** Cascadia looked ugly. Game text is now a fixed table of bitmaps rendered once from Consolas (no font file, no OS code); see [U1-19](decisions.md#ultima-i-mvp-decision-register).
+
+- [x] Overruled
 
 **M2-Q3. Host-only UI without WinForms** (#155)
 
@@ -261,7 +263,7 @@ marked pending your approval. Approve here, or say which ones to change.
 | D4 | #139 | SPACE lift-off countdown glyphs: whether DOS repaints a glyph cell's background is unknown; the port draws lit pixels only. | The decompile does not settle it; the visible difference is a few pixels at most. |
 | D5 | #140 | Hyperjump warp pacing is calibrated to DOSBox `cycles=500` from instruction counts (about 5.6 s). | DOS has no timing of its own here; same rule as sound (U1-13). |
 | D6 | #149 | MONDAIN intro: the OUT view ring shows OUT's resting tile frame; an animated tile may be in a different frame. | The port does not keep OUT's exact animation phase across the handoff. |
-| D7 | #154 | Game text font is Cascadia Mono 8x8 masks (revises U1-19, see M2-Q2). | Consolas cannot ship cross-platform. |
+| D7 | #154 | Game text is a fixed table of Consolas bitmaps (owner overruled M2-Q2 on 2026-11-27; see U1-19). | Cascadia Mono looked ugly; a bitmap table needs no font file or OS code. |
 | D8 | #168 | SPACE fatal HP/food readout is shown for about one paint; DOS leaves it up through the exec and OUT's load. | The port has no exec or disk load to wait on. |
 | D9 | #171 | ULTIMA curtain reveal pacing calibrated to DOSBox `cycles=500` (about 1 s). | Same rule as D5. |
 | D10 | #167 | MONDAIN gem-lit poll waits 4 vertical retraces, fed at a nominal 60 Hz (about 5 polls a second lit, 6 dark). | The real retrace rate depends on the video mode; 60 Hz is the same convention as SPACE. |

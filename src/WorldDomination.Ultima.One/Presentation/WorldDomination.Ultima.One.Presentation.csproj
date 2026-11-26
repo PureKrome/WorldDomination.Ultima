@@ -1,12 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <!-- stb_truetype is a pointer API; only FontGlyphSource uses it. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.One.Domain.csproj" />
-    <PackageReference Include="StbTrueTypeSharp" />
-    <EmbeddedResource Include="Fonts/CascadiaMono.ttf" LogicalName="CascadiaMono.ttf" />
     <InternalsVisibleTo Include="WorldDomination.Ultima.One.PresentationTests" />
   </ItemGroup>
 </Project>

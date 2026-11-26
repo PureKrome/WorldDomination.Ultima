@@ -22,7 +22,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
     private readonly OutAssetReader _outAssets;
     private readonly string _savePathText;
     private readonly GraphicsDeviceManager _graphics;
-    private readonly FontGlyphSource _glyphs = new();
+    private readonly ConsolasGlyphSource _glyphs = new();
     private readonly FrameComposer _composer;
     private readonly FrameScene _scene;
     private readonly PcSpeakerQueue _speaker = new();
