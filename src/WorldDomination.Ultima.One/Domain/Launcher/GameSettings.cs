@@ -58,6 +58,14 @@ public sealed record GameSettings
     [JsonPropertyName("questLog")]
     public bool? QuestLog { get; init; }
 
+    /// <summary>Whether the side panel shows the turn counter while OUT runs, or null for the default (off).</summary>
+    [JsonPropertyName("turnCount")]
+    public bool? TurnCount { get; init; }
+
+    /// <summary>Whether the side panel shows the overworld x/y while on the overworld, or null for the default (off).</summary>
+    [JsonPropertyName("coordinates")]
+    public bool? Coordinates { get; init; }
+
     /// <summary>Whether the character creation info page is available in the overlay while GEN creates a character, or null for the default (off).</summary>
     [JsonPropertyName("creationInfo")]
     public bool? CreationInfo { get; init; }

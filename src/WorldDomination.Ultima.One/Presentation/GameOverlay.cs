@@ -28,6 +28,9 @@ public sealed partial class GameOverlay
     /// <summary>The option id of free turning: turning in a dungeon leaves the monsters waiting (opt-in, U1-12).</summary>
     public const string FreeTurningId = "freeTurning";
 
+    /// <summary>The option ids of the side panel's turn counter and overworld coordinates lines (owner request, 2026-11-27).</summary>
+    public const string TurnCountId = "turnCount", CoordinatesId = "coordinates";
+
     private readonly GameRunner _runner;
     private readonly OptionsDescriptor? _descriptor;
     private readonly SettingsWriter _writer;
@@ -111,6 +114,12 @@ public sealed partial class GameOverlay
 
     /// <summary>Gets a value indicating whether free turning is on (the <c>freeTurning</c> option).</summary>
     public bool FreeTurningEnabled => IsOn(FreeTurningId);
+
+    /// <summary>Gets a value indicating whether the side panel shows the turn counter (the <c>turnCount</c> option is on).</summary>
+    public bool TurnCountEnabled => IsOn(TurnCountId);
+
+    /// <summary>Gets a value indicating whether the side panel shows the overworld coordinates (the <c>coordinates</c> option is on).</summary>
+    public bool CoordinatesEnabled => IsOn(CoordinatesId);
 
     /// <summary>Gets the pages Tab cycles through, in order: the options, then each page that is available.</summary>
     public IReadOnlyList<OverlayPage> Pages

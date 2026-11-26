@@ -107,6 +107,20 @@
       "default": false
     },
     {
+      "id": "turnCount",
+      "label": "Turn count",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
+    },
+    {
+      "id": "coordinates",
+      "label": "Coordinates",
+      "kind": "bool",
+      "scope": "live",
+      "default": false
+    },
+    {
       "id": "creationInfo",
       "label": "Creation info",
       "kind": "bool",

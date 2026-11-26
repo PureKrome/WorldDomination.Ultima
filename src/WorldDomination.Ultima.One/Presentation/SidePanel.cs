@@ -6,7 +6,8 @@ namespace WorldDomination.Ultima.One.Presentation;
 /// The side panel (auto-decisions, "Side panel beside the game frame"): the dungeon map and the quest log, shown live beside the frame
 /// while the game runs, not only on the overlay pages. The <c>dungeonMap</c> and <c>questLog</c> options decide whether each part exists;
 /// F11 and F12 hide or show it for this run. The map is shown only while the player is in a dungeon, the quest log whenever OUT runs.
-/// Like the overlay pages it only reads the running session. F11 and F12 are keys DOS never reads (every program maps them to a scan code
+/// The <c>turnCount</c> and <c>coordinates</c> options add the turn counter (whenever OUT runs) and the overworld x/y (on the overworld only)
+/// at its foot. Like the overlay pages it only reads the running session. F11 and F12 are keys DOS never reads (every program maps them to a scan code
 /// it ignores), so taking them changes nothing the original does.
 /// </summary>
 /// <param name="overlay">The overlay, which holds the two options and the scene.</param>
@@ -45,8 +46,14 @@ public sealed class SidePanel(GameOverlay overlay)
     /// <summary>Gets a value indicating whether the quest log is drawn: its option is on, it is not hidden, and OUT runs.</summary>
     public bool ShowsQuests => _overlay.QuestLogEnabled && !QuestsHidden && Out is not null;
 
+    /// <summary>Gets a value indicating whether the turn counter line is drawn: the <c>turnCount</c> option is on and OUT runs.</summary>
+    public bool ShowsTurns => _overlay.TurnCountEnabled && Out is not null;
+
+    /// <summary>Gets a value indicating whether the overworld x/y line is drawn: the <c>coordinates</c> option is on and the player is on the overworld.</summary>
+    public bool ShowsCoordinates => _overlay.CoordinatesEnabled && Out is { Zone: OutZone.Overworld } && _overlay.Scene is { ShowsSpaceView: false };
+
     /// <summary>Gets a value indicating whether the panel takes room beside the frame.</summary>
-    public bool IsVisible => ShowsMap || ShowsQuests;
+    public bool IsVisible => ShowsMap || ShowsQuests || ShowsTurns || ShowsCoordinates;
 
     /// <summary>
     /// Hides or shows the part a key names. Only a bare <see cref="MapKey"/> or <see cref="QuestKey"/> counts, only while OUT runs, and only when

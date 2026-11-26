@@ -1,3 +1,4 @@
+using System.Globalization;
 using WorldDomination.Ultima.One.Domain.Out;
 
 namespace WorldDomination.Ultima.One.Presentation;
@@ -11,11 +12,15 @@ public sealed partial class FrameComposer
     // Host-only text (D3, pending approval): the more-quests mark and the key hints.
     private const string MoreQuests = "...", MapKeyHint = "F11: map", QuestKeyHint = "F12: quests";
 
+    // Host-only labels (D3) of the turn counter and overworld coordinates lines (owner request, 2026-11-27).
+    private const string TurnsLabel = "Turns: ", XLabel = "X: ", YLabel = "  Y: ";
+
     /// <summary>Gets the 256 x 400 side panel that <see cref="ComposeSidePanel"/> draws into.</summary>
     public SidePanelBuffer Panel { get; } = new();
 
     /// <summary>
-    /// Composes the side panel: the dungeon map (while the player is in a dungeon) above the quest log, open quests first, as far as they fit.
+    /// Composes the side panel: the dungeon map (while the player is in a dungeon) above the quest log, open quests first, as far as they fit,
+    /// then the turn counter and the overworld x/y above the key hints.
     /// The words are the game's own (dungeon, level and facing names, the king's quest texts) plus the host-only labels of the notebook pages.
     /// </summary>
     /// <param name="panel">What the panel shows.</param>
@@ -31,9 +36,16 @@ public sealed partial class FrameComposer
             row = DrawSideMap(panel.Out, panel.Reveals);
         }
 
+        var stats = SideStatsLines(panel);
+        int statsTop = SideFooterRow - 1 - stats.Count;
+        for (int i = 0; i < stats.Count; i++)
+        {
+            target.DrawText(_glyphs, Fit(stats[i], SideColumns), SideLeft, statsTop + i, TextColor);
+        }
+
         if (panel.ShowsQuests)
         {
-            DrawSideQuests(panel.Out, row);
+            DrawSideQuests(panel.Out, row, stats.Count == 0 ? SideLastQuestRow : statsTop - 2);
         }
 
         string hint = string.Join("  ", new[] { panel.HasMap ? MapKeyHint : null, panel.HasQuests ? QuestKeyHint : null }.OfType<string>());
@@ -78,8 +90,26 @@ public sealed partial class FrameComposer
         return row;
     }
 
-    // The quest part from a row down: the title, a blank line, then the lines that fit; when some do not, the last row says so.
-    private void DrawSideQuests(OutSession? session, int row)
+    // The turn counter (8ba8) and the overworld x/y (the record position), each only while its option is on and it applies.
+    private static List<string> SideStatsLines(SidePanel panel)
+    {
+        List<string> lines = [];
+        if (panel.ShowsTurns && panel.Out is { } turns)
+        {
+            lines.Add(TurnsLabel + turns.Turns.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (panel.ShowsCoordinates && panel.Out is { } session)
+        {
+            var (x, y) = session.Position;
+            lines.Add(XLabel + x.ToString(CultureInfo.InvariantCulture) + YLabel + y.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return lines;
+    }
+
+    // The quest part from a row down to lastRow: the title, a blank line, then the lines that fit; when some do not, the last row says so.
+    private void DrawSideQuests(OutSession? session, int row, int lastRow)
     {
         var target = Panel;
         target.DrawText(_glyphs, QuestTitle, SideLeft, row, TitleColor);
@@ -91,7 +121,7 @@ public sealed partial class FrameComposer
             return;
         }
 
-        int room = SideLastQuestRow - row + 1;
+        int room = lastRow - row + 1;
         bool more = lines.Count > room;
         foreach (var (text, kind) in lines.Take(more ? room - 1 : room))
         {

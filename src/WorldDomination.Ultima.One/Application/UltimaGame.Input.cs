@@ -78,6 +78,8 @@ internal sealed partial class UltimaGame
         applier.Register(GameOverlay.DungeonMapId, _ => OptionApplyOutcome.Applied);
         applier.Register(GameOverlay.QuestLogId, _ => OptionApplyOutcome.Applied);
         applier.Register(GameOverlay.MapRevealsId, _ => OptionApplyOutcome.Applied);
+        applier.Register(GameOverlay.TurnCountId, _ => OptionApplyOutcome.Applied);
+        applier.Register(GameOverlay.CoordinatesId, _ => OptionApplyOutcome.Applied);
 
         // Free turning is a rule of the running OUT session, set at once (and on every OUT start, in StartOut).
         applier.Register(GameOverlay.FreeTurningId, value =>

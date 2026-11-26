@@ -537,6 +537,25 @@ labelled toggle, off by default.
 
 - [x] Approved
 
+## Turn count and coordinates (owner request, 2026-11-27)
+
+The owner asked for two more settings, off by default and available in the overlay and the launcher: the steps made and the x/y coordinates. Owner picks:
+**the game's own turn counter, shown in the side panel, with the overworld coordinates only.** Host-only; it reads the running session and changes no rule,
+record, random draw or timer (U1-12).
+
+- **Options.** `turnCount` ("Turn count") and `coordinates` ("Coordinates"), bool, live, off by default (`GameSettings`, `ultima1.options.json`).
+- **Turns.** The 32-bit turn counter (`[8ba8]`, record `0xac`, `OutSession.Turns`), which counts every command, turns, Pass, failed moves and "Huh?"
+  included, not only the steps that moved. Shown whenever OUT runs.
+- **Coordinates.** The overworld position from the record (`OutSession.Position`), as the game stores it (0-based). Shown only on the overworld and
+  not in the space view; hidden in towns, castles and dungeons.
+- **Where.** One line each at the foot of the side panel, above a blank row and the key hints, in this order; the quest log stops a blank row above them.
+  Either line alone makes the panel show. No hotkey.
+- **Host text (D3).** `Turns: <n>` and `X: <x>  Y: <y>`, and the option labels.
+
+**Owner, 2026-11-27:** asked for this and picked the counter, the place and the coordinates.
+
+- [x] Approved
+
 ## #181: Window icon and title (owner request, 2026-11-27)
 
 The game window and taskbar showed MonoGame's default icon: MonoGame DesktopGL takes the window icon only from an embedded BMP resource named
