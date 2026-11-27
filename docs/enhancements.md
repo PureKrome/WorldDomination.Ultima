@@ -278,7 +278,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 - A banner above the list (`GameBanner`, rotation in `BannerRotation`): each game with art embedded in the launcher exe gets a slide, the
   hero image (`Media/<Game>/library_hero.jpg`, resource `Banner.<id>.hero`) with an optional logo (`logo.png`, `Banner.<id>.logo`) over its left side.
   With more than one slide they cross-fade every 6 seconds; with one it stays still; with none there is no banner. Only Ultima I has art so far.
-  The owner supplied the art and confirmed the rights to ship it (2026-11-28), which settles the copyright point on #22.
+  The art is the game's Steam Library artwork; the owner chose to ship it as an exception to the asset rule (2026-11-28, credited in `NOTICE`), which settles the copyright point on #22.
 - Not built yet: Linux and macOS detection.
 
 **Options menu and "Skip this menu" (#159, [U1-10](decisions.md#decisions-for-m2-and-m3)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the

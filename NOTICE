@@ -28,6 +28,10 @@ The game text and data tables that this port reproduces in its source code
 remain the property of their respective copyright holders and are not
 licensed under the GNU General Public License.
 
+Some artwork in the launcher (the Ultima I banner image and logo) is from the
+game's Steam Library artwork. It remains the property of its copyright holder
+and is not licensed under the GNU General Public License.
+
 The game text glyphs are a table of 1-bit 8 x 14 bitmaps rendered once from
 the Consolas typeface (Microsoft Corporation). No font file is included.
 Consolas is a trademark of Microsoft Corporation.
