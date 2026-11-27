@@ -580,7 +580,7 @@ the player changes level or enters the dungeon again. In DOS every level change 
 created ladders are gone, and secret doors are hidden again. Create and Destroy are `cast_spell_effect` (13a8).
 
 - **The map shows force fields (always).** The view draws them (they do not stop sight), so this reveals nothing. A field is stored as `f` in the
-  sidecar and drawn as a red `F` on dark red, with the legend entry `F force field` after the secret door. A destroyed field is seen as open floor
+  sidecar and drawn as a red `=` on dark red (`F` until #188), with the legend entry `= force field` after the secret door. A destroyed field is seen as open floor
   on the next drawn view, a created one as a field.
 - **The map follows a level generated again (agent pick).** When the game generates a level (a ladder, or entering the dungeon), every seen cell
   of that level takes what the new level holds. This brings back destroyed fields, drops created fields and ladders, and hides found secret doors
@@ -590,7 +590,7 @@ created ladders are gone, and secret doors are hidden again. Create and Destroy 
   map keeps them too. Leaving the dungeon or dying resets everything, as the next visit generates level 1 again. Turning the option off drops what
   was kept at the next ladder. Only those two kinds of change are kept (the owner's ask): created fields and created ladders still vanish, as in DOS.
   The kept cells are worked out from the layout seed with a separate generator, so the game's random stream is untouched.
-- **Host text (D3).** The option label `Keep level changes`, the letter `F` and the legend word `force field`.
+- **Host text (D3).** The option label `Keep level changes`, the mark `=` (was `F`, #188) and the legend word `force field`.
 
 **Owner, 2026-11-27:** asked for the map to show fields, and for the option (remember destroyed fields and secret doors between levels, always reset
 when leaving the dungeon).

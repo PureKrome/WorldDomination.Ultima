@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 
 public sealed partial class FrameComposer
 {
-    // Host-only text (D3): the legend's words for the S and F marks. Monster names are the game's own.
+    // Host-only text (D3): the legend's words for the S and = marks. Monster names are the game's own.
     private const string SecretDoorName = "secret door", FieldName = "force field";
     private const string LegendGap = "  ";
 
