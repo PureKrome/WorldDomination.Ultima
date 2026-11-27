@@ -409,7 +409,7 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
    shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
 3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
    from the same line geometry. Depends on the
-   [pixel-exact wireframe work](roadmap.md#4-dungeons-done-see-exeout-dungeonsmd) being documented.
+   [pixel-exact wireframe work](roadmap.md#4-dungeons-provisional-see-exeout-dungeonsmd) being documented.
    Check whether dungeon monsters are line-drawn too.
 4. **Wider view / widescreen** (**changes gameplay**, accepted deviation, U1-12): showing more than
    19×9 tiles reveals monsters and terrain the original hides. A **separate toggle, off by default**,

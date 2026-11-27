@@ -13,7 +13,7 @@ How PRs to `main` are checked, classified and gated. The review rules themselves
 | Workflow | Trigger | Runs | Privilege |
 |---|---|---|---|
 | [PR CI](../.github/workflows/pr-ci.yml) | PR to `main` | One `Linux` job on the exact PR head | Read-only, PR code |
-| [Release](../.github/workflows/release.yml) | Push of a `v*` tag; manual run | `Windows`, `Linux` and `macOS` jobs: build, test, publish | Read-only, no secrets; not part of the PR gate |
+| [Release](../.github/workflows/release.yml) | Push of a `v*` tag; manual run | `Windows`, `Linux` and `macOS` jobs: build, test, publish | Read-only, except the tag-only `GitHub Release` job (`contents: write`, `GITHUB_TOKEN`); no secrets; not part of the PR gate |
 | [PR gate signal](../.github/workflows/pr-gate-signal.yml) | Review submitted, edited or dismissed; `review:*` label added or removed | A no-op whose completion wakes the gate | No token permissions |
 | [Technical PR gate](../.github/workflows/technical-pr-gate.yml) | Successful PR CI or gate signal; optional hourly sweep; manual run | Classification and merge-gate preview | Read-only, default-branch code only |
 
@@ -57,9 +57,14 @@ single-file, self-contained builds with the scripts that verify the file set and
 | `macOS` | `publish_game.ps1 -Runtime osx-arm64` and `osx-x64`, ad-hoc codesigned because the runner is a Mac | `ultima-one-osx-arm64`, `ultima-one-osx-x64` |
 
 Each artifact holds the single file with `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`.
-The workflow creates no GitHub Release and uses no secrets; signing and notarization are undecided
-([#19](https://github.com/PureKrome/WorldDomination.Ultima/issues/19)). Artifacts are zips, so Linux and macOS
-users restore the execute bit. Nothing here has run on GitHub yet; the first tag or manual run is the check.
+Artifacts are zips that drop the execute bit, so Linux and macOS users restore it.
+
+On a `v*` tag (not a manual run), the `GitHub Release` job runs after all three platforms pass. It downloads the
+artifacts, restores the execute bit on the Linux and macOS games, zips each one (`<artifact>.zip`) and creates the
+GitHub Release for the tag with generated notes. GitHub Releases are the primary download (owner decision,
+2026-11-28). The job has `contents: write` and uses only `GITHUB_TOKEN`; builds stay unsigned, as signing and
+notarization are undecided ([#19](https://github.com/PureKrome/WorldDomination.Ultima/issues/19)). Nothing here
+has run on GitHub yet; the first tag or manual run is the check.
 
 To reproduce a publish and shape check locally from the repository root:
 

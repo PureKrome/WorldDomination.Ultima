@@ -4,7 +4,7 @@
     <OutputType>WinExe</OutputType>
     <!-- Needed only by the generated P/Invoke stubs (AttachConsole in check mode, SDL). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <ApplicationIcon>..\..\..\assets\branding\icon.ico</ApplicationIcon>
+    <ApplicationIcon>Media\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.One.Domain.csproj" />
@@ -17,6 +17,6 @@
     <!-- The options descriptor (U1-14) ships beside the exe so the launcher can read it before the game has ever run. -->
     <None Include="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- MonoGame takes the window and taskbar icon only from an embedded BMP named Icon.bmp (#181); scripts/New-WindowIcon.ps1 makes it. -->
-    <EmbeddedResource Include="..\..\..\assets\branding\icon.bmp" LogicalName="Icon.bmp" />
+    <EmbeddedResource Include="Media\icon.bmp" LogicalName="Icon.bmp" />
   </ItemGroup>
 </Project>

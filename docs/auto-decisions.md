@@ -605,6 +605,9 @@ technical details with the enum casing, for example `Ultima I - Overworld (Ega, 
 
 - **Icon.** The branding icon is embedded as `Icon.bmp` in the game (a 128 x 128, 32-bit BMP with alpha, made from `assets/branding/icon-256.png`
   by `scripts/New-WindowIcon.ps1`) and as `LauncherIcon.ico` in the launcher, set on every launcher window.
+- **Ultima I icon (owner request, 2026-11-28).** The game now uses its own icon, `src/WorldDomination.Ultima.One/Application/Media/icon.png` (cropped from the Steam library hero image): it
+  becomes `Media/icon.bmp` (the window) and `Media/icon.ico` (the exe) via `scripts/New-WindowIcon.ps1 -Source ... -Target ... -IconTarget ...`.
+  The launcher keeps the branding icon.
 - **Title (owner pick: name and stage).** `WorldDomination Ultima I - <stage>`, with no adapter or slot: Main Menu, Character Selection, Character
   Generation, Character Replacement, Save Error, then where the player is: Overworld, Town, Castle, Dungeon, Space or Mondain; `(asset load error)` is
   appended when a trip's files cannot be loaded, and the bare app name is shown during the launcher intro. Message box titles use the same app name.
