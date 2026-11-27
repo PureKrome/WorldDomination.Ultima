@@ -42,7 +42,7 @@ public sealed record GameSettings
     [JsonPropertyName("mute")]
     public bool? Mute { get; init; }
 
-    /// <summary>Whether the dungeon map panel is available in the overlay, or null for the default (off). The map is recorded either way.</summary>
+    /// <summary>Whether the side panel shows the dungeon map while in a dungeon, or null for the default (off). The map is recorded either way.</summary>
     [JsonPropertyName("dungeonMap")]
     public bool? DungeonMap { get; init; }
 
@@ -54,7 +54,11 @@ public sealed record GameSettings
     [JsonPropertyName("freeTurning")]
     public bool? FreeTurning { get; init; }
 
-    /// <summary>Whether the quest log panel is available in the overlay, or null for the default (off).</summary>
+    /// <summary>Whether a dungeon level keeps destroyed force fields and found secret doors between levels during a visit (an opt-in gameplay change), or null for the default (off: every level change generates the level again, as in DOS).</summary>
+    [JsonPropertyName("keepLevelChanges")]
+    public bool? KeepLevelChanges { get; init; }
+
+    /// <summary>Whether the side panel shows the quest log, or null for the default (off).</summary>
     [JsonPropertyName("questLog")]
     public bool? QuestLog { get; init; }
 

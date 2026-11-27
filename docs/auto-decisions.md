@@ -343,6 +343,8 @@ so the last entry is "the level seen most recently".
   open floor. (picked)
 - b. Store force fields as well. Rejected: the Create and Destroy spells make and remove them for the visit only, so a spell-made field would stay on the map for good.
 
+(Revised by [#187](#187-force-fields-on-the-map-and-keep-level-changes-owner-request-2026-11-27): force fields are stored, and a level generated again resets its seen cells, so a spell-made field no longer stays on the map.)
+
 **Secret doors.** A secret door is drawn as a wall by the game, so it is stored as a wall. `Search` makes it a door and the next view stores a door. The level is
 generated again each visit with the door hidden again, so the map never lets a wall replace a door: a found secret door stays a door. Nothing about an undiscovered
 secret door is stored. (Revised by [Dungeon map reveals](#dungeon-map-reveals-owner-request-2026-11-26) and #183: a found door is hidden again when the level is left or generated again.)
@@ -567,6 +569,31 @@ live, and the overlay map cannot browse other dungeons or levels. This revises #
   dungeon, quest log whenever OUT runs), live. The map is still recorded in the slot sidecar whatever the setting, and the quest history too.
 
 **Owner, 2026-11-27:** asked for this.
+
+- [x] Approved
+
+## #187: Force fields on the map and keep level changes (owner request, 2026-11-27)
+
+The owner found that force fields (barriers) are missing from the dungeon map, that the Destroy spell removes one, and that fields come back when
+the player changes level or enters the dungeon again. In DOS every level change and every entry runs `generate_dungeon_level` (4761): the layout
+(walls, secret doors, doors, the extra walls and force fields, ladders) comes from a fixed seed, so destroyed fields are back, created ones and
+created ladders are gone, and secret doors are hidden again. Create and Destroy are `cast_spell_effect` (13a8).
+
+- **The map shows force fields (always).** The view draws them (they do not stop sight), so this reveals nothing. A field is stored as `f` in the
+  sidecar and drawn as a red `F` on dark red, with the legend entry `F force field` after the secret door. A destroyed field is seen as open floor
+  on the next drawn view, a created one as a field.
+- **The map follows a level generated again (agent pick).** When the game generates a level (a ladder, or entering the dungeon), every seen cell
+  of that level takes what the new level holds. This brings back destroyed fields, drops created fields and ladders, and hides found secret doors
+  again (the #183 rule, now for the level the player arrives on). Leaving the dungeon or dying still hides found secret doors on every level (#183).
+- **Option `keepLevelChanges` ("Keep level changes"), bool, live, off by default.** A gameplay change (U1-12). While on, climbing to another level
+  keeps the level left's destroyed force fields and found secret doors, and a level visited before in this visit gets them back once generated; the
+  map keeps them too. Leaving the dungeon or dying resets everything, as the next visit generates level 1 again. Turning the option off drops what
+  was kept at the next ladder. Only those two kinds of change are kept (the owner's ask): created fields and created ladders still vanish, as in DOS.
+  The kept cells are worked out from the layout seed with a separate generator, so the game's random stream is untouched.
+- **Host text (D3).** The option label `Keep level changes`, the letter `F` and the legend word `force field`.
+
+**Owner, 2026-11-27:** asked for the map to show fields, and for the option (remember destroyed fields and secret doors between levels, always reset
+when leaving the dungeon).
 
 - [x] Approved
 

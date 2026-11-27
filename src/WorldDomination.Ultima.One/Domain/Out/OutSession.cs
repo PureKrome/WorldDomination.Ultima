@@ -58,6 +58,13 @@ public sealed partial class OutSession
     /// right or around still counts as a turn and redraws the view, but the monsters neither move nor attack after it. Off (the DOS rule) by default.
     /// </summary>
     public bool FreeTurning { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a dungeon level keeps the player's changes while the player climbs between levels (the <c>keepLevelChanges</c> option,
+    /// #187, an opt-in gameplay change under U1-12): destroyed force fields and found secret doors stay for the rest of the visit, and leaving the
+    /// dungeon or dying drops them, as every new visit generates level 1 again. Off (the DOS rule: every level change generates the level again) by default.
+    /// </summary>
+    public bool KeepLevelChanges { get; set; }
     internal InteriorVisit? ActiveInterior => _interior;
 
     /// <summary>The active OUT zone.</summary>
@@ -860,7 +867,7 @@ public sealed partial class OutSession
             DungeonCommand.TurnRight => Turn(dungeon, (-dy, dx)),
             DungeonCommand.TurnAround => Turn(dungeon, (-dx, -dy)),
             DungeonCommand.Search => SearchDungeon(dungeon),
-            DungeonCommand.Climb => dungeon.Climb(),
+            DungeonCommand.Climb => dungeon.Climb(KeepLevelChanges),
             DungeonCommand.Pass => DungeonCommandResult.Passed,
             DungeonCommand.Attack => dungeon.Attack(
                 _record,

@@ -5,12 +5,12 @@ namespace WorldDomination.Ultima.One.Presentation;
 
 public sealed partial class FrameComposer
 {
-    // Host-only text (D3): the legend's word for the S mark. Monster names are the game's own.
-    private const string SecretDoorName = "secret door";
+    // Host-only text (D3): the legend's words for the S and F marks. Monster names are the game's own.
+    private const string SecretDoorName = "secret door", FieldName = "force field";
     private const string LegendGap = "  ";
 
     /// <summary>
-    /// The map legend: one entry per letter drawn on the map, the secret door first, then each monster type standing on an explored cell of the
+    /// The map legend: one entry per letter drawn on the map, the secret door first, then the force field, then each monster type standing on an explored cell of the
     /// player's level, in table order. Empty when the map draws no letters.
     /// </summary>
     /// <param name="shown">The level drawn.</param>
@@ -18,7 +18,7 @@ public sealed partial class FrameComposer
     /// <returns>The letter, its colour and the name, per entry.</returns>
     internal static IReadOnlyList<(char Letter, int Color, string Name)> MapLegend(OverlayNotebook.MapShown shown, OutSession? reveal)
     {
-        bool found = false, hidden = false;
+        bool found = false, hidden = false, field = false;
         for (int y = 0; y < DungeonMap.Size; y++)
         {
             for (int x = 0; x < DungeonMap.Size; x++)
@@ -26,6 +26,7 @@ public sealed partial class FrameComposer
                 var feature = ShownFeature(shown.Map.At(x, y), reveal is not null);
                 found |= feature == DungeonMapFeature.FoundSecretDoor;
                 hidden |= feature == DungeonMapFeature.SecretDoor;
+                field |= feature == DungeonMapFeature.ForceField;
             }
         }
 
@@ -33,6 +34,11 @@ public sealed partial class FrameComposer
         if (found || hidden)
         {
             entries.Add((SecretLetter, found ? FoundSecretColor : HiddenSecretColor, SecretDoorName));
+        }
+
+        if (field)
+        {
+            entries.Add((FieldLetter, FieldColor, FieldName));
         }
 
         if (reveal is not null && shown.Position is not null)

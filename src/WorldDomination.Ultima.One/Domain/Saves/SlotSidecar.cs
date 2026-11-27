@@ -85,6 +85,10 @@ public sealed class SlotSidecar
     internal bool RecordDungeonCells(int entranceX, int entranceY, int level, IEnumerable<(int X, int Y, DungeonMapFeature Feature)> cells) =>
         _maps.Record(entranceX, entranceY, level, cells);
 
+    /// <summary>Resets the seen cells of one level to what its new grid holds (the level was generated again, #187). Returns whether anything changed.</summary>
+    internal bool ResetDungeonLevel(int entranceX, int entranceY, int level, Func<int, int, DungeonMapFeature> now) =>
+        _maps.ResetLevel(entranceX, entranceY, level, now);
+
     /// <summary>Hides every found secret door again (a level was left or generated again, #183). Returns whether anything changed.</summary>
     internal bool HideFoundSecretDoors() => _maps.HideFoundSecretDoors();
 

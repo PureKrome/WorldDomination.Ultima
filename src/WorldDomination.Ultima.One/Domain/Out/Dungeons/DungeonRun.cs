@@ -8,6 +8,10 @@ internal sealed partial class DungeonRun
     private readonly DungeonRandom _random;
     private readonly bool[] _usedTypes = new bool[TypesPerFloor];
 
+    // The keep level changes option (#187): per level left during this visit, the cells the player changed from the generated layout that
+    // are put back when the level is generated again. Only destroyed force fields and found secret doors are kept.
+    private readonly Dictionary<int, List<(int X, int Y, DungeonCell Cell)>> _kept = [];
+
     internal int Level { get; private set; } = 1;
     internal (int X, int Y) Entrance => _entrance;
     internal (int X, int Y) Position { get; private set; } = (1, 1);
@@ -45,6 +49,27 @@ internal sealed partial class DungeonRun
         }
 
         return grid;
+    }
+
+    // The cells of a level that differ from its generated layout in the two ways the option keeps: a force field destroyed (now open) and a
+    // secret door found (now a door). The layout comes from its own seed (4761), so a fresh generator draws it without touching the game's.
+    private List<(int X, int Y, DungeonCell Cell)> Changes(DungeonLevel grid, int level)
+    {
+        var layout = new DungeonLevel(_entrance, _characterSeed, level, 0);
+        List<(int X, int Y, DungeonCell Cell)> changes = [];
+        for (int x = 1; x < DungeonLevel.Border; x++)
+        {
+            for (int y = 1; y < DungeonLevel.Border; y++)
+            {
+                var (was, now) = (layout[x, y], grid[x, y]);
+                if ((was == DungeonCell.Field && now == DungeonCell.Open) || (was == DungeonCell.SecretDoor && now == DungeonCell.Door))
+                {
+                    changes.Add((x, y, now));
+                }
+            }
+        }
+
+        return changes;
     }
 
     internal static (int X, int Y) Delta(OutDirection direction) => direction switch
@@ -96,7 +121,12 @@ internal sealed partial class DungeonRun
         return true;
     }
 
-    internal DungeonCommandResult Climb()
+    /// <summary>
+    /// K)limb (4a..: generate_dungeon_level 4761 on every level change). With <paramref name="keepChanges"/> (the keep level changes option,
+    /// #187, a gameplay change), the level left keeps its destroyed force fields and found secret doors for the rest of this visit, and a
+    /// level visited before gets them back once generated; without it the kept changes are dropped, as DOS keeps none.
+    /// </summary>
+    internal DungeonCommandResult Climb(bool keepChanges = false)
     {
         var cell = Current;
         if (cell is not (DungeonCell.LadderDown or DungeonCell.LadderUp))
@@ -109,6 +139,15 @@ internal sealed partial class DungeonRun
             return DungeonCommandResult.FaceLadder;
         }
 
+        if (keepChanges)
+        {
+            _kept[Level] = Changes(Grid, Level);
+        }
+        else
+        {
+            _kept.Clear();
+        }
+
         Level += cell == DungeonCell.LadderUp ? -1 : 1;
         if (Level == 0)
         {
@@ -116,6 +155,14 @@ internal sealed partial class DungeonRun
         }
 
         Grid = Generate();
+        if (keepChanges && _kept.TryGetValue(Level, out var changes))
+        {
+            foreach (var (x, y, changed) in changes)
+            {
+                Grid[x, y] = changed;
+            }
+        }
+
         return cell == DungeonCell.LadderUp ? DungeonCommandResult.Ascended : DungeonCommandResult.Descended;
     }
 }

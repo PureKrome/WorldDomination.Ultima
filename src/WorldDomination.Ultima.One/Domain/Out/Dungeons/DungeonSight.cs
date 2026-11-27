@@ -71,15 +71,16 @@ internal static class DungeonSight
     }
 
     // A secret door is remembered as one (the map shows it as a wall unless it reveals hidden things); once I finds it, the view sees a
-    // door and the map makes it a found secret door. A force field is not remembered (spells create and destroy them), and neither are
-    // items or monsters, which change on every visit.
-    private static DungeonMapFeature Feature(DungeonCell terrain) => terrain switch
+    // door and the map makes it a found secret door. A force field is remembered as the view draws it (#187); items and monsters, which
+    // change on every visit, are not.
+    internal static DungeonMapFeature Feature(DungeonCell terrain) => terrain switch
     {
         DungeonCell.Wall => DungeonMapFeature.Wall,
         DungeonCell.SecretDoor => DungeonMapFeature.SecretDoor,
         DungeonCell.Door => DungeonMapFeature.Door,
         DungeonCell.LadderUp => DungeonMapFeature.LadderUp,
         DungeonCell.LadderDown => DungeonMapFeature.LadderDown,
+        DungeonCell.Field => DungeonMapFeature.ForceField,
         _ => DungeonMapFeature.Open
     };
 }

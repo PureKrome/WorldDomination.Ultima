@@ -88,11 +88,11 @@ public sealed class DungeonMapTests : IDisposable
         seen[(1, 3)].ShouldBe(DungeonMapFeature.Open);
         seen[(1, 4)].ShouldBe(DungeonMapFeature.Open);
         seen.Keys.ShouldNotContain((1, 5)); // A visible monster stops the view like a wall.
-        Enum.GetValues<DungeonMapFeature>().Select(feature => feature.ToString()).ShouldBe(["Unseen", "Open", "Wall", "Door", "LadderUp", "LadderDown", "SecretDoor", "FoundSecretDoor"]);
+        Enum.GetValues<DungeonMapFeature>().Select(feature => feature.ToString()).ShouldBe(["Unseen", "Open", "Wall", "Door", "LadderUp", "LadderDown", "SecretDoor", "FoundSecretDoor", "ForceField"]);
     }
 
     [Fact]
-    public void Seen_ForceField_IsNotRemembered()
+    public void Seen_ForceField_IsRememberedAsTheViewDrawsIt()
     {
         // Arrange.
         var run = OpenRun();
@@ -102,7 +102,8 @@ public sealed class DungeonMapTests : IDisposable
         var seen = Seen(run);
 
         // Assert.
-        seen[(1, 3)].ShouldBe(DungeonMapFeature.Open);
+        seen[(1, 3)].ShouldBe(DungeonMapFeature.ForceField);
+        seen.Keys.ShouldContain((1, 4)); // A field does not stop sight.
     }
 
     [Fact]
@@ -561,6 +562,53 @@ public sealed class DungeonMapTests : IDisposable
 
         // Assert.
         session.DungeonMaps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ForceField_CreatedThenTheDungeonLeftAndEntered_IsGoneFromTheMap()
+    {
+        // Arrange. A field right ahead of the entry (the cell south of it is always open in the layout), as Create makes one.
+        var (session, _, _) = StartInDungeon();
+        var run = session.ActiveDungeon.ShouldNotBeNull();
+        run.Grid[1, 2] = DungeonCell.Field;
+        _ = session.NavigateDungeon(DungeonCommand.Pass);
+        var created = session.DungeonMaps[0].At(1, 2);
+
+        // Act. Out and back in: level 1 is generated again, without the field.
+        ReturnToTheLadder(session);
+        _ = session.NavigateDungeon(DungeonCommand.Climb);
+        _ = session.EnterDungeon();
+
+        // Assert (#187).
+        created.ShouldBe(DungeonMapFeature.ForceField);
+        session.DungeonMaps[0].At(1, 2).ShouldBe(DungeonMapFeature.Open);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeepLevelChanges_FoundSecretDoorAcrossALadder_FollowsTheOption(bool keep)
+    {
+        var expected = keep ? DungeonCell.Door : DungeonCell.SecretDoor;
+
+        // Arrange. A secret door of the layout counted as found, then down a ladder and back up.
+        var (session, _, _) = StartInDungeon();
+        session.KeepLevelChanges = keep;
+        var run = session.ActiveDungeon.ShouldNotBeNull();
+        var secret = Enumerable.Range(1, 9).SelectMany(x => Enumerable.Range(1, 9).Select(y => (X: x, Y: y)))
+            .First(cell => run.Grid[cell.X, cell.Y] == DungeonCell.SecretDoor);
+        run.Grid[secret.X, secret.Y] = DungeonCell.Door;
+        run.Grid[1, 1] = DungeonCell.LadderDown;
+
+        // Act.
+        var down = session.NavigateDungeon(DungeonCommand.Climb);
+        run.Grid[run.Position.X, run.Position.Y] = DungeonCell.LadderUp;
+        var up = session.NavigateDungeon(DungeonCommand.Climb);
+
+        // Assert.
+        down.ShouldBe(DungeonCommandResult.Descended);
+        up.ShouldBe(DungeonCommandResult.Ascended);
+        run.Grid[secret.X, secret.Y].ShouldBe(expected);
     }
 
     // K works only facing north or south.

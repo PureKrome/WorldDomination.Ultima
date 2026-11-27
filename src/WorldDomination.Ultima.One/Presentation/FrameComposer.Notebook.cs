@@ -17,6 +17,10 @@ public sealed partial class FrameComposer
     private const char SecretLetter = 'S';
     private const int HiddenSecretColor = 0xaaaaaa, HiddenSecretFill = 0x555555, FoundSecretColor = 0xffffff;
 
+    // A force field is a red F on dark red (host-only, D3, #187), drawn whenever the map has seen one: the view shows fields, so this reveals nothing.
+    private const char FieldLetter = 'F';
+    private const int FieldColor = 0xff5555, FieldFill = 0x550000;
+
     /// <summary>The width in text columns of a panel's contents, for the overlay pages to wrap to.</summary>
     internal const int InnerWidth = InnerColumns;
 
@@ -94,6 +98,9 @@ public sealed partial class FrameComposer
                 break;
             case DungeonMapFeature.FoundSecretDoor:
                 DrawMapLetter(target, SecretLetter, FoundSecretColor, DoorColor, x, y);
+                break;
+            case DungeonMapFeature.ForceField:
+                DrawMapLetter(target, FieldLetter, FieldColor, FieldFill, x, y);
                 break;
             case DungeonMapFeature.Door:
                 target.FillRect(x + gap, y + gap, size, size, DoorColor);

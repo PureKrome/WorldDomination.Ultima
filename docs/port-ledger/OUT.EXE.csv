@@ -97,7 +97,7 @@ address,size,name,status,port,note
 1000:456d,91,draw_level_label,ported,"OutSession.DungeonLevelLabel, FrameComposer.Compose","DS:0883 with the level two wide at column 23, drawn from column 16 between the caps at (15,0) and (26,0)"
 1000:45c8,58,seed_dungeon_layout,ported,DungeonLevel..ctor,reseed entranceX*5+Y*3+level*17+seed
 1000:4602,351,spawn_dungeon_monster,ported,"DungeonRun.Spawn,DungeonRun.Populate",
-1000:4761,727,generate_dungeon_level,ported,"DungeonLevel..ctor,DungeonRun.Generate","terrain, blocks, clock-seeded items, ladders, 3 spawns"
+1000:4761,727,generate_dungeon_level,ported,"DungeonLevel..ctor,DungeonRun.Generate","terrain, blocks, clock-seeded items, ladders, 3 spawns; the opt-in keepLevelChanges option (#187) puts back a level's destroyed fields and found secret doors after it within one visit (DungeonRun.Climb, port difference)"
 1000:4a38,66,turn_around,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn around'; the opt-in freeTurning option (#179) skips the monster pass (8ceb) after it
 1000:4a82,66,turn_left,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn left'; the opt-in freeTurning option (#179) skips the monster pass (8ceb) after it
 1000:4acc,66,turn_right,ported,"OutSession.NavigateDungeon,OutSession.CommandLine",'Turn right'; the opt-in freeTurning option (#179) skips the monster pass (8ceb) after it
@@ -121,8 +121,8 @@ address,size,name,status,port,note
 1000:559a,23,cmd_hyperjump,ported,OutSession.Interact,"HyperJump? + sound 1; takes a turn"
 1000:55b1,154,dungeon_search,ported,"DungeonRun.Search,OutSession.CommandLine",
 1000:564b,172,cmd_inform,ported,"OutSession.Inform,OutSession.NavigateDungeon,DungeonRun.Search","Outside a dungeon: the city of <town>, castle/landmark/dungeon name, You are at sea / in the woods / in the lands + continent; takes a turn"
-1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon","exit HP bonus capped 9999; the K-Limb up to level line and the bonus text (DS:0b8d, 0cbf, 0cc5, line break above 999) ported verbatim (#120)"
-1000:57df,59,climb_down,ported,"DungeonRun.Climb,OutSession.CommandLine",
+1000:56f7,232,climb_up,ported,"DungeonRun.Climb,DungeonRun.AwardExitBonus,OutSession.NavigateDungeon","exit HP bonus capped 9999; the opt-in keepLevelChanges option (#187) keeps the level left's destroyed fields and found secret doors when going up to another level; the K-Limb up to level line and the bonus text (DS:0b8d, 0cbf, 0cc5, line break above 999) ported verbatim (#120)"
+1000:57df,59,climb_down,ported,"DungeonRun.Climb,OutSession.CommandLine",the opt-in keepLevelChanges option (#187) keeps the level left's destroyed fields and found secret doors for the visit
 1000:581a,163,cmd_klimb,ported,"DungeonRun.Climb,OutSession.NavigateDungeon,OutSession.Interact","K-Limb? + sound 1 outside a dungeon; dungeon refusals play sound 1: K-Limb what?, or K-Limb then Thou must face the ladder! on its own row"
 1000:58bd,59,cmd_noise,ported,"OutSession.ToggleSound,OutRecord.ToggleSound,InputRouter.PressOutText",'Noise on/off'
 1000:58f8,223,spawn_monster_at,ported,DungeonRun.Populate,bounded 50-try type draw; open/ladder + empty check in DungeonRun.Open

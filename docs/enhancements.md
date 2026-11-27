@@ -303,6 +303,7 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Display: window size (2x, 3x, 4x of 320 x 240), full screen, fit or whole-number scaling, 4:3 or square pixels (#162, stage 1 of #3) | Yes | Yes (live) | Window resizes immediately; defaults are the M2 look. Filters (stage 2) are not built |
 | Dungeon map and quest log (#164, #186) | Yes | Yes (live) | `dungeonMap` and `questLog`, off by default. Each adds a part of the side panel beside the frame (no overlay page since [#186](auto-decisions.md#186-map-and-quest-log-only-in-the-side-panel-owner-request-2026-11-27)) (the map only in a dungeon; F11 and F12 hide or show each part, [auto-decision](auto-decisions.md#side-panel-beside-the-game-frame-owner-request-2026-11-26)); the map is recorded either way |
 | Map reveals | Yes | Yes (live) | `mapReveals`, off by default. The dungeon map also shows unfound secret doors (grey `S`) and live monsters on explored cells as letters ([auto-decision](auto-decisions.md#dungeon-map-reveals-owner-request-2026-11-26)) |
+| Keep level changes | Yes | Yes (live) | `keepLevelChanges`, off by default. A gameplay change: while the player stays in one dungeon, a level keeps its destroyed force fields and found secret doors between ladders; leaving the dungeon or dying resets them ([auto-decision](auto-decisions.md#187-force-fields-on-the-map-and-keep-level-changes-owner-request-2026-11-27)) |
 | Free turning | Yes | Yes (live) | `freeTurning`, off by default. A gameplay change: turning in a dungeon still counts as a turn, but the monsters neither move nor attack after it ([auto-decision](auto-decisions.md#free-turning-owner-request-2026-11-26)) |
 | Turn count and coordinates | Yes | Yes (live) | `turnCount` and `coordinates`, off by default. Lines at the foot of the side panel: the game's turn counter whenever OUT runs, and the overworld x/y while on the overworld ([auto-decision](auto-decisions.md#turn-count-and-coordinates-owner-request-2026-11-27)) |
 | Character creation info page (#175) | Yes | Yes (live) | `creationInfo`, off by default. Adds the "Creation info" page to the overlay while GEN creates a character |
@@ -469,7 +470,7 @@ correct across visits.
 
 - Record cells as they appear in the first-person view (within its visible depth), not the whole
   level. A cell is "seen" once drawn.
-- Store walls, doors, ladders and similar fixed features only. Do not store chests, coffins or
+- Store walls, doors, ladders, force fields (#187) and similar features only. Do not store chests, coffins or
   monsters, because they change every visit. Secret doors appear only once discovered, and only for that visit: they are hidden again when the level is left or generated again (#183), unless the Map reveals option is on.
 - Key the map by character, dungeon (entrance position) and level.
 - Persist in the [slot sidecar](#slot-sidecar-files). A new character in that slot starts
@@ -479,7 +480,7 @@ correct across visits.
   (owner, 2026-11-22; [U1-12](decisions.md#decisions-for-m2-and-m3)). **Seen cells are recorded even while
   the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#decisions-for-m2-and-m3)).
 
-**Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; the side panel (setting `dungeonMap`, off by default) draws the current level with the player's arrow while the player is in a dungeon (the overlay page of #164 was removed in #186). A secret door stays a wall until found (and is hidden again when the level is left, #183); force fields are not stored. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
+**Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; the side panel (setting `dungeonMap`, off by default) draws the current level with the player's arrow while the player is in a dungeon (the overlay page of #164 was removed in #186). A secret door stays a wall until found (and is hidden again when the level is left, #183); force fields are stored and drawn as a red `F` (#187), and when a level is generated again its seen cells are reset to the new level. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
 
 ---
 

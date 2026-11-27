@@ -78,6 +78,36 @@ public sealed class DungeonMap
 
     internal void Set(int x, int y, DungeonMapFeature feature) => _cells[y * Size + x] = feature;
 
+    // The level was generated again (#187): each seen cell takes what the new grid holds there. A door where the map knew a secret door is that
+    // secret door kept found (the keep level changes option); any other door stays a door. Cells never seen stay unseen.
+    internal bool ResetSeen(Func<int, int, DungeonMapFeature> now)
+    {
+        bool changed = false;
+        for (int y = 0; y < Size; y++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                var current = _cells[y * Size + x];
+                if (current == DungeonMapFeature.Unseen)
+                {
+                    continue;
+                }
+
+                var feature = now(x, y);
+                var next = feature == DungeonMapFeature.Door && current is DungeonMapFeature.SecretDoor or DungeonMapFeature.FoundSecretDoor
+                    ? DungeonMapFeature.FoundSecretDoor
+                    : feature;
+                if (next != current)
+                {
+                    _cells[y * Size + x] = next;
+                    changed = true;
+                }
+            }
+        }
+
+        return changed;
+    }
+
     // The level was left or generated again: the game hides its secret doors again, so the found ones are hidden again (#183).
     internal bool HideFoundSecretDoors()
     {

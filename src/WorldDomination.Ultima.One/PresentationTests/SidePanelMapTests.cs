@@ -264,6 +264,30 @@ public sealed class SidePanelMapTests
     }
 
     [Fact]
+    public void Map_ForceFieldInView_IsARedFOnDarkRedWithALegendEntry()
+    {
+        // Arrange. Character seed 3 at (48, 11): level 1 has a force field at (1, 4), in view from the entry facing south (#187).
+        var (harness, panel) = Panel("""{ "dungeonMap": true }""");
+        using var scope = harness;
+        byte[] record = SyntheticScenes.Record(48, 11);
+        SyntheticScenes.Word(record, 0x32, 3);
+        var session = SyntheticScenes.Out(record);
+        _ = session.EnterDungeon();
+        harness.StartOut(session);
+        var shown = OverlayNotebook.Map(harness.Out).ShouldNotBeNull();
+
+        // Act.
+        var composer = Composed(harness, panel);
+        var legend = FrameComposer.MapLegend(shown, null);
+
+        // Assert. The solid test glyph fills the letter's 8 x 8 cell in the middle of the 16-pixel map cell.
+        shown.Map.At(1, 4).ShouldBe(DungeonMapFeature.ForceField);
+        Pixel(composer, OriginX + 16 + 8, OriginY + 4 * 16 + 8).ShouldBe(0xff5555);
+        Pixel(composer, OriginX + 16 + 2, OriginY + 4 * 16 + 2).ShouldBe(0x550000);
+        legend.ShouldContain(('F', 0xff5555, "force field"));
+    }
+
+    [Fact]
     public void MapCaption_IsTheGameNameAndLevelAndTheFacingTheGameLabel()
     {
         // Arrange.

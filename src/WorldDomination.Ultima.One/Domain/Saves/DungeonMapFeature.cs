@@ -6,7 +6,7 @@ public enum DungeonMapFeature : byte
     /// <summary>Never drawn in a first-person view.</summary>
     Unseen,
 
-    /// <summary>Open floor. Force fields, chests, coffins and monsters are not remembered, so a cell holding one shows as open.</summary>
+    /// <summary>Open floor. Chests, coffins and monsters are not remembered, so a cell holding one shows as open.</summary>
     Open,
 
     /// <summary>A wall.</summary>
@@ -25,5 +25,9 @@ public enum DungeonMapFeature : byte
     SecretDoor,
 
     /// <summary>A secret door found with the I command during this visit; it is hidden again when the level is left or generated again, as the game hides it (#183).</summary>
-    FoundSecretDoor
+    FoundSecretDoor,
+
+    /// <summary>A force field (cell type 8), as the view draws it: the Destroy spell clears one and Create makes one, and a level generated again
+    /// has its fields back (#187).</summary>
+    ForceField
 }

@@ -31,6 +31,9 @@ public sealed partial class GameOverlay
     /// <summary>The option ids of the side panel's turn counter and overworld coordinates lines (owner request, 2026-11-27).</summary>
     public const string TurnCountId = "turnCount", CoordinatesId = "coordinates";
 
+    /// <summary>The option id of keep level changes: a dungeon level keeps destroyed force fields and found secret doors between levels (opt-in, U1-12, #187).</summary>
+    public const string KeepLevelChangesId = "keepLevelChanges";
+
     private readonly GameRunner _runner;
     private readonly OptionsDescriptor? _descriptor;
     private readonly SettingsWriter _writer;
@@ -113,6 +116,9 @@ public sealed partial class GameOverlay
 
     /// <summary>Gets a value indicating whether free turning is on (the <c>freeTurning</c> option).</summary>
     public bool FreeTurningEnabled => IsOn(FreeTurningId);
+
+    /// <summary>Gets a value indicating whether keep level changes is on (the <c>keepLevelChanges</c> option).</summary>
+    public bool KeepLevelChangesEnabled => IsOn(KeepLevelChangesId);
 
     /// <summary>Gets a value indicating whether the side panel shows the turn counter (the <c>turnCount</c> option is on).</summary>
     public bool TurnCountEnabled => IsOn(TurnCountId);

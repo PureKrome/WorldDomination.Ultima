@@ -64,13 +64,16 @@ public sealed partial class OutSession
     public static string DungeonLevelText(int level) => OverlayLevel(OutText.LevelLabel, level).Trim();
 
     // 9054: the view is drawn after every command, so every drawn view marks its cells (never chests, coffins or monsters). A grid not
-    // seen before is a level generated again (entering, or a ladder), with its secret doors hidden: the map forgets the ones found (#183).
+    // seen before is a level generated again (entering, or a ladder): the seen cells of that level take what the new grid holds, so found
+    // secret doors are hidden again (#183) and force fields destroyed or created before are back or gone (#187), unless the keep level
+    // changes option kept them in the grid.
     private void RecordDungeonView(DungeonRun dungeon)
     {
         if (!ReferenceEquals(dungeon.Grid, _recordedGrid))
         {
             _recordedGrid = dungeon.Grid;
-            ForgetFoundSecretDoors();
+            var grid = dungeon.Grid;
+            _ = _sidecar.ResetDungeonLevel(dungeon.Entrance.X, dungeon.Entrance.Y, dungeon.Level, (x, y) => DungeonSight.Feature(grid[x, y]));
         }
 
         _ = _sidecar.RecordDungeonCells(dungeon.Entrance.X, dungeon.Entrance.Y, dungeon.Level, DungeonSight.Seen(dungeon));

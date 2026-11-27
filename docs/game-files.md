@@ -105,6 +105,7 @@ The file is UTF-8 JSON: one object. Every value is optional, and a missing value
 | `dungeonMap` | bool | Shows the dungeon map in the side panel while in a dungeon (#164, #186). The map is recorded in the slot sidecar whatever this says. Applies live. | `false` |
 | `mapReveals` | bool | The dungeon map also shows unfound secret doors and the monsters on explored cells (#178). Applies live. | `false` |
 | `freeTurning` | bool | Turning in a dungeon leaves the monsters waiting; a gameplay change (#179). Applies live. | `false` |
+| `keepLevelChanges` | bool | While the player stays in one dungeon, a level keeps its destroyed force fields and found secret doors between ladders; leaving the dungeon or dying resets them. A gameplay change (#187). Applies live. | `false` |
 | `questLog` | bool | Shows the quest log in the side panel (#164, #186). Applies live. | `false` |
 | `turnCount` | bool | Shows the game's turn counter in the side panel while OUT runs (#185). Applies live. | `false` |
 | `coordinates` | bool | Shows the overworld x/y in the side panel while on the overworld (#185). Applies live. | `false` |
@@ -141,7 +142,7 @@ accepted, unknown properties ignored.
 
 A descriptor with a duplicate id, a missing label, kind or scope, a default that is not legal for its option, a choice list with no or repeated values, or a bad int range is rejected. The effective value of an option is
 the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
-(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162), and the live side panel switches `dungeonMap` and `questLog` (#164, #186), the live `mapReveals` (#178) and `freeTurning` (#179), the live `creationInfo` (#175), and the live `turnCount` and `coordinates` (#185).
+(`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162), and the live side panel switches `dungeonMap` and `questLog` (#164, #186), the live `mapReveals` (#178), `freeTurning` (#179) and `keepLevelChanges` (#187), the live `creationInfo` (#175), and the live `turnCount` and `coordinates` (#185).
 
 The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, so a missing or invalid descriptor disables the launcher's options menu with a reason.
 

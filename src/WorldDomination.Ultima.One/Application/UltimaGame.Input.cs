@@ -91,6 +91,17 @@ internal sealed partial class UltimaGame
 
             return OptionApplyOutcome.Applied;
         });
+
+        // Keep level changes is a rule of the running OUT session too, read at each ladder (and set on every OUT start, in StartOut).
+        applier.Register(GameOverlay.KeepLevelChangesId, value =>
+        {
+            if (_scene.Out is { } session)
+            {
+                session.KeepLevelChanges = value is OptionValue.Bool { Value: true };
+            }
+
+            return OptionApplyOutcome.Applied;
+        });
         applier.Register(GameOverlay.CreationInfoId, _ => OptionApplyOutcome.Applied);
 
         foreach (string id in DisplayAudioOptions.Ids)

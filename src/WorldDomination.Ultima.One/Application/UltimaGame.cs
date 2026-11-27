@@ -202,6 +202,7 @@ internal sealed partial class UltimaGame : Game, IInputHost, IGameHost
         {
             _scene.Out = OutSession.Start(handoff, _storage, _outAssets.ReadAsset);
             _scene.Out.FreeTurning = _overlay.FreeTurningEnabled;
+            _scene.Out.KeepLevelChanges = _overlay.KeepLevelChangesEnabled;
             _scene.Out.Notice("Arrow keys to move"); // Host-only start hint; DOS prints no text here.
             _input.ClearOutTypeAhead();
             _runner.RestartOutClock();

@@ -11,7 +11,7 @@ internal sealed class DungeonMapBook
     internal const string SectionName = "dungeonMaps";
     private const string XName = "x", YName = "y", LevelName = "level", RowsName = "rows";
     private const char UnseenChar = '?', OpenChar = '.', WallChar = '#', DoorChar = 'D', UpChar = '^', DownChar = 'v';
-    private const char SecretChar = 's', FoundSecretChar = 'S';
+    private const char SecretChar = 's', FoundSecretChar = 'S', FieldChar = 'f';
     private readonly List<DungeonMap> _maps = [];
     private readonly List<JsonNode?> _foreign = [];
 
@@ -48,6 +48,13 @@ internal sealed class DungeonMapBook
 
         return changed;
     }
+
+    /// <summary>
+    /// The level was generated again (#187): every seen cell of it takes what the new grid holds, so the map shows the force fields the level has
+    /// back, drops the ones created before, and hides found secret doors again unless the new grid keeps them. Returns whether anything changed.
+    /// </summary>
+    internal bool ResetLevel(int entranceX, int entranceY, int level, Func<int, int, DungeonMapFeature> now) =>
+        Find(entranceX, entranceY, level)?.ResetSeen(now) ?? false;
 
     /// <summary>Marks the cells seen in one view and moves that level to the end of the list. Returns whether anything changed.</summary>
     internal bool Record(int entranceX, int entranceY, int level, IEnumerable<(int X, int Y, DungeonMapFeature Feature)> cells)
@@ -151,6 +158,7 @@ internal sealed class DungeonMapBook
         DungeonMapFeature.LadderDown => DownChar,
         DungeonMapFeature.SecretDoor => SecretChar,
         DungeonMapFeature.FoundSecretDoor => FoundSecretChar,
+        DungeonMapFeature.ForceField => FieldChar,
         _ => UnseenChar
     };
 
@@ -164,6 +172,7 @@ internal sealed class DungeonMapBook
         DownChar => DungeonMapFeature.LadderDown,
         SecretChar => DungeonMapFeature.SecretDoor,
         FoundSecretChar => DungeonMapFeature.FoundSecretDoor,
+        FieldChar => DungeonMapFeature.ForceField,
         _ => null
     };
 }
