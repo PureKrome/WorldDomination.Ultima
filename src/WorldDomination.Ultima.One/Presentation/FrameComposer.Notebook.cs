@@ -5,19 +5,19 @@ namespace WorldDomination.Ultima.One.Presentation;
 
 public sealed partial class FrameComposer
 {
-    // Host-only labels (D3, pending approval): the page titles, the empty-page word and the key help.
+    // Host-only labels (D3): the side panel's part titles, the empty-part word and the close key help of the overlay pages.
     private const string MapTitle = "DUNGEON MAP", QuestTitle = "QUEST LOG", NothingYet = "(none)";
-    private const string CloseHelp = "Esc or ~: close and continue", ScrollHelp = "Up/Down: scroll";
+    private const string CloseHelp = "Esc or ~: close and continue";
 
-    // The map is drawn as pixels on a grid of CellPixels squares, under these text lines: the title, a blank, the caption, the facing.
-    private const int CellPixels = 16, MapPixels = DungeonMap.Size * CellPixels, MapFirstLine = 4, MapLines = MapPixels / PixelBuffer.CellSize;
+    // The map is drawn as pixels on a grid of CellPixels squares; MapLines is the number of text rows it covers.
+    private const int CellPixels = 16, MapPixels = DungeonMap.Size * CellPixels, MapLines = MapPixels / PixelBuffer.CellSize;
     private const int FloorColor = 0x000066, WallColor = 0xaaaaaa, DoorColor = 0xaa5500, LadderColor = 0x55ff55, PlayerColor = 0xffff55;
 
     // A secret door is an S (host-only, D3): grey on dark grey while hidden (shown only when the map reveals), white on the door colour once found.
     private const char SecretLetter = 'S';
     private const int HiddenSecretColor = 0xaaaaaa, HiddenSecretFill = 0x555555, FoundSecretColor = 0xffffff;
 
-    /// <summary>The width in text columns of a panel's contents, for the notebook pages to wrap to.</summary>
+    /// <summary>The width in text columns of a panel's contents, for the overlay pages to wrap to.</summary>
     internal const int InnerWidth = InnerColumns;
 
     internal static IEnumerable<string> WrapText(string text, int columns) => Wrap(text, columns);
@@ -25,8 +25,6 @@ public sealed partial class FrameComposer
     private static string PageName(OverlayPage page) => page switch
     {
         OverlayPage.SaveSlots => "save slots",
-        OverlayPage.DungeonMap => "dungeon map",
-        OverlayPage.QuestLog => "quest log",
         OverlayPage.EditCharacter => "edit character",
         OverlayPage.CreationInfo => "creation info",
         _ => "options"
@@ -34,99 +32,6 @@ public sealed partial class FrameComposer
 
     // The key help line that follows the page's own help: Tab names the next page.
     private static string TabHelp(GameOverlay overlay) => $"Tab: {PageName(overlay.NextPage)}    {CloseHelp}";
-
-    // The key help at the foot of a notebook page: the page's own keys (if any), then the close key once, after the Tab hint when there are other pages.
-    private static IEnumerable<PanelLine> NotebookHelp(GameOverlay overlay, string? pageKeys)
-    {
-        if (overlay.Pages.Count > 1)
-        {
-            if (pageKeys is not null)
-            {
-                yield return Plain(0, pageKeys, NoteColor);
-            }
-
-            yield return Plain(0, TabHelp(overlay), NoteColor);
-        }
-        else
-        {
-            yield return Plain(0, pageKeys is null ? CloseHelp : pageKeys + "    " + CloseHelp, NoteColor);
-        }
-    }
-
-    private static List<PanelLine> QuestLogLines(GameOverlay overlay)
-    {
-        var lines = new List<PanelLine> { Plain(0, QuestTitle, TitleColor), Plain(0, string.Empty, TextColor) };
-        var all = OverlayNotebook.QuestLines(overlay.Scene?.Out);
-        if (all.Count == 0)
-        {
-            lines.Add(Plain(0, NothingYet, GreyColor));
-        }
-
-        foreach (var (text, kind) in all.Skip(overlay.QuestScroll).Take(OverlayNotebook.QuestWindow))
-        {
-            lines.Add(Plain(0, text, kind switch
-            {
-                QuestLineKind.OpenHeading => TitleColor,
-                QuestLineKind.DoneHeading => GoodColor,
-                _ => TextColor
-            }));
-        }
-
-        lines.Add(Plain(0, string.Empty, TextColor));
-        lines.AddRange(NotebookHelp(overlay, all.Count > OverlayNotebook.QuestWindow ? ScrollHelp : null));
-        return lines;
-    }
-
-    // The text lines of the map page; the map itself is pixels, drawn over the blank lines left for it.
-    private static List<PanelLine> MapPageLines(GameOverlay overlay)
-    {
-        var lines = new List<PanelLine> { Plain(0, MapTitle, TitleColor), Plain(0, string.Empty, TextColor) };
-        var shown = OverlayNotebook.Map(overlay.Scene?.Out);
-        if (shown is null)
-        {
-            lines.Add(Plain(0, NothingYet, GreyColor));
-            lines.Add(Plain(0, string.Empty, TextColor));
-        }
-        else
-        {
-            lines.Add(Plain(0, Fit(OutSession.DungeonName(shown.Map.EntranceX, shown.Map.EntranceY) + "   " + OutSession.DungeonLevelText(shown.Map.Level), InnerColumns), TextColor));
-            lines.Add(Plain(0, shown.Position is not null ? FacingName(overlay) : string.Empty, TextColor));
-        }
-
-        for (int i = 0; i < MapLines; i++)
-        {
-            lines.Add(Plain(0, string.Empty, TextColor));
-        }
-
-        // The legend, when the map draws letters, sits between the grid and the key help.
-        if (shown is not null)
-        {
-            var legend = PackLegend(MapLegend(shown, overlay.MapRevealsEnabled ? overlay.Scene?.Out : null), InnerColumns);
-            if (legend.Count > 0)
-            {
-                lines.Add(Plain(0, string.Empty, TextColor));
-                lines.AddRange(legend.Select(parts => new PanelLine(false, parts)));
-            }
-        }
-
-        lines.Add(Plain(0, string.Empty, TextColor));
-        lines.AddRange(NotebookHelp(overlay, null));
-        return lines;
-    }
-
-    private static string FacingName(GameOverlay overlay) => (overlay.Scene?.Out?.DungeonFacingLabel ?? string.Empty).Trim();
-
-    // Draws the remembered cells and the player over the blank lines of the map page (left and top are the panel's text cell origin).
-    private void DrawDungeonMap(GameOverlay overlay, int left, int top)
-    {
-        if (OverlayNotebook.Map(overlay.Scene?.Out) is not { } shown)
-        {
-            return;
-        }
-
-        const int cell = PixelBuffer.CellSize;
-        DrawMapGrid(Overlay, shown, overlay.MapRevealsEnabled ? overlay.Scene?.Out : null, left * cell + (PanelColumns * cell - MapPixels) / 2, (top + 1 + MapFirstLine) * cell);
-    }
 
     // Draws the remembered cells of a level and, when the player is on it, the player, with the grid's top left at (originX, originY).
     // With a session to reveal from (the mapReveals option), unfound secret doors show as a grey S and, on the level the player is on,

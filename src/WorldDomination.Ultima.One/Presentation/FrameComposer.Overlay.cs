@@ -40,11 +40,6 @@ public sealed partial class FrameComposer
                 Overlay.DrawText(_glyphs, text, column + offset, row, color);
             }
         }
-
-        if (overlay.Page == OverlayPage.DungeonMap)
-        {
-            DrawDungeonMap(overlay, left, top);
-        }
     }
 
     private void DrawDimmedFrame()
@@ -67,16 +62,6 @@ public sealed partial class FrameComposer
 
     private static List<PanelLine> PanelLines(GameOverlay overlay)
     {
-        if (overlay.Page == OverlayPage.DungeonMap)
-        {
-            return MapPageLines(overlay);
-        }
-
-        if (overlay.Page == OverlayPage.QuestLog)
-        {
-            return QuestLogLines(overlay);
-        }
-
         if (overlay.Page == OverlayPage.SaveSlots)
         {
             return SlotLines(overlay);

@@ -556,6 +556,20 @@ record, random draw or timer (U1-12).
 
 - [x] Approved
 
+## #186: Map and quest log only in the side panel (owner request, 2026-11-27)
+
+Playing with the side panel on, the owner found the "Dungeon map" and "Quest log" overlay pages of #164 add nothing: the side panel already shows both
+live, and the overlay map cannot browse other dungeons or levels. This revises #164 ("A page is in the Tab cycle only while its setting is on").
+
+- **Removed.** Both overlay pages, their Tab entries, the quest log scrolling (Up/Down) and the page key help `Up/Down: scroll`. The overlay keeps its
+  options page and the save slots, creation info and edit character pages.
+- **Kept.** The `dungeonMap` and `questLog` options, in the overlay options and the launcher; they now only switch the side panel parts (map in a
+  dungeon, quest log whenever OUT runs), live. The map is still recorded in the slot sidecar whatever the setting, and the quest history too.
+
+**Owner, 2026-11-27:** asked for this.
+
+- [x] Approved
+
 ## #181: Window icon and title (owner request, 2026-11-27)
 
 The game window and taskbar showed MonoGame's default icon: MonoGame DesktopGL takes the window icon only from an embedded BMP resource named

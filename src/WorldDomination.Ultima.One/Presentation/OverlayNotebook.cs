@@ -4,14 +4,12 @@ using WorldDomination.Ultima.One.Domain.Saves;
 namespace WorldDomination.Ultima.One.Presentation;
 
 /// <summary>
-/// What the "Dungeon map" and "Quest log" pages show (auto-decision #164), worked out from the running OUT session without changing it.
-/// The words are the game's own (castle, dungeon, level and facing names, the king's quest texts); the only host text is listed in D3.
+/// What the side panel's dungeon map and quest log parts show (auto-decision #164, side panel), worked out from the running OUT session
+/// without changing it. The words are the game's own (castle, dungeon, level and facing names, the king's quest texts); the only host text
+/// is listed in D3.
 /// </summary>
 internal static class OverlayNotebook
 {
-    /// <summary>The quest log lines shown at once.</summary>
-    internal const int QuestWindow = 34;
-
     /// <summary>The marker before a castle on the quest log (host-only, D3): in progress, then done.</summary>
     internal const string OpenMarker = "[ ] ", DoneMarker = "[x] ";
 
@@ -38,10 +36,6 @@ internal static class OverlayNotebook
 
         return maps.Count == 0 ? null : new(maps[^1], null, null);
     }
-
-    /// <summary>The quest log as wrapped lines with their colour class, in the order they are drawn.</summary>
-    internal static IReadOnlyList<(string Text, QuestLineKind Kind)> QuestLines(OutSession? session) =>
-        QuestLines(session?.QuestLog ?? [], FrameComposer.InnerWidth);
 
     /// <summary>The quest log for the side panel: wrapped to its narrower width, with the quests still open before the done ones.</summary>
     /// <param name="session">The running OUT session, or null.</param>

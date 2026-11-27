@@ -19,7 +19,7 @@ public sealed partial class GameOverlay
     /// <summary>The note on a saved line that the running game does not use yet.</summary>
     public const string RestartNote = "applies on restart";
 
-    /// <summary>The option ids of the two notebook pages (enhancements 6 and 8).</summary>
+    /// <summary>The option ids of the side panel's dungeon map and quest log parts (enhancements 6 and 8).</summary>
     public const string DungeonMapId = "dungeonMap", QuestLogId = "questLog";
 
     /// <summary>The option id that lets the dungeon map show what the game hides (unfound secret doors, monsters on explored cells).</summary>
@@ -98,15 +98,14 @@ public sealed partial class GameOverlay
     public PlayerSlotStorage? Slots { get; set; }
 
     /// <summary>
-    /// Gets or sets the scene the "Dungeon map" and "Quest log" pages read (auto-decision #164): they show the running OUT session's
-    /// notebook and never change it. Null, or a scene with no OUT session, shows both pages empty.
+    /// Gets or sets the running scene, which the side panel and the creation and character pages read; they never change it through this.
     /// </summary>
     public FrameScene? Scene { get; set; }
 
-    /// <summary>Gets a value indicating whether the "Dungeon map" page is available (the <c>dungeonMap</c> option is on).</summary>
+    /// <summary>Gets a value indicating whether the side panel can show the dungeon map (the <c>dungeonMap</c> option is on).</summary>
     public bool DungeonMapEnabled => IsOn(DungeonMapId);
 
-    /// <summary>Gets a value indicating whether the "Quest log" page is available (the <c>questLog</c> option is on).</summary>
+    /// <summary>Gets a value indicating whether the side panel can show the quest log (the <c>questLog</c> option is on).</summary>
     public bool QuestLogEnabled => IsOn(QuestLogId);
 
     /// <summary>Gets a value indicating whether the dungeon map also shows unfound secret doors and the monsters on explored cells (<c>mapReveals</c>).</summary>
@@ -137,16 +136,6 @@ public sealed partial class GameOverlay
                 pages.Add(OverlayPage.SaveSlots);
             }
 
-            if (DungeonMapEnabled)
-            {
-                pages.Add(OverlayPage.DungeonMap);
-            }
-
-            if (QuestLogEnabled)
-            {
-                pages.Add(OverlayPage.QuestLog);
-            }
-
             if (HasCharacterPage)
             {
                 pages.Add(OverlayPage.EditCharacter);
@@ -158,9 +147,6 @@ public sealed partial class GameOverlay
 
     /// <summary>Gets the page Tab goes to next.</summary>
     public OverlayPage NextPage => Step(1);
-
-    /// <summary>Gets the first line of the "Quest log" shown at the top of its window.</summary>
-    public int QuestScroll { get; private set; }
 
     /// <summary>Gets the page the overlay shows.</summary>
     public OverlayPage Page { get; private set; }
@@ -185,7 +171,6 @@ public sealed partial class GameOverlay
         IsOpen = true;
         Page = HasCreationPage ? OverlayPage.CreationInfo : OverlayPage.Options;
         CreationStat = Creation?.SelectedAttributeIndex ?? 0;
-        QuestScroll = 0;
         Status = string.Empty;
         StatusIsError = false;
         Version++;
@@ -220,11 +205,6 @@ public sealed partial class GameOverlay
         if (Page == OverlayPage.SaveSlots)
         {
             return PressSlotKey(key);
-        }
-
-        if (Page is OverlayPage.DungeonMap or OverlayPage.QuestLog)
-        {
-            return PressNotebookKey(key);
         }
 
         if (Page == OverlayPage.CreationInfo)
@@ -267,7 +247,6 @@ public sealed partial class GameOverlay
     private void GoToPage(OverlayPage page)
     {
         Page = page;
-        QuestScroll = 0;
         CreationStat = Creation?.SelectedAttributeIndex ?? 0;
         if (page == OverlayPage.SaveSlots)
         {
@@ -286,28 +265,6 @@ public sealed partial class GameOverlay
     }
 
     private bool IsOn(string optionId) => _values.TryGetValue(optionId, out var value) && value is OptionValue.Bool { Value: true };
-
-    // The notebook pages only read: Escape closes, and the quest log scrolls with Up and Down.
-    private bool PressNotebookKey(HostKeyEvent key)
-    {
-        switch (key.Bare)
-        {
-            case HostKey.Escape:
-                Close();
-                return true;
-            case HostKey.Up when Page == OverlayPage.QuestLog:
-                QuestScroll = Math.Max(0, QuestScroll - 1);
-                break;
-            case HostKey.Down when Page == OverlayPage.QuestLog:
-                QuestScroll = Math.Min(Math.Max(0, OverlayNotebook.QuestLines(Scene?.Out).Count - OverlayNotebook.QuestWindow), QuestScroll + 1);
-                break;
-            default:
-                return true;
-        }
-
-        Version++;
-        return true;
-    }
 
     private bool PressSlotKey(HostKeyEvent key)
     {
