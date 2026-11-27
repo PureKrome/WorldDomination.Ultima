@@ -22,5 +22,8 @@
     <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- The window icon (#181): ApplicationIcon only sets the exe icon Explorer shows. -->
     <EmbeddedResource Include="..\..\..\assets\branding\icon.ico" LogicalName="LauncherIcon.ico" />
+    <!-- Game banners above the list: Banner.{game id}.hero and .logo (see GameBanner). -->
+    <EmbeddedResource Include="Media\Ultima1\library_hero.jpg" LogicalName="Banner.ultima1.hero" />
+    <EmbeddedResource Include="Media\Ultima1\logo.png" LogicalName="Banner.ultima1.logo" />
   </ItemGroup>
 </Project>

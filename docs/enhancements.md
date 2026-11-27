@@ -247,7 +247,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 **First version (#22, Avalonia).** `src/WorldDomination.Ultima.Launcher/` (owner answers on #22):
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
-  "Coming Soon" with no settings and no start. No banners or images.
+  "Coming Soon" with no settings and no start. A banner sits above the list (see below).
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
@@ -275,7 +275,11 @@ The launcher has its own settings file (see the first version below). Chiefly **
   the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
   Detection is Windows only for now.
 - Start runs the port program with `--game-dir <folder>` and leaves it running.
-- Not built yet: the rotating banner (copyright is an open point on #22), Linux and macOS detection.
+- A banner above the list (`GameBanner`, rotation in `BannerRotation`): each game with art embedded in the launcher exe gets a slide, the
+  hero image (`Media/<Game>/library_hero.jpg`, resource `Banner.<id>.hero`) with an optional logo (`logo.png`, `Banner.<id>.logo`) over its left side.
+  With more than one slide they cross-fade every 6 seconds; with one it stays still; with none there is no banner. Only Ultima I has art so far.
+  The owner supplied the art and confirmed the rights to ship it (2026-11-28), which settles the copyright point on #22.
+- Not built yet: Linux and macOS detection.
 
 **Options menu and "Skip this menu" (#159, [U1-10](decisions.md#decisions-for-m2-and-m3)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the
 game; when "Skip this menu" is on for it the game starts straight away (with `--game-dir`), otherwise its options menu opens first, and Start in that menu starts

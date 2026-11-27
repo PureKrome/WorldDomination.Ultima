@@ -33,6 +33,11 @@ internal sealed class MainWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         var list = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        if (GameBanner.Create() is { } banner)
+        {
+            list.Children.Add(new Border { Child = banner, CornerRadius = new CornerRadius(6), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 8) });
+        }
+
         foreach (var entry in GameCatalog.Games)
         {
             list.Children.Add(entry.IsPlayable ? PlayableRow(entry) : ComingSoonRow(entry));
