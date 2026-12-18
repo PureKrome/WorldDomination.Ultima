@@ -426,3 +426,49 @@
 1000:7335,blk_7335,Code after the inline text printed by the call at 7317
 1000:73ae,blk_73ae,Code after the inline text printed by the call at 734f
 1000:73cf,blk_73cf,Code after the inline text printed by the call at 73ae
+# --- slice 3: data segment and code-segment data (docs/exe/ULTIMAII-data.md); data labels, not functions ---
+1741:023e,d_text_colour,Initial 0x0f; INT 10h AH=9 attribute used by put_char
+1741:0245,d_fcb,DOS FCB (37 bytes); name at 246-24d; extension 24e-250 spaces; record size word at 253
+1741:026e,d_key_codes,Four bytes initially 0e 19 05 17 (same codes as the arrow-key map at CS:4f09)
+1741:0272,d_tile_buffer_a,256-byte screen tile buffer (20x10 used); 0xff = skip; filled with 0xff by cga_graphics_mode
+1741:0372,d_tile_buffer_b,Second 256-byte screen tile buffer (same layout and fill)
+1741:0472,d_map_ptr,Word pointer to the map buffer; initial 0x1800
+1741:0474,d_monsters_ptr,Word pointer to the MONSTERS buffer; initial 0x2900
+1741:0476,d_talk_ptr,Word pointer to the TLKX buffer; initial 0x2800
+1741:04bf,d_view_origin_x,Word added to pixel x by the draw routines; initial 16
+1741:04c1,d_view_origin_y,Word added to pixel y by the draw routines; initial 16
+1741:054d,d_sound_off,Sound-off flag toggled by Ctrl-S (XOR 0xff) and tested before every tone
+1741:0554,d_speed_ref,Word reference speed; initial 0x068a; [74] is stepped by 0x200 within [554]-0x3a00
+1741:0558,d_delay_base,20-word base delay table (initial 6 02de 2000 0500 3 3 3 0500 a 1000 01e0 0140 0240 0200 0800 1 0 0 0 0)
+1741:0580,d_delay_table,20-word computed delay table; rebuilt by 06ed; delay_loop (0711) spins table[BX] times
+1741:05b0,d_tile_ptrs,64-word pointer table to the tile bitmaps (entry n = 0x630 + 0x42*n)
+1741:0630,d_tile_bitmaps,64 tile bitmaps of 0x42 bytes: 04 10 header + 16 rows x 4 bytes (2 bits per pixel)
+1741:0c1e,d_tile_23,Tile 23 bitmap (animated by 4af1); tile 0 at 0630 is animated by 4ae6
+1741:1800,d_map_buffer,4096-byte map buffer (64x64; tile = [1800 + [24]*64 + [23]]); not in the file
+1741:2800,d_talk_buffer,256-byte TLKX buffer; not in the file
+1741:2900,d_monsters_buffer,2048-byte MONSTERS buffer; not in the file
+1000:0730,t_command_dispatch,26-word command table cmd_A..cmd_Z (read by dispatch_command)
+1000:16bc,t_pub_gossip,Zero sentinel then 10 zero-terminated strings; printed by 155d with SI=[25]+1
+1000:1b6a,t_hint_seller,Zero sentinel then 10 zero-terminated strings; printed by 155d with SI=[1f]+1
+1000:2798,t_bytes_2798,40-byte table indexed [DI+0x2798] by 26f9; meaning open
+1000:48d0,t_cga_pixel_masks,4 pixel masks for x&3: c0 30 0c 03
+1000:48d4,t_cga_fill_bytes,Fill byte per colour index [47f]: ff 11 88 cc 33 (size beyond 5 unknown)
+1000:48dc,t_cga_row_segments,160 words: row r = 0xb800 + (r&1)*0x200 + (r>>1)*5; loaded into ES per row
+1000:4c60,t_master_text,Zero sentinel then 75 zero-terminated strings (places, weapons, armour, spells, items, attributes, races, classes); printed by 508c with 1-based AL
+1000:4f04,v_file_ah,Saved AH of the file call (byte, written by file_io_fcb_inline)
+1000:4f05,v_file_cx,Saved CX of the file call (word)
+1000:4f07,v_file_dx,Saved DX of the file call (word)
+1000:4f09,t_arrow_keys,Four (scan code, code) pairs 48>0e 50>19 4d>05 4b>17 scanned by get_key
+1000:5288,t_disc_bitmap,One tile-format bitmap (solid 16x16 disc) drawn with 4c1e at pixel (0a0 or 080, 050)
+1000:5c90,v_speaker_port,Saved port 61h value (CS variable)
+1000:5d5d,t_sound_sequences,Three 4-byte records: (duration byte, divisor word, 0 terminator); 0=(5,4000) 1=(1,0100) 2=(1,0100)
+1000:5d9b,t_sound_ptrs,Three word pointers to t_sound_sequences (5d5d 5d61 5d65)
+1000:5da1,v_sweep_vars,Four scratch words 5da1 5da3 5da5 5da7 used by the sweep routine at 5da9
+1000:620d,t_patterns_620d,132 bytes of 1-bit pattern rows read as [DI+620d..622a] from 6299; meaning open
+1000:6990,v_cs_vars_6990,Code-segment variables: words 6990 6992 6994 and bytes 6996 6997 6998
+1000:6cac,t_counts_6cac,16 bytes 01..10 then (6cbc) 8 bytes 01..08; read as [DI+6cac] and [DI+6cbc]
+1000:7012,t_digits_7012,Three 10-byte digit tables read as [DI+7012] and [DI+701c]
+1000:06b4,blk_speed_calibration,Undecoded: INT 1Ah tick loop that sets [74]; retries jump to 06ac; no direct caller found (see ULTIMAII-data.md)
+1000:5ced,tone_speaker,PC speaker tone: PIT ports 43h/42h and gate on port 61h; BX=divisor CX=count; called from 5f63 and 5f88
+1000:5e56,sound_sweep_a,Undecoded sound sweep (skipped when [54d]!=0); no direct caller found
+1000:5f0d,sound_sweep_b,Undecoded second sound effect (skipped when [54d]!=0); no direct caller found
