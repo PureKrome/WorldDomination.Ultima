@@ -1,0 +1,131 @@
+# ULTIMAII.EXE
+
+Status: **U2-A in progress** (see the [roadmap](../roadmap.md#ultima-ii)). Everything here comes from the Ghidra export and is
+address-backed; nothing is ported yet. Names are in [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv), per-function status in
+the [port ledger](../port-ledger/ULTIMAII.EXE.csv). Code and text addresses are `1000:xxxx` (the code segment, `CS`); variables are `DS:xxxx` with `DS` = `1741` (see below).
+
+## Image layout
+
+| Item | Value | Evidence |
+|---|---|---|
+| File size | 37,344 bytes (0x91E0): 0x200 MZ header + 0x8FE0 load module | file |
+| Segments in Ghidra | `1000:0000-740f` code and inline text (`CS`); `1741:0000-16af` data (`DS`); `18ac:0000-051f` the entry stub | `memory.txt` |
+| Entry stub | `18ac:0000`: `ES=DS`, `SS=DS+0x10`, `SP=0`, push `SS`, push `0x100`, `RETF` | listing |
+| Real start | `1000:0100`: `DS=0x1741` (the relocated data segment), `SS=DS+0x310`, `SP=0x100`, `ES=0x40`, then the BIOS tick byte at `0040:006c` seeds the six bytes `DS:[23f]`-`[244]` (probably the random state) | `start` |
+| Model | Small model: code in `CS`, variables and the player record in `DS` (`[0x2e]` cursor x, `[0x2f]` cursor y, `[0x31]` width, `[0x36]` PLAYER...). Text and tables read with `CS:` overrides stay in the code segment | listing |
+
+
+## What the code looks like
+
+- **Hand-written assembly**: no C runtime, no frame prologues, `NOP` padding, code reached through tables. Probably a mechanical
+  translation of the Apple II program (`0x8D` is the Apple-style CR with the high bit set; the print routine masks bit 7; BCD maths with
+  `DAS` on gold and hit points, for example at `0bf0`).
+- Ghidra alone finds only the entry. Two things were needed to cover the code, both now in the export:
+  1. the 26 command handlers from the table at `CS:0x730` ([below](#commands));
+  2. the **inline-string convention**, which hid all the code that follows each text.
+- Coverage of the code segment `0x100-0x740f` (29,456 bytes) after this: about 20.6 KB instructions, 5.9 KB inline text, 2.9 KB not yet classified
+  (mostly text tables and data; the biggest gaps are `4c55-4f10`, `1b6a-1d1c`, `48cd-4a1b`, `16bc-1798`).
+
+### Inline strings: `CALL 4fdf`
+
+`4fdf` (`print_inline_text`) pops its own return address, prints the **zero-terminated text that follows the `CALL`** with `5003`, then returns
+to the byte after the terminator. So `E8 xx yy` + `"TEXT\0"` + code. 334 such calls
+([tools/Find-U2InlineStrings.ps1](../../tools/Find-U2InlineStrings.ps1) lists them). This answers the "leading byte" seen before each string in Ghidra's string list: it is just the high byte of the
+call's relative offset (for example the `N` before `ORIGIN`), not part of the text.
+
+#### Reproducing the Ghidra export (PowerShell only, no scripts changed)
+
+Ghidra treats `4fdf` as non-returning and decodes the text as instructions, which loses the code behind it. The export therefore runs on
+a throwaway **analysis copy** of the EXE, and the code after each text is declared in the symbols file:
+
+```powershell
+./tools/Find-U2InlineStrings.ps1 -AnalysisCopy "$env:TEMP\u2-analysis"   # NOPs over every inline string; copy stays outside the repo and the install
+./tools/ghidra-export.ps1 -Exe ULTIMAII.EXE -GameDir "$env:TEMP\u2-analysis"
+```
+
+The `blk_xxxx` rows in [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) come from `./tools/Find-U2InlineStrings.ps1 -SymbolRows`. The copy
+only exists for analysis; it is never committed or run. Inline text itself is therefore missing from `strings.txt`; list it with `-ListText <file>`.
+For a second opinion without Ghidra, WSL has `objdump -D -b binary -m i8086`.
+### Text output (`5003`)
+
+Characters are `AL & 0x7F`. `0x0D` and `0x0A` start a new line (column `[2e]` from the left margin `[54f]`, row `[2f]` + 1, scrolling the 40x25
+screen at row `0x18` with BIOS `INT 10h AH=6`); anything else is written with `INT 10h AH=9` (colour `[23e]`, 1 character) and the column
+advances; it wraps at the width `[31]` (`0x28`, 40 columns). So the game text is **BIOS text mode 1 (40x25, colour)**, not drawn glyphs as in U1.
+
+### Video
+
+| Mode | Where set | Notes |
+|---|---|---|
+| Text, mode 1 (40x25 colour) | `4a1c` | menus, status, messages |
+| CGA 320x200, mode 4, palette 1 | `4a3e` (`INT 10h AH=0Bh`) | graphics screens; picture files are read straight into video RAM at `B800:0` (`4b4e` clears both banks, `B800` and `BA00`) |
+
+No EGA or Tandy path was seen (only CGA and text). The adapter question for the port is therefore open (U1 offered CGA, EGA and Tandy).
+
+### Keyboard
+
+`4f4d` polls `INT 16h` (AH=1, then AH=0), returns the key in AX; `0xff1b` is ESC in the callers' tests. Only 4 `INT 16h` calls exist.
+
+### Files: DOS FCB calls
+
+`52ca` (`file_io_fcb_inline`) uses the old **FCB** interface (`INT 21h` 0Fh open, 1Ah set DTA, 27h random block read or 28h write, 10h close). The
+8-character file name is an **inline operand** after the `CALL` (the return address skips 8 bytes); the FCB sits at `DS:0x245`, record size
+1. `AH` = 0x27 reads or 0x28 writes, `CX` = byte count, `DX` = buffer. A name beginning `PI` sets the DTA to segment `B800`, so pictures
+land in video memory. On open failure it prints an inline message.
+
+| File (name in the code) | Call sites | Direction | Bytes used | Buffer | File size on disk |
+|---|---|---|---|---|---|
+| `PICDRA`, `PICOUT`, `PICTWN`, `PICDNG`, `PICSPA`, `PICMIN` | `0217`, `03c0`, `043a`, `0527`, `05a4`, `0622` | read | 0x4000 | video RAM `B800:0` | 16,384 (`PICDRA` 16,512) |
+| `PLAYER` | `079f`, `5444` read; `2356`, `247d`, `38a2`, `59ff` write | both | 0x100 | `DS:0x36` | 384 |
+| `MONSTERS` | `07fc` | read | 0x800 | `[474]` | 2,176 |
+| `MAPX##` | `22b4` read, `2335` write, `7341` (`MAPX30`) | both | 0x1000 | `[472]` | 4,224 (some 4,096) |
+| `MONX##` | `22c6` read, `2347` write | both | 0x100 | `DS:0x137` | 384 |
+| `TLKX##` | `22f1` | read | 0x100 | `[476]` | 384 |
+
+Sizes on disk are the DOS FCB 128-byte record rounding, e.g. 0x100 bytes become 384. The port must read the used part and ignore the pad.
+
+**File name patching:** `2290` and `22fd` build the name in place: the two characters after `MAPX`, `MONX` and `TLKX` are
+`'0' + [0x49]` and `'0' + [0x4a]`; the letter `X` can be replaced by `720b` (`set_file_letter`, seen with `'G'` at `7229`, the planet
+entry). So **`[49]` is the era or planet number (0-9) and `[4a]` the map within it**, and the `X` and `G` file families hold the Earth
+eras and the planets. `MAP*` and `MON*` and `TLK*` for one location share the two digits.
+
+### Player record
+
+The `PLAYER` record is 0x100 bytes at `DS:0x36`; `[0x36]` is the first character of the name and `0` means "no character" (`07aa`:
+`NO CHARACTER ON DISK`). Game state below it (`[0]` and `[1]` are the player's position, copied to `[5a]` and `[5b]` on save) is not part of the file.
+Monster positions live at `DS:0x137` (x) and `DS:0x157` (y), 32 slots, loaded from `MONX##`. The full field list is still to be decoded
+(see [Next](#next)).
+
+### Commands
+
+`dispatch_command` (`09fb`) takes an upper-case key in `AL`, sends anything outside `A`-`Z` to the invalid-move text (`--INVALID MOVE!`, `0a04`)
+and otherwise jumps through the word table at `CS:0x730`. The handlers are `cmd_A`...`cmd_Z`:
+
+| Key | Handler | Key | Handler | Key | Handler | Key | Handler |
+|---|---|---|---|---|---|---|---|
+| A | `2b8f` | H | `3782` | O | `3c2e` | V | `437e` |
+| B | `2f6f` | I | `3794` | P | `3dbc` | W | `43f3` |
+| C | `310b` | J | `37dc` | Q | `3dc7` | X | `44d4` |
+| D | `334d` | K | `37f1` | R | `3e50` | Y | `4542` |
+| E | `3389` | L | `38b0` | S | `3f25` | Z | `4568` |
+| F | `35c1` | M | `3b92` | T | `4050` | | |
+| G | `363b` | N | `3bce` | U | `42f1` | | |
+
+What each command does is not documented yet; the handlers print an inline text first (for example `cmd_L` at `38b0` tests `[13]` for `0x26` and `0x28`, a
+terrain or mode value), so the strings will name them.
+
+### Other facts
+
+- Only 4 `INT 21h` (all inside `52ca`), 7 `INT 10h` (`4a1c`, `4a3e`, `5003`, `51fd`) and 4 `INT 16h` (`4f4d`) calls exist, so
+  drawing, timing and sound are direct hardware access. The sound path is not found yet (`06ed`/`0711` look like a delay table and loop).
+- `[74]` is a 16-bit counter; `06ac` sets it to `0xff`; `07e6` tests it.
+- `5da9` / `5fa6` take `AX,BX,CX,DX,BP` as parameters (`0x2f8, 0x320, 0xffff, 0x50, 0xf00`): likely a tone or beep.
+
+## Next
+
+1. Read each `cmd_*` handler and name the commands (the manual and map PDFs in the install's `Extras` folder list them).
+2. Decode the `PLAYER` fields (stats, gold, inventory, position, time) by following reads and writes of `DS:0x36-0x135`.
+3. Classify the remaining 2.9 KB of gaps (text tables like pub gossip and place names) and the `1741:` and `18ac:` data regions.
+4. Find the sound routine and the demo (`D`) and character-creation (`C`) code from the title menu (`02ef-0356`).
+5. Port-ledger rows are generated for all 595 functions (the 334 `blk_` continuation blocks included); move them off `unreviewed` as functions are understood.
+
+
