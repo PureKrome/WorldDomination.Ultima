@@ -78,7 +78,7 @@
 1000:5fa6,sound_5fa6,tone_sweep(0x2f8 0x320 0xffff 0x50 0xf00); callers 26a5 26f2 2c3b 7335 734c
 # ============ end of slice 4 ============
 # ============ slice 2: player record and state (U2-A, see docs/exe/ULTIMAII-state.md) ============
-1000:5217,random_byte,Returns a pseudo-random byte in AL: [23f]=[240]+[243]+[244]+carry then the five state bytes [23f]-[244] shift down (state seeded from the BIOS tick at 0112)
+1000:5217,random_byte,Returns a pseudo-random byte in AL: [23f]=[240]+[243]+[244]+carry then the state bytes [23f]-[243] move up one address to [240]-[244] (state seeded from the BIOS tick at 0112)
 # alias of print_bcd_byte (same address): 1000:53b5,print_bcd_byte,Prints AL as two packed-BCD digits with put_char (high nibble then low nibble)
 1000:51a5,print_bcd_pair,Prints AL then DI (low byte) as four BCD digits; used for H.P./FOOD/EXP./GOLD
 1000:508c,print_table_string,Prints entry AL (1-based) of the zero-terminated string table at CS:0x4c60 (terrain texts; weapons; armour; spells; items; attributes; races; classes)

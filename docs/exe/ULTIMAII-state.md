@@ -99,8 +99,9 @@ Name entry (`595c`-`59bc`): up to 12 characters, backspace (`0x08`) handled, `En
 ## Death
 
 `0c62` (`player_dies`) zeroes `[51]`-`[59]` (HP, FOOD, EXP, GOLD), prints the name and ` IS DEAD!` (`0c82`-`0c8c`); the code after
-the message appears to be a `JMP` to itself (`0c9a`, bytes `EB FE`), so the game waits for a reset. It is reached from hit-point underflow (`0c00`, `24ae`),
-food underflow (`0930`, `1304`) and a rocket landing on the wrong tile (`39d4`). Nothing writes the cleared record to disk on that path.
+the message appears to be a `JMP` to itself (`0c9a`, bytes `EB FE`), so the game waits for a reset. It is reached by 11 jumps in the listing: from hit-point underflow (`0c00`, `0c1a`, `24ae`),
+food underflow (`1304`, inside `consume_food` `12db`) and a rocket landing on the wrong tile (`39d4`); the other sites (`0fc9`, `13a4`, `140d`, `228d`, `251d`, `28e3`)
+are plain `JMP`s whose triggers are not traced yet. Nothing writes the cleared record to disk on that path.
 
 ## Game state outside the record
 
@@ -127,14 +128,14 @@ patterns unless stated; the purpose of each is given by the caller named.
 | `[49]`-`[70]` | | | In the record (above) | |
 | `[137]`-`[236]` | 8 x 32 | `monster arrays` | Loaded from `MONX##` (0x100 bytes): 32 slots; `[DI+0x137]` x and `[DI+0x157]` y are confirmed (`4f15`, `4f27`); `0x177`, `0x197`, `0x1b7`, `0x1d7`, `0x1f7`, `0x217` are the other six per-slot bytes (`0x1d7` is the object byte tested at `4239`; `0x1f7`/`0x217` change with a pair at `10b2`/`10c7`) | monster slice |
 | `[23e]` | byte | `text_colour` | Colour attribute; `0x0f` white by default (data), `0x02` or `0x70` set by `53df` | `53d9`, `53df` |
-| `[23f]`-`[244]` | 6 bytes | `random_state` | Seeded from the BIOS tick at `0112`-`0125`; `5217` (`random_byte`) shifts the five bytes `[240]`-`[244]` down and sets `[23f]` = `[240]+[243]+[244]+1` (carry in), returns it in `AL` | `0116`-`012c`, `5217`-`523b` |
+| `[23f]`-`[244]` | 6 bytes | `random_state` | Seeded from the BIOS tick at `0112`-`0125`; `5217` (`random_byte`) first computes `[240]+[243]+[244]+1` (carry in), stores it in `[23f]`, then moves every byte up one address (`[23f]`->`[240]`, ..., `[243]`->`[244]`; the old `[244]` is dropped) and returns `[23f]` in `AL` | `0116`-`012c`, `5217`-`523b` |
 | `[245]`... | | FCB | The FCB used by `52ca` (see the exe doc) | |
 | `[26a]` | byte | `negate_time_timer` | Set to 20 by `N` (`3c26`-`3c28`), decremented once per turn at `0c54`-`0c5b` | `3c26`, `0c54` |
 | `[26b]`, `[26c]`, `[26d]` | byte | | Three more countdown timers decremented at `0c33`-`0c50`; `[26c]` blocks attacks with `PARALIZED!` (`2ba6`) | `0c33`-`0c50`, `2ba6` |
 | `[26e]`-`[271]` | byte | `key_north`...`key_west` | Initial data `0e 19 05 17`: the codes the direction check compares with: N `[26e]`, S `[26f]`, E `[270]`, W `[271]`. The key reader maps the arrow scan codes `48 50 4d 4b` to those codes with the table at `CS:0x4f09` | `094f`-`09c7`, `4fbb`-`4fcc` |
 | `[472]`, `[474]`, `[476]` | word | `map_buffer`, `monster_buffer`, `talk_buffer` | Data: `0x1800`, `0x2900`, `0x2800`. The map is 64 x 64 bytes (`row << 6`); `[474]` receives `MONSTERS` (0x800), `[476]` `TLKX##` | `50b3`, `07f3`-`07fc`, `22f1` |
 | `[479]`-`[484]`, `[487]`-`[489]` | byte | | Working values of the screen-scaling and tile-drawing code (`2b67`, `4b79`-`4bf5`, `6004`-`6869`); outside this slice | |
-| `[4bf]`, `[4c1]` | word | | Added to the screen row/column offsets in `4b7c`-`4bf5` (data `0x1000` each) | `4b7c`, `4bb0` |
+| `[4bf]`, `[4c1]` | word | | Added to the screen row/column offsets in `4b7c`-`4bf5` (data `0x0010` = 16 each, read from the load module) | `4b7c`, `4bb0` |
 | `[4c3]`-`[4cc]` | byte | | Working values of the picture-loading code (`6b4b`-`6fcd`) | |
 | `[54d]` | byte | `sound_off` | Toggled by Ctrl-S (`AL=0x13`, `4f77`-`4f7b`); tested before every beep (`5c95`, `5cc5`, `5d0d`, `5da9`) | `4f7b`, `5c95` |
 | `[554]` | word | `speed_min` | Lower bound of the game speed word (data `0x068a`) | `06f3`, `4f94` |

@@ -92,8 +92,8 @@ eras and the planets. `MAP*` and `MON*` and `TLK*` for one location share the tw
 
 The `PLAYER` record is 0x100 bytes at `DS:0x36`; `[0x36]` is the first character of the name and `0` means "no character" (`07aa`:
 `NO CHARACTER ON DISK`). Game state below it (`[0]` and `[1]` are the player's position, copied to `[5a]` and `[5b]` on save) is not part of the file.
-Monster positions live at `DS:0x137` (x) and `DS:0x157` (y), 32 slots, loaded from `MONX##`. The full field list is still to be decoded
-(see [Next](#next)).
+Monster positions live at `DS:0x137` (x) and `DS:0x157` (y), 32 slots, loaded from `MONX##`. The full field list (name, sex, class, race, era and map, the six stats, hit points, food, experience, gold, position, inventory) is decoded in
+[ULTIMAII-state.md](ULTIMAII-state.md#record-layout) and [formats.md](../formats.md).
 
 ### Commands
 
@@ -121,3 +121,4 @@ and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the k
 1. Behaviour of each command beyond its first lines (the commands note says what is decoded and what is not).
 2. Reconcile the open items the slices list (initial values of `[554]`/`[558..]`, the unreferenced record bytes, the undecoded sound and calibration code).
 3. Move ledger rows off `unreviewed` as functions are understood, and generate the formats for `MAP*`, `MON*`, `TLK*` and `PIC*` files.
+

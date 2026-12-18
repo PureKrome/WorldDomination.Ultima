@@ -96,7 +96,7 @@ the bottom (row 23 and 24), then wait with `068f` (0xa000 polls, ESC aborts to t
 | 4 | `PICSPA` (`05a4`) | `TRAVEL THROUGHOUT THE GALAXY` `05bc` / `TO THE PLANETS OF OUR SOLAR SYSTEM` `05ec` | (0,23) / (1,24) |
 | 5 | `PICMIN` (`0622`) | `AND CONQUER TIME ITSELF TO BATTLE` `063a` / `MINAX THE ENCHANTRESS` `066c` | (0,23) / (8,24) |
 
-After scene 5, `0685` jumps to `013e` (the intro). The intro's `PICDRA` is the first picture of the loop (see [Intro pages](#intro-pages-013e0240)).
+After scene 5, `0685` jumps to `013e` (the intro). The intro's `PICDRA` is the first picture of the loop (see [Intro pages](#intro-pages-013e-0240)).
 
 **Orphaned scene (`04a8-0518`):** between scenes 2 and 3 there is complete code for a sixth picture, `PICCAS` (file name at `04bc`), captioned
 `PLEAD WITH MEDIEVAL KINGS` `04cf` / `FOR ASSISTANCE` `04fe` (the "kings" lines). The `JMP 0519` at `04a6` skips it, nothing else
@@ -159,10 +159,11 @@ All values are **packed BCD** (the code uses `DAA`/`DAS`; `53b5` prints a BCD by
 
 The `5a1e-5a58` text (it includes `INSERT PROGRAM MASTER` `5a43`) is **jumped over** by `JMP 5a61` at `5a1c`. Nothing reaches it; it is floppy-disk leftover.
 
-**Record offsets (file `PLAYER`, base `[36]`):** the above fixes `+0x00..` name (12 chars, zero padded), `+0x10` sex key (`M`/`F`), `+0x11` class (0-3), `+0x12` race (0-3), `+0x13`
-era/planet (`[49]`), `+0x15..+0x1a` Strength, Agility, Stamina, Charisma, Wisdom, Intelligence (BCD), `+0x1b/+0x1d/+0x22` = 4 (unknown fields, set from one `MOV AL,4`),
-`+0x24`/`+0x25` = start position. That agrees with the "to decode" note in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#player-record); other record fields (gold, food, hit points, ...) are not set at creation and
-stay 0 from `PLAYER`'s initial content (the file already exists blank on the original disk, see the `[36] = 0` test).
+**Record offsets (file `PLAYER`, base `[36]`):** creation fixes `+0x00..` name (12 chars, zero padded), `+0x10` sex key (`M`/`F`), `+0x11` class (0-3), `+0x12` race (0-3), `+0x13`
+era/planet (`[49]`), `+0x15..+0x1a` Strength, Agility, Stamina, Charisma, Wisdom, Intelligence (BCD), `+0x1b` hit points (high BCD byte `[51]` = 4, i.e. `04xx`), `+0x1d` food
+(`[53]` = 4) and `+0x22` gold (`[58]` = 4, i.e. `0400`), and `+0x24`/`+0x25` the start position. The full field list is in
+[ULTIMAII-state.md](ULTIMAII-state.md#record-layout); the other record fields are not set at creation and keep the zeros of `PLAYER`'s initial content (the file already exists blank
+on the original disk, see the `[36] = 0` test).
 
 ## Sound path
 
@@ -184,9 +185,9 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 **Game speed (the `06ed` / `delay_loop` pair).** `delay_loop(BX)` busy-waits `word [0x580+BX]` rounds of a 12-count inner loop (`0711`). The table at
 `DS:0x580` (20 words, indices 0, 2, ... 0x26) is rebuilt by `06ed` from `[74]` and two constant tables (`[554]`, `[558+i]`): `0` if `[74]` < `[554]`, else `([74] - [554]) * [558+i] / [554]`.
 `get_key` changes `[74]` with the extended keys `AX` = `0x7400` (Ctrl+Right: `[74]` -= 0x200 while `>= [554]`) and `0x7300` (Ctrl+Left: `[74]` += 0x200 while `<= 0x3a00`), then calls `06ed`; so
-**Ctrl+Left and Ctrl+Right change the game speed**, `reset_timer` (`06ac`) starts at `0xff`. The initial data values of `[554]`/`[558..]` are not read yet.
+**Ctrl+Left and Ctrl+Right change the game speed**, `reset_timer` (`06ac`) starts at `0xff`. The initial data values are read: `[554]` = `0x068a`, `[74]` = 0 (so `reset_timer` sets `0xff` at start) and the base table `[558..]` = `6, 0x2de, 0x2000, 0x500, 3, 3, 3, 0x500, 0xa, 0x1000, 0x1e0, 0x140, 0x240, 0x200, 0x800, 1, 0, 0, 0, 0` ([ULTIMAII-data.md](ULTIMAII-data.md)); `[58c]` starts at 0 and is filled by `06ed`.
 `get_key` also maps Ctrl-E, Ctrl-N and Ctrl-W (`5`, `0xe`, `0x17`) to key 0 (returned as ready, `AX` = `0xff00`), drains the keyboard buffer after every key, and remaps four function-key scan codes with a table at `CS:4f09`
-(not decoded).
+(`48`->`0e`, `50`->`19`, `4d`->`05`, `4b`->`17`: up, down, right and left arrows; see [ULTIMAII-data.md](ULTIMAII-data.md)).
 
 ## Open questions and blockers
 
@@ -194,8 +195,8 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 |---|---|---|
 | 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | DOS evidence is a deliberate halt (reboot expected). What the port does (error and return to title, or allow overwrite) is a **design decision for a human**; do not invent it. |
 | 2 | `PICCAS` / "PLEAD WITH MEDIEVAL KINGS" scene is dead code | Confirmed dead by the missing file and the unconditional `JMP 0519`; confirm with DOSBox before the demo is ported (the port assumes five scenes). |
-| 3 | Initial values of `[554]`, `[558..]`, `[58c]` and thus the real speed curve and tone length | Read `DS:0x554-0x58c` from the load module (not decoded here), then pick durations that match DOS timing. |
-| 4 | Meaning of `+0x1b/+0x1d/+0x22` = 4, `[49]` = 2 at creation, `[13]` tile/mode | Needs the `cmd_*` handlers (slice for the `PLAYER` record). |
+| 3 | Real speed curve and tone length in time | The initial values are known (see above); what remains is to measure or derive the wall-clock durations on the DOS timing the port targets. |
+| 4 | Why a new character starts with HP `04xx`, food `04xx` and gold `0400`, and in era 2 | The fields are decoded ([ULTIMAII-state.md](ULTIMAII-state.md)); the choice of starting values is the game's own data, so port them as they are. `[13]` is the avatar or vehicle tile (see the state note). |
 | 5 | The message printed by `5a96` when a stat is invalid | Text at `5a99`, not captured in `ListText`; decode before porting the stat screen. |
 | 6 | The two floppy-era texts skipped at `5414-543a` and `5a1e-5a58` | Dead code; no action unless a path to them is found. |
 | 7 | No EGA/Tandy path | Same as the overview: the title and demo only use CGA 320x200 pictures and the 40x25 text mode. |
@@ -206,3 +207,4 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 - `P` with no character waits for ESC and retries forever; the port needs a way out (decision 1 above).
 - Pictures are plain 0x4000-byte CGA bank dumps (see [Files: DOS FCB calls](ULTIMAII.EXE.md#files-dos-fcb-calls)); the file must be read through the managed file layer, never from the install directory at test time.
 - Stat entry is BCD; keep byte-exact semantics, including the points check order (minimum 10 first, then the points-left subtraction).
+

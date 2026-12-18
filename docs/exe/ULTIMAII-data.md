@@ -178,15 +178,15 @@ Nothing falls into or jumps to these, so Ghidra never decoded them. They look li
 | `6a54-6a5d` | 10 | `MOV AL,[62]`; `CMP AL,5`; `JAE`; `CALL print_inline_text` | live (continuation of a decoded block) |
 | `6f7c-6f7e` | 3 | `JMP 6a79` | live |
 
-These do not hide any data; the sound entries answer the open item in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#other-facts) ("sound path not found yet"):
-sound is the **PC speaker through the PIT (ports 42h/43h) and port 61h**, with the delay from the speed table above.
+These do not hide any data; the sound entries are part of the **PC speaker path through the PIT (ports 42h/43h) and port 61h**, with the delay
+from the speed table above (routines and parameters in [ULTIMAII-boot.md](ULTIMAII-boot.md#sound-path)).
 
 ## 18ac: entry stub and the dead disk check
 
 `18ac:0000-001f` is the entry stub already described. The remaining `0x20-0x31x` bytes are **not code the program runs**: the stub `RETF`s to
 `1000:0100` and nothing calls into `18ac`. `18ac:01f9-0237` is a plain decryptor (`MOV BX,CS; MOV DS,BX`, then `XOR byte [BX],0x53` over a range) and
 the bytes before it, once XORed with `0x53`, decode as normal code that reads the disk with BIOS calls and asks the player to insert the original disk
-(a copy-protection check; the decoded text asks the player to insert the original disk in drive A or B, then press a key; only `INT 21h` and `INT 16h` calls were seen). `18ac:0238-0317` holds more plain code that was not decoded (it belongs to the same check) and `18ac:0318-051f` is zero. No behaviour is derived from any of it; whether to keep a form of the check is a design question for a human.
+(a copy-protection check; the decoded text asks the player to insert the original disk in drive A or B, then press a key). A byte scan of the decoded `18ac:0020-01f8` finds `INT 13h` (BIOS disk, 3 sites), `INT 21h` and `INT 16h`; this is a scan for `CD xx`, not a disassembly, so treat the count as a lead. The main program (`1000:`) uses none of `INT 13h`. `18ac:0238-0317` holds more plain code that was not decoded (it belongs to the same check) and `18ac:0318-051f` is zero. No behaviour is derived from any of it; whether to keep a form of the check is a design question for a human.
 
 ## Open items and blockers
 
@@ -195,4 +195,5 @@ the bytes before it, once XORed with `0x53`, decode as normal code that reads th
 2. **Meaning of the pattern tables** `2798`, `620d`, `6cac`, `7012` is open until their callers (`26f9`, `6299-63ce`, `6b3d`, `69b5`/`706a`) are read.
 3. **`PICCAS` and `PICXXX`** are in dead blocks only; the shipped game has no such files. The existing file table in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#files-dos-fcb-calls) lists six `PIC` files; both new names are not used at run time.
 4. **Ghidra display quirk**: `8E C0` is shown as `MOV AX,ES` (e.g. `4a8e`, `4b9e`, `4bc0`); the real instruction is `MOV ES,AX` (segment load). The symbols and port notes should use the real one.
-5. The `PLAYER` field layout (`DS:36-135`) and the 32-slot arrays at `76`, `96`, `b6`, `d6` are not decoded here; that is the slice that follows these notes.
+5. The `PLAYER` field layout (`DS:36-135`) and the 32-slot arrays at `76`, `96`, `b6`, `d6` are decoded in [ULTIMAII-state.md](ULTIMAII-state.md); this note only maps where they sit.
+

@@ -104,7 +104,7 @@ Discovery done (2026-12-18); porting is waiting on the owner's answers to the [o
 Steam folder `Ultima II`: one program, `ULTIMAII.EXE` (37,344 bytes), plus data files and no `.BIN` files. Unlike U1's five EXEs
 (compiled C with a shared runtime), U2 is a **flat COM-style image** (about 36 KB, one 64 KB segment) wrapped in an MZ header. Its
 entry stub at `18ac:0000` sets `SS=DS+0x10` and `RETF`s to `(DS+0x10):0x100`, so the real start is `1000:0100`
-([symbols](symbols/ULTIMAII.EXE.csv)). Seeded this way, Ghidra finds 103 functions; with the 26 command handlers and the inline-string fix below, 595 (334 of them small continuation blocks).
+([symbols](symbols/ULTIMAII.EXE.csv)). Seeded this way, Ghidra finds 103 functions; with the 26 command handlers, the slice names and the inline-string fix below, 602 (335 of them small `blk_` code blocks: 334 after inline texts plus the hand-named `blk_speed_calibration`).
 
 Observations from the first export (not yet documented under `docs/exe/`):
 
@@ -136,15 +136,11 @@ Each is one or more issues landed under the [workflow](workflow.md); the first m
 
 ### Ultima II open questions
 
-See the session report; the answers are recorded in [decisions.md](decisions.md) once given.
+Each needs an owner answer before the code it affects is written; record the answer in [decisions.md](decisions.md) and on the issue.
 
-## Ultima III
-
-Not started.
-
-## Ultima IV
-
-Not started.
-
-
-
+1. **Video adapters** (U2-B, #191): only CGA mode 4 and BIOS text mode 1 were found in the EXE ([notes](exe/ULTIMAII.EXE.md#video)). Offer CGA only, or also EGA and Tandy as in U1?
+2. **`NOT A BLANK PLAYER DISK`** (`5a64`): character creation on an existing record ends in a deliberate infinite loop. What does the port do: show the message and return to the title, or allow overwriting? ([boot notes](exe/ULTIMAII-boot.md#open-questions-and-blockers))
+3. **The disk copy-protection check** in the `18ac` segment (dead code in the Steam build): keep any form of it? It is not run by the program ([data notes](exe/ULTIMAII-data.md)).
+4. **The dead `PICCAS` demo scene**: the port assumes the five scenes that run; confirm with DOSBox before the demo is ported (boot notes).
+5. **Save model**: decided on 2026-12-18, saves stay faithful to U2, a single `PLAYER` record (no extra slots).
+6. **Review gates for U2**: whether the drafted [Security and Performance review roles](agents/README.md) (branch `orchestrator/ultima2-port/agent-roles`) become mandatory or stay conditional.
