@@ -217,3 +217,41 @@ The identity relies on `0x32` never changing after GEN creates the record. Check
 Nothing assigns the seed after creation, so name plus seed is stable for the life of a character. Limits: the trace covers
 absolute and bounded-index references; a pointer computed from a wholly unbounded value was not found, and a human
 editing the record (for example with `U1Save`) can of course change it, which only means the sidecar is ignored.
+
+# Ultima II (U2)
+
+Ultima II (`ULTIMAII.EXE`) formats are decoded from the EXE, not from a second source yet, so each row is marked with how it was found. The full
+field list, evidence addresses and open blockers are in [exe/ULTIMAII-state.md](exe/ULTIMAII-state.md). File access is the DOS FCB
+interface described in [exe/ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md#files-dos-fcb-calls).
+
+## Player record: `PLAYER` (0x100 bytes used, 384 on disk)
+
+Read to and written from `DS:0x36` (file offset = `DS` - `0x36`). The file is padded to the 128-byte FCB record size; the port reads the first 0x100
+bytes and ignores the pad (the installed empty record has a lone `0x1a` at offset `0x100`). Counters are **packed BCD** (see the state doc).
+
+| Offset | Size | Meaning |
+|---|---|---|
+| `0x00` | 12 + NUL | Name, ASCII; first byte 0 = no character |
+| `0x10` | 1 | Sex, ASCII `M` or `F` |
+| `0x11` | 1 | Class 0 Fighter, 1 Cleric, 2 Wizard, 3 Thief |
+| `0x12` | 1 | Race 0 Human, 1 Elf, 2 Dwarf, 3 Hobbit |
+| `0x13` | 1 | Era / planet number (0-9) in `MAPX##`/`MONX##`/`TLKX##` |
+| `0x14` | 1 | Map within the era (0 = world map; non-zero = town, castle or dungeon) |
+| `0x15`-`0x1a` | 6 BCD | Strength, Agility, Stamina, Charisma, Wisdom, Intelligence |
+| `0x1b`-`0x1c` | 2 BCD | Hit points (high byte first) |
+| `0x1d`-`0x1f` | 3 BCD | Food (first two bytes shown) |
+| `0x20`-`0x21` | 2 BCD | Experience (the high byte is printed as the level) |
+| `0x22`-`0x23` | 2 BCD | Gold |
+| `0x24`, `0x25` | 1 each | Saved position x, y on the current 64x64 map |
+| `0x2b`, `0x2c`, `0x2d` | 1 each | Readied weapon (0-9), worn armour (0-6), readied spell (0-9) |
+| `0x2e`, `0x2f`, `0x30` | 1 BCD each | Torches, keys, tools |
+| `0x33`-`0x35` | 3 | Parked-vehicle flag, x, y (inferred) |
+| `0x37` | 1 | Planet being visited, 0 on Earth (inferred) |
+| `0x3e` | word | Game speed |
+| `0x41`-`0x49` | 9 BCD | Weapons owned, slots 1-9 (Dagger ... Quick Sword) |
+| `0x61`-`0x66` | 6 BCD | Armour owned, slots 1-6 (Cloth ... Power) |
+| `0x81`-`0x89` | 9 BCD | Spell charges, slots 1-9 (Light ... Kill) |
+| `0xa0`-`0xaf` | 16 | Items (Ring, Wand, Staff, Boots, Cloak, Helm, Gem, Ankh, Red Gem, Skull Key, Green Gem, Brass Button, Blue Tassle, Strange Coin, Green Idol, Tri-Lithium) |
+| `0xb0`-`0xff` | 80 | Not referenced by the code; keep as padding |
+
+Bytes in `0x00`-`0xaf` not listed above are not referenced by the code (listed in the state doc); the port must round-trip the whole block unchanged.

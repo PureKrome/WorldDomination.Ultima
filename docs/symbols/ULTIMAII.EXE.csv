@@ -77,6 +77,20 @@
 1000:5da9,tone_sweep,AX BX CX DX BP: PIT divisor sweep between AX and BX by CX for DX steps; skipped when [54d]!=0
 1000:5fa6,sound_5fa6,tone_sweep(0x2f8 0x320 0xffff 0x50 0xf00); callers 26a5 26f2 2c3b 7335 734c
 # ============ end of slice 4 ============
+# ============ slice 2: player record and state (U2-A, see docs/exe/ULTIMAII-state.md) ============
+1000:5217,random_byte,Returns a pseudo-random byte in AL: [23f]=[240]+[243]+[244]+carry then the five state bytes [23f]-[244] shift down (state seeded from the BIOS tick at 0112)
+1000:53b5,print_bcd_byte,Prints AL as two packed-BCD digits with put_char (high nibble then low nibble)
+1000:51a5,print_bcd_pair,Prints AL then DI (low byte) as four BCD digits; used for H.P./FOOD/EXP./GOLD
+1000:508c,print_table_string,Prints entry AL (1-based) of the zero-terminated string table at CS:0x4c60 (terrain texts; weapons; armour; spells; items; attributes; races; classes)
+1000:505f,print_sex_text,Prints MALE if [46]=='M' else FEMALE
+1000:50b3,map_tile_at,[6]=[472]+[24]*64+[23]; returns the tile byte at that map cell in AL
+1000:50f9,draw_status_panel,Resets width [31]=0x28 then prints H.P.= [51][52] FOOD= [53][54] EXP.= [56][57] GOLD= [58][59] at column 30 rows 20-23
+1000:51b0,read_two_digits_bcd,Waits for two digit keys and returns them as one packed BCD byte in AL
+1000:53d0,wait_key,Loops on get_key until a key is ready (AH != 0xff)
+1000:5a66,take_creation_points,Character creation: AL is the typed stat; rejected if < 10 or more than the pool [29] (starts 0x90); else the pool is reduced with DAS
+1000:0c62,player_dies,Zeroes HP [51-52] FOOD [53-55] EXP [56-57] GOLD [58-59] and prints the name and IS DEAD!; ends in a self-jump at 0c9a
+1000:12db,consume_food,AL=amount; subtracts it from the 3-byte BCD food [53][54][55] and dies on borrow
+1000:06ed,rebuild_speed_table,Fills the delay table at [580] (20 words) from the speed word [74] and the minimum [554]
 # ============ generated: ./tools/Find-U2InlineStrings.ps1 -SymbolRows (code after each inline text; regenerate, do not edit) ============
 1000:0155,blk_0155,Code after the inline text printed by the call at 014b
 1000:0172,blk_0172,Code after the inline text printed by the call at 015e
