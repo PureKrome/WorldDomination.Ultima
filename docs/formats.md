@@ -224,34 +224,45 @@ Ultima II (`ULTIMAII.EXE`) formats are decoded from the EXE, not from a second s
 field list, evidence addresses and open blockers are in [exe/ULTIMAII-state.md](exe/ULTIMAII-state.md). File access is the DOS FCB
 interface described in [exe/ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md#files-dos-fcb-calls).
 
-## Player record: `PLAYER` (0x100 bytes used, 384 on disk)
+## Player record: `PLAYER` (0x100-byte record in a 0x180-byte file)
 
-Read to and written from `DS:0x36` (file offset = `DS` - `0x36`). The file is padded to the 128-byte FCB record size; the port reads the first 0x100
-bytes and ignores the pad (the installed empty record has a lone `0x1a` at offset `0x100`). Counters are **packed BCD** (see the state doc).
+Read to and written from `DS:0x36` (file offset = `DS` - `0x36`). The file is 0x180 bytes, but the game reads and writes exactly the first 0x100
+(FCB record size 1, `CX=0x100`, always from record 0); the other 0x80 bytes are the file's shipped tail (`0x1a` at `0x100`, then zeros),
+which the game neither reads nor changes. The port must read the first 0x100 bytes and write back exactly 0x100, leaving any tail alone (it is
+not FCB rounding; see [the state doc](exe/ULTIMAII-state.md#file-size-0x180-on-disk-0x100-in-memory)). Counters are **packed BCD**. The layout
+was checked against a real save written by the game: the verdict for every field is in
+[exe/ULTIMAII-state.md](exe/ULTIMAII-state.md#verification-against-a-real-save).
 
-| Offset | Size | Meaning |
-|---|---|---|
-| `0x00` | 12 + NUL | Name, ASCII; first byte 0 = no character |
-| `0x10` | 1 | Sex, ASCII `M` or `F` |
-| `0x11` | 1 | Class 0 Fighter, 1 Cleric, 2 Wizard, 3 Thief |
-| `0x12` | 1 | Race 0 Human, 1 Elf, 2 Dwarf, 3 Hobbit |
-| `0x13` | 1 | Era / planet number (0-9) in `MAPX##`/`MONX##`/`TLKX##` |
-| `0x14` | 1 | Map within the era (0 = world map; non-zero = town, castle or dungeon) |
-| `0x15`-`0x1a` | 6 BCD | Strength, Agility, Stamina, Charisma, Wisdom, Intelligence |
-| `0x1b`-`0x1c` | 2 BCD | Hit points (high byte first) |
-| `0x1d`-`0x1f` | 3 BCD | Food (first two bytes shown) |
-| `0x20`-`0x21` | 2 BCD | Experience (the high byte is printed as the level) |
-| `0x22`-`0x23` | 2 BCD | Gold |
-| `0x24`, `0x25` | 1 each | Saved position x, y on the current 64x64 map |
-| `0x2b`, `0x2c`, `0x2d` | 1 each | Readied weapon (0-9), worn armour (0-6), readied spell (0-9) |
-| `0x2e`, `0x2f`, `0x30` | 1 BCD each | Torches, keys, tools |
-| `0x33`-`0x35` | 3 | Parked-vehicle flag, x, y (inferred) |
-| `0x37` | 1 | Planet being visited, 0 on Earth (inferred) |
-| `0x3e` | word | Game speed |
-| `0x41`-`0x49` | 9 BCD | Weapons owned, slots 1-9 (Dagger ... Quick Sword) |
-| `0x61`-`0x66` | 6 BCD | Armour owned, slots 1-6 (Cloth ... Power) |
-| `0x81`-`0x89` | 9 BCD | Spell charges, slots 1-9 (Light ... Kill) |
-| `0xa0`-`0xaf` | 16 | Items (Ring, Wand, Staff, Boots, Cloak, Helm, Gem, Ankh, Red Gem, Skull Key, Green Gem, Brass Button, Blue Tassle, Strange Coin, Green Idol, Tri-Lithium) |
-| `0xb0`-`0xff` | 80 | Not referenced by the code; keep as padding |
+| Offset | Size | Meaning | Status |
+|---|---|---|---|
+| `0x00` | 12 + NUL | Name, ASCII upper case, NUL padded; first byte 0 = no character | confirmed (save) |
+| `0x10` | 1 | Sex, ASCII `M` or `F` | confirmed (save) |
+| `0x11` | 1 | Class 0 Fighter, 1 Cleric, 2 Wizard, 3 Thief | confirmed (save) |
+| `0x12` | 1 | Race 0 Human, 1 Elf, 2 Dwarf, 3 Hobbit | confirmed (save) |
+| `0x13` | 1 | Era number (digit 1 of `MAPX##`/`MONX##`/`TLKX##`; 0-4 via the era gate; the destination number when `[6d]` is non-zero) | confirmed (save) |
+| `0x14` | 1 | Map within the era (digit 2): 0 world map, 1 village, 2 town, 3 castle, 4 tower, 5 dungeon | confirmed (save) |
+| `0x15`-`0x1a` | 6 BCD | Strength, Agility, Stamina, Charisma, Wisdom, Intelligence | confirmed (save) |
+| `0x1b`-`0x1c` | 2 BCD | Hit points (high byte first) | confirmed (save) |
+| `0x1d`-`0x1f` | 3 BCD | Food (first two bytes shown, third is a finer step) | confirmed (save) |
+| `0x20`-`0x21` | 2 BCD | Experience (the high byte is printed as the level) | confirmed (code) |
+| `0x22`-`0x23` | 2 BCD | Gold (high byte first) | confirmed (save) |
+| `0x24`, `0x25` | 1 each | Saved position x, y on the current 64x64 map (binary, not BCD) | confirmed (save) |
+| `0x27` | 1 | Last key read by the command loop (scratch, but saved) | confirmed (save) |
+| `0x2a` | 1 | Monster-spawn kind counter | confirmed (save) |
+| `0x2b`, `0x2c`, `0x2d` | 1 each | Readied weapon (0-9), worn armour (0-6), readied spell (0-9) | confirmed (code) |
+| `0x2e`, `0x2f`, `0x30` | 1 BCD each | Torches, keys, tools | confirmed (code) |
+| `0x33`-`0x35` | 3 | Parked-rocket flag, x, y (set by the launch on Earth, cleared on landing) | confirmed (code) |
+| `0x36` | 1 | Quest flag (`EARN THE RING`); set by `U` only at destination 9, in a castle | confirmed (code) |
+| `0x37` | 1 | Destination number, 0 = Earth; a non-zero value is never written to disk | confirmed (code) |
+| `0x38`, `0x39`, `0x3a` | 1 each | Era-gate position (0, 2, 4, 6), turns until it moves (reload 8, a fresh 0 wraps to 255), tile under it | confirmed (code; `0x39` save) |
+| `0x3e` | word, LE | Game speed (reset value `0x00ff`) | confirmed (save) |
+| `0x41`-`0x49` | 9 BCD | Weapons owned, slots 1-9 (Dagger ... Quick Sword); slot 0 at `0x40` is not counted | confirmed (save) |
+| `0x61`-`0x66` | 6 BCD | Armour owned, slots 1-6 (Cloth ... Power); slot 0 at `0x60` is not counted | confirmed (code) |
+| `0x81`-`0x89` | 9 BCD | Spell charges, slots 1-9 (Light ... Kill); slot 0 at `0x80` | confirmed (code) |
+| `0xa0`-`0xaf` | 16 | Items (Ring, Wand, Staff, Boots, Cloak, Helm, Gem, Ankh, Red Gem, Skull Key, Green Gem, Brass Button, Blue Tassle, Strange Coin, Green Idol, Tri-Lithium) | confirmed (code) |
+| `0xb0`-`0xff` | 80 | Not referenced by the code; keep as padding | unknown |
 
-Bytes in `0x00`-`0xaf` not listed above are not referenced by the code (listed in the state doc); the port must round-trip the whole block unchanged.
+"save" = a non-zero byte of the real file agrees with the code; "code" = only the code could be checked (the real byte is 0). Bytes in `0x00`-`0xaf`
+not listed above are not referenced by the code (see the state doc); the port must round-trip the whole 0x100 block unchanged. Still open:
+the third food byte's role, the era-gate entry test, and every byte listed as never referenced
+([blockers](exe/ULTIMAII-state.md#blockers)).

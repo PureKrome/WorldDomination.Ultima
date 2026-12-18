@@ -81,7 +81,7 @@ land in video memory. On open failure it prints an inline message.
 | `MONX##` | `22c6` read, `2347` write | both | 0x100 | `DS:0x137` | 384 |
 | `TLKX##` | `22f1` | read | 0x100 | `[476]` | 384 |
 
-Sizes on disk are the DOS FCB 128-byte record rounding, e.g. 0x100 bytes become 384. The port must read the used part and ignore the pad.
+Sizes on disk are the used length plus, for most files, a 128-byte tail whose first byte is `0x1a` (`PLAYER` 0x100 -> 384, `MAPX##` 0x1000 -> 4,224; the pictures other than `PICDRA` have none). It is **not** FCB rounding: the record size is 1, so the calls read and write exactly `CX` bytes from record 0 and never round or grow a file ([ULTIMAII-state.md](ULTIMAII-state.md#file-size-0x180-on-disk-0x100-in-memory)). The port must read the used part, leave the tail alone and write back only the used part.
 
 **File name patching:** `2290` and `22fd` build the name in place: the two characters after `MAPX`, `MONX` and `TLKX` are
 `'0' + [0x49]` and `'0' + [0x4a]`; the letter `X` can be replaced by `720b` (`set_file_letter`, seen with `'G'` at `7229`, the planet
