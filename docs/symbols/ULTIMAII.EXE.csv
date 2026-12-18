@@ -53,6 +53,30 @@
 1000:06ac,reset_timer,[0x74]=0xff
 1000:0711,delay_loop,Busy loop; BX iterations of a 12-count inner loop
 1000:09fb,dispatch_command,AL is an upper-case key A-Z; indexes the word table at CS:0x730 and jumps; others go to the invalid-move text
+# ============ slice 4: boot, title menu, demo, character creation, sound (docs/exe/ULTIMAII-boot.md) ============
+1000:013e,intro_pages,Intro: ORIGIN / PART II text pages then PICDRA; ESC at any wait goes to title_screen
+1000:0242,title_screen,Title text and the D / P / C menu; the key loop is at blk_0389; any other key redraws
+1000:0688,wait_intro,Wait 0x6000 rounds of delay_loop + get_key via 0696; ESC pops the return and jumps to title_screen
+1000:068f,wait_demo,Wait 0xa000 rounds (same as wait_intro)
+1000:0696,wait_or_escape,DX rounds of delay_loop(index 0xa) and get_key; ESC (0xff1b) aborts to title_screen
+1000:03af,demo_start,Sets demo flag [239]=1 then shows PICOUT PICTWN PICDNG PICSPA PICMIN with two caption lines each; ends by jumping to intro_pages
+1000:04a8,dead_demo_piccas,Unreachable demo scene (PICCAS + kings text) skipped by JMP 0519 at 04a6; no PICCAS file ships
+1000:538f,clear_caption_rows,Blanks screen rows 23 and 24 with 40 spaces each via 53a0
+1000:53b5,print_bcd_byte,Prints AL (packed BCD) as two digits
+1000:53d0,wait_key,get_key until AH=0xff (a key is ready)
+1000:51b0,read_two_digits,Reads two keys 0-9 (echoed) and returns packed BCD in AL
+1000:06ed,update_delay_table,Rebuilds the delay table at DS:0x580 from speed [74] and tables [554] [558]
+1000:5400,create_character,Title key C: reads PLAYER; a filled record prints NOT A BLANK PLAYER DISK and hangs at 5a64; blank goes to 5498
+1000:5498,character_generation,Stat/sex/race/type/name entry (BCD) then writes PLAYER and restarts at start
+1000:5a66,check_stat_points,AL=entered stat: <10 or more than points left [29] restarts generation else deducts it
+1000:5a64,hang_forever,JMP to itself (the NOT A BLANK PLAYER DISK stop)
+1000:5c95,beep,Skipped if [54d]!=0; divisor 0x500 for 0x4000 delay counts
+1000:5cb2,speaker_start,PIT channel 2 mode 3 with divisor BX; sets port 61h bits 0-1 unless [54d]!=0
+1000:5cd2,speaker_set_divisor,Writes BX to PIT channel 2 then CX x [58c] busy count
+1000:5ce4,speaker_stop,Restores port 61h saved by speaker_start
+1000:5da9,tone_sweep,AX BX CX DX BP: PIT divisor sweep between AX and BX by CX for DX steps; skipped when [54d]!=0
+1000:5fa6,sound_5fa6,tone_sweep(0x2f8 0x320 0xffff 0x50 0xf00); callers 26a5 26f2 2c3b 7335 734c
+# ============ end of slice 4 ============
 # ============ generated: ./tools/Find-U2InlineStrings.ps1 -SymbolRows (code after each inline text; regenerate, do not edit) ============
 1000:0155,blk_0155,Code after the inline text printed by the call at 014b
 1000:0172,blk_0172,Code after the inline text printed by the call at 015e
