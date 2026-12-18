@@ -207,4 +207,3 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 - `P` with no character waits for ESC and retries forever; the port needs a way out (decision 1 above).
 - Pictures are plain 0x4000-byte CGA bank dumps (see [Files: DOS FCB calls](ULTIMAII.EXE.md#files-dos-fcb-calls)); the file must be read through the managed file layer, never from the install directory at test time.
 - Stat entry is BCD; keep byte-exact semantics, including the points check order (minimum 10 first, then the points-left subtraction).
-

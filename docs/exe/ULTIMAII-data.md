@@ -196,4 +196,3 @@ the bytes before it, once XORed with `0x53`, decode as normal code that reads th
 3. **`PICCAS` and `PICXXX`** are in dead blocks only; the shipped game has no such files. The existing file table in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#files-dos-fcb-calls) lists six `PIC` files; both new names are not used at run time.
 4. **Ghidra display quirk**: `8E C0` is shown as `MOV AX,ES` (e.g. `4a8e`, `4b9e`, `4bc0`); the real instruction is `MOV ES,AX` (segment load). The symbols and port notes should use the real one.
 5. The `PLAYER` field layout (`DS:36-135`) and the 32-slot arrays at `76`, `96`, `b6`, `d6` are decoded in [ULTIMAII-state.md](ULTIMAII-state.md); this note only maps where they sit.
-
