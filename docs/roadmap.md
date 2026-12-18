@@ -122,7 +122,7 @@ Observations from the first export (not yet documented under `docs/exe/`):
 
 Each is one or more issues landed under the [workflow](workflow.md); the first must finish before the rest are sized.
 
-1. [ ] **U2-A Evidence base** (in progress: [notes](exe/ULTIMAII.EXE.md), [ledger](port-ledger/ULTIMAII.EXE.csv); 595 functions, 334 inline strings and all 26 command handlers located, files and video modes decoded; still to do: name the commands, decode the `PLAYER` fields, classify the last 2.9 KB and the data segment): name the functions, document `ULTIMAII.EXE` in `docs/exe/`, start the port ledger and
+1. [ ] **U2-A Evidence base** (#190; four slices integrated: [commands](exe/ULTIMAII-commands.md), [state and `PLAYER`](exe/ULTIMAII-state.md), [data segment](exe/ULTIMAII-data.md), [boot, demo, creation, sound](exe/ULTIMAII-boot.md); overview in [ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md), [ledger](port-ledger/ULTIMAII.EXE.csv) with 602 functions; still open: behaviour of each command, the unreferenced record bytes, the `MAP*`/`MON*`/`TLK*`/`PIC*` file formats): name the functions, document `ULTIMAII.EXE` in `docs/exe/`, start the port ledger and
    [formats.md](formats.md) entries for `PLAYER`, `MAP*`, `MON*`, `TLK*` and `PIC*`; add `tools/` helpers. Output: a sized plan.
 2. [ ] **U2-B Project and launcher**: `WorldDomination.Ultima.Two` with the same Domain/Application/tests layout, game-file check
    (`--check`), `GameCatalog` entry in the launcher, per-game settings folder (`ultima2/`).
@@ -145,5 +145,6 @@ Not started.
 ## Ultima IV
 
 Not started.
+
 
 

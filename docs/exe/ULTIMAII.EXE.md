@@ -63,7 +63,7 @@ No EGA or Tandy path was seen (only CGA and text). The adapter question for the 
 
 ### Keyboard
 
-`4f4d` polls `INT 16h` (AH=1, then AH=0), returns the key in AX; `0xff1b` is ESC in the callers' tests. Only 4 `INT 16h` calls exist.
+`4f4d` polls `INT 16h` (AH=1, then AH=0), returns the key in AX. **`AH=0xff` means a key is ready** (`AL` holds it, upper-cased `a-z`); `0xff1b` is ESC in the callers' tests ([boot notes](ULTIMAII-boot.md)). Only 4 `INT 16h` calls exist.
 
 ### Files: DOS FCB calls
 
@@ -98,34 +98,26 @@ Monster positions live at `DS:0x137` (x) and `DS:0x157` (y), 32 slots, loaded fr
 ### Commands
 
 `dispatch_command` (`09fb`) takes an upper-case key in `AL`, sends anything outside `A`-`Z` to the invalid-move text (`--INVALID MOVE!`, `0a04`)
-and otherwise jumps through the word table at `CS:0x730`. The handlers are `cmd_A`...`cmd_Z`:
-
-| Key | Handler | Key | Handler | Key | Handler | Key | Handler |
-|---|---|---|---|---|---|---|---|
-| A | `2b8f` | H | `3782` | O | `3c2e` | V | `437e` |
-| B | `2f6f` | I | `3794` | P | `3dbc` | W | `43f3` |
-| C | `310b` | J | `37dc` | Q | `3dc7` | X | `44d4` |
-| D | `334d` | K | `37f1` | R | `3e50` | Y | `4542` |
-| E | `3389` | L | `38b0` | S | `3f25` | Z | `4568` |
-| F | `35c1` | M | `3b92` | T | `4050` | | |
-| G | `363b` | N | `3bce` | U | `42f1` | | |
-
-What each command does is not documented yet; the handlers print an inline text first (for example `cmd_L` at `38b0` tests `[13]` for `0x26` and `0x28`, a
-terrain or mode value), so the strings will name them.
-
+and otherwise jumps through the word table at `CS:0x730`. The 26 handlers (`cmd_A_attack` ... `cmd_Z_status`, addresses `2b8f` to `4568`) are named
+and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the key to handler map.
 ### Other facts
 
 - Only 4 `INT 21h` (all inside `52ca`), 7 `INT 10h` (`4a1c`, `4a3e`, `5003`, `51fd`) and 4 `INT 16h` (`4f4d`) calls exist, so
-  drawing, timing and sound are direct hardware access. The sound path is not found yet (`06ed`/`0711` look like a delay table and loop).
+  drawing, timing and sound are direct hardware access. Sound is PC-speaker port I/O, see [ULTIMAII-boot.md](ULTIMAII-boot.md); `06ed`/`0711` are the game-speed delay table and loop.
 - `[74]` is a 16-bit counter; `06ac` sets it to `0xff`; `07e6` tests it.
-- `5da9` / `5fa6` take `AX,BX,CX,DX,BP` as parameters (`0x2f8, 0x320, 0xffff, 0x50, 0xf00`): likely a tone or beep.
+- `5da9` (`tone_sweep`) and `5fa6` take `AX,BX,CX,DX,BP` as parameters: a PC-speaker divisor sweep (boot notes).
+
+## Slice notes (all in `docs/exe/`)
+
+| Note | Covers |
+|---|---|
+| [ULTIMAII-commands.md](ULTIMAII-commands.md) | The 26 command handlers |
+| [ULTIMAII-state.md](ULTIMAII-state.md) | The `PLAYER` record and game-state variables; also in [formats.md](../formats.md) |
+| [ULTIMAII-data.md](ULTIMAII-data.md) | The data segment, text tables and code-segment gaps |
+| [ULTIMAII-boot.md](ULTIMAII-boot.md) | Title menu, demo, character creation, sound, game speed |
 
 ## Next
 
-1. Read each `cmd_*` handler and name the commands (the manual and map PDFs in the install's `Extras` folder list them).
-2. Decode the `PLAYER` fields (stats, gold, inventory, position, time) by following reads and writes of `DS:0x36-0x135`.
-3. Classify the remaining 2.9 KB of gaps (text tables like pub gossip and place names) and the `1741:` and `18ac:` data regions.
-4. Find the sound routine and the demo (`D`) and character-creation (`C`) code from the title menu (`02ef-0356`).
-5. Port-ledger rows are generated for all 595 functions (the 334 `blk_` continuation blocks included); move them off `unreviewed` as functions are understood.
-
-
+1. Behaviour of each command beyond its first lines (the commands note says what is decoded and what is not).
+2. Reconcile the open items the slices list (initial values of `[554]`/`[558..]`, the unreferenced record bytes, the undecoded sound and calibration code).
+3. Move ledger rows off `unreviewed` as functions are understood, and generate the formats for `MAP*`, `MON*`, `TLK*` and `PIC*` files.
