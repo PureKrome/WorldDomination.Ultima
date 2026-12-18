@@ -18,7 +18,7 @@ See docs/port-ledger/README.md for the status values.
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('GEN.EXE', 'OUT.EXE', 'SPACE.EXE', 'MONDAIN.EXE', 'ULTIMA.EXE')]
+    [Parameter(Mandatory)][ValidateSet('GEN.EXE', 'OUT.EXE', 'SPACE.EXE', 'MONDAIN.EXE', 'ULTIMA.EXE', 'ULTIMAII.EXE')]
     [string]$Exe,
 
     # Review results to apply: CSV files with columns address,status,port,note.
@@ -62,7 +62,7 @@ if (Test-Path -LiteralPath $symbolsPath) {
 # A citation is a 4-digit hex offset, optionally 'seg:'-prefixed or a range 'aaaa-bbbb', in a
 # context that names this executable. The context starts from the file (Domain/<Prefix>/,
 # docs/exe/<Prefix>*) and switches whenever a line names an executable (GEN, OUT, ...).
-$exeWord = '\b(GEN|OUT|SPACE|MONDAIN|ULTIMA)(\.EXE)?\b'
+$exeWord = '\b(GEN|OUT|SPACE|MONDAIN|ULTIMAII|ULTIMA)(\.EXE)?\b'   # ULTIMAII before ULTIMA: \bULTIMA\b does not match inside ULTIMAII
 $addressPattern = "(?<![0-9A-Za-z:\[])(?:(?<seg>[0-9a-f]{4}):)?(?<from>[0-9a-f]{4})(?:\s*[-\u2013]\s*(?<to>[0-9a-f]{4}))?(?![0-9A-Za-z])"
 $tokenPattern = [regex]"$exeWord|(?<!0x|DS:|CS:|SS:|ES:)$addressPattern"
 
@@ -117,7 +117,7 @@ Get-ChildItem -LiteralPath $sourceRoot -Recurse -Filter *.cs -File |
 Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -Filter *.md -File |
     Where-Object { $_.FullName -notmatch '[\\/]port-ledger[\\/]' } |
     ForEach-Object {
-        $named = [regex]::Match($_.Name, '^(GEN|OUT|SPACE|MONDAIN|ULTIMA)\b')
+        $named = [regex]::Match($_.Name, '^(GEN|OUT|SPACE|MONDAIN|ULTIMAII|ULTIMA)\b')
         $context = if ($named.Success) { $named.Groups[1].Value } else { '' }
         Add-Citations $_.FullName $context (Get-Content -LiteralPath $_.FullName) $false
     }
@@ -144,7 +144,7 @@ foreach ($path in $Review) {
     }
 }
 
-$byAddress = $evidence | Group-Object Address -AsHashTable -AsString
+$byAddress = @($evidence).Count -gt 0 ? ($evidence | Group-Object Address -AsHashTable -AsString) : @{}
 $rows = foreach ($f in $functions) {
     $old = $existing[$f.Address]
     $existing.Remove($f.Address)
