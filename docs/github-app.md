@@ -51,6 +51,26 @@ To check installation access without making a write:
 pwsh -NoProfile -File .\scripts\gh_bot.ps1 api /installation/repositories --jq '.repositories[].full_name'
 ```
 
+## Publishing a branch as the app
+
+`gh_bot.ps1` gives only `gh` the installation token, so `git push` cannot run as the app. When a worker must not push
+with the human's git credentials, publish local commits through the Git Data API (the app needs Contents read/write):
+
+```powershell
+# Dry run: shows the files each commit would change and checks the remote head. Nothing is written.
+./scripts/Publish-BotBranch.ps1 -Branch orchestrator/example/topic -Commit abc1234,def5678 -WhatIf
+
+# Publish (omit -Commit to publish HEAD). Add -UpdateLocalRef to rebuild the commits locally and move
+# refs/remotes/origin/<branch>; then `git reset --keep <sha>` brings the local branch level.
+./scripts/Publish-BotBranch.ps1 -Branch orchestrator/example/topic -Commit abc1234,def5678 -UpdateLocalRef
+```
+
+[`Publish-BotBranch.ps1`](../scripts/Publish-BotBranch.ps1) makes one remote commit per local commit (same message,
+author and committer are the app), fast-forward only. It stops before writing if the remote head is not the local parent
+of the first commit (or `-ExpectedHead`), and it refuses merge and root commits. A branch that does not exist yet is
+created from `-Base` (default `main`). It never runs `git push` or `git fetch`. Changes under `.github/workflows` also
+need the app's Workflows permission. Open the pull request afterwards with `gh_bot.ps1 pr create`.
+
 Repository instructions are behavioral guardrails, not a security boundary.
 Other tools, direct shell commands, or Git credentials may still use the
 human's identity. Configure host-level tool permissions and review approvals
