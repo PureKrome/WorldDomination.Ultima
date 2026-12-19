@@ -239,4 +239,4 @@ Other facts the port relies on, read from the bytes in U2-C:
   table (`07e6-07f0`), while `C` does not rebuild it. The saved record carries the live `[74]` back (`59ff` writes the whole buffer).
 - The first Ctrl+Right at the start speed divides with overflow in `06ed` (the original hangs or crashes, confirmed in DOSBox by the owner); the port always fixes it ([bugs 10](../bugs_and_differences.md)).
 - Original bugs are ported faithfully by default with one `OriginalBugs` switch each (type-key race shift, name byte 0); crash and hang bugs are always fixed ([U2-01](../decisions.md#ultima-ii-decision-register)).
-- Timing: one wait round is 20 instructions plus 28 per delay-loop count (at 2 µs each, `BootTiming`), so at the start speed a text page waits about 0.98 s, a demo scene about 1.6 s and each of the 5 hold rounds 44.8 ms.
+- Timing: one wait round is 20 instructions plus 28 per delay-loop count (at 2 µs each, `BootTiming`), so at the start speed a text page waits about 0.98 s, a demo scene about 1.6 s and each of the 5 hold rounds about 45.1 ms.
