@@ -48,8 +48,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 
 ## Deliberate differences
 
-Three guards where the original reads past a table or buffer, and the `WRONG DISK` wait: [D13-D15](../bugs_and_differences.md#deliberate-port-differences),
-awaiting owner review.
+The `WRONG DISK` wait is always fixed (a returned fault, D13); the reads past the gate table or map buffer are permanent port decisions (D14, D15); D16 is a harmless original quirk. Classes are in [bugs and differences](../bugs_and_differences.md#deliberate-port-differences).
 
 ## Blockers recorded
 
