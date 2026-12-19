@@ -37,8 +37,11 @@ checked at release.
   summary for `WorldDomination.Ultima.One.Domain`, `WorldDomination.Ultima.Launcher.Domain` and
   `WorldDomination.Ultima.One.Presentation`. A missing or invalid report or coverage below **90%** fails the
   job. The three reports upload as `domain-coverage-Linux`, kept for 7 days (`retention-days`, so artifact
-  storage does not fill up; [#203](https://github.com/PureKrome/WorldDomination.Ultima/issues/203)). This is
-  not a claim about the MonoGame or Avalonia host code.
+  storage does not fill up; [#203](https://github.com/PureKrome/WorldDomination.Ultima/issues/203)). **The upload
+  is paused** (`if: false`, [#209](https://github.com/PureKrome/WorldDomination.Ultima/issues/209)) because the
+  included Actions storage is used up; re-enable it after the reset around 2027-01-01
+  ([#210](https://github.com/PureKrome/WorldDomination.Ultima/issues/210)). The tests and the coverage gate still
+  run and fail normally. This is not a claim about the MonoGame or Avalonia host code.
 - The job does not publish. Packaging is checked by the release workflow (below), or locally with
   `publish_game.ps1`.
 - No original assets or live saves are needed or uploaded. These are PR build artifacts, not
