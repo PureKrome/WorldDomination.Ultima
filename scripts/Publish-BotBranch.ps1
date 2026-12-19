@@ -191,7 +191,7 @@ if ($UpdateLocalRef) {
         if (-not $payload) { Write-Warning "No payload for $($item.Remote); local objects not rebuilt."; break }
         $rawCommit = $payload
         if ($remote.verification.signature) {
-            $signature = @($remote.verification.signature -split "`n" | ForEach-Object { " $_" })
+            $signature = @($remote.verification.signature.TrimEnd("`n") -split "`n" | ForEach-Object { " $_" })
             $split = $payload.IndexOf("`n`n")
             $rawCommit = $payload.Substring(0, $split) + "`ngpgsig" + $signature[0] + "`n" + ($signature[1..($signature.Count - 1)] -join "`n") + "`n " + $payload.Substring($split)
         }
