@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using WorldDomination.Ultima.One.Domain.Options;
 using WorldDomination.Ultima.One.Presentation;
@@ -241,7 +242,8 @@ public sealed class GameOverlayTests
     public void Rows_ALauncherOnlyOptionIsGreyedAndSaysToUseTheLauncher()
     {
         // Arrange.
-        using var harness = new OverlayHarness(settingsText: """{ "gameDirectory": "C:\\Games\\U1" }""");
+        string install = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Games", "U1"));
+        using var harness = new OverlayHarness(settingsText: JsonSerializer.Serialize(new { gameDirectory = install }));
 
         // Act.
         var rows = harness.Overlay.Rows;
@@ -249,7 +251,7 @@ public sealed class GameOverlayTests
         // Assert.
         rows[GameDirectory].CanChange.ShouldBeFalse();
         rows[GameDirectory].Note.ShouldBe("change from the launcher");
-        rows[GameDirectory].Value.ShouldBe("C:\\Games\\U1");
+        rows[GameDirectory].Value.ShouldBe(install);
         rows[Video].CanChange.ShouldBeTrue();
         rows[Video].Note.ShouldBeEmpty();
     }

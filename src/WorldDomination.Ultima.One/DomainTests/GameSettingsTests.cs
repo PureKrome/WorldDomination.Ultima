@@ -1,3 +1,4 @@
+using System.Text.Json;
 using WorldDomination.Ultima.One.Domain.Launcher;
 
 namespace WorldDomination.Ultima.One.DomainTests;
@@ -291,10 +292,11 @@ public sealed class GameSettingsTests : IDisposable
     public void HandWrittenFile_IsForgiving()
     {
         // Arrange.
-        string text = """
+        string gameDirectory = Folder("Ultima I");
+        string text = $$"""
             {
               // my copy
-              "GameDirectory": "C:\\Games\\Ultima I",
+              "GameDirectory": {{JsonSerializer.Serialize(gameDirectory)}},
               "futureOption": 3,
             }
             """;
@@ -304,7 +306,7 @@ public sealed class GameSettingsTests : IDisposable
 
         // Assert.
         service.LoadFailed.ShouldBeFalse();
-        service.Settings.GameDirectory.ShouldBe(@"C:\Games\Ultima I");
+        service.Settings.GameDirectory.ShouldBe(gameDirectory);
     }
 
     [Fact]
