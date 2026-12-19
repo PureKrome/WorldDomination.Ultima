@@ -167,5 +167,6 @@ public sealed class GameStatusTests
             "Ultima IV: Quest of the Avatar"
         ]);
         games.Where(game => game.IsPlayable).Select(game => game.Id).ShouldBe([GameCatalog.UltimaOneId]);
+        games.Single(game => game.Id == GameCatalog.UltimaTwoId).IsPlayable.ShouldBeFalse();
     }
 }

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- A console exe for now: U2-B has no window. The MonoGame host arrives with the first playable milestone (U2-C onward). -->
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Domain\WorldDomination.Ultima.Two.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->
+    <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

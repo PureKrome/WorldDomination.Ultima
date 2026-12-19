@@ -536,6 +536,14 @@ decisions so far live in that project's repository, `WorldDomination.Ultima.Mult
 What this port can do now to help later: keep Domain free of host and I/O concerns, and keep the
 documented formats and rules accurate so they can be reused.
 
+## 10. Ultima II EGA
+
+Decided (owner, 2026-12-19, on PR #199): the faithful Ultima II port is CGA only, because `ULTIMAII.EXE` has no EGA path (only text mode 1 and CGA mode 4). EGA comes later as an opt-in enhancement.
+
+The owner's stated wish for that work is a CGA/EGA display option, set in the game settings and the overlay, with EGA as the default. That default needs reconciling with U1-12 (faithful defaults) when it is built.
+
+Open: the EGA asset source. A community patch exists ("Ultima2 Upgrade", which produces a different program), but it is third-party, not original and has no recorded evidence, so new art or a recorded analysis of the patch is needed first. The `DisplayAdapter` seam in `WorldDomination.Ultima.Two.Domain` is where a second adapter plugs in. Tracked under U2-H.
+
 ---
 
 ## Decisions

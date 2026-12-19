@@ -1,0 +1,35 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace WorldDomination.Ultima.Two.Domain.Launcher;
+
+/// <summary>
+/// The result of <c>--check</c>: whether the game can start, and what is wrong when it cannot. The JSON shape is the one Ultima I prints
+/// (docs/game-files.md), so the launcher reads both without referencing any game code; <c>game</c> is <c>ultima2</c>.
+/// </summary>
+public sealed record GameCheckResult(
+    int SchemaVersion,
+    string Game,
+    bool Ready,
+    string GameDirectory,
+    GameDirectorySource GameDirectorySource,
+    string SaveDirectory,
+    string? SettingsPath,
+    IReadOnlyList<string> MissingExecutables,
+    IReadOnlyList<GameCheckFile> Files,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error = null)
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    };
+
+    /// <summary>The process exit code: 0 when ready, 1 when not.</summary>
+    [JsonIgnore]
+    public int ExitCode => Ready ? 0 : 1;
+
+    /// <summary>The result as one JSON object (camelCase names, enum values as camelCase text).</summary>
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+}
