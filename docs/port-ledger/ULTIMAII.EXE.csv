@@ -180,7 +180,7 @@ address,size,name,status,port,note
 1000:23e6,61,FUN_1000_23e6,unreviewed,,
 1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
 1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
-1000:248b,55,FUN_1000_248b,partial,StepRules.Check,Marsh damage (view 2: -5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe and the 523e visual are not; the sound 5ef2 is StepEffects.
+1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe and the 523e visual are not; the sound 5ef2 is StepEffects.
 1000:24da,5,blk_24da,ported,StepRules.CrossRingField,With the RING: sound only (StepEffects.RingFieldCrossed).
 1000:24fe,34,blk_24fe,partial,StepRules.CrossRingField,Without the RING: -0x10 on [51] ported; [19]/[1a] zeroing and the 523e visual are not.
 1000:2520,68,FUN_1000_2520,ported,StepRules.Check,The [26b] movement countdown refuses the step; the avatar switch is StepRules.ResolvePassage.

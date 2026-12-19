@@ -7,13 +7,14 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// </summary>
 internal static class StepRules
 {
-    private const byte MarshDamageTile = 0x02;
+    // View values are named by their rule, not by terrain: only the ship (0x24, FIRE at 35c9) and E (5-10) are proven by the EXE.
+    private const byte HitPointDamageView = 0x02;
     private const byte RingFieldTile = 0x2e;
     private const byte RingFieldBurn = 0x10;
     private const byte FoodPerStep = 0x19;
     private const byte HitPointsPerDamageTile = 0x05;
-    private const byte WaterView = 0x00;
-    private const byte MountainView = 0x08;
+    private const byte ShipOnlyView = 0x00;
+    private const byte FootRefusedView8 = 0x08;
     private const byte VehicleAvatar22 = 0x22;
     private const byte ShipAvatar = 0x24;
     private const byte PlaneAvatar = 0x26;
@@ -105,7 +106,7 @@ internal static class StepRules
         byte[] player = state.PlayerBytes;
         byte view = (byte)(tile & ViewFlagMask);
         byte accumulator = view;
-        if (view == MarshDamageTile)
+        if (view == HitPointDamageView)
         {
             var hitPoints = player.AsSpan(PlayerOffsets.HitPoints, HitPointBytes);
             if (!Bcd.Subtract(hitPoints, HitPointsPerDamageTile))
@@ -150,7 +151,7 @@ internal static class StepRules
         {
             RocketAvatar => Passage.Blocked,
             PlaneAvatar => PlanePassage(state, view, ref effects),
-            ShipAvatar => view == WaterView ? Passage.Open : Passage.Blocked,
+            ShipAvatar => view == ShipOnlyView ? Passage.Open : Passage.Blocked,
             VehicleAvatar22 => VehiclePassage(state, view, ref effects),
             _ => FootPassage(state, view, ref effects)
         };
@@ -178,7 +179,7 @@ internal static class StepRules
         }
 
         var passage = FootPassage(state, view, ref effects);
-        return passage == Passage.Open && view == MarshDamageTile ? Passage.Blocked : passage;
+        return passage == Passage.Open && view == HitPointDamageView ? Passage.Blocked : passage;
     }
 
     private static Passage FootPassage(OverworldState state, byte view, ref StepEffects effects)
@@ -194,7 +195,7 @@ internal static class StepRules
             return Passage.Gate;
         }
 
-        if (view is WaterView or MountainView)
+        if (view is ShipOnlyView or FootRefusedView8)
         {
             return Passage.Blocked;
         }
