@@ -134,6 +134,12 @@ Each is one or more issues landed under the [workflow](workflow.md); the first m
 8. [ ] **U2-H Overlay enhancements** (map, LoS, quest log...) per [enhancements.md](enhancements.md), opt-in as in
    [U1-12](decisions.md#decisions-for-m2-and-m3).
 
+**Ledger plan.** [`ULTIMAII.EXE.csv`](port-ledger/ULTIMAII.EXE.csv) lists every function in the export. Almost all rows are
+`unreviewed` on purpose: that status means nobody has compared the function with a port yet, and U2-A writes no game code.
+Only what the evidence already settles is marked (`host` for DOS-specific routines, `todo` for known game behaviour).
+Each of U2-C to U2-F moves the functions it ports out of `unreviewed` (`ported`, `partial`, `host`, `blocked`), and the
+U2-G parity pass leaves none `unreviewed`, as for U1.
+
 ### Ultima II open questions
 
 Each needs an owner answer before the code it affects is written; record the answer in [decisions.md](decisions.md) and on the issue.
