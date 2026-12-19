@@ -114,3 +114,9 @@ and [role docs](agents/README.md) for ownership and review gates.
 Domain coverage can be collected with `dotnet test --coverage --coverage-output-format cobertura`
 from the repository root on Windows. The [local gate](workflow.md#final-checks) checks
 Domain line coverage only; Windows host coverage and the repository-wide analyzer rollout are not established.
+
+## Ultima II decision register
+
+| ID | Status | Decision | Why / follow-up |
+|---|---|---|---|
+| U2-01 | Accepted (owner, 2026-12-19) | **Original bugs in the Ultima II port.** (1) Every original bug is ported faithfully by default, with one switch per bug (`OriginalBugs` in the portable Domain project, default = faithful); the settings UI comes later in a U2 host project. (2) Bugs that crash or hang the game (divide errors, infinite hangs, `WRONG DISK` and `NOT A BLANK PLAYER DISK` waits) are always fixed, with no faithful option. (3) Out-of-range reads that would expose original EXE code bytes or other buffers are refused permanently, with no faithful switch. | Each case is recorded with its class (bug with fix setting, crash/hang bug always fixed, port decision) in [bugs and differences](bugs_and_differences.md). First cases: rows 8 and 9 (switches), 10 and 12 (always fixed), 11 (port decision). Raised on PR #207 (#192). |

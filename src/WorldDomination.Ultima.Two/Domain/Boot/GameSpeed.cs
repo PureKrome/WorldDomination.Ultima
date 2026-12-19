@@ -43,35 +43,22 @@ public sealed class GameSpeed
 
     /// <summary>
     /// <c>update_delay_table</c> (<c>06ed</c>): each word is 0 when <see cref="Value"/> is below <see cref="Floor"/> and otherwise
-    /// <c>(Value - Floor) * base / Floor</c> (32-bit product, 16-bit quotient), from index 0x26 down to 0 as the loop does. A quotient above 0xffff is a DOS divide
-    /// error (<c>DIV</c> at <c>0703</c> raises INT 0, which ends the program): <see cref="DivideError"/> is set, the rebuild stops there and the words below keep their
-    /// old values. Recorded in docs/bugs_and_differences.md.
+    /// <c>(Value - Floor) * base / Floor</c> (32-bit product, 16-bit quotient), from index 0x26 down to 0 as the loop does. The original divides with overflow (a DOS
+    /// divide error that ends the program) when <see cref="Value"/> is above about 0x3ae9; the port always fixes that (no faithful option, U2-01): a value above
+    /// <see cref="Ceiling"/> is brought down to it first, which is the largest speed the keys can reach and gives quotients that fit.
     /// </summary>
     public void Rebuild()
     {
-        DivideError = false;
+        if (Value > Ceiling)
+        {
+            Value = Ceiling;
+        }
+
         for (int i = TableLength - 1; i >= 0; i--)
         {
-            if (Value < Floor)
-            {
-                _delays[i] = 0;
-                continue;
-            }
-
-            uint quotient = (uint)(Value - Floor) * BaseTable[i] / Floor;
-            if (quotient > ushort.MaxValue)
-            {
-                DivideError = true;
-                return;
-            }
-
-            _delays[i] = (ushort)quotient;
+            _delays[i] = Value < Floor ? (ushort)0 : (ushort)((uint)(Value - Floor) * BaseTable[i] / Floor);
         }
     }
-
-    /// <summary>True when the last <see cref="Rebuild"/> hit the divide error above.</summary>
-    public bool DivideError { get; private set; }
-
     /// <summary>The number of rounds <c>delay_loop</c> (<c>0711</c>) spins for the table byte-offset <paramref name="index"/> (0, 2, ... 0x26): each round is 12 counts.</summary>
     public int DelayRounds(int index)
     {
@@ -85,17 +72,18 @@ public sealed class GameSpeed
 
     /// <summary>
     /// Ctrl+Right (<c>AX</c> = <c>0x7400</c>, <c>4f89</c>-<c>4f9d</c>): subtracts <see cref="Step"/> while the result stays at or above <see cref="Floor"/>, then rebuilds the table.
-    /// Returns false when the speed is already at the floor (nothing changes and the table is not rebuilt).
+    /// Returns false when that would go below the floor (nothing changes and the table is not rebuilt). The original does the test on the 16-bit wrapped result, so from
+    /// the start speed 0xff it stores 0xfeff and crashes in the rebuild; the port tests the true difference (always fixed, bugs row 10).
     /// </summary>
     public bool Faster()
     {
-        ushort next = unchecked((ushort)(Value - Step));
+        int next = Value - Step;
         if (next < Floor)
         {
             return false;
         }
 
-        Value = next;
+        Value = (ushort)next;
         Rebuild();
         return true;
     }
@@ -106,13 +94,13 @@ public sealed class GameSpeed
     /// </summary>
     public bool Slower()
     {
-        ushort next = unchecked((ushort)(Value + Step));
+        int next = Value + Step;
         if (next > Ceiling)
         {
             return false;
         }
 
-        Value = next;
+        Value = (ushort)next;
         Rebuild();
         return true;
     }

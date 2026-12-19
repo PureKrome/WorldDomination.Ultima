@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Creation;
 using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Domain.Text;
@@ -27,19 +28,21 @@ public sealed class BootSession
     private const int RestartRow = 11;
 
     private readonly IPlayerFile _playerFile;
+    private readonly OriginalBugs _bugs;
     private int _rounds;
     private int _scene;
-    private bool _retryCreate;
 
     /// <summary>Runs <c>start</c> (<c>0100</c>-<c>013b</c>) and draws the first intro page.</summary>
     /// <param name="playerFile">The <c>PLAYER</c> file.</param>
     /// <param name="speed">The game speed, which <c>start</c> resets (<c>06ac</c>) and the file reads overwrite.</param>
-    public BootSession(IPlayerFile playerFile, GameSpeed speed)
+    /// <param name="bugs">Which original bugs are fixed; null keeps the fixable ones faithful (<see cref="OriginalBugs.Faithful"/>).</param>
+    public BootSession(IPlayerFile playerFile, GameSpeed speed, OriginalBugs? bugs = null)
     {
         ArgumentNullException.ThrowIfNull(playerFile);
         ArgumentNullException.ThrowIfNull(speed);
         _playerFile = playerFile;
         Speed = speed;
+        _bugs = bugs ?? OriginalBugs.Faithful;
         Start();
     }
 
@@ -79,6 +82,17 @@ public sealed class BootSession
     };
 
     /// <summary>
+    /// How long the next round takes at the Steam DOSBox reference speed (<c>cycles=500</c>, 2 µs per instruction; see <see cref="BootTiming"/>), or null when the round is
+    /// only a keyboard poll with no wait loop (the title and the file screens), which the host may poll at its own rate.
+    /// </summary>
+    public double? RoundMicroseconds => Phase switch
+    {
+        BootPhase.IntroOrigin or BootPhase.IntroPartTwo or BootPhase.IntroPicture or BootPhase.Demo => BootTiming.WaitRoundMicroseconds(Speed),
+        BootPhase.IntroHold => BootTiming.HoldRoundMicroseconds(Speed),
+        _ => null,
+    };
+
+    /// <summary>
     /// Runs one round. <paramref name="key"/> is the key <c>get_key</c> returned for it, or null when no key is ready; lower-case letters are upper-cased here (<c>4fd3-4fdb</c>).
     /// A key a phase does not accept is dropped, as <c>get_key</c> already consumed it.
     /// </summary>
@@ -112,24 +126,17 @@ public sealed class BootSession
                 Wait(normal, NextScene);
                 break;
             case BootPhase.NoCharacter:
-                if (normal == Escape)
-                {
-                    LoadPlayer();
-                }
-
-                break;
             case BootPhase.WrongDisk:
-                if (normal == Escape)
+            case BootPhase.NotABlank:
+                if (normal is not null)
                 {
-                    Retry();
+                    ShowTitle();
                 }
 
                 break;
             case BootPhase.CharacterGeneration:
                 StepCreation(normal);
                 break;
-            case BootPhase.NotABlankHang:
-            case BootPhase.DivideError:
             case BootPhase.Playing:
             default:
                 break;
@@ -300,86 +307,14 @@ public sealed class BootSession
 
     private void LoadPlayer()
     {
-        _retryCreate = false;
         SetMode(DisplayMode.Text);
         Screen.SetCursor(BootScript.NoCharacter.Column, BootScript.NoCharacter.Row);
         var record = ReadPlayer();
-        if (record is not null)
-        {
-            CompleteLoad(record);
-        }
-    }
-
-    private void StartCreate()
-    {
-        _retryCreate = true;
-        SetMode(DisplayMode.Text);
-        Screen.SetCursor(BootScript.CreateReadColumn, BootScript.CreateReadRow);
-        ContinueCreate();
-    }
-
-    private void ContinueCreate()
-    {
-        var record = ReadPlayer();
         if (record is null)
         {
             return;
         }
 
-        if (record.HasCharacter)
-        {
-            SetMode(DisplayMode.Text);
-            Draw([BootScript.NotABlank, BootScript.PlayerDisk]);
-            Phase = BootPhase.NotABlankHang;
-            return;
-        }
-
-        Creation = new CharacterGeneration(record, Speed, Screen);
-        Phase = BootPhase.CharacterGeneration;
-    }
-
-    // 52ca-5341: the read; when the file cannot be opened the game prints WRONG DISK and waits for ESC before it tries again.
-    private PlayerRecord? ReadPlayer()
-    {
-        var record = _playerFile.Read();
-        if (record is null)
-        {
-            Screen.Print(BootScript.WrongDisk);
-            Phase = BootPhase.WrongDisk;
-            return null;
-        }
-
-        var bytes = record.ToBytes();
-        Speed.Value = (ushort)(bytes[SpeedOffset] | (bytes[SpeedOffset + 1] << 8));
-        return record;
-    }
-
-    private void Retry()
-    {
-        if (_retryCreate)
-        {
-            ContinueCreate();
-        }
-        else
-        {
-            LoadPlayerRetry();
-        }
-    }
-
-    // 07e3 jumps back to 0764 (the whole screen); the WRONG DISK retry at 5341 repeats only the open, with the cursor where it was.
-    private void LoadPlayerRetry()
-    {
-        var record = ReadPlayer();
-        if (record is null)
-        {
-            return;
-        }
-
-        CompleteLoad(record);
-    }
-
-    private void CompleteLoad(PlayerRecord record)
-    {
         if (!record.HasCharacter)
         {
             SetMode(DisplayMode.Text);
@@ -394,16 +329,48 @@ public sealed class BootSession
         }
 
         Speed.Rebuild();
-        if (Speed.DivideError)
-        {
-            Phase = BootPhase.DivideError;
-            return;
-        }
-
         LoadedRecord = record;
         Phase = BootPhase.Playing;
     }
 
+    private void StartCreate()
+    {
+        SetMode(DisplayMode.Text);
+        Screen.SetCursor(BootScript.CreateReadColumn, BootScript.CreateReadRow);
+        var record = ReadPlayer();
+        if (record is null)
+        {
+            return;
+        }
+
+        if (record.HasCharacter)
+        {
+            // 5456-5495: the original prints this and then hangs at 5a64. The port always returns to the title on a key and never writes the file (U2-01).
+            SetMode(DisplayMode.Text);
+            Draw([BootScript.NotABlank, BootScript.PlayerDisk]);
+            Phase = BootPhase.NotABlank;
+            return;
+        }
+
+        Creation = new CharacterGeneration(record, Speed, Screen, _bugs);
+        Phase = BootPhase.CharacterGeneration;
+    }
+
+    // 52ca-5341: the read. When the file cannot be opened the original prints WRONG DISK and waits for ESC to try again; the port returns to the title on a key (U2-01).
+    private PlayerRecord? ReadPlayer()
+    {
+        var record = _playerFile.Read();
+        if (record is null)
+        {
+            Screen.Print(BootScript.WrongDisk);
+            Phase = BootPhase.WrongDisk;
+            return null;
+        }
+
+        var bytes = record.ToBytes();
+        Speed.Value = (ushort)(bytes[SpeedOffset] | (bytes[SpeedOffset + 1] << 8));
+        return record;
+    }
     private void StepCreation(byte? key)
     {
         if (key is null || Creation is null)

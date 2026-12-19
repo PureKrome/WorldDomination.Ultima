@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Creation;
 using WorldDomination.Ultima.Two.Domain.Saves;
 
@@ -394,7 +395,7 @@ public sealed class BootSessionTests
     }
 
     [Fact]
-    public void Step_PlayWithASpeedThatOverflowsTheDivide_StopsAsDosDoes()
+    public void Step_PlayWithASavedSpeedAboveTheCeiling_ClampsInsteadOfCrashing()
     {
         // Arrange.
         _file.Current = Character("HERO", 0xfeff);
@@ -404,14 +405,12 @@ public sealed class BootSessionTests
         session.Step((byte)'P');
 
         // Assert.
-        session.Phase.ShouldBe(BootPhase.DivideError);
-        session.LoadedRecord.ShouldBeNull();
-        session.Step(Esc);
-        session.Phase.ShouldBe(BootPhase.DivideError);
+        session.Phase.ShouldBe(BootPhase.Playing);
+        session.Speed.Value.ShouldBe(GameSpeed.Ceiling);
     }
 
     [Fact]
-    public void Step_PlayWithoutACharacter_ShowsTheMessageAndOnlyEscapeRetries()
+    public void Step_PlayWithoutACharacter_ShowsTheMessageAndAnyKeyReturnsToTheTitle()
     {
         // Arrange.
         _file.Current = PlayerRecord.Empty;
@@ -420,20 +419,19 @@ public sealed class BootSessionTests
         // Act.
         session.Step((byte)'P');
         var message = session.Screen.RowText(12).Substring(10, 20);
+        session.Step(null);
+        var afterNoKey = session.Phase;
         session.Step((byte)'A');
-        var afterOtherKey = session.Phase;
-        _file.Current = Character("NEW");
-        session.Step(Esc);
 
         // Assert.
         message.ShouldBe("NO CHARACTER ON DISK");
-        afterOtherKey.ShouldBe(BootPhase.NoCharacter);
-        session.Phase.ShouldBe(BootPhase.Playing);
-        session.LoadedRecord.ShouldNotBeNull().Name.ShouldBe("NEW");
+        afterNoKey.ShouldBe(BootPhase.NoCharacter);
+        session.Phase.ShouldBe(BootPhase.Title);
+        _file.Writes.ShouldBeEmpty();
     }
 
     [Fact]
-    public void Step_PlayWithAMissingFile_ShowsWrongDiskAndRetriesOnEscape()
+    public void Step_PlayWithAMissingFile_ShowsWrongDiskAndAnyKeyReturnsToTheTitle()
     {
         // Arrange.
         _file.Current = null;
@@ -442,34 +440,110 @@ public sealed class BootSessionTests
         // Act.
         session.Step((byte)'P');
         var wrong = (session.Phase, session.Screen.RowText(13).Substring(15, 10));
-        session.Step((byte)'X');
-        var stillWrong = session.Phase;
-        session.Step(Esc);
-        var stillMissing = session.Phase;
-        _file.Current = Character("BACK");
         session.Step(Esc);
 
         // Assert.
         wrong.ShouldBe((BootPhase.WrongDisk, "WRONG DISK"));
-        stillWrong.ShouldBe(BootPhase.WrongDisk);
-        stillMissing.ShouldBe(BootPhase.WrongDisk);
-        session.Phase.ShouldBe(BootPhase.Playing);
+        session.Phase.ShouldBe(BootPhase.Title);
     }
 
     [Fact]
-    public void Step_PlayWrongDiskRetryFindingNoCharacter_ShowsTheNoCharacterMessage()
+    public void Step_CreateWithACharacterAlreadyThere_ShowsTheMessageReturnsToTheTitleAndNeverWrites()
+    {
+        // Arrange.
+        _file.Current = Character("OLD");
+        var session = ToTitle(_file);
+
+        // Act.
+        session.Step((byte)'C');
+        var shown = (session.Phase, session.Screen.RowText(11).Substring(14, 11), session.Screen.RowText(13).Substring(14, 11));
+        session.Step((byte)'Y');
+
+        // Assert.
+        shown.ShouldBe((BootPhase.NotABlank, "NOT A BLANK", "PLAYER DISK"));
+        session.Phase.ShouldBe(BootPhase.Title);
+        _file.Writes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Step_CreateWithAMissingFile_ShowsWrongDiskAndReturnsToTheTitle()
     {
         // Arrange.
         _file.Current = null;
         var session = ToTitle(_file);
-        session.Step((byte)'P');
-        _file.Current = PlayerRecord.Empty;
 
         // Act.
-        session.Step(Esc);
+        session.Step((byte)'C');
+        var wrong = (session.Phase, session.Screen.RowText(13).Substring(15, 10));
+        session.Step((byte)'X');
 
         // Assert.
-        session.Phase.ShouldBe(BootPhase.NoCharacter);
+        wrong.ShouldBe((BootPhase.WrongDisk, "WRONG DISK"));
+        session.Phase.ShouldBe(BootPhase.Title);
+    }
+
+    [Fact]
+    public void RoundMicroseconds_AtTheStartSpeed_IsTheCountedInstructionsAtTwoMicrosecondsEach()
+    {
+        // Arrange.
+        var session = NewSession();
+
+        // Act.
+        double wait = session.RoundMicroseconds.ShouldNotBeNull();
+        Rounds(session, (BootScript.IntroWaitRounds + 1) * 2 + BootScript.IntroWaitRounds);
+        double hold = session.RoundMicroseconds.ShouldNotBeNull();
+
+        // Assert.
+        wait.ShouldBe(40.0);
+        session.Phase.ShouldBe(BootPhase.IntroHold);
+        hold.ShouldBe(((1 + (2 * 0x2c00) + 1 + 1 + 4 + 2) * 2.0));
+    }
+
+    [Fact]
+    public void RoundMicroseconds_PollOnlyPhases_AreNull()
+    {
+        // Arrange.
+        var session = ToTitle(_file);
+
+        // Act and assert.
+        session.RoundMicroseconds.ShouldBeNull();
+    }
+
+    [Fact]
+    public void RoundMicroseconds_AtTheSlowestSpeed_AddsTheDelayLoopWork()
+    {
+        // Arrange.
+        var speed = new GameSpeed();
+        var session = new BootSession(_file, speed);
+        speed.Value = GameSpeed.Ceiling;
+        speed.Rebuild();
+
+        // Act.
+        double wait = session.RoundMicroseconds.ShouldNotBeNull();
+
+        // Assert.
+        wait.ShouldBe((20 + (28 * 23)) * 2.0);
+    }
+
+    [Fact]
+    public void Step_CreateWithTheFixRaceShiftSetting_KeepsTheRaceByteAfterWrongTypeKeys()
+    {
+        // Arrange.
+        _file.Current = Blank(0);
+        var session = new BootSession(_file, new GameSpeed(), new OriginalBugs { FixRaceShift = true });
+        session.Step(Esc);
+        session.Step((byte)'C');
+
+        // Act.
+        Press(session, "202010101515M2");
+        Press(session, "9");
+        Press(session, "1");
+        Press(session, "HERO");
+        session.Step(CharacterGeneration.Enter);
+        session.Step((byte)'Y');
+
+        // Assert.
+        _file.Writes.ShouldHaveSingleItem().ToBytes()[0x12].ShouldBe((byte)1);
     }
 
     [Fact]
@@ -487,43 +561,6 @@ public sealed class BootSessionTests
         session.Creation.ShouldNotBeNull().Phase.ShouldBe(CreationPhase.Stats);
         session.Screen.RowText(0).ShouldStartWith("          PLAYER GENERATION :");
         session.Speed.Value.ShouldBe((ushort)0x0321);
-    }
-
-    [Fact]
-    public void Step_CreateWithACharacterAlreadyThere_RefusesAndHangs()
-    {
-        // Arrange.
-        _file.Current = Character("OLD");
-        var session = ToTitle(_file);
-
-        // Act.
-        session.Step((byte)'C');
-        session.Step(Esc);
-        session.Step((byte)'Y');
-
-        // Assert.
-        session.Phase.ShouldBe(BootPhase.NotABlankHang);
-        session.Screen.RowText(11).Substring(14, 11).ShouldBe("NOT A BLANK");
-        session.Screen.RowText(13).Substring(14, 11).ShouldBe("PLAYER DISK");
-        _file.Writes.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Step_CreateWithAMissingFile_ShowsWrongDiskAndRetriesOnEscape()
-    {
-        // Arrange.
-        _file.Current = null;
-        var session = ToTitle(_file);
-
-        // Act.
-        session.Step((byte)'C');
-        var wrong = (session.Phase, session.Screen.RowText(13).Substring(15, 10));
-        _file.Current = Blank(0);
-        session.Step(Esc);
-
-        // Assert.
-        wrong.ShouldBe((BootPhase.WrongDisk, "WRONG DISK"));
-        session.Phase.ShouldBe(BootPhase.CharacterGeneration);
     }
 
     [Fact]

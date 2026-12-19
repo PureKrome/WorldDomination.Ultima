@@ -200,9 +200,9 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 
 | # | Question | Why it matters / what is needed |
 |---|---|---|
-| 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | DOS evidence is a deliberate halt (reboot expected). What the port does (error and return to title, or allow overwrite) is a **design decision for a human**; do not invent it. |
+| 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | **Decided 2026-12-19 ([U2-01](../decisions.md#ultima-ii-decision-register)):** a hang is always fixed. The check (`544f`: first byte of `PLAYER`, the name, is non-zero) is the floppy original asking for a blank player disk; the port shows the text, returns to the title on a key and never writes the file. Same for `NO CHARACTER ON DISK` and `WRONG DISK` ([bugs 12](../bugs_and_differences.md)). |
 | 2 | `PICCAS` / "PLEAD WITH MEDIEVAL KINGS" scene is dead code | Confirmed dead by the missing file and the unconditional `JMP 0519`; confirm with DOSBox before the demo is ported (the port assumes five scenes). |
-| 3 | Real speed curve and tone length in time | The initial values are known (see above); what remains is to measure or derive the wall-clock durations on the DOS timing the port targets. |
+| 3 | Real speed curve and tone length in time | **Wait rounds decided 2026-12-19:** calibrated to the Steam DOSBox `cycles=500` like U1 ([difference D13](../bugs_and_differences.md), `BootTiming`). The tone lengths and the speed curve of the sound routines remain for U2-G. |
 | 4 | Why a new character starts with HP `04xx`, food `04xx` and gold `0400`, and in era 2 | The fields are decoded ([ULTIMAII-state.md](ULTIMAII-state.md)); the choice of starting values is the game's own data, so port them as they are. `[13]` is the avatar or vehicle tile (see the state note). |
 | 5 | The message printed by `5a96` when a stat is invalid | **Resolved in U2-C:** the bytes at `5a99` are `07 07 07 00`, three BEL characters. `put_char` writes them with INT 10h `AH=9`, which draws the glyph (CP437 `0x07`) and does not beep, and `5a9e` jumps to `5498`, whose `text_mode` clears the screen at once. There is no visible message and no sound; the port prints the three BELs and restarts (`CharacterGeneration`). |
 | 6 | The two floppy-era texts skipped at `5414-543a` and `5a1e-5a58` | Dead code; no action unless a path to them is found. |
@@ -211,7 +211,7 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 ## Port notes (facts only)
 
 - The title menu has exactly three working keys (`D`, `P`, `C`); other keys redraw the title.
-- `P` with no character waits for ESC and retries forever; the port needs a way out (decision 1 above).
+- `P` with no character waits for ESC and retries forever; the port returns to the title on any key (decision 1 above).
 - Pictures are plain 0x4000-byte CGA bank dumps (see [Files: DOS FCB calls](ULTIMAII.EXE.md#files-dos-fcb-calls)); the file must be read through the managed file layer, never from the install directory at test time.
 - Stat entry is BCD; keep byte-exact semantics, including the points check order (minimum 10 first, then the points-left subtraction).
 
@@ -229,13 +229,14 @@ U2-C (#192) ports everything above except the sound routines (U2-G) and the map 
 | The `PLAYER` file the screens read and write | `Saves/IPlayerFile` (the host implements it over the save folder) |
 
 Timing is kept as the original's own units, not seconds: a wait is `0x6000` (intro) or `0xa000` (demo) rounds of `delay_loop` index `0xa` plus one key poll, and
-the hold after the intro picture is 5 rounds of a `0x2c00` count loop plus `delay_loop` index 8 with no key read. How long a round takes in wall-clock time is open
-question 3 below; at the start speed `0xff` every `delay_loop` table word is 0, so DOS pacing is the key poll and the count loops alone.
+the hold after the intro picture is 5 rounds of a `0x2c00` count loop plus `delay_loop` index 8 with no key read. The wall-clock length of a round is calibrated to the Steam DOSBox `cycles=500` (`BootTiming`, [difference D13](../bugs_and_differences.md)); at the start speed `0xff` every `delay_loop` table word is 0, so DOS pacing is the key poll and the count loops alone.
 
 Other facts the port relies on, read from the bytes in U2-C:
 
 - A missing or short `PLAYER` (the FCB open at `5315` fails) prints `WRONG DISK` (`531b`: a CR, 15 spaces, the text) from the cursor and waits for ESC before it opens
-  the file again (`5339-5341`). The port reports a missing file as `IPlayerFile.Read` returning null and shows the same text.
+  the file again (`5339-5341`). The port reports a missing file as `IPlayerFile.Read` returning null, shows the same text and returns to the title on a key (a host that wants a first-time player to create a character should answer a missing save with a blank record).
 - Reading `PLAYER` (`P` or `C`) overwrites the speed `[74]` with the record's bytes `0x3e`-`0x3f`; `P` then resets it to `0xff` when it is 0 and rebuilds the delay
   table (`07e6-07f0`), while `C` does not rebuild it. The saved record carries the live `[74]` back (`59ff` writes the whole buffer).
-- The first Ctrl+Right at the start speed divides with overflow in `06ed` ([bugs 10](../bugs_and_differences.md)).
+- The first Ctrl+Right at the start speed divides with overflow in `06ed` (the original hangs or crashes, confirmed in DOSBox by the owner); the port always fixes it ([bugs 10](../bugs_and_differences.md)).
+- Original bugs are ported faithfully by default with one `OriginalBugs` switch each (type-key race shift, name byte 0); crash and hang bugs are always fixed ([U2-01](../decisions.md#ultima-ii-decision-register)).
+- Timing: one wait round is 20 instructions plus 28 per delay-loop count (at 2 µs each, `BootTiming`), so at the start speed a text page waits about 0.98 s, a demo scene about 1.6 s and each of the 5 hold rounds 44.8 ms.

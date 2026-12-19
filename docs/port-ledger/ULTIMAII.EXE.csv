@@ -33,14 +33,14 @@ address,size,name,status,port,note
 1000:0611,41,blk_0611,unreviewed,,
 1000:065f,13,blk_065f,unreviewed,,
 1000:0682,6,blk_0682,unreviewed,,
-1000:0688,7,wait_intro,ported,BootSession.Step,"0x6000 rounds (BootScript.IntroWaitRounds); the wall-clock length of a round is open (docs/exe/ULTIMAII-boot.md, question 3)"
-1000:068f,7,wait_demo,ported,BootSession.Step,0xa000 rounds (BootScript.DemoWaitRounds); wall-clock length of a round is open
+1000:0688,7,wait_intro,ported,BootSession.Step,"0x6000 rounds (BootScript.IntroWaitRounds); round length in BootTiming (D13, cycles=500)"
+1000:068f,7,wait_demo,ported,BootSession.Step,0xa000 rounds (BootScript.DemoWaitRounds); round length in BootTiming (D13)
 1000:0696,22,wait_or_escape,ported,BootSession.Step,One round: delay index 0xa then one key poll; ESC goes to the title
 1000:06ac,7,reset_timer,ported,GameSpeed.Reset,[74] = 0xff
 1000:06b4,57,blk_speed_calibration,unreviewed,,
-1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; a quotient above 0xffff is the DOS divide error (GameSpeed.DivideError, docs/bugs_and_differences.md)"
-1000:0711,16,delay_loop,partial,GameSpeed.DelayRounds,"The iteration count per index is ported; the busy loop itself (12 counts per round) is the host's pacing, wall-clock length open"
-1000:0764,223,load_player_screen,partial,BootSession.Step,"P: read PLAYER, NO CHARACTER ON DISK with ESC retry, speed reset/rebuild. Not ported: the map and monster load (2290) and the game loop start (0808), which belong to U2-D"
+1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; the DIV overflow (DOS crash) is always fixed by clamping the speed to 0x3a00 (bugs row 10, U2-01)"
+1000:0711,16,delay_loop,ported,GameSpeed.DelayRounds,"Iteration count per index; the 28 instructions per count are costed in BootTiming (D13, cycles=500)"
+1000:0764,223,load_player_screen,partial,BootSession.Step,"P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC forever; the port returns to the title on a key, bugs row 12), speed reset/rebuild. Not ported: the map and monster load (2290) and the game loop start (0808), U2-D"
 1000:07db,11,blk_07db,unreviewed,,
 1000:0887,180,blk_0887,unreviewed,,
 1000:08b1,23,blk_08b1,unreviewed,,
@@ -447,7 +447,7 @@ address,size,name,status,port,note
 1000:4c1e,55,FUN_1000_4c1e,unreviewed,,
 1000:4f11,37,monster_offset_x4,unreviewed,,
 1000:4f36,23,monster_offset,unreviewed,,
-1000:4f4d,142,get_key,partial,GameSpeed.Faster,"Ctrl+Right/Left speed change (GameSpeed.Faster, Slower) and the upper-casing (BootSession.Step) are ported; INT 16h, Ctrl-S mute, Ctrl-E/N/W and the arrow remap belong to the input layer and are not ported yet"
+1000:4f4d,142,get_key,partial,GameSpeed.Faster,"Ctrl+Right/Left speed change (GameSpeed.Faster, Slower; the wrap bug of row 10 is fixed) and the upper-casing (BootSession.Step) are ported; INT 16h, Ctrl-S mute, Ctrl-E/N/W and the arrow remap belong to the input layer and are not ported yet"
 1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
 1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap past column 40 and the rows 20-23 scroll; drawing the glyphs is the host's"
 1000:505f,13,print_sex_text,unreviewed,,
@@ -479,10 +479,10 @@ address,size,name,status,port,note
 1000:53d9,6,set_text_colour_white,ported,TextScreen.WhiteAttribute,[23e] = 0x0f
 1000:53df,20,FUN_1000_53df,ported,TextScreen.NumberAttribute,"[23e] = 0x70 while [478] is 0, which text_mode (4a34) always leaves it"
 1000:53f4,4,FUN_1000_53f4,unreviewed,,
-1000:5400,68,create_character,ported,BootSession.Step,"C: read PLAYER, refuse a filled record, start the form"
+1000:5400,68,create_character,ported,BootSession.Step,"C: read PLAYER, refuse a filled record (BootPhase.NotABlank), start the form"
 1000:5477,18,blk_5477,unreviewed,,
 1000:5495,3,blk_5495,unreviewed,,
-1000:5498,6,character_generation,ported,CharacterGeneration.Step,Whole PLAYER GENERATION form and the record written at 59ff
+1000:5498,6,character_generation,ported,CharacterGeneration.Step,Whole PLAYER GENERATION form and the record written at 59ff; bugs rows 8 and 9 kept by default with OriginalBugs switches
 1000:54bc,3,blk_54bc,unreviewed,,
 1000:54e3,17,blk_54e3,unreviewed,,
 1000:56af,179,blk_56af,unreviewed,,
@@ -498,7 +498,7 @@ address,size,name,status,port,note
 1000:5935,57,blk_5935,unreviewed,,
 1000:597e,160,blk_597e,unreviewed,,
 1000:5a59,11,blk_5a59,unreviewed,,
-1000:5a64,2,hang_forever,ported,BootPhase.NotABlankHang,"Faithful hang after NOT A BLANK PLAYER DISK; what the host does about it is an open owner decision (docs/exe/ULTIMAII-boot.md, question 1)"
+1000:5a64,2,hang_forever,ported,BootPhase.NotABlank,"The original hangs here; always fixed: the message, then the title on a key, never a write (bugs row 12, U2-01)"
 1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
 1000:5a9d,4,blk_5a9d,unreviewed,,
 1000:5ab1,469,FUN_1000_5ab1,unreviewed,,

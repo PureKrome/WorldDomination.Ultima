@@ -66,7 +66,6 @@ public sealed class BcdAndSpeedTests
             speed.DelayRounds(index).ShouldBe(0);
         }
 
-        speed.DivideError.ShouldBeFalse();
     }
 
     [Fact]
@@ -84,7 +83,6 @@ public sealed class BcdAndSpeedTests
         speed.DelayRounds(8).ShouldBe(23);
         speed.DelayRounds(0x0a).ShouldBe(23);
         speed.DelayRounds(0x26).ShouldBe(0);
-        speed.DivideError.ShouldBeFalse();
     }
 
     [Fact]
@@ -117,7 +115,7 @@ public sealed class BcdAndSpeedTests
     }
 
     [Fact]
-    public void Faster_AtTheResetValue_WrapsPastZeroAndOverflowsTheTableDivide()
+    public void Faster_AtTheResetValue_IsRefusedInsteadOfWrappingToACrash()
     {
         // Arrange.
         var speed = new GameSpeed();
@@ -127,9 +125,39 @@ public sealed class BcdAndSpeedTests
         bool changed = speed.Faster();
 
         // Assert.
-        changed.ShouldBeTrue();
+        changed.ShouldBeFalse();
+        speed.Value.ShouldBe(GameSpeed.ResetValue);
+    }
+
+    [Theory]
+    [InlineData(0x3b00)]
+    [InlineData(0xfeff)]
+    [InlineData(0xffff)]
+    public void Rebuild_SpeedAboveTheCeiling_ClampsSoTheDivideNeverOverflows(int value)
+    {
+        // Arrange.
+        var speed = new GameSpeed { Value = (ushort)value };
+
+        // Act.
+        speed.Rebuild();
+
+        // Assert.
+        speed.Value.ShouldBe(GameSpeed.Ceiling);
+        speed.DelayRounds(4).ShouldBe(64469);
+    }
+
+    [Fact]
+    public void Slower_FromAWrappedHighValue_IsRefused()
+    {
+        // Arrange.
+        var speed = new GameSpeed { Value = 0xfeff };
+
+        // Act.
+        bool changed = speed.Slower();
+
+        // Assert.
+        changed.ShouldBeFalse();
         speed.Value.ShouldBe((ushort)0xfeff);
-        speed.DivideError.ShouldBeTrue();
     }
 
     [Fact]

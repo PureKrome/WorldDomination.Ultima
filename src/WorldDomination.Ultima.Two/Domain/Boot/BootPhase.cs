@@ -27,21 +27,17 @@ public enum BootPhase
     /// <summary>A demo scene (<c>03af-0685</c>): <c>wait_demo</c> rounds; ESC goes to the title.</summary>
     Demo,
 
-    /// <summary><c>NO CHARACTER ON DISK</c> (<c>07b1-07e3</c>): only ESC does anything, and it re-reads the file.</summary>
+    /// <summary><c>NO CHARACTER ON DISK</c> (<c>07b1-07e3</c>): the original waits for ESC and re-reads the file forever; the port returns to the title on any key.</summary>
     NoCharacter,
 
-    /// <summary><c>WRONG DISK</c> (<c>531b-5341</c>): the file could not be read; only ESC does anything, and it tries again.</summary>
+    /// <summary><c>WRONG DISK</c> (<c>531b-5341</c>): the file could not be read. The original waits for ESC and tries again; the port returns to the title on any key.</summary>
     WrongDisk,
 
     /// <summary>The <c>PLAYER GENERATION</c> form (<c>5498-59f3</c>); see <see cref="BootSession.Creation"/>.</summary>
     CharacterGeneration,
 
-    /// <summary><c>NOT A BLANK PLAYER DISK</c> (<c>5456-5495</c>) and then <c>JMP $</c> (<c>5a64</c>): the original hangs, and nothing is accepted.</summary>
-    NotABlankHang,
-
-    /// <summary>The saved speed made <c>update_delay_table</c> (<c>06ed</c>) divide with overflow, which ends the DOS program (see <see cref="GameSpeed.Rebuild"/>); nothing is accepted.</summary>
-    DivideError,
-
+    /// <summary><c>NOT A BLANK PLAYER DISK</c> (<c>5456-5495</c>): <c>PLAYER</c> already holds a character. The original hangs at <c>5a64</c>; the port returns to the title on any key and never writes the file.</summary>
+    NotABlank,
     /// <summary>A character was loaded (<c>07e6</c>): the game proper starts at <c>0808</c> (map loading), which is a later milestone. <see cref="BootSession.LoadedRecord"/> is set.</summary>
     Playing,
 }

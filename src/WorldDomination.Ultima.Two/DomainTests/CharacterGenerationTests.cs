@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Creation;
 using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Domain.Text;
@@ -270,6 +271,49 @@ public sealed class CharacterGenerationTests
         afterTwo.ShouldBe(unchecked((byte)(1 - (2 * 0x31))));
         form.RecordBytes[RaceOffset].ShouldBe(unchecked((byte)(1 - (2 * 0x31))));
         form.Phase.ShouldBe(CreationPhase.Name);
+    }
+
+    [Fact]
+    public void Step_WrongClassKeyWithTheFixRaceShiftSetting_LeavesTheRaceByteAlone()
+    {
+        // Arrange.
+        var form = new CharacterGeneration(PlayerRecord.Empty, _speed, _screen, new OriginalBugs { FixRaceShift = true });
+        Type(form, "202010101515M2");
+
+        // Act.
+        form.Step((byte)'9');
+        form.Step((byte)'0');
+        form.Step((byte)'1');
+
+        // Assert.
+        form.RecordBytes[RaceOffset].ShouldBe((byte)1);
+        form.Phase.ShouldBe(CreationPhase.Name);
+    }
+
+    [Fact]
+    public void Step_BackspaceThenEnterWithTheFixNameFirstByteSetting_ClearsByteZero()
+    {
+        // Arrange.
+        var form = new CharacterGeneration(PlayerRecord.Empty, _speed, _screen, new OriginalBugs { FixNameFirstByte = true });
+        Type(form, "202010101515M11ABC");
+        form.Step(CharacterGeneration.Backspace);
+
+        // Act.
+        form.Step(CharacterGeneration.Enter);
+
+        // Assert.
+        form.RecordBytes[NameOffset..3].ShouldBe([(byte)0, 0, 0]);
+    }
+
+    [Fact]
+    public void Faithful_Default_HasEverySwitchOff()
+    {
+        // Arrange and act.
+        var bugs = OriginalBugs.Faithful;
+
+        // Assert.
+        bugs.FixRaceShift.ShouldBeFalse();
+        bugs.FixNameFirstByte.ShouldBeFalse();
     }
 
     private CharacterGeneration ToName()

@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Domain.Text;
 
@@ -95,6 +96,7 @@ public sealed class CharacterGeneration
     private readonly byte[] _record;
     private readonly GameSpeed _speed;
     private readonly TextScreen _screen;
+    private readonly OriginalBugs _bugs;
     private byte _points;
     private byte _firstDigit;
     private bool _haveFirstDigit;
@@ -104,7 +106,8 @@ public sealed class CharacterGeneration
     /// <param name="blank">The record read at <c>5444</c>; its first byte is 0.</param>
     /// <param name="speed">The speed <c>[74]</c>, which is written into the record's bytes 0x3e-0x3f because that word is part of the buffer.</param>
     /// <param name="screen">The screen the form is drawn on.</param>
-    public CharacterGeneration(PlayerRecord blank, GameSpeed speed, TextScreen screen)
+    /// <param name="bugs">Which original bugs are fixed; null keeps them all (<see cref="OriginalBugs.Faithful"/>).</param>
+    public CharacterGeneration(PlayerRecord blank, GameSpeed speed, TextScreen screen, OriginalBugs? bugs = null)
     {
         ArgumentNullException.ThrowIfNull(blank);
         ArgumentNullException.ThrowIfNull(speed);
@@ -112,6 +115,7 @@ public sealed class CharacterGeneration
         _record = blank.ToBytes();
         _speed = speed;
         _screen = screen;
+        _bugs = bugs ?? OriginalBugs.Faithful;
         Begin();
     }
 
@@ -270,8 +274,12 @@ public sealed class CharacterGeneration
         _record[ClassOffset] = key;
         if (key is < KeyOne or > KeyFour)
         {
-            // 5929: the jump goes back to 5879, which subtracts '1' from the race byte again before it waits for a key (a bug of the original).
-            SubtractKeyBase(RaceOffset);
+            // 5929: the jump goes back to 5879, which subtracts '1' from the race byte again before it waits for a key (bugs row 8).
+            if (!_bugs.FixRaceShift)
+            {
+                SubtractKeyBase(RaceOffset);
+            }
+
             _screen.SetCursor(ChoiceColumn, ClassRow);
             return;
         }
@@ -330,8 +338,9 @@ public sealed class CharacterGeneration
         _screen.Print(NameBlank);
         _screen.SetCursor(ChoiceColumn, NameRow);
 
-        // 5991-599a: bytes 14 down to 1 are cleared; byte 0 is not (the loop stops when DI reaches 0).
-        for (int i = MaxNameLength + 2; i >= 1; i--)
+        // 5991-599a: bytes 14 down to 1 are cleared; byte 0 is not (the loop stops when DI reaches 0; bugs row 9).
+        int lowest = _bugs.FixNameFirstByte ? 0 : 1;
+        for (int i = MaxNameLength + 2; i >= lowest; i--)
         {
             _record[i] = 0;
         }
