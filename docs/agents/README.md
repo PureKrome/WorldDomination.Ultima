@@ -12,6 +12,8 @@ To change tools or model, edit the wrappers (keep both tools in step).
 | QA and Parity | [qa.md](qa.md) | standard | read, search, edit, execute |
 | Documentation | [documentation.md](documentation.md) | light | read, search, edit |
 | GitHub Operations | [github-operations.md](github-operations.md) | light | read, search, execute |
+| Security Review | [security.md](security.md) | standard | read, search, execute |
+| Performance Review | [performance.md](performance.md) | standard | read, search, execute |
 
 ## Model tiers
 

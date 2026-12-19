@@ -71,3 +71,4 @@ jobs:
             ${{ runner.temp }}/launcher-domain-coverage/launcher-domain.cobertura.xml
             ${{ runner.temp }}/presentation-coverage/presentation.cobertura.xml
           if-no-files-found: warn
+          retention-days: 7

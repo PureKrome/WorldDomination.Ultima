@@ -61,6 +61,8 @@ default is light.
 | Documentation | [Documentation](agents/documentation.md) | Docs reflect the change: the [roadmap](roadmap.md), the EXE notes in [docs/exe/](exe/), [symbols](symbols/), and, where touched, [formats](formats.md), [state inventory](state-inventory.md), [program flow](program-flow.md) and [bugs and differences](bugs_and_differences.md). |
 | Port ledger | [Documentation](agents/documentation.md) | Every function the change ports or touches has the right `status`, `port` and `note` in [docs/port-ledger/](port-ledger/README.md), and each `port` names a member that exists. |
 | Tests | [QA](agents/qa.md) | The local gate passes, run from the worktree root (below). |
+| Security | [Security Review](agents/security.md) | No finding that is a `blocker`; run only when the change touches a trust boundary (file or process I/O, parsing, saves, scripts, workflows, dependencies, packaging). |
+| Performance | [Performance Review](agents/performance.md) | No measured regression and no change to faithful timing; run only when the change touches the per-frame path, a Domain hot path, file loading, startup or audio. |
 
 The local gate:
 
@@ -79,7 +81,8 @@ touches packaging or the host project, also run
 previous publish (a folder holding only that exe, `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`, or an empty one) and refuse any other existing folder.
 
 A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
-and says so in the issue comment.
+and says so in the issue comment. The security and performance checks are conditional (see their rows): a change that
+does not trigger one says so in the issue comment too, and a `blocker` from either needs `review:human` before landing.
 
 The local gate runs on Windows only. If pull requests return ([U1-17](decisions.md)), each gets one hosted Linux CI job. The [Release workflow](pr-automation.md#release-workflow) runs the Windows, Linux and macOS build, test and single-file publish when a `v*` tag is pushed ([#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)). Until a tag is pushed, Linux and macOS are not checked on hosted runners.
 
