@@ -1,13 +1,13 @@
 address,size,name,status,port,note
-1000:0100,62,start,unreviewed,,
-1000:013e,16,intro_pages,unreviewed,,
+1000:0100,62,start,partial,BootSession.BootSession,"Ported: speed reset (06ac, 06ed), demo flag 0, text mode, intro. Not ported: the BIOS tick seed bytes [23f]-[244]; the port picks its own RNG seed with the RNG port (U2-D)"
+1000:013e,16,intro_pages,ported,BootSession.Step,"Intro pages 1-3 and the five hold rounds (BootScript.IntroOrigin, IntroPartTwo, IntroPicture); ESC and the demo-flag loop"
 1000:0155,12,blk_0155,unreviewed,,
 1000:0172,30,blk_0172,unreviewed,,
 1000:0198,12,blk_0198,unreviewed,,
 1000:01bb,12,blk_01bb,unreviewed,,
 1000:01e1,12,blk_01e1,unreviewed,,
 1000:01fd,68,blk_01fd,unreviewed,,
-1000:0242,17,title_screen,unreviewed,,
+1000:0242,17,title_screen,ported,BootSession.Step,"Title screen text (BootScript.Title) and the D, P, C keys; any other key redraws"
 1000:025d,13,blk_025d,unreviewed,,
 1000:0272,13,blk_0272,unreviewed,,
 1000:0287,13,blk_0287,unreviewed,,
@@ -19,7 +19,7 @@ address,size,name,status,port,note
 1000:034a,13,blk_034a,unreviewed,,
 1000:0374,13,blk_0374,unreviewed,,
 1000:0389,37,blk_0389,unreviewed,,
-1000:03af,41,demo_start,unreviewed,,
+1000:03af,41,demo_start,ported,BootSession.Step,"Demo: five scenes (BootScript.DemoScenes), PICCAS (04a8-0518) is dead code and is not ported"
 1000:03f9,13,blk_03f9,unreviewed,,
 1000:0429,41,blk_0429,unreviewed,,
 1000:0478,13,blk_0478,unreviewed,,
@@ -33,14 +33,14 @@ address,size,name,status,port,note
 1000:0611,41,blk_0611,unreviewed,,
 1000:065f,13,blk_065f,unreviewed,,
 1000:0682,6,blk_0682,unreviewed,,
-1000:0688,7,wait_intro,unreviewed,,
-1000:068f,7,wait_demo,unreviewed,,
-1000:0696,22,wait_or_escape,unreviewed,,
-1000:06ac,7,reset_timer,unreviewed,,
+1000:0688,7,wait_intro,ported,BootSession.Step,"0x6000 rounds (BootScript.IntroWaitRounds); the wall-clock length of a round is open (docs/exe/ULTIMAII-boot.md, question 3)"
+1000:068f,7,wait_demo,ported,BootSession.Step,0xa000 rounds (BootScript.DemoWaitRounds); wall-clock length of a round is open
+1000:0696,22,wait_or_escape,ported,BootSession.Step,One round: delay index 0xa then one key poll; ESC goes to the title
+1000:06ac,7,reset_timer,ported,GameSpeed.Reset,[74] = 0xff
 1000:06b4,57,blk_speed_calibration,unreviewed,,
-1000:06ed,35,update_delay_table,unreviewed,,
-1000:0711,16,delay_loop,unreviewed,,
-1000:0764,223,load_player_screen,unreviewed,,
+1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; a quotient above 0xffff is the DOS divide error (GameSpeed.DivideError, docs/bugs_and_differences.md)"
+1000:0711,16,delay_loop,partial,GameSpeed.DelayRounds,"The iteration count per index is ported; the busy loop itself (12 counts per round) is the host's pacing, wall-clock length open"
+1000:0764,223,load_player_screen,partial,BootSession.Step,"P: read PLAYER, NO CHARACTER ON DISK with ESC retry, speed reset/rebuild. Not ported: the map and monster load (2290) and the game loop start (0808), which belong to U2-D"
 1000:07db,11,blk_07db,unreviewed,,
 1000:0887,180,blk_0887,unreviewed,,
 1000:08b1,23,blk_08b1,unreviewed,,
@@ -430,8 +430,8 @@ address,size,name,status,port,note
 1000:485e,38,blk_485e,unreviewed,,
 1000:4886,3,blk_4886,unreviewed,,
 1000:488b,66,blk_488b,unreviewed,,
-1000:4a1c,34,text_mode,host,,INT 10h mode 1 (40x25 text) set and clear
-1000:4a3e,54,cga_graphics_mode,host,,INT 10h mode 4 (CGA) and palette
+1000:4a1c,34,text_mode,ported,TextScreen.Reset,"The INT 10h mode set is the host's; the cleared 40x25 screen, cursor (0,0), white colour and [31] = 40 are modelled"
+1000:4a3e,54,cga_graphics_mode,host,BootSession.Mode,INT 10h mode 4 and palette are the host's; BootSession.Mode and Picture say when CGA is on and which picture
 1000:4a74,57,FUN_1000_4a74,unreviewed,,
 1000:4aad,57,FUN_1000_4aad,unreviewed,,
 1000:4ae6,11,FUN_1000_4ae6,unreviewed,,
@@ -439,7 +439,7 @@ address,size,name,status,port,note
 1000:4afc,42,FUN_1000_4afc,unreviewed,,
 1000:4b26,15,FUN_1000_4b26,unreviewed,,
 1000:4b35,25,FUN_1000_4b35,unreviewed,,
-1000:4b4e,15,clear_cga_screen,host,,Clears CGA video RAM banks B800 and BA00
+1000:4b4e,15,clear_cga_screen,host,BootSession.Picture,Clearing CGA RAM is the host's; BootSession.Step clears Picture and the caption layer between demo scenes
 1000:4b5d,25,FUN_1000_4b5d,unreviewed,,
 1000:4b76,52,FUN_1000_4b76,unreviewed,,
 1000:4baa,54,FUN_1000_4baa,unreviewed,,
@@ -447,9 +447,9 @@ address,size,name,status,port,note
 1000:4c1e,55,FUN_1000_4c1e,unreviewed,,
 1000:4f11,37,monster_offset_x4,unreviewed,,
 1000:4f36,23,monster_offset,unreviewed,,
-1000:4f4d,142,get_key,host,,INT 16h keyboard poll; key value convention still to document
-1000:4fdf,35,print_inline_text,unreviewed,,
-1000:5003,90,put_char,host,,"BIOS teletype-style text output (INT 10h AH=9, scroll AH=6); the host draws text instead"
+1000:4f4d,142,get_key,partial,GameSpeed.Faster,"Ctrl+Right/Left speed change (GameSpeed.Faster, Slower) and the upper-casing (BootSession.Step) are ported; INT 16h, Ctrl-S mute, Ctrl-E/N/W and the arrow remap belong to the input layer and are not ported yet"
+1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
+1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap past column 40 and the rows 20-23 scroll; drawing the glyphs is the host's"
 1000:505f,13,print_sex_text,unreviewed,,
 1000:506e,1,blk_506e,unreviewed,,
 1000:5079,1,blk_5079,unreviewed,,
@@ -464,25 +464,25 @@ address,size,name,status,port,note
 1000:5167,27,blk_5167,unreviewed,,
 1000:5188,29,blk_5188,unreviewed,,
 1000:51a5,11,print_bcd_pair,unreviewed,,
-1000:51b0,59,read_two_digits,unreviewed,,
-1000:51eb,18,set_cursor_xy,host,,Cursor placement for text mode 1
+1000:51b0,59,read_two_digits,ported,CharacterGeneration.Step,"Two digit keys 0-9 echoed, packed BCD"
+1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
 1000:51fd,26,set_cursor,host,,INT 10h AH=2 cursor
 1000:5217,39,random_byte,unreviewed,,
 1000:523e,23,FUN_1000_523e,unreviewed,,
 1000:5255,17,FUN_1000_5255,unreviewed,,
 1000:52ca,84,file_io_fcb_inline,host,,DOS FCB file access (INT 21h 0Fh 1Ah 27h 28h 10h); replaced by .NET file IO; the file names and sizes are in docs/exe/ULTIMAII.EXE.md
 1000:5339,71,blk_5339,unreviewed,,
-1000:538f,17,clear_caption_rows,unreviewed,,
-1000:53a0,21,FUN_1000_53a0,unreviewed,,
-1000:53b5,27,print_bcd_byte,unreviewed,,
-1000:53d0,9,wait_key,unreviewed,,
-1000:53d9,6,set_text_colour_white,todo,,Text colour state [23e]
-1000:53df,20,FUN_1000_53df,unreviewed,,
+1000:538f,17,clear_caption_rows,ported,BootSession.Step,Rows 23 and 24 blanked between demo scenes (BootSession.NextScene clears the caption layer)
+1000:53a0,21,FUN_1000_53a0,ported,TextScreen.FillRowWithSpaces,40 spaces from column 0 of a row
+1000:53b5,27,print_bcd_byte,ported,TextScreen.PrintBcd,High nibble then low nibble as digits
+1000:53d0,9,wait_key,ported,CharacterGeneration.Step,Each get_key-until-ready wait is one Step with a key
+1000:53d9,6,set_text_colour_white,ported,TextScreen.WhiteAttribute,[23e] = 0x0f
+1000:53df,20,FUN_1000_53df,ported,TextScreen.NumberAttribute,"[23e] = 0x70 while [478] is 0, which text_mode (4a34) always leaves it"
 1000:53f4,4,FUN_1000_53f4,unreviewed,,
-1000:5400,68,create_character,unreviewed,,
+1000:5400,68,create_character,ported,BootSession.Step,"C: read PLAYER, refuse a filled record, start the form"
 1000:5477,18,blk_5477,unreviewed,,
 1000:5495,3,blk_5495,unreviewed,,
-1000:5498,6,character_generation,unreviewed,,
+1000:5498,6,character_generation,ported,CharacterGeneration.Step,Whole PLAYER GENERATION form and the record written at 59ff
 1000:54bc,3,blk_54bc,unreviewed,,
 1000:54e3,17,blk_54e3,unreviewed,,
 1000:56af,179,blk_56af,unreviewed,,
@@ -498,8 +498,8 @@ address,size,name,status,port,note
 1000:5935,57,blk_5935,unreviewed,,
 1000:597e,160,blk_597e,unreviewed,,
 1000:5a59,11,blk_5a59,unreviewed,,
-1000:5a64,2,hang_forever,unreviewed,,
-1000:5a66,51,check_stat_points,unreviewed,,
+1000:5a64,2,hang_forever,ported,BootPhase.NotABlankHang,"Faithful hang after NOT A BLANK PLAYER DISK; what the host does about it is an open owner decision (docs/exe/ULTIMAII-boot.md, question 1)"
+1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
 1000:5a9d,4,blk_5a9d,unreviewed,,
 1000:5ab1,469,FUN_1000_5ab1,unreviewed,,
 1000:5c95,29,beep,unreviewed,,
