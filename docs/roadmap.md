@@ -127,7 +127,7 @@ Each is one or more issues landed under the [workflow](workflow.md); the first m
 2. [ ] **U2-B Project and launcher**: `WorldDomination.Ultima.Two` with the same Domain/Application/tests layout, game-file check
    (`--check`), `GameCatalog` entry in the launcher, per-game settings folder (`ultima2/`).
 3. [ ] **U2-C Intro, menu and character creation** (`D`emo, `P`lay, `C`reate).
-4. [ ] **U2-D Overworld, towns and castles** across the time eras: map and monster loading, movement, shops, pubs, clues.
+4. [ ] **U2-D Overworld, towns and castles** across the time eras: map and monster loading, movement, shops, pubs, clues. #193: the world core is ported (file naming and loading, the view cells, step rules, the era gate, entering and leaving sub-maps; see [exe/ULTIMAII-overworld.md](exe/ULTIMAII-overworld.md)); shops, pubs, clues and the Time Lords (the `TLK` dialogue) and the host screen are still to do.
 5. [ ] **U2-E Combat, spells, dungeons and towers**.
 6. [ ] **U2-F Space, time doors and the final fight** (Minax).
 7. [ ] **U2-G Sound, saves and parity pass** (DOS runtime comparison, as for U1 #134).
