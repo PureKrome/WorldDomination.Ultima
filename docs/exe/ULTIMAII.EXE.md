@@ -121,4 +121,3 @@ and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the k
 1. Behaviour of each command beyond its first lines (the commands note says what is decoded and what is not).
 2. Reconcile the open items the slices list (initial values of `[554]`/`[558..]`, the unreferenced record bytes, the undecoded sound and calibration code).
 3. Move ledger rows off `unreviewed` as functions are understood, and generate the formats for `MAP*`, `MON*`, `TLK*` and `PIC*` files.
-

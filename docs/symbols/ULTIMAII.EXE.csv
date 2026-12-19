@@ -477,4 +477,3 @@
 1000:5ced,tone_speaker,PC speaker tone: PIT ports 43h/42h and gate on port 61h; BX=divisor CX=count; called from 5f63 and 5f88
 1000:5e56,sound_sweep_a,Undecoded sound sweep (skipped when [54d]!=0); no direct caller found
 1000:5f0d,sound_sweep_b,Undecoded second sound effect (skipped when [54d]!=0); no direct caller found
-
