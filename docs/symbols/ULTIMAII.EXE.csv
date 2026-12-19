@@ -93,7 +93,7 @@
 # alias of update_delay_table (same address): 1000:06ed,rebuild_speed_table,Fills the delay table at [580] (20 words) from the speed word [74] and the minimum [554]
 # ============ slice 2b: checked against a real save (docs/exe/ULTIMAII-state.md); code addresses only ============
 1000:0c9c,spawn_monster,Per-turn random spawn: finds a free monster slot ([DI+0x197]==0) then picks a random (x; y); INCs the kind counter [60] and branches on its lowest set bit to place one of up to 8 kinds when the terrain value in [DI+0x1b7] fits; DEC [60] (0dc4) when not
-1000:26f9,move_era_gate,Once per world-map turn ([4a]==0; [6d]==0; from 0c30): DEC [6f]; at 0 restores the tile under the gate [70]; reloads [6f]=8; [6e]=([6e]+2)&7; stamps 0xc0 at the (x; y) pair at CS:0x2798+[49]*8+[6e] if the tile there is < 0x14
+1000:26f9,move_era_gate,Once per world-map turn ([4a]==0; [6d]==0; from 0c30): DEC [6f]; at 0 restores the tile under the gate [70] but only if the tile at the old gate position is still 0xc0 (2731-2733); reloads [6f]=8; [6e]=([6e]+2)&7; stamps 0xc0 at the (x; y) pair at CS:0x2798+[49]*8+[6e] if the tile there is < 0x14
 1000:2677,use_era_gate,Entered from the move test at 25c9 when the target tile is 0x60: saves the map; era [49]=[6e]/2 (+1 when >= the current era); loads that era's map and places the player at the gate table position; jumps to 0a33
 1000:2423,check_map_exit,AL=tile entered (saved in [29]); on a non-zero [4a] when x or y leaves 0-63 restores [0];[1] from [5a];[5b]; sets [4a]=0; reloads the world map and writes PLAYER only (2474); else falls to 248b
 # ============ generated: ./tools/Find-U2InlineStrings.ps1 -SymbolRows (code after each inline text; regenerate, do not edit) ============
@@ -455,7 +455,7 @@
 # data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:0730,t_command_dispatch,26-word command table cmd_A..cmd_Z (read by dispatch_command)
 # data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:16bc,t_pub_gossip,Zero sentinel then 10 zero-terminated strings; printed by 155d with SI=[25]+1
 # data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:1b6a,t_hint_seller,Zero sentinel then 10 zero-terminated strings; printed by 155d with SI=[1f]+1
-# data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:2798,t_bytes_2798,40-byte table indexed [DI+0x2798] by 26f9; meaning open
+# data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:2798,t_bytes_2798,40-byte table indexed [DI+0x2798] by 26f9: the era-gate position table, 5 eras x 4 positions x (x; y) (see docs/exe/ULTIMAII-state.md)
 # data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:48d0,t_cga_pixel_masks,4 pixel masks for x&3: c0 30 0c 03
 # data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:48d4,t_cga_fill_bytes,Fill byte per colour index [47f]: ff 11 88 cc 33 (size beyond 5 unknown)
 # data (see docs/exe/ULTIMAII-data.md; a data address here would be disassembled as code): 1000:48dc,t_cga_row_segments,160 words: row r = 0xb800 + (r&1)*0x200 + (r>>1)*5; loaded into ES per row

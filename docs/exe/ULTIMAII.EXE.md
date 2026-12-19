@@ -85,8 +85,9 @@ Sizes on disk are the used length plus, for most files, a 128-byte tail whose fi
 
 **File name patching:** `2290` and `22fd` build the name in place: the two characters after `MAPX`, `MONX` and `TLKX` are
 `'0' + [0x49]` and `'0' + [0x4a]`; the letter `X` can be replaced by `720b` (`set_file_letter`, seen with `'G'` at `7229`, the planet
-entry). So **`[49]` is the era or planet number (0-9) and `[4a]` the map within it**, and the `X` and `G` file families hold the Earth
-eras and the planets. `MAP*` and `MON*` and `TLK*` for one location share the two digits.
+entry). So **`[49]` is the era number (0-4, the only values the era gate produces) and `[4a]` the map within it**; while
+`[6d]` is non-zero `[49]` holds the destination number instead and the `G` file family is used (details in
+[ULTIMAII-state.md](ULTIMAII-state.md)). `MAP*` and `MON*` and `TLK*` for one location share the two digits.
 
 ### Player record
 

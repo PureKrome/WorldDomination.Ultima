@@ -126,7 +126,7 @@ Together with the pub tips (the items match the list) this gives the item and cl
 |---|---:|---|---|
 | `0721-072f` | 15 | Zero padding before the dispatch table | file |
 | `0730-0763` | 52 | **Command dispatch table**: 26 words, `cmd_A`..`cmd_Z`; already in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands) | `0a29` (`MOV BX,CS:[SI+0x730]`) |
-| `2798-27bf` | 40 | Byte table indexed `[DI+0x2798]`; bytes `1d 38 1f 38 21 38 23 38 22 08 2f 1c 24 38 14 25 10 10 30 18 2a 18 13 34 38 34 1c 0c 21 17 14 34 12 17 32 22 34 18 08 0b` | six reads in `26f9` (`26de`, `26e7`, `271d`, `2726`, `2762`, `276b`); meaning open |
+| `2798-27bf` | 40 | Byte table indexed `[DI+0x2798]`; bytes `1d 38 1f 38 21 38 23 38 22 08 2f 1c 24 38 14 25 10 10 30 18 2a 18 13 34 38 34 1c 0c 21 17 14 34 12 17 32 22 34 18 08 0b` | six reads in `26f9` (`26de`, `26e7`, `271d`, `2726`, `2762`, `276b`); **era-gate position table**: 5 eras x 4 positions x (x, y), the row for era `[49]` starting at `[49]*8` (meaning resolved in [ULTIMAII-state.md](ULTIMAII-state.md), `[6e]`) |
 | `48cd-4a1b` | 335 | CGA masks, fill bytes and the 160-word row table (above) | `4a89` and others |
 | `4f04-4f08` | 5 | Saved `AH`, `CX`, `DX` of the file call: `[4f04]` byte, `[4f05]` word, `[4f07]` word. Initial zero, written on every call, read back for the DOS call | `52d5-52df`, `5343-536a` |
 | `4f09-4f10` | 8 | **Arrow-key map**: four (scan code, code) pairs: `48 -> 0e`, `50 -> 19`, `4d -> 05`, `4b -> 17`. `get_key` scans BX = 6, 4, 2, 0 | `4fbb-4fcc` |
@@ -192,7 +192,7 @@ the bytes before it, once XORed with `0x53`, decode as normal code that reads th
 
 1. **No caller for the calibration routine at `06b4`** (above), and no caller for the sounds at `5e56`/`5f0d`. They may be reached through a path the export lacks
    (computed jump). Needs a runtime trace (DOSBox) or a manual look; this is a behaviour question, not a layout one.
-2. **Meaning of the pattern tables** `2798`, `620d`, `6cac`, `7012` is open until their callers (`26f9`, `6299-63ce`, `6b3d`, `69b5`/`706a`) are read.
+2. **Meaning of the pattern tables** `620d`, `6cac`, `7012` is open until their callers (`6299-63ce`, `6b3d`, `69b5`/`706a`) are read. (`2798` is resolved: the era-gate position table, see [ULTIMAII-state.md](ULTIMAII-state.md), `[6e]`.)
 3. **`PICCAS` and `PICXXX`** are in dead blocks only; the shipped game has no such files. The existing file table in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#files-dos-fcb-calls) lists six `PIC` files; both new names are not used at run time.
 4. **Ghidra display quirk**: `8E C0` is shown as `MOV AX,ES` (e.g. `4a8e`, `4b9e`, `4bc0`); the real instruction is `MOV ES,AX` (segment load). The symbols and port notes should use the real one.
 5. The `PLAYER` field layout (`DS:36-135`) and the 32-slot arrays at `76`, `96`, `b6`, `d6` are decoded in [ULTIMAII-state.md](ULTIMAII-state.md); this note only maps where they sit.
