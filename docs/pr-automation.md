@@ -36,8 +36,9 @@ checked at release.
   [`check_domain_coverage.ps1`](../scripts/check_domain_coverage.ps1) reports the line coverage in the job
   summary for `WorldDomination.Ultima.One.Domain`, `WorldDomination.Ultima.Launcher.Domain` and
   `WorldDomination.Ultima.One.Presentation`. A missing or invalid report or coverage below **90%** fails the
-  job. The three reports upload as `domain-coverage-Linux`. This is not a claim about the MonoGame or
-  Avalonia host code.
+  job. The three reports upload as `domain-coverage-Linux`, kept for 7 days (`retention-days`, so artifact
+  storage does not fill up; [#203](https://github.com/PureKrome/WorldDomination.Ultima/issues/203)). This is
+  not a claim about the MonoGame or Avalonia host code.
 - The job does not publish. Packaging is checked by the release workflow (below), or locally with
   `publish_game.ps1`.
 - No original assets or live saves are needed or uploaded. These are PR build artifacts, not
@@ -57,7 +58,7 @@ single-file, self-contained builds with the scripts that verify the file set and
 | `macOS` | `publish_game.ps1 -Runtime osx-arm64` and `osx-x64`, ad-hoc codesigned because the runner is a Mac | `ultima-one-osx-arm64`, `ultima-one-osx-x64` |
 
 Each artifact holds the single file with `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`.
-Artifacts are zips that drop the execute bit, so Linux and macOS users restore it.
+Artifacts are zips that drop the execute bit, so Linux and macOS users restore it. Each artifact is kept for 3 days (`retention-days`, #203); the GitHub Release assets made from them do not expire.
 
 On a `v*` tag (not a manual run), the `GitHub Release` job runs after all three platforms pass. It downloads the
 artifacts, restores the execute bit on the Linux and macOS games, zips each one (`<artifact>.zip`) and creates the
