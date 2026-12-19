@@ -14,7 +14,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 | Save: `[5a]`/`[5b]` = position, then `MAPX##` (0x1000), `MONX##` (0x100), `PLAYER` (0x100), all at offset 0 keeping the file tail; skipped while `[6d]` is not 0. The save names always use the `X` letter | `22fd`-`2361` | `OverworldState.SaveWorld` |
 | Tile at (x, y) = map byte `y * 64 + x` | `50b3`-`50d7` | `WorldMap.TileAt` |
 | View value of a tile = `(tile >> 1) and 0xfe`; the view is 20 x 10 cells around (x-9, y-5); on the world map (`[12]` = 0xff) it wraps with `and 0x3f`, elsewhere a cell outside 0-63 shows `[12]`. `[14]` (terrain under the player), `[15]` N, `[16]` S, `[17]` E, `[18]` W are cells (9,5), (9,4), (9,6), (10,5), (8,5) | `5ab1`-`5c6d` | `OverworldState.RefreshView` |
-| Start: map load, avatar `0x78 + 2 * class`, the four timers cleared, position from `[5a]`/`[5b]`, parked rocket (`[69]` set) stamped as `0x50` at `[6a]`,`[6b]`, first view built with `[12]` still 0, then `[12]` = 0xff | `0807`-`0869` | `OverworldState.TryStart` |
+| Start: map load, avatar `0x78 + 2 * class`, the four timers cleared, position from `[5a]`/`[5b]`, parked rocket (`[69]` set) stamped as `0x50` at `[6a]`,`[6b]`, first view built with `[12]` still 0 (the data bytes `DS:0000-0035` are all zero in the file, see [the data doc](ULTIMAII-data.md)), then `[12]` = 0xff | `0807`-`0869` | `OverworldState.TryStart` |
 | Step: `[1]--` (N), `[1]++` (S), `[0]++` (E), `[0]--` (W), then the neighbour view value is checked; a non-zero result undoes the step; an accepted step flips `[26]` | `094f`-`09f1` | `OverworldState.Step` |
 | Check order: (1) in a sub-map (`[4a]` not 0) a position of 0x40 or more leaves it; (2) view 2 costs 5 hit points; (3) view `0x2e` is free with the RING (`[d6]`), without it costs 0x10 on the high hit-point byte; (4) a running `[26b]` countdown refuses; (5) the avatar rules | `2423`-`2538` | `StepRules.Check` |
 | Avatar rules (`[13]`): `0x28` rocket never moves; `0x24` ship moves only onto view 0 (or `0x80`), no food; `0x26` plane and `0x22` spend food twice and use the foot rules, then refuse view 2 (both) and view 6 (plane); anything else is the foot rules | `2553`-`2626` | `StepRules.ResolvePassage` |
@@ -35,6 +35,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
   Villages, towns and castles can be entered and left; walking about in them uses the same step rules, but the people are not there yet.
 - **Monsters and combat** (the monster move code, `spawn_monster`, `0bd1`-`0c1a` hit part of the turn, `[19]`/`[1a]` scratch): U2-E. The monster
   block is loaded, saved and exposed by array and slot only.
+- **Start in a tower or dungeon.** At start `[4a]` of 4 or more goes to the dungeon loop (`0873-087a`, `27c0`); `TryStart` does not, so such a record would run on the world step rules.
 - **Towers and dungeons**: entered and the variables set (`[25]`, `[2]`, `[3]`), but the dungeon loop (`27c0`, `115e`) is U2-E.
 - **Drawing, sound and delays.** The tile bitmaps, the CGA output, the footstep and gate sounds (`5ec7`, `5ef2`, `5fa6`) and the delay loops are the host's.
   The port reports them as `StepEffects`, and the texts the commands print as `StepOutcome`/`EnterOutcome`.
@@ -48,7 +49,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 
 ## Deliberate differences
 
-The `WRONG DISK` wait is always fixed (a returned fault, D13); the reads past the gate table or map buffer are permanent port decisions (D14, D15); D16 is a harmless original quirk. Classes are in [bugs and differences](../bugs_and_differences.md#deliberate-port-differences).
+The `WRONG DISK` wait is always fixed (a returned fault, D13); the reads past the gate table or map buffer are permanent port decisions (D14, D15); D16 is a hang (the self-jump after death, always fixed); the harmless marsh-compare quirk is bug 8. Classes are in [bugs and differences](../bugs_and_differences.md#deliberate-port-differences).
 
 ## Blockers recorded
 

@@ -24,6 +24,7 @@ public sealed class OverworldState
     /// <summary>The first avatar tile; the avatar is <c>0x78 + 2 * class</c> (<c>080d-0815</c>) and any avatar below it is a vehicle (<c>33a7-33ac</c>).</summary>
     public const byte OnFootAvatarBase = 0x78;
 
+    private const byte WrapMask = 0x3f;
     private const int PlayerColumn = 9;
     private const int PlayerRow = 5;
     private const byte RocketStamp = 0x50;
@@ -146,7 +147,7 @@ public sealed class OverworldState
 
     /// <summary>
     /// Starts the world from a saved record, as the boot code does (<c>0807-086c</c>): loads the map and monsters, sets the avatar from the class,
-    /// clears the four timers, moves to the saved position, stamps the parked rocket and builds the first view (with the view mode still 0).
+    /// clears the four timers, moves to the saved position, stamps the parked rocket and builds the first view (with the view mode still 0). The view mode starts at 0 because the data segment bytes DS:0000-0035 are all zero in the file (docs/exe/ULTIMAII-data.md, "Data segment map"). A record with a map of 4 or more would go to the dungeon loop (<c>0873-087a</c>); that loop is not ported, so such a record starts on the world step rules.
     /// </summary>
     public static OverworldFault? TryStart(PlayerRecord record, IGameFileStore store, out OverworldState? state)
     {
@@ -284,7 +285,7 @@ public sealed class OverworldState
                 byte x = (byte)(left + column);
                 byte y = (byte)(top + row);
                 _view[(row * ViewColumns) + column] = wrap
-                    ? WorldMap.ViewValue(Map.TileAt((byte)(x & 0x3f), (byte)(y & 0x3f)))
+                    ? WorldMap.ViewValue(Map.TileAt((byte)(x & WrapMask), (byte)(y & WrapMask)))
                     : x >= WorldMap.Side || y >= WorldMap.Side ? ViewMode : WorldMap.ViewValue(Map.TileAt(x, y));
             }
         }

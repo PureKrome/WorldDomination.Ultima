@@ -266,6 +266,7 @@ was checked against a real save written by the game: the verdict for every field
 not listed above are not referenced by the code (see the state doc); the port must round-trip the whole 0x100 block unchanged. Still open:
 the third food byte's role, the era-gate entry test, and every byte listed as never referenced
 ([blockers](exe/ULTIMAII-state.md#blockers)).
+
 ## Map files: `MAPX##`, `MONX##`, `TLKX##` (and the `G` planet family)
 
 Decoded from the loader code (U2-D, #193; rules and addresses in [exe/ULTIMAII-overworld.md](exe/ULTIMAII-overworld.md)); the original files are never committed.

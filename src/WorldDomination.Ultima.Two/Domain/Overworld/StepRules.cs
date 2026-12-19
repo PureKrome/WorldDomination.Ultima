@@ -23,6 +23,7 @@ internal static class StepRules
     private const byte FirstRefusedView = 0x16;
     private const byte MapEdge = 0x40;
     private const byte WrapMask = 0x3f;
+    private const byte ToggleMask = 0xff;
     private const int HitPointBytes = 2;
     private const int FoodBytes = 3;
     private const byte ViewFlagMask = 0x7f;
@@ -47,7 +48,7 @@ internal static class StepRules
         }
         else if (result.Outcome == StepOutcome.Moved)
         {
-            state.StepToggle ^= 0xff;
+            state.StepToggle ^= ToggleMask;
         }
         else if (result.Outcome == StepOutcome.Faulted)
         {

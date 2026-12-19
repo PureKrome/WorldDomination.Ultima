@@ -13,6 +13,8 @@ public sealed class WorldMap
     /// <summary>The bytes the game reads from the file (<c>CX = 0x1000</c> at <c>22ad</c>).</summary>
     public const int Size = Side * Side;
 
+    private const int ViewMask = 0xfe;
+
     private readonly byte[] _tiles;
 
     private WorldMap(byte[] tiles) => _tiles = tiles;
@@ -40,7 +42,7 @@ public sealed class WorldMap
     public void SetTile(byte x, byte y, byte tile) => _tiles[CheckedOffset(x, y)] = tile;
 
     /// <summary>The view value of a tile byte: <c>(tile >> 1) and 0xfe</c> (<c>5b2c-5b31</c>).</summary>
-    public static byte ViewValue(byte tile) => (byte)((tile >> 1) & 0xfe);
+    public static byte ViewValue(byte tile) => (byte)((tile >> 1) & ViewMask);
 
     /// <summary>The map bytes (a copy).</summary>
     public byte[] ToBytes() => (byte[])_tiles.Clone();

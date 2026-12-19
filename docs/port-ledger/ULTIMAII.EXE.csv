@@ -50,13 +50,13 @@ address,size,name,status,port,note
 1000:0989,18,blk_0989,partial,OverworldState.Step,South step: uses [16] and undoes on a refusal. Texts are the host's.
 1000:09af,18,blk_09af,partial,OverworldState.Step,West step: uses [18] and undoes on a refusal. Texts are the host's.
 1000:09d5,18,blk_09d5,partial,OverworldState.Step,East step: uses [17] and undoes on a refusal. Texts are the host's.
-1000:09e9,10,FUN_1000_09e9,ported,OverworldState.StepToggle,XOR 0xff of [26] after an accepted step (StepRules.Step).
+1000:09e9,10,FUN_1000_09e9,ported,StepRules.Step,XOR 0xff of [26] after an accepted step (StepRules.Step).
 1000:09fb,31,dispatch_command,todo,,Command dispatch A-Z through CS:0x730; handlers cmd_A..cmd_Z
 1000:0a02,3,print_inline_text,unreviewed,,
 1000:0a15,2,blk_0a15,unreviewed,,
 1000:0a30,119,FUN_1000_0a30,unreviewed,,
 1000:0aa7,255,FUN_1000_0aa7,unreviewed,,
-1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn,"The turn tail 0c1c-0c5f is ported (view mode, era-gate tick, four countdowns) and the view rebuild 5ab1 is OverworldState.RefreshView, which the caller runs first. The monster hit part 0bd1-0c1a and the status panel draw are U2-E."
+1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn,"The turn tail 0c1c-0c5f is ported (view mode, era-gate tick, four countdowns) and the view rebuild 5ab1 is OverworldState.RefreshView, which the caller runs first. The [20] countdown loop at 0bb2-0bd0 (sound 5eac), the monster hit part 0bd1-0c1a and the status panel draw are not ported (U2-E)."
 1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text and the self-jump at 0c9a are the host's; the combat triggers are U2-E."
 1000:0c89,6,blk_0c89,unreviewed,,
 1000:0c9a,2,blk_0c9a,unreviewed,,
