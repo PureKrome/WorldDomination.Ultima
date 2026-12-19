@@ -1,3 +1,4 @@
+using System.Text.Json;
 using WorldDomination.Ultima.One.Presentation;
 
 namespace WorldDomination.Ultima.One.PresentationTests;
@@ -159,7 +160,8 @@ public sealed class FrameComposerOverlayTests
     public void ComposeOverlay_ALongValueIsCutToItsColumnsWithTwoDots()
     {
         // Arrange.
-        var harness = new OverlayHarness(settingsText: """{ "gameDirectory": "C:\\Very\\Long\\Folder\\Name\\Of\\The\\Install" }""");
+        string install = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Very", "Long", "Folder", "Name", "Of", "The", "Install"));
+        var harness = new OverlayHarness(settingsText: JsonSerializer.Serialize(new { gameDirectory = install }));
         using var _ = harness;
         var composer = new FrameComposer(new SyntheticScenes.SolidGlyphs());
         composer.Compose(harness.Scene);
