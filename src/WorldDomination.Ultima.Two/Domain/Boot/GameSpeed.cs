@@ -21,6 +21,12 @@ public sealed class GameSpeed
     /// <summary>The slowest speed value Ctrl+Left allows: <c>CMP AX,0x3a00</c>, <c>JA</c> (<c>4fab</c>).</summary>
     public const ushort Ceiling = 0x3a00;
 
+    /// <summary>
+    /// The largest speed whose delay table still divides without overflow: the quotient <c>(V - 0x68a) * 0x2000 / 0x68a</c> reaches 0x10000 at <c>V</c> = <c>9 * 0x68a</c> = 0x3ada,
+    /// so 0x3ad9 is the last safe value. Speeds 0x3a01-0x3ad9 run in the original and are left alone.
+    /// </summary>
+    public const ushort SafeLimit = 0x3ad9;
+
     /// <summary>The 20 base words at <c>DS:0x558</c>, read from the data image (docs/exe/ULTIMAII-boot.md).</summary>
     private static readonly ushort[] BaseTable =
     [
@@ -44,14 +50,14 @@ public sealed class GameSpeed
     /// <summary>
     /// <c>update_delay_table</c> (<c>06ed</c>): each word is 0 when <see cref="Value"/> is below <see cref="Floor"/> and otherwise
     /// <c>(Value - Floor) * base / Floor</c> (32-bit product, 16-bit quotient), from index 0x26 down to 0 as the loop does. The original divides with overflow (a DOS
-    /// divide error that ends the program) when <see cref="Value"/> is above about 0x3ae9; the port always fixes that (no faithful option, U2-01): a value above
-    /// <see cref="Ceiling"/> is brought down to it first, which is the largest speed the keys can reach and gives quotients that fit.
+    /// divide error that ends the program) when <see cref="Value"/> is 0x3ada or more; the port always fixes that (no faithful option, U2-01): a value above
+    /// <see cref="SafeLimit"/> is brought down to it first, and every smaller value is left as it is.
     /// </summary>
     public void Rebuild()
     {
-        if (Value > Ceiling)
+        if (Value > SafeLimit)
         {
-            Value = Ceiling;
+            Value = SafeLimit;
         }
 
         for (int i = TableLength - 1; i >= 0; i--)
@@ -59,6 +65,7 @@ public sealed class GameSpeed
             _delays[i] = Value < Floor ? (ushort)0 : (ushort)((uint)(Value - Floor) * BaseTable[i] / Floor);
         }
     }
+
     /// <summary>The number of rounds <c>delay_loop</c> (<c>0711</c>) spins for the table byte-offset <paramref name="index"/> (0, 2, ... 0x26): each round is 12 counts.</summary>
     public int DelayRounds(int index)
     {

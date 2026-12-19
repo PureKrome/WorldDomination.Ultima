@@ -43,6 +43,10 @@ public sealed class CharacterGeneration
     private const int StartYOffset = 0x25;
     private const int SpeedOffset = 0x3e;
 
+    // Sex bonuses (BCD): male adds 5 to Strength (5760-5766), female 10 to Charisma (5792-5795).
+    private const byte MaleStrengthBonus = 0x05;
+    private const byte FemaleCharismaBonus = 0x10;
+
     private const int StrengthIndex = 0;
     private const int AgilityIndex = 1;
     private const int CharismaIndex = 3;
@@ -206,7 +210,8 @@ public sealed class CharacterGeneration
         byte left = Bcd.Subtract(_points, value, out bool borrow);
         if (value < MinimumAttribute || borrow)
         {
-            // 5a96: three BEL bytes are written as glyphs (INT 10h AH=9 does not beep), then 5498 clears the screen at once.
+            // 5a96: three BEL bytes are written as glyphs (INT 10h AH=9 does not beep), then 5498 clears the screen at once. The POP AX at 5a9d drops the return
+            // address of the CALL 5a66, so the original's stack stays balanced however many entries are refused.
             _screen.PutChar(Bell);
             _screen.PutChar(Bell);
             _screen.PutChar(Bell);
@@ -236,12 +241,12 @@ public sealed class CharacterGeneration
         if (key == (byte)'M')
         {
             _screen.Print(SexTexts[0]);
-            AddToStat(StrengthIndex, 0x05);
+            AddToStat(StrengthIndex, MaleStrengthBonus);
         }
         else if (key == (byte)'F')
         {
             _screen.Print(SexTexts[1]);
-            AddToStat(CharismaIndex, 0x10);
+            AddToStat(CharismaIndex, FemaleCharismaBonus);
         }
         else
         {
@@ -364,8 +369,10 @@ public sealed class CharacterGeneration
         _record[GoldOffset] = StartResource;
         _record[SpeedOffset] = (byte)(_speed.Value & byte.MaxValue);
         _record[SpeedOffset + 1] = (byte)(_speed.Value >> 8);
-        PlayerRecord.TryRead(_record, out var record);
-        Saved = record;
+        // The buffer is exactly RecordSize bytes, the only length TryRead accepts, so it cannot fail; the throw only guards a future change.
+        Saved = PlayerRecord.TryRead(_record, out var record) && record is not null
+            ? record
+            : throw new InvalidOperationException("The record buffer is not a full PLAYER record.");
         Phase = CreationPhase.Saved;
     }
 

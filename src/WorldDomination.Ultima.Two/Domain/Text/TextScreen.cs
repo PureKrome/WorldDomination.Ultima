@@ -145,6 +145,8 @@ public sealed class TextScreen
         }
     }
 
+    // The original also writes at column 40: INT 10h AH=9 is called before the wrap test (5048-5055), and on a real 40-column BIOS page that cell is column 0 of the next row.
+    // The port drops it, which is not evidenced; no ported string reaches column 40 (the longest caption ends at column 36), so it cannot be seen today.
     private void Write(byte masked)
     {
         if (Column < Columns && Row < Rows)

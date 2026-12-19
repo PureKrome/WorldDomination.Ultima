@@ -38,7 +38,7 @@ address,size,name,status,port,note
 1000:0696,22,wait_or_escape,ported,BootSession.Step,One round: delay index 0xa then one key poll; ESC goes to the title
 1000:06ac,7,reset_timer,ported,GameSpeed.Reset,[74] = 0xff
 1000:06b4,57,blk_speed_calibration,unreviewed,,
-1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; the DIV overflow (DOS crash) is always fixed by clamping the speed to 0x3a00 (bugs row 10, U2-01)"
+1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; the DIV overflow (DOS crash) is always fixed by clamping the speed to 0x3ad9 when it is 0x3ada or more (bugs row 10, U2-01)"
 1000:0711,16,delay_loop,ported,GameSpeed.DelayRounds,"Iteration count per index; the 28 instructions per count are costed in BootTiming (D13, cycles=500)"
 1000:0764,223,load_player_screen,partial,BootSession.Step,"P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC forever; the port returns to the title on a key, bugs row 12), speed reset/rebuild. Not ported: the map and monster load (2290) and the game loop start (0808), U2-D"
 1000:07db,11,blk_07db,unreviewed,,
@@ -601,3 +601,4 @@ address,size,name,status,port,note
 1000:73ae,3,blk_73ae,unreviewed,,
 1000:73cf,60,blk_73cf,unreviewed,,
 18ac:0000,32,entry_stub,unreviewed,,
+

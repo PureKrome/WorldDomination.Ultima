@@ -406,7 +406,7 @@ public sealed class BootSessionTests
 
         // Assert.
         session.Phase.ShouldBe(BootPhase.Playing);
-        session.Speed.Value.ShouldBe(GameSpeed.Ceiling);
+        session.Speed.Value.ShouldBe(GameSpeed.SafeLimit);
     }
 
     [Fact]

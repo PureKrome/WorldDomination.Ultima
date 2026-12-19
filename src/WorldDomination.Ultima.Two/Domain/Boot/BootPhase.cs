@@ -38,6 +38,7 @@ public enum BootPhase
 
     /// <summary><c>NOT A BLANK PLAYER DISK</c> (<c>5456-5495</c>): <c>PLAYER</c> already holds a character. The original hangs at <c>5a64</c>; the port returns to the title on any key and never writes the file.</summary>
     NotABlank,
+
     /// <summary>A character was loaded (<c>07e6</c>): the game proper starts at <c>0808</c> (map loading), which is a later milestone. <see cref="BootSession.LoadedRecord"/> is set.</summary>
     Playing,
 }

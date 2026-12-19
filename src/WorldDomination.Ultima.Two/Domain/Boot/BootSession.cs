@@ -371,6 +371,7 @@ public sealed class BootSession
         Speed.Value = (ushort)(bytes[SpeedOffset] | (bytes[SpeedOffset + 1] << 8));
         return record;
     }
+
     private void StepCreation(byte? key)
     {
         if (key is null || Creation is null)

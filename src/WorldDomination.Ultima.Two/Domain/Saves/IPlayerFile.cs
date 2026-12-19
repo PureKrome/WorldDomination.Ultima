@@ -6,7 +6,11 @@ namespace WorldDomination.Ultima.Two.Domain.Saves;
 /// </summary>
 public interface IPlayerFile
 {
-    /// <summary>The record at the start of the file, or null when the file is missing or shorter than a record (the original shows <c>WRONG DISK</c> and retries on ESC).</summary>
+    /// <summary>
+    /// The record at the start of the file, or null when the file cannot be opened (the original prints <c>WRONG DISK</c> only then, <c>5315-5319</c>). A file that opens but is
+    /// shorter than a record is not an error in the original (<c>INT 21h AH=27h</c> reads what is there, <c>536f</c>): the host pads it with zeros to
+    /// <see cref="PlayerRecord.RecordSize"/> bytes (bugs and differences, row 13).
+    /// </summary>
     PlayerRecord? Read();
 
     /// <summary>Writes the record over the first <see cref="PlayerRecord.RecordSize"/> bytes of the file, keeping the rest (<see cref="PlayerRecord.WriteInto"/>).</summary>

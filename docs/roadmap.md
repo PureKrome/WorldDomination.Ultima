@@ -145,7 +145,7 @@ U2-G parity pass leaves none `unreviewed`, as for U1.
 Each needs an owner answer before the code it affects is written; record the answer in [decisions.md](decisions.md) and on the issue.
 
 1. **Video adapters** (U2-B, #191): only CGA mode 4 and BIOS text mode 1 were found in the EXE ([notes](exe/ULTIMAII.EXE.md#video)). Offer CGA only, or also EGA and Tandy as in U1?
-2. **`NOT A BLANK PLAYER DISK`** (`5a64`): character creation on an existing record ends in a deliberate infinite loop. Answered 2026-12-19 ([U2-01](decisions.md#ultima-ii-decision-register)): the hang is always fixed; the port shows the message and returns to the title on a key and never overwrites (`BootPhase.NotABlank`). [boot notes](exe/ULTIMAII-boot.md#open-questions-and-blockers))
+2. **`NOT A BLANK PLAYER DISK`** (`5a64`): character creation on an existing record ends in a deliberate infinite loop. Answered 2026-12-19 ([U2-01](decisions.md#ultima-ii-decision-register)): the hang is always fixed; the port shows the message and returns to the title on a key and never overwrites (`BootPhase.NotABlank`). [boot notes](exe/ULTIMAII-boot.md#open-questions-and-blockers)
 3. **The disk copy-protection check** in the `18ac` segment (dead code in the Steam build): keep any form of it? It is not run by the program ([data notes](exe/ULTIMAII-data.md)).
 4. **The dead `PICCAS` demo scene**: the port assumes the five scenes that run; confirm with DOSBox before the demo is ported (boot notes).
 5. **Save model**: decided by the owner (recorded on the [tracker, #189](https://github.com/PureKrome/WorldDomination.Ultima/issues/189)): saves stay faithful to U2, a single `PLAYER` record (no extra slots).

@@ -233,7 +233,7 @@ the hold after the intro picture is 5 rounds of a `0x2c00` count loop plus `dela
 
 Other facts the port relies on, read from the bytes in U2-C:
 
-- A missing or short `PLAYER` (the FCB open at `5315` fails) prints `WRONG DISK` (`531b`: a CR, 15 spaces, the text) from the cursor and waits for ESC before it opens
+- A missing `PLAYER` (the FCB open at `5315` fails; a file that opens but is shorter than 0x100 bytes only gets a partial read at `536f` and shows nothing, [bugs 13](../bugs_and_differences.md)) prints `WRONG DISK` (`531b`: a CR, 15 spaces, the text) from the cursor and waits for ESC before it opens
   the file again (`5339-5341`). The port reports a missing file as `IPlayerFile.Read` returning null, shows the same text and returns to the title on a key (a host that wants a first-time player to create a character should answer a missing save with a blank record).
 - Reading `PLAYER` (`P` or `C`) overwrites the speed `[74]` with the record's bytes `0x3e`-`0x3f`; `P` then resets it to `0xff` when it is 0 and rebuilds the delay
   table (`07e6-07f0`), while `C` does not rebuild it. The saved record carries the live `[74]` back (`59ff` writes the whole buffer).
