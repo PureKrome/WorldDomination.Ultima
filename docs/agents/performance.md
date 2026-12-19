@@ -20,7 +20,9 @@ suite's run time. A change to a table, text or docs skips it and says so in the 
    baseline from `main` and compare, with several runs. Do not add a benchmarking package to
    the repository for one review (packages are central, [coding standards](../coding-standards.md#3-toolchain));
    a throwaway measurement in a test or script outside the repository is enough.
-2. **Frame budget.** The host draws a 320 x 200 frame scaled to the window. Per-frame work should stay far
+2. **Frame budget.** The host draws the game's own native frame (320 x 200 for Ultima I and, by the Ultima II
+   evidence, for its CGA graphics and 40 x 25 text screens; check the original's mode for any other game)
+   scaled to the window, whose size the player chooses. Per-frame work should stay far
    below one frame at 60 Hz (16.6 ms) on a modest machine, with no allocation growth. Flag per-frame
    allocations (LINQ, `string` building, boxing, closures, `new byte[]`) in code that runs every frame or
    every key press, and unbounded work done on the UI thread (file reads, JSON, sidecar writes, autosave).

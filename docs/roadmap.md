@@ -7,7 +7,7 @@ Status of the original files: [game-files.md](game-files.md).
 |---|---|
 | [Ultima I](#ultima-i) | Playable, in progress |
 | [Ultima I Multiplayer](#ultima-i-multiplayer) | Planned, separate codebase |
-| [Ultima II](#ultima-ii) | Not started |
+| [Ultima II](#ultima-ii) | Evidence base in progress (U2-A) |
 | [Ultima III](#ultima-iii) | Not started |
 | [Ultima IV](#ultima-iv) | Not started |
 
@@ -97,7 +97,59 @@ Planned as a separate codebase built from this port; see [enhancements.md](enhan
 
 ## Ultima II
 
-Not started.
+Discovery done (2026-12-18); porting is waiting on the owner's answers to the [open questions](#ultima-ii-open-questions).
+
+### What the install is
+
+Steam folder `Ultima II`: one program, `ULTIMAII.EXE` (37,344 bytes), plus data files and no `.BIN` files. Unlike U1's five EXEs
+(compiled C with a shared runtime), U2 is a **flat COM-style image** (about 36 KB, one 64 KB segment) wrapped in an MZ header. Its
+entry stub at `18ac:0000` sets `SS=DS+0x10` and `RETF`s to `(DS+0x10):0x100`, so the real start is `1000:0100`
+([symbols](symbols/ULTIMAII.EXE.csv)). Seeded this way, Ghidra finds 103 functions; with the 26 command handlers, the slice names and the inline-string fix below, 602 (335 of them small `blk_` code blocks: 334 after inline texts plus the hand-named `blk_speed_calibration`).
+
+Observations from the first export (not yet documented under `docs/exe/`):
+
+- The code looks **hand-written assembly** (jump tables such as the one at `CS:0x730` indexed by letter `A`-`Z`, a shared "invalid move" tail
+  at `4fdf`, no C runtime, no stack-frame prologues). It is probably a mechanical translation of the Apple II 6502 code. Expect
+  harder reading than U1 and a much higher share of "partial" ledger rows.
+- It makes almost no DOS calls (4 x `INT 21h`, 7 x `INT 10h`, 4 x `INT 16h`), so it draws and times things itself. Sound and graphics
+  will be direct hardware work, as in U1's PC-speaker routines.
+- Data files in the install (names only, all user-supplied): `PIC*` (16 KB each: `OUT`, `TWN`, `DNG`, `SPA`, `MIN`, `DRA`: picture banks),
+  `MAPX##`/`MAPG##` (4,224 / 4,096 bytes: maps per time era `X`/`G` and location), `MONX##`/`MONG##` and `MONSTERS` (monster
+  placement and table), `TLKX##`/`TLKG##` (conversation clue text), and `PLAYER` (384 bytes: the save record, a single slot).
+- Text such as the intro, pub rumours and shop lines lives inside the EXE and is ported into source ([U1-16](decisions.md)).
+
+### Proposed milestones (modelled on U1)
+
+Each is one or more issues landed under the [workflow](workflow.md); the first must finish before the rest are sized.
+
+1. [ ] **U2-A Evidence base** (#190; four slices integrated: [commands](exe/ULTIMAII-commands.md), [state and `PLAYER`](exe/ULTIMAII-state.md), [data segment](exe/ULTIMAII-data.md), [boot, demo, creation, sound](exe/ULTIMAII-boot.md); overview in [ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md), [ledger](port-ledger/ULTIMAII.EXE.csv) with 602 functions; still open: behaviour of each command, the unreferenced record bytes, the `MAP*`/`MON*`/`TLK*`/`PIC*` file formats): name the functions, document `ULTIMAII.EXE` in `docs/exe/`, start the port ledger and
+   [formats.md](formats.md) entries for `PLAYER`, `MAP*`, `MON*`, `TLK*` and `PIC*`; add `tools/` helpers. Output: a sized plan.
+2. [ ] **U2-B Project and launcher**: `WorldDomination.Ultima.Two` with the same Domain/Application/tests layout, game-file check
+   (`--check`), `GameCatalog` entry in the launcher, per-game settings folder (`ultima2/`).
+3. [ ] **U2-C Intro, menu and character creation** (`D`emo, `P`lay, `C`reate).
+4. [ ] **U2-D Overworld, towns and castles** across the time eras: map and monster loading, movement, shops, pubs, clues.
+5. [ ] **U2-E Combat, spells, dungeons and towers**.
+6. [ ] **U2-F Space, time doors and the final fight** (Minax).
+7. [ ] **U2-G Sound, saves and parity pass** (DOS runtime comparison, as for U1 #134).
+8. [ ] **U2-H Overlay enhancements** (map, LoS, quest log...) per [enhancements.md](enhancements.md), opt-in as in
+   [U1-12](decisions.md#decisions-for-m2-and-m3).
+
+**Ledger plan.** [`ULTIMAII.EXE.csv`](port-ledger/ULTIMAII.EXE.csv) lists every function in the export. Almost all rows are
+`unreviewed` on purpose: that status means nobody has compared the function with a port yet, and U2-A writes no game code.
+Only what the evidence already settles is marked (`host` for DOS-specific routines, `todo` for known game behaviour).
+Each of U2-C to U2-F moves the functions it ports out of `unreviewed` (`ported`, `partial`, `host`, `blocked`), and the
+U2-G parity pass leaves none `unreviewed`, as for U1.
+
+### Ultima II open questions
+
+Each needs an owner answer before the code it affects is written; record the answer in [decisions.md](decisions.md) and on the issue.
+
+1. **Video adapters** (U2-B, #191): only CGA mode 4 and BIOS text mode 1 were found in the EXE ([notes](exe/ULTIMAII.EXE.md#video)). Offer CGA only, or also EGA and Tandy as in U1?
+2. **`NOT A BLANK PLAYER DISK`** (`5a64`): character creation on an existing record ends in a deliberate infinite loop. What does the port do: show the message and return to the title, or allow overwriting? ([boot notes](exe/ULTIMAII-boot.md#open-questions-and-blockers))
+3. **The disk copy-protection check** in the `18ac` segment (dead code in the Steam build): keep any form of it? It is not run by the program ([data notes](exe/ULTIMAII-data.md)).
+4. **The dead `PICCAS` demo scene**: the port assumes the five scenes that run; confirm with DOSBox before the demo is ported (boot notes).
+5. **Save model**: decided by the owner (recorded on the [tracker, #189](https://github.com/PureKrome/WorldDomination.Ultima/issues/189)): saves stay faithful to U2, a single `PLAYER` record (no extra slots).
+6. **Review gates for U2**: whether the [Security and Performance review roles](agents/README.md#agent-roles) become mandatory for U2 or stay conditional (they run only when a change touches their area, see [workflow](workflow.md#final-checks)).
 
 ## Ultima III
 
