@@ -3,9 +3,4 @@
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Two.Domain.csproj" />
     <InternalsVisibleTo Include="WorldDomination.Ultima.Two.PresentationTests" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- The 8 x 14 glyph masks of the Consolas look (U1-19) are plain data with no Ultima I rules in them, so they are compiled from where they live rather than
-         copied; Presentation/ConsolasGlyphSource.cs is this project's half of the class. Moving the file to a neutral project is a follow-up (see the U2-I design note). -->
-    <Compile Include="..\..\WorldDomination.Ultima.One\Presentation\ConsolasGlyphSource.Masks.cs" Link="Shared\ConsolasGlyphSource.Masks.cs" />
-  </ItemGroup>
 </Project>

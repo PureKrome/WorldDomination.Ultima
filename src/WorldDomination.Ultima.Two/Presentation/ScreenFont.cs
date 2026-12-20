@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Presentation;
-
 namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
