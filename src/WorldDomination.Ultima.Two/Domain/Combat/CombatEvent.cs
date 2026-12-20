@@ -33,7 +33,7 @@ public enum CombatEventKind
     /// <summary>A guard was struck and survived: it jumps to the transposed cell and stops acting (<c>2c38-2c8f</c>).</summary>
     GuardDisplaced,
 
-    /// <summary>A guard was killed. The original then runs the <c>72a0</c> sequence (not decoded: blocker B3 in docs/exe/ULTIMAII-combat.md); nothing else is done.</summary>
+    /// <summary>Tile 0x40 ("guard"; probably Minax, unverified) was killed. The original then runs the <c>72a0</c> sequence (not decoded: blocker B3 in docs/exe/ULTIMAII-combat.md); nothing else is done.</summary>
     GuardKilled
 }
 

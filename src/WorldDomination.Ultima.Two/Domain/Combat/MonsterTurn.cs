@@ -370,7 +370,7 @@ public sealed class MonsterTurn
         }
     }
 
-    // 1040-106a, 0f8e-0fcc: a guard (tile 0x40) within three cells strikes for 100 hit points.
+    // 1040-106a, 0f8e-0fcc: tile 0x40 (called "guard" here; probably Minax, unverified, see ULTIMAII-combat.md) within three cells strikes for 100 hit points.
     private void GuardCheck(int slot)
     {
         if (Monsters[TileArray, slot] != 0x40 || Abs((byte)(Monsters[XArray, slot] - _state.X)) >= GuardNearLimit
