@@ -434,7 +434,7 @@ address,size,name,status,port,note
 1000:4a3e,54,cga_graphics_mode,ported,"BootSession.Mode; CgaColors.Palette1; CgaVideo.Clear","Mode 4 with background 0 and palette 1 (4a46-4a54) is CgaColors.Palette1 and a cleared CgaVideo; the tile-buffer fill at 4a5e-4a71 is screen caching and is not modelled (OverworldState.RefreshView). U2-I (#211)"
 1000:4a74,57,draw_tile,ported,"CgaVideo.DrawTile; TileSet","Copies a 16 x 16 tile (04 10 header, 16 rows of 4 bytes) to the CGA row addresses of CS:48dc; pixel x is a multiple of 4. U2-I (#211)"
 1000:4aad,57,draw_map_view,ported,GameSession.DrawView,"20 x 10 tiles from the view cells; value 0x80 or more is skipped; bitmap number = value >> 1 (4ac7). U2-I (#211)"
-1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; the call site is not identified, so the animation is not ported (docs/u2-host.md)"
+1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; called 4 times with 4af1 once at 0887-0893 and 08ea-08f6, in the overworld idle loop around delay_loop 0711 and the get_key poll 08c8-08d4; not ported because that loop is not ported yet (docs/u2-host.md)"
 1000:4af1,11,animate_tile_23,todo,,"Rotates tile 23 via 4afc; not ported, see 4ae6"
 1000:4afc,42,rotate_tile_rows,todo,,"Rotates the 16 rows of a tile bitmap up by one; not ported, see 4ae6"
 1000:4b26,15,FUN_1000_4b26,unreviewed,,

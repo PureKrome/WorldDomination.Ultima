@@ -142,6 +142,23 @@ public sealed class SettingsScreenTests
     }
 
     [Fact]
+    public void Screen_EveryLineFitsTheScreen()
+    {
+        // Arrange.
+        var screen = new SettingsScreen(OriginalBugs.Faithful, _ => null);
+        var rows = Enumerable.Range(0, 25).Select(screen.Screen.RowText).ToList();
+
+        // Assert: nothing was cut at column 40.
+        foreach (var row in SettingsScreen.Switches)
+        {
+            rows.ShouldContain(text => text.Contains(row.Description, StringComparison.Ordinal));
+            rows.ShouldContain(text => text.Contains(row.Title, StringComparison.Ordinal));
+        }
+
+        rows.ShouldContain(text => text.Contains("ESC: BACK", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Constructor_NullArguments_Throw()
     {
         // Act and assert.

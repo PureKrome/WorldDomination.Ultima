@@ -14,6 +14,23 @@ internal sealed record GameStart(GameSession Session)
     /// </summary>
     public static GameStart Create(string gameDirectory, string saveDirectory, GameSettingsService settings, string? settingsPath)
     {
+        try
+        {
+            return SaveOverlayStore.SaveIsInsideGame(gameDirectory, saveDirectory)
+                ? Refuse("THE SAVE FOLDER IS INSIDE THE GAME FOLDER,", "WHICH THE GAME NEVER WRITES TO. USE --SAVE-DIR.")
+                : Build(gameDirectory, saveDirectory, settings, settingsPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmbiguousGameFileException)
+        {
+            return Refuse(ex.Message, string.Empty);
+        }
+    }
+
+    private static GameStart Refuse(string first, string second) =>
+        new(GameSession.Unavailable(["ULTIMA II CANNOT START", string.Empty, first, second, string.Empty, "PRESS ANY KEY TO CLOSE."]));
+
+    private static GameStart Build(string gameDirectory, string saveDirectory, GameSettingsService settings, string? settingsPath)
+    {
         var resolver = GameFileResolver.Default;
         var missing = ProofOfPurchase.FindMissing(gameDirectory, resolver);
         var problems = GameFileInspection.Inspect(gameDirectory, resolver).Problems;

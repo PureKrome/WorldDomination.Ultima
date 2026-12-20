@@ -12,7 +12,7 @@ public sealed class SettingsScreen
     /// <summary>One row per bug switch; <see cref="OriginalBugs"/> has exactly these properties (a test keeps the two in step).</summary>
     public static IReadOnlyList<BugSwitch> Switches { get; } =
     [
-        new("FIX RACE SHIFT", "A WRONG KEY AT TYPE SHIFTS THE RACE", bugs => bugs.FixRaceShift, (bugs, on) => bugs with { FixRaceShift = on }),
+        new("FIX RACE SHIFT", "WRONG TYPE KEY SHIFTS THE RACE", bugs => bugs.FixRaceShift, (bugs, on) => bugs with { FixRaceShift = on }),
         new("FIX NAME FIRST LETTER", "BACKSPACE KEEPS THE FIRST LETTER", bugs => bugs.FixNameFirstByte, (bugs, on) => bugs with { FixNameFirstByte = on }),
     ];
 
@@ -99,7 +99,7 @@ public sealed class SettingsScreen
             Put(0, 21, Problem.Length > TextScreen.Columns ? Problem[..TextScreen.Columns] : Problem);
         }
 
-        Put(0, 24, "UP/DOWN  ENTER OR SPACE: SWITCH  ESC: BACK"[..TextScreen.Columns]);
+        Put(0, 24, "UP/DOWN  SPACE: SWITCH  ESC: BACK");
     }
 
     private void Put(int column, int row, string text)

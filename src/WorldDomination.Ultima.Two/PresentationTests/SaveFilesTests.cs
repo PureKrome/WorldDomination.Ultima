@@ -202,6 +202,33 @@ public sealed class SaveFilesTests : IDisposable
         store.WriteHead("PLAYER", [1]).ShouldBeFalse();
     }
 
+    [Fact]
+    public void WriteHead_ReadOnlyGameFile_StillWritesTheCopy()
+    {
+        // Arrange.
+        string original = Path.Combine(_game, "MAPX00");
+        File.WriteAllBytes(original, [1, 2, 3]);
+        File.SetAttributes(original, FileAttributes.ReadOnly);
+        var store = new SaveOverlayStore(_game, _save);
+
+        // Act.
+        bool written = store.WriteHead("MAPX00", [9]);
+        File.SetAttributes(original, FileAttributes.Normal);
+
+        // Assert.
+        written.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void SaveIsInsideGame_SameInsideAndOutside_AreTold()
+    {
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(_game, _game).ShouldBeTrue();
+        SaveOverlayStore.SaveIsInsideGame(_game, Path.Combine(_game, "saves")).ShouldBeTrue();
+        SaveOverlayStore.SaveIsInsideGame(_game, _game + "-saves").ShouldBeFalse();
+        SaveOverlayStore.SaveIsInsideGame(_game, _save).ShouldBeFalse();
+    }
+
     private static byte[] Character(string name)
     {
         var bytes = new byte[PlayerRecord.RecordSize];

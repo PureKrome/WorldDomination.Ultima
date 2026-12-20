@@ -51,7 +51,8 @@ No file of Ultima I's was edited and none was copied.
 ## What is not done (stated, not hidden)
 
 - Only the four step commands work in the world; the other 22 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).
-- The animated tiles 0 and 23 (`4afc`) do not rotate yet; the original's call site is not identified.
+=======
+- The animated tiles 0 and 23 (`4afc`) do not rotate yet. `4ae6` (four calls) and `4af1` are called at `0887-0893` and `08ea-08f6` in the overworld idle loop, around `delay_loop` `0711` and the `get_key` poll `08c8-08d4`; the animation is ported with that loop (U2-D rest).
 - The text under the map view (rows 20-24) is empty except for the death text ` IS DEAD!`, whose cursor position is a guess (docs/bugs_and_differences.md, D17 and D20).
 - Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.
 

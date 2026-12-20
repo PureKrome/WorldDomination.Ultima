@@ -96,6 +96,9 @@ public sealed class GameSession
         Render();
     }
 
+    /// <summary>True for a session made by <see cref="Unavailable"/>: the game could not start.</summary>
+    public bool IsUnavailable => QuitOnKey;
+
     /// <summary>True once the player closed a message screen that has nothing to go back to.</summary>
     public bool ExitRequested { get; private set; }
 
@@ -374,6 +377,8 @@ public sealed class GameSession
                 byte value = world.ViewCell(column, row);
                 if (value < 0x80)
                 {
+                    // 4ac7 uses the byte as an offset into a table of words, so only even values are whole pointers. RefreshView yields (tile >> 1) and 0xfe, the avatar 0x78 + 2 * class and the view modes 0 and 4, all even; value >> 1 is then the table index.
+                    System.Diagnostics.Debug.Assert((value & 1) == 0, "A view value is an even word-table offset.");
                     _video.DrawTile(column * TileSet.Side, row * TileSet.Side, _tiles.Bitmap(value >> 1));
                 }
             }

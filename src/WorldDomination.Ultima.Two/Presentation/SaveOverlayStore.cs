@@ -60,6 +60,15 @@ public sealed class SaveOverlayStore(string gameDirectory, string saveDirectory,
         }
     }
 
+    /// <summary>True when the save folder is the game folder or inside it, which would write into the installed game.</summary>
+    public static bool SaveIsInsideGame(string gameDirectory, string saveDirectory)
+    {
+        string game = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
+        string save = Path.TrimEndingDirectorySeparator(Path.GetFullPath(saveDirectory));
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return save.Equals(game, comparison) || save.StartsWith(game + Path.DirectorySeparatorChar, comparison);
+    }
+
     private string? Locate(string fileName)
     {
         string? saved = _resolver.Find(saveDirectory, fileName);
@@ -83,6 +92,7 @@ public sealed class SaveOverlayStore(string gameDirectory, string saveDirectory,
         Directory.CreateDirectory(saveDirectory);
         string copy = Path.Combine(saveDirectory, Path.GetFileName(original));
         File.Copy(original, copy, overwrite: false);
+        File.SetAttributes(copy, FileAttributes.Normal); // A read-only game file would otherwise make the copy unwritable.
         return copy;
     }
 

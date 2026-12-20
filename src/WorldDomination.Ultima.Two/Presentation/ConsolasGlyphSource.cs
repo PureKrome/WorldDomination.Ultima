@@ -1,5 +1,6 @@
 namespace WorldDomination.Ultima.One.Presentation;
 
+// Follow-up: https://github.com/PureKrome/WorldDomination.Ultima/issues/216 moves the table to a neutral project and removes this suppression.
 // This is the Ultima II half of the class whose mask table is compiled from Ultima I's Presentation folder (see the project file). It keeps Ultima I's namespace because
 // the table's file does; nothing of Ultima I's rules is in it.
 #pragma warning disable CA1050, IDE0130 // Declared in the namespace of the linked file.

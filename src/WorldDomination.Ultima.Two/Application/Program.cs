@@ -65,7 +65,7 @@ internal static partial class Program
         var start = GameStart.Create(resolved.Directory, options.SaveDirectory, settings, settingsPath);
         using var game = new UltimaTwoGame(start);
         game.Run();
-        return ExitReady;
+        return start.Session.IsUnavailable ? ExitNotReady : ExitReady;
     }
 
     private static string DefaultGameDirectory() =>
