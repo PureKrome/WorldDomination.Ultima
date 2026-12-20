@@ -17,7 +17,7 @@ public static class PlayerAttack
     private const int UnderArray = 4;
     private const int ModeArray = 5;
     private const int HighestSlot = MonsterBlock.SlotCount - 1;
-    private const int GuardSlots = 8;
+    private const int FirstSlotCount = 8;
     private const byte HostileMode = 1;
     private const byte DisplacedMode = 0x84;
     private const byte QuarterChance = 0x40;
@@ -86,7 +86,7 @@ public static class PlayerAttack
             if (tile == 0x40)
             {
                 Displace(state, slot);
-                events.Add(new CombatEvent(CombatEventKind.GuardDisplaced, slot, tile));
+                events.Add(new CombatEvent(CombatEventKind.MinaxDisplaced, slot, tile));
             }
 
             return new CombatStep(events);
@@ -112,7 +112,7 @@ public static class PlayerAttack
     // 113a-115d: in a sub-map the first eight slots and the slot hit turn hostile.
     private static void MakeHostile(MonsterBlock monsters, int slot)
     {
-        for (int i = 0; i < GuardSlots; i++)
+        for (int i = 0; i < FirstSlotCount; i++)
         {
             monsters[ModeArray, i] = HostileMode;
         }
@@ -120,7 +120,7 @@ public static class PlayerAttack
         monsters[ModeArray, slot] = HostileMode;
     }
 
-    // 2c38-2c8f: a struck guard that lives is put back on the cell it stood on and moves to the cell with x and y swapped.
+    // 2c38-2c8f: a struck Minax that lives is put back on the cell it stood on and moves to the cell with x and y swapped.
     private static void Displace(OverworldState state, int slot)
     {
         MonsterBlock monsters = state.Monsters;
@@ -141,7 +141,7 @@ public static class PlayerAttack
         state.Map.SetTile(monsters[XArray, slot], monsters[YArray, slot], monsters[UnderArray, slot]);
         if (tile == 0x40)
         {
-            events.Add(new CombatEvent(CombatEventKind.GuardKilled, slot, tile));
+            events.Add(new CombatEvent(CombatEventKind.MinaxKilled, slot, tile));
             return;
         }
 

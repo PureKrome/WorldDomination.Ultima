@@ -22,7 +22,7 @@ public sealed class MonsterTurn
     private const int HighestSlot = MonsterBlock.SlotCount - 1;
     private const byte CoordinateMask = 0x3f;
     private const byte NearLimit = 3;
-    private const byte GuardNearLimit = 4;
+    private const byte MinaxNearLimit = 4;
     private const byte FleeHealth = 0x0f;
     private const byte RegenLimit = 0x10;
     private const byte SpecialChance = 0x20;
@@ -118,7 +118,7 @@ public sealed class MonsterTurn
         }
     }
 
-    // 1016-1078, 1040-1076: slots 31 down to 0, each followed by the guard check.
+    // 1016-1078, 1040-1076: slots 31 down to 0, each followed by the Minax check.
     private void TownLoop()
     {
         for (int slot = HighestSlot; slot >= 0 && !_died; slot--)
@@ -146,7 +146,7 @@ public sealed class MonsterTurn
 
             if (!_died)
             {
-                GuardCheck(slot);
+                MinaxCheck(slot);
             }
         }
     }
@@ -370,16 +370,16 @@ public sealed class MonsterTurn
         }
     }
 
-    // 1040-106a, 0f8e-0fcc: tile 0x40 (called "guard" here; probably Minax, unverified, see ULTIMAII-combat.md) within three cells strikes for 100 hit points.
-    private void GuardCheck(int slot)
+    // 1040-106a, 0f8e-0fcc: tile 0x40 (Minax; evidence: worker 65 pre-overwrite read, to be re-verified, see ULTIMAII-combat.md) within three cells strikes for 100 hit points.
+    private void MinaxCheck(int slot)
     {
-        if (Monsters[TileArray, slot] != 0x40 || Abs((byte)(Monsters[XArray, slot] - _state.X)) >= GuardNearLimit
-            || Abs((byte)(Monsters[YArray, slot] - _state.Y)) >= GuardNearLimit)
+        if (Monsters[TileArray, slot] != 0x40 || Abs((byte)(Monsters[XArray, slot] - _state.X)) >= MinaxNearLimit
+            || Abs((byte)(Monsters[YArray, slot] - _state.Y)) >= MinaxNearLimit)
         {
             return;
         }
 
-        _events.Add(new CombatEvent(CombatEventKind.GuardStrike, slot, 0x40));
+        _events.Add(new CombatEvent(CombatEventKind.MinaxStrike, slot, 0x40));
         byte high = Bcd.SubtractWithBorrow(Record[HitPointsOffset], 1, false, out bool borrow);
         Record[HitPointsOffset] = high;
         if (borrow)

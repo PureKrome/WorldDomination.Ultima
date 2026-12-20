@@ -15,8 +15,8 @@ public enum CombatEventKind
     /// <summary>A monster stole an item (<c>0fcd-0ff5</c>); <see cref="CombatEvent.Value"/> is the item index.</summary>
     ItemStolen,
 
-    /// <summary>A guard within three cells struck the player for 100 hit points (<c>0f8e-0fc9</c>).</summary>
-    GuardStrike,
+    /// <summary>Minax (tile 0x40) within three cells struck the player for 100 hit points (<c>0f8e-0fc9</c>).</summary>
+    MinaxStrike,
 
     /// <summary>The player killed a monster (<c>2ca4-2e03</c>); <see cref="CombatEvent.Tile"/> is its tile, <see cref="CombatEvent.Value"/> the gold gained.</summary>
     MonsterKilled,
@@ -30,11 +30,11 @@ public enum CombatEventKind
     /// <summary>The player cannot attack while the paralysis countdown <c>[26c]</c> runs (<c>2ba6</c>).</summary>
     AttackRefused,
 
-    /// <summary>A guard was struck and survived: it jumps to the transposed cell and stops acting (<c>2c38-2c8f</c>).</summary>
-    GuardDisplaced,
+    /// <summary>Minax was struck and survived: it jumps to the transposed cell and stops acting (<c>2c38-2c8f</c>).</summary>
+    MinaxDisplaced,
 
-    /// <summary>Tile 0x40 ("guard"; probably Minax, unverified) was killed. The original then runs the <c>72a0</c> sequence (not decoded: blocker B3 in docs/exe/ULTIMAII-combat.md); nothing else is done.</summary>
-    GuardKilled
+    /// <summary>Minax (tile 0x40) was killed. The original then runs the <c>72a0</c> sequence (not decoded: blocker B3 in docs/exe/ULTIMAII-combat.md); nothing else is done.</summary>
+    MinaxKilled
 }
 
 /// <summary>One thing that happened; <see cref="Slot"/> is the monster slot (0 when none).</summary>

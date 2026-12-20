@@ -72,12 +72,12 @@ address,size,name,status,port,note
 1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Inline text not yet checked"
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,print_inline_text,ported,MonsterTurn.GuardCheck,Guard strike: 100 hit points (0f8e-0fcc). Text not yet checked
+1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,Minax strike: 100 hit points (0f8e-0fcc). Text not yet checked
 1000:0faa,35,blk_0faa,unreviewed,,
 1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
 1000:1012,1,blk_1012,unreviewed,,
 1000:1013,44,FUN_1000_1013,ported,MonsterTurn.TownLoop,Town monster loop for sub-maps 1-3 (1016-1078)
-1000:1040,246,FUN_1000_1040,ported,MonsterTurn.GuardCheck,Guard check and next slot (1040-1076)
+1000:1040,246,FUN_1000_1040,ported,MonsterTurn.MinaxCheck,Minax check and next slot (1040-1076)
 1000:1082,4,thunk_FUN_1000_0aa7,ported,MonsterTurn.Act,Thunk to 0aa7
 1000:113a,36,FUN_1000_113a,ported,PlayerAttack.MakeHostile,Sub-map hostility flags: slots 0-7 and the slot hit (113a-115d)
 1000:115e,330,FUN_1000_115e,todo,,Tower and dungeon main loop; not ported (U2-E open work)
@@ -215,7 +215,7 @@ address,size,name,status,port,note
 1000:29c4,3,blk_29c4,unreviewed,,
 1000:29d2,400,FUN_1000_29d2,unreviewed,,
 1000:2b65,42,FUN_1000_2b65,unreviewed,,
-1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) and the guard-kill sequence 72a0 are not ported: see docs/exe/ULTIMAII-combat.md blockers
+1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) and the Minax-kill sequence 72a0 are not ported: see docs/exe/ULTIMAII-combat.md blockers
 1000:2b9b,70,blk_2b9b,unreviewed,,
 1000:2bbb,3,blk_2bbb,unreviewed,,
 1000:2bf8,408,blk_2bf8,unreviewed,,
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,FUN_1000_7242,unreviewed,,
 1000:7276,19,FUN_1000_7276,unreviewed,,
 1000:7289,19,FUN_1000_7289,unreviewed,,
-1000:72a0,9,FUN_1000_72a0,blocked,,"Guard-kill sequence (writes tile 0x74 over random cells, reloads MAPX30): not decoded; needs the inline texts and the file name operand"
+1000:72a0,9,FUN_1000_72a0,blocked,,"Minax-kill sequence (writes tile 0x74 over random cells, reloads MAPX30): not decoded; needs the inline texts and the file name operand"
 1000:72da,64,blk_72da,unreviewed,,
 1000:7335,29,blk_7335,unreviewed,,
 1000:73ae,3,blk_73ae,unreviewed,,

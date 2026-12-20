@@ -234,7 +234,7 @@ public sealed class CombatTests
     }
 
     [Fact]
-    public void MonsterTurn_GuardInReach_CostsAHundredHitPointsInATown()
+    public void MonsterTurn_MinaxInReach_CostsAHundredHitPointsInATown()
     {
         var state = StartTown(new WorldFixture());
         state.PlayerBytes[PlayerOffsets.HitPoints] = 0x05;
@@ -243,7 +243,7 @@ public sealed class CombatTests
         var result = MonsterTurn.Run(state, new FixedRandom());
 
         state.PlayerBytes[PlayerOffsets.HitPoints].ShouldBe((byte)0x04);
-        result.Events.ShouldContain(new CombatEvent(CombatEventKind.GuardStrike, 3, 0x40));
+        result.Events.ShouldContain(new CombatEvent(CombatEventKind.MinaxStrike, 3, 0x40));
     }
 
     [Fact]
@@ -437,7 +437,7 @@ public sealed class CombatTests
     }
 
     [Fact]
-    public void Attack_SurvivingGuard_JumpsToTheTransposedCellAndStopsActing()
+    public void Attack_SurvivingMinax_JumpsToTheTransposedCellAndStopsActing()
     {
         var state = StartTown(new WorldFixture());
         state.PlayerBytes[0x16] = 0x50;
