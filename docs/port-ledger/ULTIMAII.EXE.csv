@@ -40,24 +40,24 @@ address,size,name,status,port,note
 1000:06b4,57,blk_speed_calibration,unreviewed,,
 1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; the DIV overflow (DOS crash) is always fixed by clamping the speed to 0x3ad9 when it is 0x3ada or more (bugs row 10, U2-01)"
 1000:0711,16,delay_loop,ported,GameSpeed.DelayRounds,"Iteration count per index; the 28 instructions per count are costed in BootTiming (D13, cycles=500)"
-1000:0764,223,load_player_screen,partial,BootSession.Step,"P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC forever; the port returns to the title on a key, bugs row 12), speed reset/rebuild. Not ported: the map and monster load (2290) and the game loop start (0808), U2-D"
+1000:0764,223,load_player_screen,partial,"BootSession.Step; OverworldState.TryStart","BootSession.Step: P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC forever; the port returns to the title on a key, bugs row 12), speed reset/rebuild. OverworldState.TryStart: the world start at 0807-086c (map and monster load, avatar from the class, timers cleared, saved position, parked-rocket stamp, first view; U2-D, #193). Not ported: the game loop start (0808) beyond that"
 1000:07db,11,blk_07db,unreviewed,,
 1000:0887,180,blk_0887,unreviewed,,
 1000:08b1,23,blk_08b1,unreviewed,,
 1000:090c,42,blk_090c,unreviewed,,
 1000:094d,2,blk_094d,unreviewed,,
-1000:0962,19,blk_0962,unreviewed,,
-1000:0989,18,blk_0989,unreviewed,,
-1000:09af,18,blk_09af,unreviewed,,
-1000:09d5,18,blk_09d5,unreviewed,,
-1000:09e9,10,FUN_1000_09e9,unreviewed,,
+1000:0962,19,blk_0962,partial,OverworldState.Step,"North step: uses the north neighbour [15], then 09e9 or the undo. The echo and blocked texts are printed by the host from StepOutcome."
+1000:0989,18,blk_0989,partial,OverworldState.Step,South step: uses [16] and undoes on a refusal. Texts are the host's.
+1000:09af,18,blk_09af,partial,OverworldState.Step,West step: uses [18] and undoes on a refusal. Texts are the host's.
+1000:09d5,18,blk_09d5,partial,OverworldState.Step,East step: uses [17] and undoes on a refusal. Texts are the host's.
+1000:09e9,10,FUN_1000_09e9,ported,StepRules.Step,XOR 0xff of [26] after an accepted step (StepRules.Step).
 1000:09fb,31,dispatch_command,todo,,Command dispatch A-Z through CS:0x730; handlers cmd_A..cmd_Z
 1000:0a02,3,print_inline_text,unreviewed,,
 1000:0a15,2,blk_0a15,unreviewed,,
 1000:0a30,119,FUN_1000_0a30,unreviewed,,
 1000:0aa7,255,FUN_1000_0aa7,unreviewed,,
-1000:0baf,179,FUN_1000_0baf,unreviewed,,
-1000:0c62,35,player_dies,unreviewed,,
+1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn,"The turn tail 0c1c-0c5f is ported (view mode, era-gate tick, four countdowns) and the view rebuild 5ab1 is OverworldState.RefreshView, which the caller runs first. The [20] countdown loop at 0bb2-0bd0 (sound 5eac), the monster hit part 0bd1-0c1a and the status panel draw are not ported (U2-E)."
+1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text and the self-jump at 0c9a are the host's; the combat triggers are U2-E."
 1000:0c89,6,blk_0c89,unreviewed,,
 1000:0c9a,2,blk_0c9a,unreviewed,,
 1000:0c9c,457,spawn_monster,unreviewed,,
@@ -167,10 +167,10 @@ address,size,name,status,port,note
 1000:2201,116,FUN_1000_2201,unreviewed,,
 1000:2275,3,print_inline_text,unreviewed,,
 1000:228a,3,blk_228a,unreviewed,,
-1000:228d,3,player_dies,unreviewed,,
-1000:2290,69,load_map_and_monsters,unreviewed,,
-1000:22d5,40,FUN_1000_22d5,unreviewed,,
-1000:22fd,101,save_map_monsters_player,unreviewed,,
+1000:228d,3,player_dies,ported,OverworldState.Die,Thunk to player_dies.
+1000:2290,69,load_map_and_monsters,ported,OverworldState.TryLoad,"MAP and MON by family letter, [49] and [4a] (MapFileNames.ForLoad). A missing file is returned as an OverworldFault where DOS prints WRONG DISK and waits; the trailing get_key (22d1) is the host's."
+1000:22d5,40,FUN_1000_22d5,ported,OverworldState.TryLoadTalk,"The TLK block, same naming."
+1000:22fd,101,save_map_monsters_player,ported,OverworldState.SaveWorld,"Writes MAP, MON (era-letter names) and PLAYER; skipped while [6d] is not 0."
 1000:2362,82,FUN_1000_2362,unreviewed,,
 1000:2392,3,blk_2392,unreviewed,,
 1000:23b9,5,blk_23b9,unreviewed,,
@@ -178,23 +178,23 @@ address,size,name,status,port,note
 1000:23d4,5,blk_23d4,unreviewed,,
 1000:23e1,5,blk_23e1,unreviewed,,
 1000:23e6,61,FUN_1000_23e6,unreviewed,,
-1000:2423,26,check_map_exit,unreviewed,,
-1000:243e,77,FUN_1000_243e,unreviewed,,
-1000:248b,55,FUN_1000_248b,unreviewed,,
-1000:24da,5,blk_24da,unreviewed,,
-1000:24fe,34,blk_24fe,unreviewed,,
-1000:2520,68,FUN_1000_2520,unreviewed,,
-1000:2538,3,blk_2538,unreviewed,,
-1000:2575,133,FUN_1000_2575,unreviewed,,
-1000:25fb,4,FUN_1000_25fb,unreviewed,,
-1000:25ff,5,FUN_1000_25ff,unreviewed,,
-1000:2604,2,FUN_1000_2604,unreviewed,,
-1000:2607,18,FUN_1000_2607,unreviewed,,
-1000:2619,13,FUN_1000_2619,unreviewed,,
-1000:2626,62,FUN_1000_2626,unreviewed,,
-1000:2664,19,FUN_1000_2664,unreviewed,,
-1000:2677,130,use_era_gate,unreviewed,,
-1000:26f9,159,move_era_gate,unreviewed,,
+1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
+1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
+1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe and the 523e visual are not; the sound 5ef2 is StepEffects.
+1000:24da,5,blk_24da,ported,StepRules.CrossRingField,With the RING: sound only (StepEffects.RingFieldCrossed).
+1000:24fe,34,blk_24fe,partial,StepRules.CrossRingField,Without the RING: -0x10 on [51] ported; [19]/[1a] zeroing and the 523e visual are not.
+1000:2520,68,FUN_1000_2520,ported,StepRules.Check,The [26b] movement countdown refuses the step; the avatar switch is StepRules.ResolvePassage.
+1000:2538,3,blk_2538,ported,StepRules.Check,Refusal after the [26b] text.
+1000:2575,133,FUN_1000_2575,partial,StepRules.FootPassage,"Food 0x19, the gate/water/mountain/pass table. The walking sound 5ec7 and its delays are only the StepEffects.FootstepSound flag (timing is U2-G)."
+1000:25fb,4,FUN_1000_25fb,ported,StepRules.ResolvePassage,The rocket avatar 0x28 never moves.
+1000:25ff,5,FUN_1000_25ff,ported,StepRules.ResolvePassage,Refusal result (AL = 0xff).
+1000:2604,2,FUN_1000_2604,ported,StepRules.Open,Accept: see 2664.
+1000:2607,18,FUN_1000_2607,partial,StepRules.PlanePassage,Plane 0x26: the 2626 result plus a refusal on view 6. The sound is the FootstepSound flag.
+1000:2619,13,FUN_1000_2619,ported,StepRules.ResolvePassage,"Ship 0x24: only water (view 0 or 0x80) is open, no food."
+1000:2626,62,FUN_1000_2626,partial,StepRules.VehiclePassage,"Food 0x19, then the foot rules (2575), then a refusal on view 2. The sounds are only the FootstepSound flag."
+1000:2664,19,FUN_1000_2664,ported,StepRules.Open,Masks x and y with 0x3f (the world wraps).
+1000:2677,130,use_era_gate,ported,EraGate.Step,"Restores the tile under the gate, saves the old era, loads the new era map and monsters, moves to the new era's gate cell. The two 5fa6 tone sweeps are StepEffects.EraGateSound."
+1000:26f9,159,move_era_gate,ported,EraGate.Tick,"The gate moves every 8 turns (a fresh 0 wraps to 255), table EraGateTable."
 1000:27c0,11,FUN_1000_27c0,unreviewed,,
 1000:27d1,8,blk_27d1,unreviewed,,
 1000:27db,26,blk_27db,unreviewed,,
@@ -262,28 +262,28 @@ address,size,name,status,port,note
 1000:3358,31,blk_3358,unreviewed,,
 1000:336d,3,blk_336d,unreviewed,,
 1000:3381,8,FUN_1000_3381,unreviewed,,
-1000:3389,3,cmd_E_enter,unreviewed,,
-1000:3392,85,blk_3392,unreviewed,,
-1000:33a3,3,blk_33a3,unreviewed,,
-1000:33c0,3,blk_33c0,unreviewed,,
-1000:340c,3,blk_340c,unreviewed,,
-1000:340f,3,print_inline_text,unreviewed,,
-1000:341b,44,blk_341b,unreviewed,,
-1000:3447,3,print_inline_text,unreviewed,,
-1000:3450,44,blk_3450,unreviewed,,
-1000:347c,3,print_inline_text,unreviewed,,
-1000:3486,47,blk_3486,unreviewed,,
-1000:34b5,3,print_inline_text,unreviewed,,
-1000:34c0,44,blk_34c0,unreviewed,,
-1000:34ec,3,print_inline_text,unreviewed,,
-1000:34f8,45,blk_34f8,unreviewed,,
-1000:3525,3,print_inline_text,unreviewed,,
-1000:353a,36,blk_353a,unreviewed,,
-1000:3562,3,blk_3562,unreviewed,,
-1000:3577,3,blk_3577,unreviewed,,
-1000:3592,3,blk_3592,unreviewed,,
-1000:35a8,3,blk_35a8,unreviewed,,
-1000:35be,3,blk_35be,unreviewed,,
+1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome."
+1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
+1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.
+1000:33c0,3,blk_33c0,ported,MapEntry.Enter,EnterOutcome.NotOnFoot.
+1000:340c,3,blk_340c,ported,MapEntry.Enter,EnterOutcome.NothingToEnter.
+1000:340f,3,print_inline_text,ported,MapEntry.EnterSubMap,Village text.
+1000:341b,44,blk_341b,ported,MapEntry.EnterSubMap,"Village: save, (31, 62), [4a]=1, load map and talk, [12]=4."
+1000:3447,3,print_inline_text,ported,MapEntry.EnterSubMap,Town text.
+1000:3450,44,blk_3450,ported,MapEntry.EnterSubMap,Town: as the village with [4a]=2.
+1000:347c,3,print_inline_text,ported,MapEntry.EnterSubMap,Tower text.
+1000:3486,47,blk_3486,ported,MapEntry.EnterSubMap,"Tower: save, [25]=0, [3]=0, [2]=1, (5, 5), [4a]=4, load map; no talk file and [12] unchanged."
+1000:34b5,3,print_inline_text,ported,MapEntry.EnterSubMap,Castle text.
+1000:34c0,44,blk_34c0,ported,MapEntry.EnterSubMap,Castle: as the village with [4a]=3.
+1000:34ec,3,print_inline_text,ported,MapEntry.EnterSubMap,Dungeon text.
+1000:34f8,45,blk_34f8,ported,MapEntry.EnterSubMap,Dungeon: as the tower with [4a]=5.
+1000:3525,3,print_inline_text,ported,MapEntry.Enter,Sign text.
+1000:353a,36,blk_353a,ported,MapEntry.Enter,"EnterResult.SignEra = min([49], 4) picks the era text."
+1000:3562,3,blk_3562,ported,MapEntry.Enter,Sign exit.
+1000:3577,3,blk_3577,ported,MapEntry.Enter,Sign exit.
+1000:3592,3,blk_3592,ported,MapEntry.Enter,Sign exit.
+1000:35a8,3,blk_35a8,ported,MapEntry.Enter,Sign exit.
+1000:35be,3,blk_35be,ported,MapEntry.Enter,Sign exit.
 1000:35c1,3,cmd_F_fire,unreviewed,,
 1000:35c9,14,blk_35c9,unreviewed,,
 1000:35da,3,blk_35da,unreviewed,,
@@ -455,7 +455,7 @@ address,size,name,status,port,note
 1000:5079,1,blk_5079,unreviewed,,
 1000:507a,18,print_player_name,todo,,Prints the character name from the PLAYER record; becomes part of the status screens
 1000:508c,39,print_table_string,unreviewed,,
-1000:50b3,37,map_tile_at,unreviewed,,
+1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
 1000:50d8,12,FUN_1000_50d8,unreviewed,,
 1000:50ef,10,FUN_1000_50ef,unreviewed,,
 1000:50f9,18,draw_status_panel,unreviewed,,
@@ -501,7 +501,7 @@ address,size,name,status,port,note
 1000:5a64,2,hang_forever,ported,BootPhase.NotABlank,"The original hangs here; always fixed: the message, then the title on a key, never a write (bugs row 12, U2-01)"
 1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
 1000:5a9d,4,blk_5a9d,unreviewed,,
-1000:5ab1,469,FUN_1000_5ab1,unreviewed,,
+1000:5ab1,469,FUN_1000_5ab1,partial,OverworldState.RefreshView,The 20 x 10 view values and the five cells [14]-[18] (wrap path and the outside-cell path). The pixel drawing and the bit-7 skip flags (screen cache) are not modelled.
 1000:5c95,29,beep,unreviewed,,
 1000:5cb2,32,speaker_start,unreviewed,,
 1000:5cd2,18,speaker_set_divisor,unreviewed,,
@@ -590,8 +590,8 @@ address,size,name,status,port,note
 1000:7185,16,FUN_1000_7185,unreviewed,,
 1000:71a9,53,blk_71a9,unreviewed,,
 1000:71c7,3,blk_71c7,unreviewed,,
-1000:720b,13,set_file_letter,unreviewed,,
-1000:7222,32,FUN_1000_7222,unreviewed,,
+1000:720b,13,set_file_letter,ported,MapFileNames.ForLoad,The file letter X or G (MapFileFamily).
+1000:7222,32,FUN_1000_7222,partial,MapFileNames.ForLoad,"Naming for the planet family is ported (G letter, [49]=[6d]); the screen calls 6b3d and 7289 are U2-F."
 1000:7242,51,FUN_1000_7242,unreviewed,,
 1000:7276,19,FUN_1000_7276,unreviewed,,
 1000:7289,19,FUN_1000_7289,unreviewed,,

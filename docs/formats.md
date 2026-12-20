@@ -266,3 +266,17 @@ was checked against a real save written by the game: the verdict for every field
 not listed above are not referenced by the code (see the state doc); the port must round-trip the whole 0x100 block unchanged. Still open:
 the third food byte's role, the era-gate entry test, and every byte listed as never referenced
 ([blockers](exe/ULTIMAII-state.md#blockers)).
+
+## Map files: `MAPX##`, `MONX##`, `TLKX##` (and the `G` planet family)
+
+Decoded from the loader code (U2-D, #193; rules and addresses in [exe/ULTIMAII-overworld.md](exe/ULTIMAII-overworld.md)); the original files are never committed.
+
+| File | Used bytes | On disk | Meaning |
+|---|---|---|---|
+| `MAPX<era><map>` | first `0x1000` | `0x1080` (a 0x80 record starting with `0x1a` follows) | 64 x 64 tiles, row-major (`y * 64 + x`); the view value of a tile is `(tile >> 1) and 0xfe`, twice the bitmap number `tile >> 2` (`50b3`, `5b2c`) |
+| `MONX<era><map>` | first `0x100` | `0x180` | Eight 32-slot arrays: x, y, then six per-monster bytes (`2290`, `4f15`, `4f27`) |
+| `TLKX<era><map>` | first `0x100` | `0x180` | Talk block, read only when a village, town or castle is entered (`22d5`); its layout is not decoded yet |
+
+`<era>` is `[49]` and `<map>` is `[4a]` (0 world map, 1 village, 2 town, 3 castle, 4 tower, 5 dungeon), each written as `'0' + value`. After the
+orbit code patches the letter (`720b`), `MAPG##`/`MONG##`/`TLKG##` are read with the destination number as `<era>`. The save routine always writes
+the `X` names. Like `PLAYER`, only the first bytes are read or written and the tail is left alone.
