@@ -28,7 +28,6 @@ public sealed class BootSession
     private const int RestartRow = 11;
 
     private readonly IPlayerFile _playerFile;
-    private readonly OriginalBugs _bugs;
     private int _rounds;
     private int _scene;
 
@@ -42,9 +41,12 @@ public sealed class BootSession
         ArgumentNullException.ThrowIfNull(speed);
         _playerFile = playerFile;
         Speed = speed;
-        _bugs = bugs ?? OriginalBugs.Faithful;
+        Bugs = bugs ?? OriginalBugs.Faithful;
         Start();
     }
+
+    /// <summary>The fix switches. The settings screen may change them; a change applies to the next character form (a form already open keeps the ones it started with).</summary>
+    public OriginalBugs Bugs { get; set; }
 
     /// <summary>Where the session is.</summary>
     public BootPhase Phase { get; private set; }
@@ -352,7 +354,7 @@ public sealed class BootSession
             return;
         }
 
-        Creation = new CharacterGeneration(record, Speed, Screen, _bugs);
+        Creation = new CharacterGeneration(record, Speed, Screen, Bugs);
         Phase = BootPhase.CharacterGeneration;
     }
 

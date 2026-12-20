@@ -431,12 +431,12 @@ address,size,name,status,port,note
 1000:4886,3,blk_4886,unreviewed,,
 1000:488b,66,blk_488b,unreviewed,,
 1000:4a1c,34,text_mode,ported,TextScreen.Reset,"The INT 10h mode set is the host's; the cleared 40x25 screen, cursor (0,0), white colour and [31] = 40 are modelled"
-1000:4a3e,54,cga_graphics_mode,host,BootSession.Mode,INT 10h mode 4 and palette are the host's; BootSession.Mode and Picture say when CGA is on and which picture
-1000:4a74,57,FUN_1000_4a74,unreviewed,,
-1000:4aad,57,FUN_1000_4aad,unreviewed,,
-1000:4ae6,11,FUN_1000_4ae6,unreviewed,,
-1000:4af1,11,FUN_1000_4af1,unreviewed,,
-1000:4afc,42,FUN_1000_4afc,unreviewed,,
+1000:4a3e,54,cga_graphics_mode,ported,"BootSession.Mode; CgaColors.Palette1; CgaVideo.Clear","Mode 4 with background 0 and palette 1 (4a46-4a54) is CgaColors.Palette1 and a cleared CgaVideo; the tile-buffer fill at 4a5e-4a71 is screen caching and is not modelled (OverworldState.RefreshView). U2-I (#211)"
+1000:4a74,57,draw_tile,ported,"CgaVideo.DrawTile; TileSet","Copies a 16 x 16 tile (04 10 header, 16 rows of 4 bytes) to the CGA row addresses of CS:48dc; pixel x is a multiple of 4. U2-I (#211)"
+1000:4aad,57,draw_map_view,ported,GameSession.DrawView,"20 x 10 tiles from the view cells; value 0x80 or more is skipped; bitmap number = value >> 1 (4ac7). U2-I (#211)"
+1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; the call site is not identified, so the animation is not ported (docs/u2-host.md)"
+1000:4af1,11,animate_tile_23,todo,,"Rotates tile 23 via 4afc; not ported, see 4ae6"
+1000:4afc,42,rotate_tile_rows,todo,,"Rotates the 16 rows of a tile bitmap up by one; not ported, see 4ae6"
 1000:4b26,15,FUN_1000_4b26,unreviewed,,
 1000:4b35,25,FUN_1000_4b35,unreviewed,,
 1000:4b4e,15,clear_cga_screen,host,BootSession.Picture,Clearing CGA RAM is the host's; BootSession.Step clears Picture and the caption layer between demo scenes
@@ -447,7 +447,7 @@ address,size,name,status,port,note
 1000:4c1e,55,FUN_1000_4c1e,unreviewed,,
 1000:4f11,37,monster_offset_x4,unreviewed,,
 1000:4f36,23,monster_offset,unreviewed,,
-1000:4f4d,142,get_key,partial,GameSpeed.Faster,"Ctrl+Right/Left speed change (GameSpeed.Faster, Slower; the wrap bug of row 10 is fixed) and the upper-casing (BootSession.Step) are ported; INT 16h, Ctrl-S mute, Ctrl-E/N/W and the arrow remap belong to the input layer and are not ported yet"
+1000:4f4d,142,get_key,ported,"KeyReader.Read; GameSpeed.Faster; GameSpeed.Slower; BootSession.Step","INT 16h is the host window (BiosKeys). KeyReader: one key per call and the rest of the buffer dropped (4f69-4f74), Ctrl-E/N/W as key 0 (4f58-4f66), Ctrl-S flips the sound flag (4f77-4f7b), Ctrl+Right/Left change the speed (the wrap bug of row 10 is fixed), the arrow remap 48/50/4d/4b to 0e/19/05/17 (4fbb-4fcc), other extended keys as key 0, upper-casing (4fd3). U2-I (#211)"
 1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
 1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap past column 40 and the rows 20-23 scroll; drawing the glyphs is the host's"
 1000:505f,13,print_sex_text,unreviewed,,

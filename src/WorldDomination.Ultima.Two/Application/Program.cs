@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using WorldDomination.Ultima.Two.Domain.Launcher;
+using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.Application;
 
-internal static class Program
+internal static partial class Program
 {
     private const string Usage = """
         Usage: WorldDomination.Ultima.Two.Application [--game-dir <path>] [--save-dir <path>]
@@ -18,9 +21,16 @@ internal static class Program
     private const int ExitReady = 0;
     private const int ExitNotReady = 1;
     private const int ExitBadArguments = 2;
+    private const uint AttachParentProcess = 0xFFFFFFFF;
 
     private static int Main(string[] args)
     {
+        // This is a WinExe on Windows: attach to the parent console so output works when started from a console. A redirected pipe or file is inherited as is.
+        if (OperatingSystem.IsWindows())
+        {
+            AttachConsole(AttachParentProcess);
+        }
+
         try
         {
             var options = ParseOptions(args);
@@ -29,23 +39,33 @@ internal static class Program
             if (options.Check)
             {
                 var result = GameCheck.Run(settings, options.GameDirectory, DefaultGameDirectory, options.SaveDirectory, settingsPath);
-                Console.Out.Write(result.ToJson() + Environment.NewLine);
+                Write(Console.OpenStandardOutput(), result.ToJson() + Environment.NewLine);
                 return result.ExitCode;
             }
 
-            Console.Error.WriteLine("Ultima II is not playable yet: gameplay arrives in later milestones (U2-C onward). Use --check to verify the game files.");
-            return ExitNotReady;
+            return Run(options, settings, settingsPath);
         }
         catch (ArgumentException ex)
         {
-            Console.Error.WriteLine($"{ex.Message}{Environment.NewLine}{Usage}");
+            Write(Console.OpenStandardError(), $"{ex.Message}{Environment.NewLine}{Usage}{Environment.NewLine}");
             return ExitBadArguments;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine(ex.Message);
+            Write(Console.OpenStandardError(), ex.Message + Environment.NewLine);
             return ExitNotReady;
         }
+    }
+
+    // Kept out of Main so --check never loads MonoGame.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int Run(Options options, GameSettingsService settings, string? settingsPath)
+    {
+        var resolved = settings.ResolveGameDirectory(options.GameDirectory, DefaultGameDirectory);
+        var start = GameStart.Create(resolved.Directory, options.SaveDirectory, settings, settingsPath);
+        using var game = new UltimaTwoGame(start);
+        game.Run();
+        return ExitReady;
     }
 
     private static string DefaultGameDirectory() =>
@@ -94,6 +114,34 @@ internal static class Program
             ? Path.Combine(localData, "WorldDomination.Ultima", "Two", "Saves")
             : throw new IOException("The OS did not provide a per-user local application data directory. Specify --save-dir.");
     }
+
+    // A WinExe started from a console without a redirect has no standard handles, even after AttachConsole, so .NET hands back Stream.Null.
+    // Write straight to the attached console instead; with no console at all the text is dropped.
+    private static void Write(Stream stream, string text)
+    {
+        Stream target = stream;
+        if (stream == Stream.Null && OperatingSystem.IsWindows())
+        {
+            try
+            {
+                target = new FileStream(@"\\.\CONOUT$", FileMode.Open, FileAccess.Write);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return;
+            }
+        }
+
+        using (target)
+        {
+            target.Write(System.Text.Encoding.UTF8.GetBytes(text));
+            target.Flush();
+        }
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AttachConsole(uint processId);
 
     private sealed record Options(bool Check, string? GameDirectory, string SaveDirectory);
 }

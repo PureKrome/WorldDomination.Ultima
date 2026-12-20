@@ -152,7 +152,7 @@ public sealed class GameStatusTests
     }
 
     [Fact]
-    public void Games_Catalog_ListsOnlyUltimaOneAsPlayable()
+    public void Games_Catalog_ListsUltimaOneAndTwoAsPlayable()
     {
         // Arrange and act.
         var games = GameCatalog.Games;
@@ -166,7 +166,6 @@ public sealed class GameStatusTests
             "Ultima III: Exodus",
             "Ultima IV: Quest of the Avatar"
         ]);
-        games.Where(game => game.IsPlayable).Select(game => game.Id).ShouldBe([GameCatalog.UltimaOneId]);
-        games.Single(game => game.Id == GameCatalog.UltimaTwoId).IsPlayable.ShouldBeFalse();
+        games.Where(game => game.IsPlayable).Select(game => game.Id).ShouldBe([GameCatalog.UltimaOneId, GameCatalog.UltimaTwoId]);
     }
 }

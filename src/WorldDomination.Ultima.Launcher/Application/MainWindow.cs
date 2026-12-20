@@ -10,6 +10,7 @@ namespace WorldDomination.Ultima.Launcher.Application;
 internal sealed class MainWindow : Window
 {
     private readonly UltimaOneGame _game;
+    private readonly UltimaTwoRow _two;
     private readonly TextBlock _status = new() { Text = "Checking...", VerticalAlignment = VerticalAlignment.Center, MinWidth = 110 };
     private readonly Border _info = Circle("i");
     private readonly Button _start = new() { Content = "Start", IsEnabled = false, MinWidth = 70 };
@@ -21,9 +22,10 @@ internal sealed class MainWindow : Window
     private bool _canStart;
     private GameCheckReport? _report;
 
-    public MainWindow(UltimaOneGame game)
+    public MainWindow(UltimaOneGame game, UltimaTwoGame two)
     {
         _game = game;
+        _two = new UltimaTwoRow(two);
         _flow = new LauncherFlow(id => id == GameCatalog.UltimaOneId && game.SkipOptionsMenu);
         Title = "WorldDomination Ultima";
         Icon = LauncherIcon.Window;
@@ -40,11 +42,12 @@ internal sealed class MainWindow : Window
 
         foreach (var entry in GameCatalog.Games)
         {
-            list.Children.Add(entry.IsPlayable ? PlayableRow(entry) : ComingSoonRow(entry));
+            list.Children.Add(entry.Id == GameCatalog.UltimaTwoId && entry.IsPlayable ? _two.Create(entry.Title)
+                : entry.IsPlayable ? PlayableRow(entry) : ComingSoonRow(entry));
         }
 
         Content = list;
-        Opened += async (_, _) => await RefreshAsync();
+        Opened += async (_, _) => await Task.WhenAll(RefreshAsync(), _two.RefreshAsync());
     }
 
     private async Task RefreshAsync()
@@ -172,7 +175,7 @@ internal sealed class MainWindow : Window
             entry.Title,
             new TextBlock { Text = GameStatus.ComingSoon.Summary, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center });
 
-    private static Border Row(string title, params Control[] right)
+    internal static Border Row(string title, params Control[] right)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         grid.Children.Add(new TextBlock { Text = title, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
@@ -190,7 +193,7 @@ internal sealed class MainWindow : Window
         };
     }
 
-    private static Border Circle(string text) => new()
+    internal static Border Circle(string text) => new()
     {
         Width = 22,
         Height = 22,

@@ -1,0 +1,77 @@
+# Ultima II host (U2-I, #211)
+
+The window, keyboard, clock and settings screen of the Ultima II port, on top of `WorldDomination.Ultima.Two.Domain`. Evidence for every number is in
+[exe/ULTIMAII-boot.md](exe/ULTIMAII-boot.md), [exe/ULTIMAII-data.md](exe/ULTIMAII-data.md) and [exe/ULTIMAII-overworld.md](exe/ULTIMAII-overworld.md); this note says what was
+reused, what is new and how it was checked.
+
+## Layout
+
+| Project | What |
+|---|---|
+| `Two/Domain` (existing) | Rules and data. Gains the two fix switches in `settings.json` (`GameSettings.FixRaceShift`, `FixNameFirstByte`), `GameSettingsService.Bugs`/`TrySaveBugs`, `ISettingsWriter`, and a settable `BootSession.Bugs`. |
+| `Two/Presentation` (new, portable, tested) | Everything the window needs that is not a window: `CgaVideo` (mode 4 memory), `TileSet`, `ScreenComposer` (40 x 25 text and CGA frame), `KeyReader` (`get_key`), `GameSession` (flow, pace, overworld), `SettingsScreen`, `SaveFolderPlayerFile`, `SaveOverlayStore`. |
+| `Two/Application` (now a MonoGame `WinExe`) | `Program` (arguments, `--check` unchanged), `GameStart`, `UltimaTwoGame` (window, key mapping, 4:3 letterbox). Only this project references MonoGame. |
+| `Launcher` | `UltimaTwoGame` (check and start), the catalog entry is playable, `UltimaTwoRow` shows it. |
+
+## Reused and new
+
+| Piece | Decision |
+|---|---|
+| Ultima I rules and code (`OutSession`, `OutRecord`, `OutMap`, `GameRunner`, `FrameComposer`, `InputRouter`, ...) | **Not used.** They carry Ultima I behaviour. |
+| `ConsolasGlyphSource.Masks.cs` (the 8 x 14 Consolas glyph table of U1-19) | **Reused by link** (`<Compile Include>` with a `Link`, the pattern the launcher already uses). It is plain data with no Ultima I rules; Two supplies its own lookup half (`Presentation/ConsolasGlyphSource.cs`). The class keeps Ultima I's namespace because the linked file declares it. Moving the file into a neutral shared project is a follow-up that touches Ultima I's project; it was left out to keep this change small. |
+| `CellCanvas`, `PixelBuffer`, `IGlyphSource`, `FrameLayout` | **Not reused.** They are tied to Ultima I's 640 x 400 frame and `PixelBuffer.CellSize`; the Ultima II frame is a single 320 x 200 buffer. Rewritten small (`ScreenComposer`, 110 lines). |
+| `PcSpeakerQueue`, `MonoGameSpeakerSink` | **Not used.** Sound is U2-G; `OutSounds` is Ultima I's table. `KeyReader.SoundOff` keeps `[54d]` for it. |
+| `GameClock`, `SdlNative`, `SdlHostDialogs`, `HostKey`, `MonoGameKeyMap` | **Not reused.** The two-key sets differ (BIOS keys, not Windows virtual keys), a message box is replaced by an in-window screen, and the clock is a frame time. |
+| `GameCatalog` (launcher) | **Reused**: Ultima II flips `IsPlayable`. |
+| MonoGame package, the `Application` project shape, `--check` and `AttachConsole` handling | **Same pattern as Ultima I**, written again for Two. |
+
+No file of Ultima I's was edited and none was copied.
+
+## How the original's behaviour maps to the host
+
+| Original | Host |
+|---|---|
+| `cga_graphics_mode` (`4a3e`): mode 4, background 0, palette 1 | `CgaColors.Palette1` (black, cyan, magenta, white), `CgaVideo`, `ScreenComposer` |
+| `text_mode` (`4a1c`): mode 1, 40 x 25 | `ScreenComposer` text mode; attribute low nibble is the colour, bits 4-6 the background |
+| `put_char` in mode 4 (INT 10h `AH=9`) | glyph ink only, colour `attribute and 3`, over the picture |
+| `get_key` (`4f4d`) | `KeyReader`: one key per call, then the buffer is thrown away; Ctrl+S, Ctrl+Left/Right, Ctrl+E/N/W and the arrow remap as at `4f56-4fcc` |
+| `wait_or_escape` rounds | `GameSession.Advance` runs `BootSession.Step` once per round for `BootSession.RoundMicroseconds` (`BootTiming`, `cycles=500`); rounds that only poll the keyboard run once per frame; one `Advance` catches up at most 250 ms |
+| Picture files read into `B800:0` | `CgaVideo.LoadPicture`: 0x4000 bytes, even rows first |
+| `4aad`/`4a74` map view: 20 x 10 tiles of 16 x 16 | `GameSession.DrawView`; bitmap number = view value >> 1 |
+| Tile bitmaps `DS:0630-16af` | `TileSet.TryRead` from the installed `ULTIMAII.EXE` (see decision U2-02) |
+
+## Host policies
+
+- `WRONG DISK`, `NOT A BLANK PLAYER DISK` and `NO CHARACTER ON DISK` return to the title on any key (decided on #207, always fixed).
+- `PLAYER` lives in the save folder only. A save folder without one is answered with a blank record so `C` can create a character (`SaveFolderPlayerFile`); the shipped `PLAYER` is never taken for the player's.
+- The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
+- F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
+- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift` and `fixNameFirstByte` in `settings.json`, both default off (faithful). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
+
+## What is not done (stated, not hidden)
+
+- Only the four step commands work in the world; the other 22 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).
+- The animated tiles 0 and 23 (`4afc`) do not rotate yet; the original's call site is not identified.
+- The text under the map view (rows 20-24) is empty except for the death text ` IS DEAD!`, whose cursor position is a guess (docs/bugs_and_differences.md, D17 and D20).
+- Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.
+
+## Checked by tests (asset-free) and checked by eye
+
+Tests (`Two/PresentationTests`, `Two/DomainTests`, `Launcher/DomainTests`): CGA memory layout and tile placement, the frame composer (colours, ink over a picture, BEL bullet,
+descenders), `TileSet` against a synthetic image laid out like the EXE, `get_key` rules, the settings screen and the one-switch-per-bug guard, the save-folder files,
+the session flow (intro, ESC, title, `C`, `P`, `NO CHARACTER`, `WRONG DISK`, the world start and a step, the death text, settings pause and save, the cannot-start screen),
+settings persistence, and the launcher check and start.
+
+By eye only (a frame was rendered to a PNG by a throwaway harness against the installed files, never the original EXE; the real window was not driven): the look of the intro
+picture and text on CGA, the title, the character form and the overworld view, the colours (the RGB of the four palette entries is a host choice), the 4:3 letterbox, the intro's
+real-time pace, and the F1 screen.
+
+## Running it
+
+```powershell
+dotnet run --project src/WorldDomination.Ultima.Two/Application -- --game-dir "C:\Program Files (x86)\Steam\steamapps\common\Ultima II"
+```
+
+Without `--game-dir` the game folder in `settings.json`, then the Steam default, is used. Saves go to `%LOCALAPPDATA%\WorldDomination.Ultima\Two\Saves` unless `--save-dir` says otherwise.
+Keys: Esc skips the intro; D, P, C at the title; arrows move; F1 settings; Ctrl+S sound flag; Ctrl+Left/Right game speed.
+The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`.

@@ -1,10 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- A console exe for now: U2-B has no window. The MonoGame host arrives with the first playable milestone (U2-C onward). -->
-    <OutputType>Exe</OutputType>
+    <!-- A GUI exe on Windows (no console window); check mode attaches to the parent console there. -->
+    <OutputType>WinExe</OutputType>
+    <!-- Needed only by the generated P/Invoke stub for AttachConsole in check mode. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Two.Domain.csproj" />
+    <ProjectReference Include="..\Presentation\WorldDomination.Ultima.Two.Presentation.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
   </ItemGroup>
   <ItemGroup>
     <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->

@@ -1,3 +1,5 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
+
 namespace WorldDomination.Ultima.Two.Domain.Launcher;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace WorldDomination.Ultima.Two.Domain.Launcher;
 /// </summary>
 public sealed class GameSettingsService
 {
-    private readonly GameSettings _settings = new();
+    private GameSettings _settings = new();
 
     public GameSettingsService(ISettingsStore store, string? path)
     {
@@ -45,6 +47,40 @@ public sealed class GameSettingsService
 
     /// <summary>The video adapter to use: the saved one, else the default.</summary>
     public DisplayAdapter Video => DisplayAdapters.TryParse(_settings.Video, out var adapter) ? adapter : DisplayAdapters.Default;
+
+    /// <summary>The original-bug switches from the file: every bug stays faithful unless its fix is switched on.</summary>
+    public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true };
+
+    /// <summary>
+    /// Saves the fix switches next to the other settings. An existing file that could not be read is never replaced (its text would be lost); any other
+    /// failure is reported as the message to show. Comments in a hand-edited file are not kept.
+    /// </summary>
+    /// <returns>Null when saved, else why it was not.</returns>
+    public string? TrySaveBugs(ISettingsWriter writer, string? path, OriginalBugs bugs)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(bugs);
+        if (path is null)
+        {
+            return "There is no per-user settings folder on this system, so the choice cannot be kept.";
+        }
+
+        if (LoadFailed)
+        {
+            return "The settings file cannot be read; fix or delete it, then try again.";
+        }
+
+        try
+        {
+            writer.Write(path, (_settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte }).ToJson());
+            _settings = _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte };
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"The settings could not be saved: {ex.Message}";
+        }
+    }
 
     /// <summary>Precedence: <c>--game-dir</c> (this run only), then the settings file, then <paramref name="defaultDirectory"/>.</summary>
     public ResolvedGameDirectory ResolveGameDirectory(string? commandLineDirectory, Func<string> defaultDirectory)
