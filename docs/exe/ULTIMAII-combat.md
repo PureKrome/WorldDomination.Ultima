@@ -41,7 +41,7 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 2. **Spells (`C`, `M`)**: `cmd_C` (`310b`) prints the readied spell, refuses with no wand or staff, subtracts one charge and then jumps by spell number 1-8 to code that changes the dungeon level (`382a`, `3844`), searches for a target (`330c`) or sets the light timer `[26] = 0x96`. Six of the nine spells need the dungeon engine, so none is ported.
 3. **Guard kill (`72a0`)**: killing a guard (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It reads an inline file name and texts that were not reviewed; only `GuardKilled` is reported.
 4. **Fire (`F`, `35c1`)**, ship guns, and the other commands the issue lists as related are not ported.
-5. **Host wiring**: the new `MonsterTurn` and `PlayerAttack` are not yet called from the window host (`Two.Application`), so the game cannot be fought in the window. `CombatEvent` carries what the host must show.
+5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` with its direction key (the original gives up after 65536 empty polls; the host waits for a key and treats a non-direction key as giving up). The `CombatEvent` texts are not shown yet because their wording is unverified. Maps 4 and 5 ignore `A`. The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
 6. The `[2]`/`[3]` dungeon facing variables (see the overworld blockers) remain open.
 
 ## Unverified
@@ -59,3 +59,17 @@ The installed `ULTIMAII.EXE` was overwritten by mistake while this slice was wri
 | `2e09` | the miss text |
 
 Also unverified: after a resisted special the original `RET`s with `AL` left as the print routine leaves it; the port assumes it never equals one of the compared tiles. The pub gossip item (bugs row 15) and the shop counter (row 16) are in [bugs and differences](../bugs_and_differences.md).
+
+## Tower and dungeon engine: decoded as far as read, not ported
+
+Read from the listing for the next slice (all `1000:`; texts unread):
+
+- **Entry and loop.** `0873` sends `[4a] >= 4` to `27c0`: if `[26d]` is set it prints a text 0x14 times and ends the turn (`27c1-27ee`); else it prints the prompt, polls keys with a long delay (`27f2-2827`) and dispatches: north key `[26e]` = forward (`2861`), west key = turn (`2912`), east key = the other turn (`2944`), south key = step back (`2977`), space = pass (`29bc`), anything else `dispatch_command`. After the command `0a33` sends `[4a]` 5 to `115e` and 4 to `115f`; both run the dungeon monster loop (`1160-1291`), then redraw (`6000`), `consume_food(0x10)` (`12d2`) and `draw_status_panel`.
+- **Map and facing.** A dungeon or tower map is 16 levels of 16 x 16 cells in the `MAPX##` buffer: `1451` reads `base + level * 256 + y * 16 + x` (`[25]` = level, `[23]`, `[24]` = cell); the cell byte has the terrain in the high nibble and the monster number in the low nibble (`1263`, `1288`: `and 0xf0`, `or monster`). `[2]`, `[3]` are the facing step (`2920-2974` rotate it: `(dx, dy)` becomes `(dy, 0)` or `(0, -dx)`).
+- **Forward step (`2861-28cd`).** A cell ahead with a non-zero low nibble or the value `0x80` refuses; the move adds `[2]`, `[3]` to `[0]`, `[1]` (masked with 0x3f); then a random byte below the level `[25]` springs a trap: the screen is cleared, a sound, and the tools counter `[66]` decides (0 = `player_dies`, else one tool is used). Stepping back (`2977`) refuses when `[16] and 0x8f` is set.
+- **Monster loop (`1160-1308`).** Slots 31 to 1 with a non-zero tile; offsets by `152e` (signs); health below 0x0f flees; the monster moves along x then y when the target cell (`143c`, `144c`) is on its level and free (`and 0x7f` zero); the cell's monster number is moved with it. A monster on the player's cell (`1308`) strikes: 1 in 4 at most (random below 0x40), by monster number 2, 5 and 7 specials (`13ab`: `[26] = 0`; `13da`: food `[53]` - 1, death on a borrow; `1410`: `[26d]` = random and 7), otherwise the armour test (`and 7` against `[62]`, bit 7 misses) and damage `(random and 0x77) + (level * 4 and 0x77)` in BCD off `[52]`, death on a borrow.
+- **Spawn (`147f-152b`).** One free slot: x and y are `(random and 7) * 2 + 1`; the cell must be free; `[DI + 0x1b7]` takes `slot / 2`, the kind is `(random and 7)` limited by the level (`2 * kind <= level`); health `(kind * 2 + level) * 8 or 0x10`.
+- **Level changes (`3823`, `382a`, `3844`, `3381`).** `D` and `K` need `[14] and 0x20` and `[14] and 0x10` (cell flags); in a tower `D` and `K` swap roles (`3358-337e`, `3819-3820`); level 0 going up leaves through `3844` (saved position, map 0 reloaded, `PLAYER` written).
+- **Not read:** the first-person renderer (`6000` and about 1.5 KB of line routines `6078-68ed`), which sets `[14]`, `[15]`, `[16]` for the dungeon (it is the only writer of these in the dungeon, so the rules above cannot be run without it), the dungeon attack branch `2e16-2f6c` beyond what the table lists, `cmd_F` (`35c1`), `cmd_C` effects (`3224-3301`) and the `M`agic/`I`gnite/`X`it handlers.
+
+So a playable tower or dungeon needs the renderer (Presentation work with the CGA line routines) and the cell flags it computes; porting the engine without it would mean guessing `[14]`, `[15]`, `[16]`.
