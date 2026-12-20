@@ -187,6 +187,76 @@ public sealed class ShopTests
         fixture.Record[0x1d].ShouldBe((byte)expected);
     }
 
+    [Theory]
+    [InlineData(false, 0x00)]
+    [InlineData(true, 0x99)]
+    public void Armour_FullCounter_WrapsUnlessTheFixIsOn(bool fix, int expected)
+    {
+        // Arrange.
+        var fixture = Shop(Town, 40, 10);
+        fixture.Record[0x60 + 1] = 0x99;
+        var session = fixture.Talk(new OriginalBugs { FixShopCounterWrap = fix });
+
+        // Act.
+        TalkFixture.Type(session, "1Y");
+
+        // Assert.
+        fixture.Record[0x60 + 1].ShouldBe((byte)expected);
+    }
+
+    [Theory]
+    [InlineData(false, 0x00)]
+    [InlineData(true, 0x99)]
+    public void Weapons_FullCounter_WrapsUnlessTheFixIsOn(bool fix, int expected)
+    {
+        // Arrange.
+        var fixture = Shop(Town, 10, 10);
+        fixture.Record[0x40 + 1] = 0x99;
+        var session = fixture.Talk(new OriginalBugs { FixShopCounterWrap = fix });
+
+        // Act.
+        TalkFixture.Type(session, "1Y");
+
+        // Assert.
+        fixture.Record[0x40 + 1].ShouldBe((byte)expected);
+    }
+
+    [Theory]
+    [InlineData(false, 0x01)]
+    [InlineData(true, 0x99)]
+    public void ClericSpell_FullCounter_WrapsUnlessTheFixIsOn(bool fix, int expected)
+    {
+        // Arrange: 96 + 5 is 101, which keeps 01 without the fix.
+        var fixture = Shop(Village, 40, 40);
+        fixture.Record[0x11] = 1;
+        fixture.Record[0x80 + 1] = 0x96;
+        var session = fixture.Talk(new OriginalBugs { FixShopCounterWrap = fix });
+
+        // Act.
+        TalkFixture.Type(session, "1Y");
+
+        // Assert.
+        fixture.Record[0x80 + 1].ShouldBe((byte)expected);
+    }
+
+    [Theory]
+    [InlineData(false, 0x04)]
+    [InlineData(true, 0x99)]
+    public void WizardSpell_FullCounter_WrapsUnlessTheFixIsOn(bool fix, int expected)
+    {
+        // Arrange: 99 + 5 is 104, which keeps 04 without the fix.
+        var fixture = Shop(Village, 10, 40);
+        fixture.Record[0x11] = 2;
+        fixture.Record[0x80 + 1] = 0x99;
+        var session = fixture.Talk(new OriginalBugs { FixShopCounterWrap = fix });
+
+        // Act.
+        TalkFixture.Type(session, "1Y");
+
+        // Assert.
+        fixture.Record[0x80 + 1].ShouldBe((byte)expected);
+    }
+
     [Fact]
     public void Food_PaysBeforeItChecksTheGold_AfterTheYesText()
     {

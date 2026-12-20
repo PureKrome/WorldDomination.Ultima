@@ -75,11 +75,11 @@ public sealed class HelperTests
     [Fact]
     public void ShopPrice_AttributeSumIsAddedAsPlainBinary()
     {
-        // Act: 0x19 + 0x19 is 0x32 as a binary add (6 bits); decimal adjusting would give 0x38, also 6 bits, so the next case separates them.
-        var binary = ShopPrice.Of(1, 0x19, 0x19);
+        // Act: 0x09 + 0x05 is 0x0e as a binary add (4 bits); decimal adjusting would give 0x14 (5 bits).
+        var binary = ShopPrice.Of(1, 0x09, 0x05);
 
-        // Assert: item 1 and 6 bits is a count of 3, 4 * Fib(5).
-        binary.ShouldBe(((byte)0x00, (byte)0x20));
+        // Assert: item 1 and 4 bits is a count of 5, 4 * Fib(7).
+        binary.ShouldBe(((byte)0x00, (byte)0x52));
     }
 
     [Fact]
@@ -120,13 +120,13 @@ public sealed class HelperTests
         // Arrange: state [23f..244] = 0,1,2,3,4,5.
         var random = new OriginalRandom([0, 1, 2, 3, 4, 5]);
 
-        // Act: first = [240] + [243] + [244] + 1 = 1 + 4 + 5 + 1 = 11; then the state is 11,0,1,2,3,4, so the next is 0 + 3 + 4 + 1 = 8.
+        // Act: first = [240] + [243] + [244] + 1 = 1 + 4 + 5 + 1 = 11; the new byte is stored before the shift, so the state is 11,11,1,2,3,4 and the next is 11 + 3 + 4 + 1 = 19.
         byte first = random.Next();
         byte second = random.Next();
 
         // Assert.
         first.ShouldBe((byte)11);
-        second.ShouldBe((byte)8);
+        second.ShouldBe((byte)19);
     }
 
     [Fact]

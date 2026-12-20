@@ -32,4 +32,5 @@ public sealed record OriginalBugs
     /// Bugs row 17 (<c>1876</c>): when true, a female cleric (any sex byte but <c>M</c>, the rule of <c>505f</c>) is greeted as <c>SISTER</c>; when false, the greeting tests the sex byte against 1,
     /// which character creation never stores (it stores <c>M</c> or <c>F</c>), so the greeting is always <c>BROTHER</c>.
     /// </summary>
-    public bool FixClericSisterTitle { get; init; }}
+    public bool FixClericSisterTitle { get; init; }
+}
