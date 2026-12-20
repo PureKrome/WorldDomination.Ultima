@@ -171,7 +171,7 @@ address,size,name,status,port,note
 1000:2290,69,load_map_and_monsters,ported,OverworldState.TryLoad,"MAP and MON by family letter, [49] and [4a] (MapFileNames.ForLoad). A missing file is returned as an OverworldFault where DOS prints WRONG DISK and waits; the trailing get_key (22d1) is the host's."
 1000:22d5,40,FUN_1000_22d5,ported,OverworldState.TryLoadTalk,"The TLK block, same naming."
 1000:22fd,101,save_map_monsters_player,ported,OverworldState.SaveWorld,"Writes MAP, MON (era-letter names) and PLAYER; skipped while [6d] is not 0."
-1000:2362,82,read_direction,partial,TalkSession.Start,"The Direction is an argument; the key poll, the time-out and the direction words are the host"
+1000:2362,82,read_direction,partial,TalkSession.Start,"The Direction is an argument and the four direction words (23b3-23dc) are printed by the session. Not ported: the key poll (host) and the 65,536-poll time-out that prints PASS (238d) and ends through 0a30 (host)"
 1000:2392,3,blk_2392,unreviewed,,
 1000:23b9,5,blk_23b9,unreviewed,,
 1000:23c7,5,blk_23c7,unreviewed,,
@@ -454,20 +454,20 @@ address,size,name,status,port,note
 1000:506e,1,blk_506e,unreviewed,,
 1000:5079,1,blk_5079,unreviewed,,
 1000:507a,18,print_player_name,todo,,Prints the character name from the PLAYER record; becomes part of the status screens
-1000:508c,39,print_table_string,unreviewed,,
+1000:508c,39,print_table_string,partial,TalkTexts.SpellNames,"Only the entries the shops print are ported (weapons 20-27, armour 30-35, spells 37-45 as TalkTexts arrays). The general table at CS:4c60 and the out-of-range refusal (bugs row 11) belong to the status code"
 1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
-1000:50d8,12,FUN_1000_50d8,unreviewed,,
+1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
 1000:50ef,10,FUN_1000_50ef,unreviewed,,
 1000:50f9,18,draw_status_panel,unreviewed,,
 1000:5111,37,blk_5111,unreviewed,,
 1000:513c,37,blk_513c,unreviewed,,
 1000:5167,27,blk_5167,unreviewed,,
 1000:5188,29,blk_5188,unreviewed,,
-1000:51a5,11,print_bcd_pair,unreviewed,,
+1000:51a5,11,print_bcd_pair,ported,TalkSession.AppendPrice,"Two BCD bytes as four digits, no zero suppression (shop prices, priest raise)"
 1000:51b0,59,read_two_digits,ported,CharacterGeneration.Step,"Two digit keys 0-9 echoed, packed BCD"
 1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
 1000:51fd,26,set_cursor,host,,INT 10h AH=2 cursor
-1000:5217,39,random_byte,unreviewed,,
+1000:5217,39,random_byte,ported,OriginalRandom.Next,"The six-byte generator; the seed from the BIOS tick (0112-012c) is the caller's"
 1000:523e,23,FUN_1000_523e,unreviewed,,
 1000:5255,17,FUN_1000_5255,unreviewed,,
 1000:52ca,84,file_io_fcb_inline,host,,DOS FCB file access (INT 21h 0Fh 1Ah 27h 28h 10h); replaced by .NET file IO; the file names and sizes are in docs/exe/ULTIMAII.EXE.md

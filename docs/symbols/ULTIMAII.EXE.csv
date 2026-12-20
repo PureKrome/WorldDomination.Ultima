@@ -495,3 +495,4 @@
 1000:23e6,find_npc_in_target,Target [23]/[24] = position + [19]/[1a]; DI = the monster slot (31 down to 1) with a non-zero tile there; 0 when none (U2-D2)
 1000:4209,talk_tlk,cmd_T person path: object byte >= 0x80 prints TLK string (byte - 0x80); sets the quest flag [6c] for object 0x81 on destination 9 castle (U2-D2)
 1000:4249,priest_raise_hit_points,cmd_T tile 0x6c: 50 gold for +100/+200/+300 hit points by [51] (U2-D2)
+1000:50d8,sign_of_byte,AL = 0 for 0, 1 for 0x01-0x7f, 0xff for 0x80-0xff (U2-D2)
