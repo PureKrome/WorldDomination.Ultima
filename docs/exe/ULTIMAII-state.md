@@ -54,7 +54,7 @@ saved, including the ones the code uses only as scratch. The file on disk is **0
 | `0x31`-`0x32` | `0x67`-`0x68` | 2 | Never referenced | | unknown |
 | `0x33` | `0x69` | 1 | **Parked-rocket flag**: set to 1 by `L` (`3955`-`3957`) when the rocket is launched from the world map of Earth (`[6d]==0` and `[4a]==0`), together with the launch position in `[6a]`,`[6b]` and an immediate save (`395a`); cleared at `39e0` when the player lands back on Earth. While set, map byte `0x50` (twice the rocket avatar value `0x28`, see `[13]`) is stamped at `[6a]`,`[6b]` every time a map loads (`0832`-`084a`, `2453`-`246f`, `3878`-`3894`) | `0832`, `3955`-`395a`, `39e0`, `39f4` | confirmed (code) |
 | `0x34`-`0x35` | `0x6a`-`0x6b` | 2 | **Parked-rocket x, y** (binary map coordinates) | `0839`-`0842`, `394c`, `3952` | confirmed (code) |
-| `0x36` | `0x6c` | 1 | Quest flag: set to 1 by `U` (`4243`) only when `[6d]==9` (the ninth destination) **and** `[4a]==3` (a castle) **and** the object byte at `[DI+0x1d7]` is `0x81` (`422b`-`423f`); read at `3d17` (the `EARN THE RING` check: with the flag clear the player is told `EARN THE RING!`, with it set `THE RING IS YOURS!`) | `3d17`, `422b`-`4243` | confirmed (code); the quest name is the text's |
+| `0x36` | `0x6c` | 1 | Quest flag: set to 1 by `T` talk (`4243`, inside `cmd_T`; `U` starts at `42f1`) only when `[6d]==9` (the ninth destination) **and** `[4a]==3` (a castle) **and** the object byte at `[DI+0x1d7]` is `0x81` (`422b`-`423f`); read at `3d17` (the `EARN THE RING` check: with the flag clear the player is told `EARN THE RING!`, with it set `THE RING IS YOURS!`) | `3d17`, `422b`-`4243` | confirmed (code); the quest name is the text's |
 | `0x37` | `0x6d` | 1 | **Destination number**, 0 = `EARTH`. Chosen on the orbit screen (`70b3`: the index 0-9 of the entry of the 10 x 3-byte table at `CS:0x7012`/`0x701c`/`0x7026` that equals the three flight-position bytes `[4ca]`-`[4cc]` (how those are produced was not traced); `70ab` stores `0xa` when nothing matches = `YOU ARE IN DEEP SPACE`). Copied to `[49]` at `723b` for the `G` file family (`MAPG##`, `MONG##`, `TLKG##`, letter patched by `720b`). Every writer of `PLAYER` is skipped while it is non-zero (`22fd`, `2453`, `3878`), so **a non-zero value is never saved**; `Q` refuses with `ONLY ON EARTH!` (`3dfa`) | `22fd`, `2453`, `3878`, `3dfa`, `70b3`, `7235`-`723b` | confirmed (code) |
 | `0x38` | `0x6e` | 1 | Position index of the **moving era gate**: `0, 2, 4, 6` (advanced by 2 and masked with 7 at `2749`-`2756`). `/2` is also the destination era after stepping on it (`26b7`-`26c6`: if it is `>=` the current era `[49]` it is incremented, so the gate never leads to the current era) | `26b7`-`26c6`, `2749`-`2756`, `26d6` | confirmed (code) |
 | `0x39` | `0x6f` | 1 | Turns until the gate moves: decremented by `26f9` once per turn on the world map (`[4a]==0`, `[6d]==0`, called from `0c30`); the gate moves when it reaches 0 and the counter is reloaded with 8 (`2744`-`2746`). A fresh record holds 0, which wraps to `0xff` on the first decrement, so the first move comes after 255 turns | `0c30`, `2701`-`2708`, `2744`-`2746` | confirmed (save) |
@@ -167,7 +167,7 @@ The real `PLAYER` is 0x180 (384) bytes; the record is the first 0x100. Evidence 
 | 0 | n/a | n/a | `3866`, `244d`, `71fb`, `7235` | restored from `[5a]`/`[5b]` | the era's world map; `Q` needs it (`3ddd`) |
 | 1 | 5 | `-VILLAGE` | `3436` | (31, 62) | `[12]=4` after entry |
 | 2 | 6 | `-TOWN` | `346b` | (31, 62) | same |
-| 3 | 8 | `-CASTLE` | `34db` | (31, 62) | `U` sets `[6c]` only here (`4235`) |
+| 3 | 8 | `-CASTLE` | `34db` | (31, 62) | `T` (talk) sets `[6c]` only here (`4235`) |
 | 4 | 7 | `-TOWER` | `34ac` | (5, 5) with `[25]` = level 0 | `D` descends here and in 5 (`3358`-`3361`); `[4a]>=4` takes the dungeon path in `A`, `G`, `0876` |
 | 5 | 9 | `-DUNGEON` | `351c` | (5, 5) with `[25]` = level 0 | as 4 |
 | (none) | 10 | `-THE SIGN READS:` + the era text | n/a | stays on the world map | prints text only |
@@ -213,7 +213,7 @@ Per-field verdicts (CONFIRMED / CORRECTED / STILL UNKNOWN). "Save" = a non-zero 
 | `0x31`-`0x32` | unreferenced | STILL UNKNOWN | zero |
 | `0x33` | Parked-rocket flag | CORRECTED (was "vehicle", inferred): set only by the rocket launch, cleared on landing on Earth | code (save holds 0) |
 | `0x34`-`0x35` | Parked-rocket x, y | CORRECTED (as above) | code |
-| `0x36` | Quest flag | CORRECTED: needs `[6d]==9` as well as `[4a]==3` and object `0x81` | code (save holds 0) |
+| `0x36` | Quest flag | CORRECTED: needs `[6d]==9` as well as `[4a]==3` and object `0x81`; set by `T`, not `U` (see [the talk doc](ULTIMAII-talk.md)) | code (save holds 0) |
 | `0x37` | Destination number, 0 = EARTH | CONFIRMED; a non-zero value is never written to disk | code (save holds 0) |
 | `0x38` | Era-gate position (0, 2, 4, 6) | CONFIRMED (code); name "gate" inferred from behaviour | code (save holds 0) |
 | `0x39` | Turns until the gate moves | CORRECTED (was "countdown of 8"): reload value is 8, but a fresh 0 wraps to 255 first | save + code |

@@ -21,4 +21,15 @@ public sealed record OriginalBugs
     /// Bugs row 9 (<c>5995</c>): when true, Backspace in the name clears name byte 0 too; when false, byte 0 keeps the first letter of the earlier attempt.
     /// </summary>
     public bool FixNameFirstByte { get; init; }
-}
+
+    /// <summary>
+    /// Bugs row 16 (<c>181a</c>, <c>19a4</c>, <c>1abb</c>, <c>1e44</c>, <c>1f6a</c>): when true, a shop purchase leaves a counter (food hundreds, armour, weapons, spell charges) at 99 when
+    /// it is full; when false, the decimal add drops its carry and 99 wraps to 00 (or 04 for five spell charges).
+    /// </summary>
+    public bool FixShopCounterWrap { get; init; }
+
+    /// <summary>
+    /// Bugs row 17 (<c>1876</c>): when true, a female cleric (any sex byte but <c>M</c>, the rule of <c>505f</c>) is greeted as <c>SISTER</c>; when false, the greeting tests the sex byte against 1,
+    /// which character creation never stores (it stores <c>M</c> or <c>F</c>), so the greeting is always <c>BROTHER</c>.
+    /// </summary>
+    public bool FixClericSisterTitle { get; init; }}

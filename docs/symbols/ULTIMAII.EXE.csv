@@ -477,3 +477,21 @@
 1000:5ced,tone_speaker,PC speaker tone: PIT ports 43h/42h and gate on port 61h; BX=divisor CX=count; called from 5f63 and 5f88
 1000:5e56,sound_sweep_a,Undecoded sound sweep (skipped when [54d]!=0); no direct caller found
 1000:5f0d,sound_sweep_b,Undecoded second sound effect (skipped when [54d]!=0); no direct caller found
+1000:154e,print_talk_string,SI = AL; prints string n of the TLK buffer at [476] (n-th string after the leading NUL); falls into the 155d scan with ES=DS (U2-D2)
+1000:155d,print_cs_string,Skips to the SI-th NUL from DI in the code segment (DI = [27]) and prints the string after it; tables start with a NUL so SI = index + 1 (U2-D2)
+1000:1590,shop_dispatch,Picks the shop from the player quadrant ([0],[1] against 0x20) and [4a] = 2 (town) or not; reached from cmd_T when the tile two steps away is 0x68 (U2-D2)
+1000:15e4,shop_pub,Town south-west: 1-BUY (5 gold; gossip 1 always) 2-TIP (gossip [25]) (U2-D2)
+1000:1799,shop_food,North-east outside towns: FOOD +100 per purchase at the shop_price(3) price (U2-D2)
+1000:1841,shop_cleric,South-east outside towns: clerics only; spells 1-6 charges +5 (U2-D2)
+1000:19af,shop_wizard,South-west outside towns: wizards only; spells 1-6 map to 1-3 and 7-9; charges +5 (U2-D2)
+1000:1ae0,shop_hint,North-west outside towns: pays digit * 100 gold for clue entry digit (U2-D2)
+1000:1d1d,shop_armour,Town north-east: armour 1-6 at shop_price(2n); count +1 (U2-D2)
+1000:1e4f,shop_weapons,Town north-west: weapons 1-8 at shop_price(n); count +1 (U2-D2)
+1000:1f75,shop_transport,Town south-east: pays shop_price(4) and sets the avatar [13] to 0x22 (U2-D2)
+1000:2028,read_digit,Waits for a key 0-9; echoes it and a new line; returns the digit and ZF for 0 (U2-D2)
+1000:2052,pay_gold,Subtracts BCD [27]:[28] from gold [58]:[59]; on a borrow restores gold; prints YOU DONT HAVE THAT MUCH! and ends the command through 0a30 (U2-D2)
+1000:20ab,shop_price,Price of item AL into [27]:[28]: 4 * Fib(n + 8 - bitlength([50]+[4e]) + 2) in BCD (U2-D2)
+1000:2362,read_direction,Reads a direction key (codes [26e]-[271]) into [19]/[1a]; ends the command through 0a30 after 65536 empty polls (U2-D2)
+1000:23e6,find_npc_in_target,Target [23]/[24] = position + [19]/[1a]; DI = the monster slot (31 down to 1) with a non-zero tile there; 0 when none (U2-D2)
+1000:4209,talk_tlk,cmd_T person path: object byte >= 0x80 prints TLK string (byte - 0x80); sets the quest flag [6c] for object 0x81 on destination 9 castle (U2-D2)
+1000:4249,priest_raise_hit_points,cmd_T tile 0x6c: 50 gold for +100/+200/+300 hit points by [51] (U2-D2)
