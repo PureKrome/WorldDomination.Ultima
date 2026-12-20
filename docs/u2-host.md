@@ -46,12 +46,11 @@ No file of Ultima I's was edited and none was copied.
 - `PLAYER` lives in the save folder only. A save folder without one is answered with a blank record so `C` can create a character (`SaveFolderPlayerFile`); the shipped `PLAYER` is never taken for the player's.
 - The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
-- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift` and `fixNameFirstByte` in `settings.json`, both default off (faithful). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
+- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap` and `fixClericSisterTitle` in `settings.json`, both default off (faithful). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
 
 ## What is not done (stated, not hidden)
 
 - Only the four step commands work in the world; the other 22 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).
-=======
 - The animated tiles 0 and 23 (`4afc`) do not rotate yet. `4ae6` (four calls) and `4af1` are called at `0887-0893` and `08ea-08f6` in the overworld idle loop, around `delay_loop` `0711` and the `get_key` poll `08c8-08d4`; the animation is ported with that loop (U2-D rest).
 - The text under the map view (rows 20-24) is empty except for the death text ` IS DEAD!`, whose cursor position is a guess (docs/bugs_and_differences.md, D17 and D20).
 - Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.

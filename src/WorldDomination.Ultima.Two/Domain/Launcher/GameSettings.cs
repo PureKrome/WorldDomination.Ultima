@@ -25,6 +25,14 @@ public sealed record GameSettings
     [JsonPropertyName("fixNameFirstByte")]
     public bool? FixNameFirstByte { get; init; }
 
+    /// <summary>Fix switch for bugs row 16 (a full shop counter wraps); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixShopCounterWrap")]
+    public bool? FixShopCounterWrap { get; init; }
+
+    /// <summary>Fix switch for bugs row 17 (a female cleric is greeted as BROTHER); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixClericSisterTitle")]
+    public bool? FixClericSisterTitle { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {
