@@ -43,19 +43,18 @@ if ($b.Length -lt $base + $limit) { throw "$Exe is too short ($($b.Length) bytes
 # Paths are compared as given and with junctions and symbolic links in their existing folders resolved to the real location.
 function Get-RealPath([string]$Path) {
     $full = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path))
-    $tail = @()
-    $probe = $full
-    while ($probe -and -not (Test-Path -LiteralPath $probe)) {
-        $tail = , (Split-Path -Leaf $probe) + $tail
-        $probe = Split-Path -Parent $probe
+    $root = [IO.Path]::GetPathRoot($full)
+    $current = $root
+    $parts = $full.Substring($root.Length).Split([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) | Where-Object { $_ }
+    $missing = $false
+    foreach ($part in $parts) {
+        $current = [IO.Path]::Combine($current, $part)
+        if ($missing -or -not (Test-Path -LiteralPath $current)) { $missing = $true; continue }
+        # Resolve every existing component, so a link in the middle of the path is followed too.
+        $target = (Get-Item -LiteralPath $current -Force).ResolveLinkTarget($true)
+        if ($target) { $current = $target.FullName }
     }
-    if ($probe) {
-        $item = Get-Item -LiteralPath $probe -Force
-        $target = $item.ResolveLinkTarget($true)
-        $real = if ($target) { $target.FullName } else { $item.FullName }
-        return [IO.Path]::GetFullPath([IO.Path]::Combine($real, ($tail -join [IO.Path]::DirectorySeparatorChar)))
-    }
-    return $full
+    return $current
 }
 $sep = [IO.Path]::DirectorySeparatorChar
 $gameRoots = @([IO.Path]::GetFullPath($GameDir), (Get-RealPath $GameDir)) | ForEach-Object { $_.TrimEnd($sep, [IO.Path]::AltDirectorySeparatorChar) } | Select-Object -Unique
