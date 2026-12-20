@@ -61,6 +61,59 @@ public sealed class GameSettingsBugsTests : IDisposable
     }
 
     [Fact]
+    public void Bugs_ShopAndClericFixes_AreRead()
+    {
+        // Arrange.
+        var service = new GameSettingsService(new Store("{ \"fixShopCounterWrap\": true, \"fixClericSisterTitle\": true }"), "settings.json");
+
+        // Act.
+        var bugs = service.Bugs;
+
+        // Assert.
+        bugs.FixShopCounterWrap.ShouldBeTrue();
+        bugs.FixClericSisterTitle.ShouldBeTrue();
+        bugs.FixRaceShift.ShouldBeFalse();
+        bugs.FixNameFirstByte.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void TrySaveBugs_EverySwitch_RoundTripsThroughTheFile()
+    {
+        // Arrange.
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true };
+
+        // Act.
+        string? problem = service.TrySaveBugs(store, "settings.json", chosen);
+        var reread = new GameSettingsService(new Store(store.Written), "settings.json");
+
+        // Assert.
+        problem.ShouldBeNull();
+        store.Written.ShouldNotBeNull().ShouldContain("fixShopCounterWrap");
+        store.Written.ShouldNotBeNull().ShouldContain("fixClericSisterTitle");
+        reread.Bugs.ShouldBe(chosen);
+    }
+
+    [Fact]
+    public void TrySaveBugs_OnlyShopCounter_LeavesTheOtherThreeOff()
+    {
+        // Arrange.
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        // Act.
+        service.TrySaveBugs(store, "settings.json", new OriginalBugs { FixShopCounterWrap = true });
+        var reread = new GameSettingsService(new Store(store.Written), "settings.json").Bugs;
+
+        // Assert.
+        reread.FixShopCounterWrap.ShouldBeTrue();
+        reread.FixClericSisterTitle.ShouldBeFalse();
+        reread.FixRaceShift.ShouldBeFalse();
+        reread.FixNameFirstByte.ShouldBeFalse();
+    }
+
+    [Fact]
     public void TrySaveBugs_NoSettingsFolderOnThisSystem_SaysSo()
     {
         // Arrange.

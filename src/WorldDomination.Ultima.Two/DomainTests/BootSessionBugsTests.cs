@@ -20,11 +20,12 @@ public sealed class BootSessionBugsTests
     public void Bugs_ChangedBeforeCreation_ReachTheNextCharacterForm()
     {
         // Arrange: ESC to the title, then C opens the form. Wrong keys at TYPE (bugs row 8) shift the race byte unless FixRaceShift is on.
-        var shifted = RaceByteAfterWrongTypeKey(new OriginalBugs());
-        var fixedRace = RaceByteAfterWrongTypeKey(new OriginalBugs { FixRaceShift = true });
+        byte shifted = RaceByteAfterWrongTypeKey(new OriginalBugs());
+        byte fixedRace = RaceByteAfterWrongTypeKey(new OriginalBugs { FixRaceShift = true });
 
         // Assert.
-        fixedRace.ShouldNotBe(shifted);
+        shifted.ShouldBe(unchecked((byte)(1 - (2 * 0x31)))); // Faithful: each of the two wrong keys subtracts 0x31 again.
+        fixedRace.ShouldBe((byte)1);
     }
 
     private static byte RaceByteAfterWrongTypeKey(OriginalBugs bugs)

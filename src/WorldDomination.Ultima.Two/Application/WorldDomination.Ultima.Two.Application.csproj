@@ -9,6 +9,7 @@
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Two.Domain.csproj" />
     <ProjectReference Include="..\Presentation\WorldDomination.Ultima.Two.Presentation.csproj" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" />
+    <InternalsVisibleTo Include="WorldDomination.Ultima.Two.PresentationTests" />
   </ItemGroup>
   <ItemGroup>
     <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->

@@ -8,7 +8,7 @@ reused, what is new and how it was checked.
 
 | Project | What |
 |---|---|
-| `Two/Domain` (existing) | Rules and data. Gains the two fix switches in `settings.json` (`GameSettings.FixRaceShift`, `FixNameFirstByte`), `GameSettingsService.Bugs`/`TrySaveBugs`, `ISettingsWriter`, and a settable `BootSession.Bugs`. |
+| `Two/Domain` (existing) | Rules and data. Gains the four fix switches in `settings.json` (`GameSettings.FixRaceShift`, `FixNameFirstByte`, `FixShopCounterWrap`, `FixClericSisterTitle`), `GameSettingsService.Bugs`/`TrySaveBugs`, `ISettingsWriter`, and a settable `BootSession.Bugs`. |
 | `Two/Presentation` (new, portable, tested) | Everything the window needs that is not a window: `CgaVideo` (mode 4 memory), `TileSet`, `ScreenComposer` (40 x 25 text and CGA frame), `KeyReader` (`get_key`), `GameSession` (flow, pace, overworld), `SettingsScreen`, `SaveFolderPlayerFile`, `SaveOverlayStore`. |
 | `Two/Application` (now a MonoGame `WinExe`) | `Program` (arguments, `--check` unchanged), `GameStart`, `UltimaTwoGame` (window, key mapping, 4:3 letterbox). Only this project references MonoGame. |
 | `Launcher` | `UltimaTwoGame` (check and start), the catalog entry is playable, `UltimaTwoRow` shows it. |
@@ -46,7 +46,7 @@ No file of Ultima I's was edited and none was copied.
 - `PLAYER` lives in the save folder only. A save folder without one is answered with a blank record so `C` can create a character (`SaveFolderPlayerFile`); the shipped `PLAYER` is never taken for the player's.
 - The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
-- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap` and `fixClericSisterTitle` in `settings.json`, both default off (faithful). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
+- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap` and `fixClericSisterTitle` in `settings.json`; all four default to off, which is the faithful original behaviour (the fix is off). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
 
 ## What is not done (stated, not hidden)
 
