@@ -95,73 +95,73 @@ address,size,name,status,port,note
 1000:1451,46,FUN_1000_1451,unreviewed,,
 1000:147f,175,FUN_1000_147f,unreviewed,,
 1000:152e,32,FUN_1000_152e,unreviewed,,
-1000:154e,14,FUN_1000_154e,unreviewed,,
-1000:155d,37,FUN_1000_155d,unreviewed,,
-1000:1590,85,FUN_1000_1590,unreviewed,,
-1000:160e,35,blk_160e,unreviewed,,
-1000:1647,9,blk_1647,unreviewed,,
-1000:1664,41,blk_1664,unreviewed,,
-1000:16a0,28,blk_16a0,unreviewed,,
-1000:1799,4,print_inline_text,unreviewed,,
-1000:17b2,22,blk_17b2,unreviewed,,
-1000:17dd,18,blk_17dd,unreviewed,,
-1000:17ef,3,blk_17ef,unreviewed,,
-1000:1817,16,blk_1817,unreviewed,,
-1000:183e,3,blk_183e,unreviewed,,
-1000:1841,18,FUN_1000_1841,unreviewed,,
-1000:1866,3,blk_1866,unreviewed,,
-1000:1876,13,blk_1876,unreviewed,,
-1000:1889,2,blk_1889,unreviewed,,
-1000:1897,6,blk_1897,unreviewed,,
-1000:18e3,14,blk_18e3,unreviewed,,
-1000:190c,3,blk_190c,unreviewed,,
-1000:190f,6,FUN_1000_190f,unreviewed,,
-1000:191b,12,blk_191b,unreviewed,,
-1000:192e,23,blk_192e,unreviewed,,
-1000:1954,18,blk_1954,unreviewed,,
-1000:197b,3,blk_197b,unreviewed,,
-1000:1995,26,blk_1995,unreviewed,,
-1000:19af,18,FUN_1000_19af,unreviewed,,
-1000:19d4,3,blk_19d4,unreviewed,,
-1000:1a2e,11,blk_1a2e,unreviewed,,
-1000:1a3a,3,print_inline_text,unreviewed,,
-1000:1a4c,3,blk_1a4c,unreviewed,,
-1000:1a4f,13,FUN_1000_1a4f,unreviewed,,
-1000:1a62,12,blk_1a62,unreviewed,,
-1000:1a75,23,blk_1a75,unreviewed,,
-1000:1a9b,18,blk_1a9b,unreviewed,,
-1000:1aae,2,blk_1aae,unreviewed,,
-1000:1ab8,26,blk_1ab8,unreviewed,,
-1000:1add,3,blk_1add,unreviewed,,
-1000:1ae0,4,print_inline_text,unreviewed,,
-1000:1b3c,46,blk_1b3c,unreviewed,,
-1000:1d1d,4,print_inline_text,unreviewed,,
-1000:1d83,14,blk_1d83,unreviewed,,
-1000:1daa,3,blk_1daa,unreviewed,,
-1000:1dad,6,FUN_1000_1dad,unreviewed,,
-1000:1dbd,12,blk_1dbd,unreviewed,,
-1000:1dd8,25,blk_1dd8,unreviewed,,
-1000:1e01,36,blk_1e01,unreviewed,,
-1000:1e28,3,blk_1e28,unreviewed,,
-1000:1e38,23,blk_1e38,unreviewed,,
-1000:1e4f,4,print_inline_text,unreviewed,,
-1000:1ea9,14,blk_1ea9,unreviewed,,
-1000:1ed0,3,blk_1ed0,unreviewed,,
-1000:1ed3,6,FUN_1000_1ed3,unreviewed,,
-1000:1ee5,12,blk_1ee5,unreviewed,,
-1000:1f00,23,blk_1f00,unreviewed,,
-1000:1f27,36,blk_1f27,unreviewed,,
-1000:1f4e,3,blk_1f4e,unreviewed,,
-1000:1f5e,23,blk_1f5e,unreviewed,,
-1000:1f75,4,print_inline_text,unreviewed,,
-1000:1fad,22,blk_1fad,unreviewed,,
-1000:1fd9,31,blk_1fd9,unreviewed,,
-1000:2004,3,blk_2004,unreviewed,,
-1000:201c,8,blk_201c,unreviewed,,
-1000:2028,42,FUN_1000_2028,unreviewed,,
-1000:2052,61,FUN_1000_2052,unreviewed,,
+1000:154e,14,print_talk_string,ported,TlkText.TryGet,"TLK string n; n = 0 and strings without a terminator inside 0x100 bytes are refused (D18)"
+1000:155d,37,print_cs_string,ported,TalkTexts.Gossip and Clues,"The gossip and clue tables as arrays; SI = index + 1 is the array index"
+1000:1590,85,shop_dispatch,ported,TalkSession.Start,"Quadrant and [4a] choice"
+1000:160e,35,blk_160e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1647,9,blk_1647,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1664,41,blk_1664,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:16a0,28,blk_16a0,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1799,4,shop_food,ported,TalkSession,"Food; the +1 wraps at 99 (bugs row 16)"
+1000:17b2,22,blk_17b2,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:17dd,18,blk_17dd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:17ef,3,blk_17ef,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1817,16,blk_1817,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:183e,3,blk_183e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1841,18,shop_cleric,ported,TalkSession,"Cleric spells; the SISTER text test is bugs row 17"
+1000:1866,3,blk_1866,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1876,13,blk_1876,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1889,2,blk_1889,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1897,6,blk_1897,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:18e3,14,blk_18e3,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:190c,3,blk_190c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:190f,6,FUN_1000_190f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:191b,12,blk_191b,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:192e,23,blk_192e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1954,18,blk_1954,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:197b,3,blk_197b,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1995,26,blk_1995,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:19af,18,shop_wizard,ported,TalkSession,"Wizard spells"
+1000:19d4,3,blk_19d4,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a2e,11,blk_1a2e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a3a,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a4c,3,blk_1a4c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a4f,13,FUN_1000_1a4f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a62,12,blk_1a62,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a75,23,blk_1a75,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1a9b,18,blk_1a9b,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1aae,2,blk_1aae,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1ab8,26,blk_1ab8,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1add,3,blk_1add,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1ae0,4,shop_hint,ported,TalkSession,"Hint seller"
+1000:1b3c,46,blk_1b3c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1d1d,4,shop_armour,ported,TalkSession,"Armour"
+1000:1d83,14,blk_1d83,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1daa,3,blk_1daa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1dad,6,FUN_1000_1dad,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1dbd,12,blk_1dbd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1dd8,25,blk_1dd8,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1e01,36,blk_1e01,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1e28,3,blk_1e28,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1e38,23,blk_1e38,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1e4f,4,shop_weapons,ported,TalkSession,"Weapons"
+1000:1ea9,14,blk_1ea9,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1ed0,3,blk_1ed0,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1ed3,6,FUN_1000_1ed3,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1ee5,12,blk_1ee5,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1f00,23,blk_1f00,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1f27,36,blk_1f27,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1f4e,3,blk_1f4e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1f5e,23,blk_1f5e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1f75,4,shop_transport,ported,TalkSession,"Transport (avatar 0x22)"
+1000:1fad,22,blk_1fad,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:1fd9,31,blk_1fd9,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:2004,3,blk_2004,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:201c,8,blk_201c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:2028,42,read_digit,ported,TalkSession.Answer,"The digit prompt; the keyboard poll is the host"
+1000:2052,61,pay_gold,ported,Gold.TryPay,"BCD subtraction, restore and abort"
 1000:20a4,3,blk_20a4,unreviewed,,
-1000:20ab,119,FUN_1000_20ab,unreviewed,,
+1000:20ab,119,shop_price,ported,ShopPrice.Of,"4 * Fib(k + 2), BCD"
 1000:2122,119,FUN_1000_2122,unreviewed,,
 1000:2199,101,FUN_1000_2199,unreviewed,,
 1000:2201,116,FUN_1000_2201,unreviewed,,
@@ -171,13 +171,13 @@ address,size,name,status,port,note
 1000:2290,69,load_map_and_monsters,ported,OverworldState.TryLoad,"MAP and MON by family letter, [49] and [4a] (MapFileNames.ForLoad). A missing file is returned as an OverworldFault where DOS prints WRONG DISK and waits; the trailing get_key (22d1) is the host's."
 1000:22d5,40,FUN_1000_22d5,ported,OverworldState.TryLoadTalk,"The TLK block, same naming."
 1000:22fd,101,save_map_monsters_player,ported,OverworldState.SaveWorld,"Writes MAP, MON (era-letter names) and PLAYER; skipped while [6d] is not 0."
-1000:2362,82,FUN_1000_2362,unreviewed,,
+1000:2362,82,read_direction,partial,TalkSession.Start,"The Direction is an argument and the four direction words (23b3-23dc) are printed by the session. Not ported: the key poll (host) and the 65,536-poll time-out that prints PASS (238d) and ends through 0a30 (host)"
 1000:2392,3,blk_2392,unreviewed,,
 1000:23b9,5,blk_23b9,unreviewed,,
 1000:23c7,5,blk_23c7,unreviewed,,
 1000:23d4,5,blk_23d4,unreviewed,,
 1000:23e1,5,blk_23e1,unreviewed,,
-1000:23e6,61,FUN_1000_23e6,unreviewed,,
+1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1"
 1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
 1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
 1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe and the 523e visual are not; the sound 5ef2 is StepEffects.
@@ -379,22 +379,22 @@ address,size,name,status,port,note
 1000:400b,25,blk_400b,unreviewed,,
 1000:4024,4,print_inline_text,unreviewed,,
 1000:4037,25,blk_4037,unreviewed,,
-1000:4050,3,cmd_T_transact,unreviewed,,
-1000:405d,153,blk_405d,unreviewed,,
-1000:40a6,3,print_inline_text,unreviewed,,
-1000:40bd,3,blk_40bd,unreviewed,,
-1000:4101,3,blk_4101,unreviewed,,
-1000:4125,3,blk_4125,unreviewed,,
-1000:4158,3,blk_4158,unreviewed,,
-1000:4181,3,blk_4181,unreviewed,,
-1000:41a3,3,blk_41a3,unreviewed,,
-1000:41d2,3,blk_41d2,unreviewed,,
-1000:4203,3,blk_4203,unreviewed,,
-1000:4209,64,FUN_1000_4209,unreviewed,,
-1000:4249,4,print_inline_text,unreviewed,,
-1000:425f,6,blk_425f,unreviewed,,
-1000:4281,16,blk_4281,unreviewed,,
-1000:42aa,71,blk_42aa,unreviewed,,
+1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches; the Time Lords have no evidence (docs/exe/ULTIMAII-talk.md)"
+1000:405d,153,blk_405d,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:40a6,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:40bd,3,blk_40bd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4101,3,blk_4101,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4125,3,blk_4125,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4158,3,blk_4158,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4181,3,blk_4181,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:41a3,3,blk_41a3,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:41d2,3,blk_41d2,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4203,3,blk_4203,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4209,64,talk_tlk,ported,TalkSession.Start,"TLK talk and the [6c] quest flag; the delay is the host"
+1000:4249,4,priest_raise_hit_points,ported,TalkSession.Start,"Tile 0x6c"
+1000:425f,6,blk_425f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:4281,16,blk_4281,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
+1000:42aa,71,blk_42aa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:42f1,3,cmd_U_unlock,unreviewed,,
 1000:4306,79,blk_4306,unreviewed,,
 1000:4323,3,blk_4323,unreviewed,,
@@ -454,20 +454,20 @@ address,size,name,status,port,note
 1000:506e,1,blk_506e,unreviewed,,
 1000:5079,1,blk_5079,unreviewed,,
 1000:507a,18,print_player_name,todo,,Prints the character name from the PLAYER record; becomes part of the status screens
-1000:508c,39,print_table_string,unreviewed,,
+1000:508c,39,print_table_string,partial,TalkTexts.SpellNames,"Only the entries the shops print are ported (weapons 20-27, armour 30-35, spells 37-45 as TalkTexts arrays). The general table at CS:4c60 and the out-of-range refusal (bugs row 11) belong to the status code"
 1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
-1000:50d8,12,FUN_1000_50d8,unreviewed,,
+1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
 1000:50ef,10,FUN_1000_50ef,unreviewed,,
 1000:50f9,18,draw_status_panel,unreviewed,,
 1000:5111,37,blk_5111,unreviewed,,
 1000:513c,37,blk_513c,unreviewed,,
 1000:5167,27,blk_5167,unreviewed,,
 1000:5188,29,blk_5188,unreviewed,,
-1000:51a5,11,print_bcd_pair,unreviewed,,
+1000:51a5,11,print_bcd_pair,ported,TalkSession.AppendPrice,"Two BCD bytes as four digits, no zero suppression (shop prices, priest raise)"
 1000:51b0,59,read_two_digits,ported,CharacterGeneration.Step,"Two digit keys 0-9 echoed, packed BCD"
 1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
 1000:51fd,26,set_cursor,host,,INT 10h AH=2 cursor
-1000:5217,39,random_byte,unreviewed,,
+1000:5217,39,random_byte,ported,OriginalRandom.Next,"The six-byte generator; the seed from the BIOS tick (0112-012c) is the caller's"
 1000:523e,23,FUN_1000_523e,unreviewed,,
 1000:5255,17,FUN_1000_5255,unreviewed,,
 1000:52ca,84,file_io_fcb_inline,host,,DOS FCB file access (INT 21h 0Fh 1Ah 27h 28h 10h); replaced by .NET file IO; the file names and sizes are in docs/exe/ULTIMAII.EXE.md
