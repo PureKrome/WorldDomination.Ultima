@@ -1,7 +1,7 @@
 namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
-/// The glyph for a character code the game prints with INT 10h <c>AH=9</c>. Ordinary text uses the same 8 x 14 Consolas masks as Ultima I (U1-19), so the port has one text look; BEL
+/// The glyph for a character code the game prints with INT 10h <c>AH=9</c>. Ordinary text uses the project-wide 8 x 14 Consolas masks (accepted decision U1-19), so every port has one text look; BEL
 /// (<c>0x07</c>), which the BIOS draws as a bullet and which the invalid-stat screen prints (docs/exe/ULTIMAII-boot.md, row 5), is the IBM PC bitmap.
 /// </summary>
 public static class ScreenFont

@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Boot;
 
 /// <summary>
 /// The wall-clock length of the intro and demo rounds, calibrated to the Steam DOSBox setting (<c>cycles=500</c> in <c>dosboxULTIMA2.conf</c>: 500,000
-/// instructions per second, 2 µs each), the same rule the Ultima I port uses (docs/bugs_and_differences.md, rows 5, D5 and D9). The counts are tallied by hand from
+/// instructions per second, 2 µs each), the project-wide timing rule (docs/bugs_and_differences.md, rows 5, D5 and D9). The counts are tallied by hand from
 /// the listing, counting the game's own instructions only and an <c>INT</c> as one; the pace is therefore an approximation, recorded as difference D13.
 /// </summary>
 public static class BootTiming

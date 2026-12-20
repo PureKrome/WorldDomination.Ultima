@@ -22,6 +22,8 @@ public sealed class GameStartTests : IDisposable
 
         // Assert.
         start.Session.IsUnavailable.ShouldBeTrue();
+        Directory.Exists(Path.Combine(game, "saves")).ShouldBeFalse();
+        Directory.GetFileSystemEntries(game).ShouldBeEmpty();
         Enumerable.Range(0, 25).Count(row => RowInk(start, row)).ShouldBeGreaterThan(2);
     }
 
@@ -36,6 +38,7 @@ public sealed class GameStartTests : IDisposable
 
         // Assert.
         start.Session.IsUnavailable.ShouldBeTrue();
+        Enumerable.Range(0, 25).Count(row => RowInk(start, row)).ShouldBeGreaterThan(2);
     }
 
     private static bool RowInk(GameStart start, int row) =>

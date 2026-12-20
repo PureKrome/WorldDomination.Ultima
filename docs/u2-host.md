@@ -17,15 +17,15 @@ reused, what is new and how it was checked.
 
 | Piece | Decision |
 |---|---|
-| Ultima I rules and code (`OutSession`, `OutRecord`, `OutMap`, `GameRunner`, `FrameComposer`, `InputRouter`, ...) | **Not used.** They carry Ultima I behaviour. |
-| `ConsolasGlyphSource` (the 8 x 14 Consolas glyph table of U1-19) | **Own copy in Two** (`Presentation/ConsolasGlyphSource.Masks.cs`, namespace `WorldDomination.Ultima.Two.Presentation`). Owner rule (PR #215, 2026-12-20): Ultima II references nothing from Ultima I, and the same will hold for Ultima III and IV, so there is no link, project reference or shared namespace. The table is generated data (the recipe is in its header), written out again here; no Ultima I code is used. |
-| `CellCanvas`, `PixelBuffer`, `IGlyphSource`, `FrameLayout` | **Not reused.** They are tied to Ultima I's 640 x 400 frame and `PixelBuffer.CellSize`; the Ultima II frame is a single 320 x 200 buffer. Rewritten small (`ScreenComposer`, 110 lines). |
-| `PcSpeakerQueue`, `MonoGameSpeakerSink` | **Not used.** Sound is U2-G; `OutSounds` is Ultima I's table. `KeyReader.SoundOff` keeps `[54d]` for it. |
-| `GameClock`, `SdlNative`, `SdlHostDialogs`, `HostKey`, `MonoGameKeyMap` | **Not reused.** The two-key sets differ (BIOS keys, not Windows virtual keys), a message box is replaced by an in-window screen, and the clock is a frame time. |
+| Other games' rules and code | **Not used.** Ultima II references no other game. |
+| `ConsolasGlyphSource` (the 8 x 14 glyph masks of the project-wide Consolas look, accepted decision U1-19) | **Own copy in Two** (`Presentation/ConsolasGlyphSource.Masks.cs`, namespace `WorldDomination.Ultima.Two.Presentation`). Owner rule (PR #215, 2026-12-20): Ultima II references nothing from another game, and the same holds for Ultima III and IV. The masks are generated once from Consolas (recipe in the file header); no font file or font library ships. |
+| Frame canvas, pixel buffer, glyph interface and frame layout of other games | **Not reused.** The Ultima II frame is a single 320 x 200 buffer; rewritten small (`ScreenComposer`, 110 lines). |
+| Speaker queue and sink | **Not built yet.** Sound is U2-G; `KeyReader.SoundOff` keeps `[54d]` for it. |
+| Clock, native dialogs and key mapping of other games | **Not reused.** Ultima II uses BIOS keys, an in-window message screen and a frame time. |
 | `GameCatalog` (launcher) | **Reused**: Ultima II flips `IsPlayable`. |
-| MonoGame package, the `Application` project shape, `--check` and `AttachConsole` handling | **Same pattern as Ultima I**, written again for Two. |
+| MonoGame package, the `Application` project shape, `--check` and `AttachConsole` handling | Written for Two on its own. |
 
-No file of Ultima I is referenced, linked or edited by Ultima II (checked with a search of every `.csproj` and `.cs` under `src/WorldDomination.Ultima.Two` for `Ultima.One`, which finds nothing).
+Ultima II references no other game: no project reference, link, shared namespace or copied rules (a search of Two for another game's namespace finds nothing).
 
 ## How the original's behaviour maps to the host
 
