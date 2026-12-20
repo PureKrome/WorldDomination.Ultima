@@ -49,7 +49,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 
 ## Deliberate differences
 
-The `WRONG DISK` wait is always fixed (a returned fault, D13); the reads past the gate table or map buffer are permanent port decisions (D14, D15); D16 is a hang (the self-jump after death, always fixed); the harmless marsh-compare quirk is bug 8. Classes are in [bugs and differences](../bugs_and_differences.md#deliberate-port-differences).
+The `WRONG DISK` wait is always fixed (a returned fault, D14); the reads past the gate table or map buffer are permanent port decisions (D15, D16); D17 is a hang (the self-jump after death, always fixed); the harmless marsh-compare quirk is bug 14. Classes are in [bugs and differences](../bugs_and_differences.md#deliberate-port-differences).
 
 ## Blockers recorded
 

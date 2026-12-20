@@ -126,7 +126,7 @@ Each is one or more issues landed under the [workflow](workflow.md); the first m
    [formats.md](formats.md) entries for `PLAYER`, `MAP*`, `MON*`, `TLK*` and `PIC*`; add `tools/` helpers. Output: a sized plan.
 2. [ ] **U2-B Project and launcher**: `WorldDomination.Ultima.Two` with the same Domain/Application/tests layout, game-file check
    (`--check`), `GameCatalog` entry in the launcher, per-game settings folder (`ultima2/`).
-3. [ ] **U2-C Intro, menu and character creation** (`D`emo, `P`lay, `C`reate).
+3. [ ] **U2-C Intro, menu and character creation** (`D`emo, `P`lay, `C`reate; #192): the Domain port is done (`BootSession`, `CharacterGeneration`, `TextScreen`, `GameSpeed`; [where](exe/ULTIMAII-boot.md#where-it-is-ported)), host independent and tested without assets. Decided by the owner (2026-12-19, [U2-01](decisions.md#ultima-ii-decision-register)): original bugs are faithful by default with one switch each, crash and hang bugs are always fixed, and wait rounds are calibrated to DOSBox `cycles=500`. Open: the window that draws it and loads the `PIC*` pictures (no U2 host or Presentation project exists yet; follow-up issue).
 4. [ ] **U2-D Overworld, towns and castles** across the time eras: map and monster loading, movement, shops, pubs, clues. #193: the world core is ported (file naming and loading, the view cells, step rules, the era gate, entering and leaving sub-maps; see [exe/ULTIMAII-overworld.md](exe/ULTIMAII-overworld.md)); shops, pubs, clues and the Time Lords (the `TLK` dialogue) and the host screen are still to do.
 5. [ ] **U2-E Combat, spells, dungeons and towers**.
 6. [ ] **U2-F Space, time doors and the final fight** (Minax).
@@ -145,7 +145,7 @@ U2-G parity pass leaves none `unreviewed`, as for U1.
 Each needs an owner answer before the code it affects is written; record the answer in [decisions.md](decisions.md) and on the issue.
 
 1. **Video adapters** (U2-B, #191): only CGA mode 4 and BIOS text mode 1 were found in the EXE ([notes](exe/ULTIMAII.EXE.md#video)). Offer CGA only, or also EGA and Tandy as in U1?
-2. **`NOT A BLANK PLAYER DISK`** (`5a64`): character creation on an existing record ends in a deliberate infinite loop. What does the port do: show the message and return to the title, or allow overwriting? ([boot notes](exe/ULTIMAII-boot.md#open-questions-and-blockers))
+2. **`NOT A BLANK PLAYER DISK`** (`5a64`): character creation on an existing record ends in a deliberate infinite loop. Answered 2026-12-19 ([U2-01](decisions.md#ultima-ii-decision-register)): the hang is always fixed; the port shows the message and returns to the title on a key and never overwrites (`BootPhase.NotABlank`). [boot notes](exe/ULTIMAII-boot.md#open-questions-and-blockers)
 3. **The disk copy-protection check** in the `18ac` segment (dead code in the Steam build): keep any form of it? It is not run by the program ([data notes](exe/ULTIMAII-data.md)).
 4. **The dead `PICCAS` demo scene**: the port assumes the five scenes that run; confirm with DOSBox before the demo is ported (boot notes).
 5. **Save model**: decided by the owner (recorded on the [tracker, #189](https://github.com/PureKrome/WorldDomination.Ultima/issues/189)): saves stay faithful to U2, a single `PLAYER` record (no extra slots).
