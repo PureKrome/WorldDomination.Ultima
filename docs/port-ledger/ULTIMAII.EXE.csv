@@ -72,7 +72,7 @@ address,size,name,status,port,note
 1000:0f48,3,print_inline_text,unreviewed,,
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,print_inline_text,unreviewed,,
+1000:0f8e,4,minax_cries_block,unused,,"MINAX CRIES: DIE FOOL! with a 100 hit-point blow; no jump, call or word in the code segment refers to 0f8e or 0f8f, so it is never reached."
 1000:0faa,35,blk_0faa,unreviewed,,
 1000:0fcd,43,FUN_1000_0fcd,unreviewed,,
 1000:1012,1,blk_1012,unreviewed,,
@@ -316,7 +316,7 @@ address,size,name,status,port,note
 1000:3823,10,FUN_1000_3823,unreviewed,,
 1000:3838,12,blk_3838,unreviewed,,
 1000:3844,108,FUN_1000_3844,unreviewed,,
-1000:38b0,21,cmd_L_launch,unreviewed,,
+1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet."
 1000:38cf,3,blk_38cf,unreviewed,,
 1000:38e4,13,blk_38e4,unreviewed,,
 1000:3920,3,blk_3920,unreviewed,,
@@ -341,7 +341,7 @@ address,size,name,status,port,note
 1000:3b92,3,cmd_M_magic,unreviewed,,
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
-1000:3bce,3,cmd_N_negate,unreviewed,,
+1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves.
 1000:3bdd,25,blk_3bdd,unreviewed,,
 1000:3c01,3,blk_3c01,unreviewed,,
 1000:3c26,8,blk_3c26,unreviewed,,
@@ -539,66 +539,66 @@ address,size,name,status,port,note
 1000:68a3,29,FUN_1000_68a3,unreviewed,,
 1000:68c0,45,FUN_1000_68c0,unreviewed,,
 1000:68ed,144,FUN_1000_68ed,unreviewed,,
-1000:6999,87,FUN_1000_6999,unreviewed,,
-1000:69f8,18,blk_69f8,unreviewed,,
-1000:6a12,18,blk_6a12,unreviewed,,
-1000:6a2c,18,blk_6a2c,unreviewed,,
-1000:6a46,14,blk_6a46,unreviewed,,
-1000:6a74,5,blk_6a74,unreviewed,,
-1000:6a79,7,FUN_1000_6a79,unreviewed,,
-1000:6a86,81,blk_6a86,unreviewed,,
-1000:6ae1,15,blk_6ae1,unreviewed,,
-1000:6af0,3,print_inline_text,unreviewed,,
-1000:6afa,16,blk_6afa,unreviewed,,
-1000:6b0a,3,print_inline_text,unreviewed,,
-1000:6b14,16,blk_6b14,unreviewed,,
-1000:6b24,3,print_inline_text,unreviewed,,
-1000:6b2d,16,blk_6b2d,unreviewed,,
-1000:6b3d,365,FUN_1000_6b3d,unreviewed,,
-1000:6cc4,122,FUN_1000_6cc4,unreviewed,,
-1000:6d3e,29,FUN_1000_6d3e,unreviewed,,
-1000:6d5b,13,FUN_1000_6d5b,unreviewed,,
-1000:6d68,27,FUN_1000_6d68,unreviewed,,
-1000:6d83,122,FUN_1000_6d83,unreviewed,,
-1000:6dfd,3,print_inline_text,unreviewed,,
-1000:6e14,130,blk_6e14,unreviewed,,
-1000:6ea8,29,blk_6ea8,unreviewed,,
-1000:6ec5,35,FUN_1000_6ec5,unreviewed,,
-1000:6ed9,3,blk_6ed9,unreviewed,,
-1000:6f09,9,blk_6f09,unreviewed,,
-1000:6f19,9,blk_6f19,unreviewed,,
-1000:6f29,9,blk_6f29,unreviewed,,
-1000:6f4b,49,blk_6f4b,unreviewed,,
-1000:6f7f,36,FUN_1000_6f7f,unreviewed,,
-1000:6fa3,111,FUN_1000_6fa3,unreviewed,,
-1000:7030,79,FUN_1000_7030,unreviewed,,
-1000:705d,6,blk_705d,unreviewed,,
-1000:70a9,8,blk_70a9,unreviewed,,
-1000:70cb,69,blk_70cb,unreviewed,,
-1000:7100,3,blk_7100,unreviewed,,
-1000:7110,2,blk_7110,unreviewed,,
-1000:711e,2,blk_711e,unreviewed,,
-1000:712b,2,blk_712b,unreviewed,,
-1000:713b,2,blk_713b,unreviewed,,
-1000:714a,2,blk_714a,unreviewed,,
-1000:7159,2,blk_7159,unreviewed,,
-1000:7169,2,blk_7169,unreviewed,,
-1000:7177,2,blk_7177,unreviewed,,
-1000:717a,3,print_inline_text,unreviewed,,
-1000:7181,2,blk_7181,unreviewed,,
-1000:7184,1,FUN_1000_7184,unreviewed,,
-1000:7185,16,FUN_1000_7185,unreviewed,,
-1000:71a9,53,blk_71a9,unreviewed,,
-1000:71c7,3,blk_71c7,unreviewed,,
+1000:6999,87,space_flight,ported,SpaceFlight.Begin, Press, Idle,"The flight screen: start (699a-6a86), the command loop (6a97-6ac9) and its steering texts. The CGA picture, status panel (6fa3), delay (711) and the text mode switch (4a3e) are the host's."
+1000:69f8,18,blk_69f8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6a12,18,blk_6a12,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6a2c,18,blk_6a2c,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6a46,14,blk_6a46,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6a74,5,blk_6a74,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6a79,7,FUN_1000_6a79,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6a86,81,blk_6a86,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6ae1,15,blk_6ae1,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6af0,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6afa,16,blk_6afa,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6b0a,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6b14,16,blk_6b14,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6b24,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6b2d,16,blk_6b2d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6b3d,365,star_step,ported,StarField.Step,"One pass over the 64 stars (6b3e-6c8b, 6b3d is a nop before it). Pixel plots (4b76, 4baa), the end-of-pass delay and the tones are the host's; the blip draw of the game RNG is in SpaceFlight.Blip."
+1000:6cc4,122,erase_reticle,host,SpaceFlight.Centre,Erases the cross at the vanishing point (4baa pixels); the port keeps only the reset of the vanishing point.
+1000:6d3e,29,init_stars,ported,StarField.Initialize,"64 stars from the star generator, x then y&0x7f, star 63 first."
+1000:6d5b,13,star_rng_reset,ported,StarField.ResetGenerator,"Seeds the star generator with 0x3b, 0x67."
+1000:6d68,27,star_rng_next,ported,StarField.NextGeneratorByte,first+9+second+carry; the old first becomes second.
+1000:6d83,122,draw_reticle,host,,Draws the cross at the vanishing point with 4b76 pixels.
+1000:6dfd,3,hyperwarp_engage,ported,SpaceFlight.Engage (private),"Text, the three star-pass phases (128 frames of mode 0, 128 of mode 1, modes 2 to 0x7e), the off-course test (fuel & 3 == 3) and the location test."
+1000:6e14,130,blk_6e14,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6ea8,29,blk_6ea8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6ec5,35,cmd_hyperwarp,ported,SpaceFlight.Press (Hyperwarp),"NO FUEL!, fuel -1, the three coordinate prompts; the warp-out passes are SpaceFlight.Warp."
+1000:6ed9,3,blk_6ed9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6f09,9,blk_6f09,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6f19,9,blk_6f19,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6f29,9,blk_6f29,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6f4b,49,blk_6f4b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:6f7f,36,read_coordinate_digit,ported,SpaceFlight.EnterDigit,Waits for 0-9 while the stars move (Idle); the host passes only digits.
+1000:6fa3,111,draw_flight_status,host,,"Draws FUEL, XENO, YAKO, ZABO and the cursor; the values are SpaceFlight.Fuel and Position*."
+1000:7030,79,locate_ship,ported,SpaceFlight.Locate (private),"The sun at (4,4,4), the nine destinations, deep space (6d = 0xa) and the place names; SpaceDestinations."
+1000:705d,6,blk_705d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:70a9,8,blk_70a9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:70cb,69,blk_70cb,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7100,3,blk_7100,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7110,2,blk_7110,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:711e,2,blk_711e,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:712b,2,blk_712b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:713b,2,blk_713b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:714a,2,blk_714a,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7159,2,blk_7159,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7169,2,blk_7169,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7177,2,blk_7177,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:717a,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7181,2,blk_7181,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7184,1,FUN_1000_7184,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:7185,16,request_landing,ported,SpaceFlight.RequestLanding (private),"LANDING REQUESTED!, REQUEST DENIED! in deep space, otherwise the file family, era and map for the landing (71cb-723e)."
+1000:71a9,53,blk_71a9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
+1000:71c7,3,blk_71c7,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:720b,13,set_file_letter,ported,MapFileNames.ForLoad,The file letter X or G (MapFileFamily).
-1000:7222,32,FUN_1000_7222,partial,MapFileNames.ForLoad,"Naming for the planet family is ported (G letter, [49]=[6d]); the screen calls 6b3d and 7289 are U2-F."
-1000:7242,51,FUN_1000_7242,unreviewed,,
-1000:7276,19,FUN_1000_7276,unreviewed,,
-1000:7289,19,FUN_1000_7289,unreviewed,,
-1000:72a0,9,FUN_1000_72a0,unreviewed,,
-1000:72da,64,blk_72da,unreviewed,,
-1000:7335,29,blk_7335,unreviewed,,
-1000:73ae,3,blk_73ae,unreviewed,,
-1000:73cf,60,blk_73cf,unreviewed,,
+1000:7222,32,land_on_planet,ported,SpaceFlight.RequestLanding (private),"Planet landing: letter G, [4a]=0, [49]=[6d] (MapFileNames.ForLoad) and the speaker flag (7289). The two (INSERT PLAYER DISK) texts at 71d1 and 7209 are jumped over and never printed."
+1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw) and silence; only the draw and the counters are kept, the tone is the host's."
+1000:7276,19,speaker_on_if_off,partial,SpaceFlight.SpeakerOff,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
+1000:7289,19,speaker_off_if_on,partial,SpaceFlight.Finish,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
+1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Called from the attack command at 2ccd when the killed kind is 0x40 (U2-E calls it)."
+1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
+1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
+1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
+1000:73cf,60,blk_73cf,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 18ac:0000,32,entry_stub,unreviewed,,
 

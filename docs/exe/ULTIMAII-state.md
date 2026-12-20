@@ -234,11 +234,11 @@ Per-field verdicts (CONFIRMED / CORRECTED / STILL UNKNOWN). "Save" = a non-zero 
 ## Blockers
 
 1. **The real save is one early-game snapshot.** It exercises the name, sex, class, race, era, attributes, hit points, food, gold, position, speed, one counter, the gate timer and two weapon slots. Experience, readied weapon/armour/spell, torches, keys, tools, armour, spell charges, items, the rocket flag and the quest flag were all 0 in it, so those rows rest on the code alone. A second save from later in the game (or one produced by the port) would close this; **never commit it**.
-2. **Era-gate details.** `[6e]`-`[70]` and the table at `CS:0x2798` are now tied to code (`26b7`-`26c6`, `26f9`-`2791`), but the entry test at `25c5` compares the target tile with `0x60` while the gate is stamped with `0xc0` (`2784`); how the two relate (tile versus map byte) is not traced, and the name "time gate" is the behaviour's, not a text in the EXE.
-3. **How `[4ca]`-`[4cc]` (the flight position that picks `[6d]`)** are produced was not traced (orbit screen, `6999`-`70b6`); the destination table is data and the match is certain, the controls are not.
+2. **Era-gate details (resolved in U2-F).** `[6e]`-`[70]` and the table at `CS:0x2798` are tied to code (`26b7`-`26c6`, `26f9`-`2791`); the entry test at `25c5` compares the *view value* with `0x60` while the gate is stamped as the map byte `0xc0` (`2784`): `0xc0 >> 1 = 0x60`, the same cell ([time doors](ULTIMAII-timedoors.md)). The name "time gate" is the behaviour's, not a text in the EXE.
+3. **`[4ca]`-`[4cc]` (resolved in U2-F)** are the ship's XENO, YAKO and ZABO position: set from the destination tables at the start (`69ad`-`69ca`), by the typed digits of the hyperwarp (`6f0c`-`6f2c`) or by the off-course draws (`6ea8`-`6ebd`); `70b3` stores the matching index in `[6d]` ([space flight](ULTIMAII-space.md)).
 4. **Unreferenced record bytes** are never read or written by the visible code; they may be unused or reached by a pointer the export does not show. The port must keep the whole 0x100-byte record round-trip intact and the 0x80-byte file tail unchanged.
-5. The level shown on the status screen is `[56]` exactly as stored; whether another routine recomputes it was not found. Do not invent a formula.
-6. The meaning of the third food byte and of the exact kill/underflow triggers of `player_dies` (`0fc9`, `13a4`, `140d`, `228d`, `251d`, `28e3`) is still open.
+5. **The level (resolved in U2-F)**: there is no formula. `[56]` is the level as stored; every access of `[56]`/`[57]` was listed: the writers are death (`0c73`), the attack gain (`2def`-`2e00`) and the steal gain (`2f4d`-`2f5e`), the readers the status (`458d`, `5167`) and the spell power (`32b2`). Do not invent one.
+6. **The third food byte and the death triggers (resolved in U2-F)**: the third byte is the low two digits of a six-digit amount (`12db`; steps subtract `0x19`, dungeon turns `0x10`, `PASS` `0x0a`); the eleven jumps to `player_dies` are listed with their causes in the [final fight notes](ULTIMAII-finalfight.md#death-triggers) (one block, `0fc9`, is unreachable).
 
 ## Next
 

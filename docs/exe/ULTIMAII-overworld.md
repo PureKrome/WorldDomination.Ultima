@@ -56,4 +56,4 @@ The `WRONG DISK` wait is always fixed (a returned fault, D14); the reads past th
 1. `0x22` as an avatar is only known by its rules (food twice, refuses view 2, plays the walking sound twice); it is probably the horse (text 12), but no
    text or command ties it to a name, so it is called `VehicleAvatar22`.
 2. The meaning of `[2]`, `[3]` after entering a tower or dungeon (set to 1 and 0) belongs to the dungeon code.
-3. The gate tile `0xc0` and the entry test `0x60` agree (`0xc0 >> 1`), but the name "gate" is the behaviour's (see the state doc, blocker 2).
+3. The gate tile `0xc0` and the entry test `0x60` agree (`0xc0 >> 1`: map byte versus view value; resolved in U2-F, [time doors](ULTIMAII-timedoors.md)); the name "gate" is the behaviour's.

@@ -1,0 +1,47 @@
+# ULTIMAII.EXE: the final fight and the ending (U2-F)
+
+Status: **ending ported** (`Two.Domain/FinalFight`); the fight itself is an ordinary kill handled by the combat milestone (U2-E), which calls the ending.
+Addresses are `1000:xxxx`, variables `DS:xxxx`.
+
+## How the fight ends
+
+Minax is a monster whose **kind byte `[di + 0x197]` is `0x40`**. The attack command's kill path (`2ca4-2cd0`) puts the saved tile back, reads that byte and, when it is `0x40`, calls `72a0` (`minax_dies`) and returns to the main loop (`2ccd-2cd0`); the other kinds are 0x60 (keys), 0xfc, 0xf0 and so on (`2cd4-...`). The hit points, the damage and the kill test belong to U2-E; the port exposes `MinaxDeath.MinaxKind` and `MinaxDeath.Run` as the seam: when the attack command kills a monster of kind `0x40`, call `Run`.
+
+**Not found in the EXE**: which map holds Minax. No `MONX##` or `MONG##` file of the installation has a non-zero kind byte in its slot arrays (the kinds are runtime values written by the spawn code `0c9c` and loaded monster tiles), so where kind `0x40` comes from is a **blocker for U2-E**, not guessed here.
+
+`0f8f` holds the text `MINAX CRIES: DIE FOOL!`, a 100 hit-point blow (the BCD byte `[51]` minus 1) and a jump to `player_dies`. **No call, jump or word reference to `0f8e` or `0f8f` exists in the code segment** (checked for near and short jumps and calls and for the address as a word), so this block is **unreachable** and Minax has no special attack in this EXE.
+
+## The ending (`72a0-740a`, `MinaxDeath.Run`)
+
+1. Width `[31] = 0x28`; print `MINAX IS DEAD!!` and `ALL HER WORKS SHALL DIE!` (`72a1-72d9`).
+2. 64 passes (`[1f]`, `72da`): sound `5ed7`; 64 times (`[20]`) two draws of the **game** random generator masked to `0x3f` give x and y and the cell becomes tile `0x74` (`72e7-7306`; `50b3` also sets `SI` = 0); then a redraw (`5ab1`) and a wait of `0xe` (`7308-730e`). Total 4096 stamps, 8192 draws.
+3. `YOU FEEL A STRANGE FORCE!` and a tone; **`MAPX30` is read over the map in memory** (`7338-7341`: era 3, map 0, whatever the current era is; `52ca` prints `WRONG DISK` and waits when the file is missing, the port returns a fault).
+4. A tone, then `YOU HAVE SAVED THE UNIVERSE,` / `AND COMPLETED ULTIMA ][! SEEK` / `NOW TO CONQUER WICKED EXODUS,` / `FOUND IN ULTIMA ]I[-D ]II[-P!` (`7352-73cd`; the game's own spelling).
+5. `[12] = 0xff`, `[13] = 0x28` (the rocket), `[0]` = `[1]` = 0, then **for ever**: y + 1 (mod 64), x + 1 whenever the new y is a multiple of 4, redraw (`5ab1`), wait 6 (`73e1-7409`). There is no key test and no exit: the player resets the machine.
+
+**Nothing is saved**: no `PLAYER`, `MAP*` or `MON*` write is on this path, so the files stay as the last save left them and there is **no "won" flag**. The record is not touched.
+
+`MinaxDeath` ends with `Finished`; the host calls `ScrollStep` and waits. Because the original loop never ends, stopping it is a design question (proposed decision U2-F1, [decisions](../decisions.md)): the port does not decide it.
+
+## Death triggers
+
+All eleven jumps to `player_dies` (`0c62`) are now explained:
+
+| Jump | Trigger | Where |
+|---|---|---|
+| `0c00`, `0c1a` | Hit points below 0 after the monsters' blows in the turn (`0be7-0c1a`) | combat (U2-E) |
+| `0fc9` | The unreachable `MINAX CRIES` block (hit points - 100) | never runs |
+| `1304` | Food: the borrow out of `[53]` in `12db` (dungeon turn, `0x10`) | dungeon (U2-E) |
+| `13a4` | Hit points below 0 after the random damage `((rand & ...) & 0x77) + [20]` (`1380-13a4`) | dungeon (U2-E) |
+| `140d` | `A GREMLIN STOLE SOME FOOD!`: `[53]` minus 1 borrows | dungeon (U2-E) |
+| `228d` | Starvation on the world map: the borrow out of `[53]` after `PASS` (`090c`, `0930`), a foot step (`25bd`) or a vehicle step (`264b`) | ported (`Bcd.Subtract`, `StepRules`) |
+| `24ae` | Hit points below 0 on a damaging tile (`2495`) | ported |
+| `251d` | `FIELD CAUSES 1000 DAMAGE!`: the field tile without the RING takes `0x10` from the hundreds byte `[51]` (`24e0-251b`); the code at `24fe` is the continuation after that inline text, which is why no jump targets it | ported (`StepRules.CrossRingField`) |
+| `28e3` | `ARGH! A TRAP!` with no TOOLS (`[66] = 0`; with tools `ESCAPED! BY USE OF TOOLS!`) | dungeon (U2-E) |
+| `39d4` | Rocket touchdown on a tile other than 8 | ported (`LandingWalk.Touchdown`) |
+
+## Unverified
+
+- Where Minax stands (above) and whether the A command always reaches `2ccd` for her.
+- The 4096 stamps use the game random generator, so the rubble pattern depends on the generator's seed (the BIOS tick); it was not compared with a DOSBox run.
+- `[31]`, the text width of 40, was not matched against the closing text's line breaks.
