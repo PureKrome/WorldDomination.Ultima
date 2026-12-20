@@ -539,7 +539,7 @@ address,size,name,status,port,note
 1000:68a3,29,FUN_1000_68a3,unreviewed,,
 1000:68c0,45,FUN_1000_68c0,unreviewed,,
 1000:68ed,144,FUN_1000_68ed,unreviewed,,
-1000:6999,87,space_flight,ported,SpaceFlight.Begin, Press, Idle,"The flight screen: start (699a-6a86), the command loop (6a97-6ac9) and its steering texts. The CGA picture, status panel (6fa3), delay (711) and the text mode switch (4a3e) are the host's."
+1000:6999,87,space_flight,ported,"SpaceFlight.Begin, Press, Idle","The flight screen: start (699a-6a86), the command loop (6a97-6ac9) and its steering texts. The CGA picture, status panel (6fa3), delay (711) and the text mode switch (4a3e) are the host's."
 1000:69f8,18,blk_69f8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6a12,18,blk_6a12,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6a2c,18,blk_6a2c,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).

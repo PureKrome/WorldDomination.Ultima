@@ -16,7 +16,7 @@ public static class SpaceDestinations
     /// <summary>The coordinate value of the sun on all three axes (<c>7031-7044</c>).</summary>
     public const byte SunCoordinate = 4;
 
-    // CS:7012, CS:701c, CS:7026 (checked against the EXE bytes by the test that reads the installed file when present).
+    // CS:7012, CS:701c, CS:7026: read from the EXE bytes; the tests pin the values (they read no game file).
     private static readonly byte[] XTable = [6, 5, 3, 6, 1, 2, 9, 4, 0, 9];
     private static readonly byte[] YTable = [6, 4, 3, 2, 3, 8, 4, 0, 1, 9];
     private static readonly byte[] ZTable = [6, 5, 4, 3, 4, 5, 6, 5, 4, 9];

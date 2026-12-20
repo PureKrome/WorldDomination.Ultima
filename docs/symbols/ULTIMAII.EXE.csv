@@ -145,6 +145,7 @@
 1000:0f25,blk_0f25,Code after the inline text printed by the call at 0f12
 1000:0f59,blk_0f59,Code after the inline text printed by the call at 0f48
 1000:0f83,blk_0f83,Code after the inline text printed by the call at 0f70
+1000:0f8e,minax_cries_block,Unreachable: MINAX CRIES: DIE FOOL! and a 100 hit-point blow (U2-F)
 1000:0faa,blk_0faa,Code after the inline text printed by the call at 0f8f
 1000:1012,blk_1012,Code after the inline text printed by the call at 0ff5
 1000:12ab,blk_12ab,Code after the inline text printed by the call at 129c
@@ -513,4 +514,3 @@
 1000:7276,speaker_on_if_off,Calls 5cb2 when cs:6998 = 0xff and clears it (U2-F)
 1000:7289,speaker_off_if_on,Calls 5ce4 when cs:6998 = 0 and sets it to 0xff (U2-F)
 1000:72a0,minax_dies,The ending: MINAX IS DEAD!!, rubble cells, MAPX30 reload, closing text, endless scroll; called from cmd_A at 2ccd when the monster kind is 0x40 (U2-F)
-1000:0f8e,minax_cries_block,Unreachable: MINAX CRIES: DIE FOOL! and a 100 hit-point blow (U2-F)
