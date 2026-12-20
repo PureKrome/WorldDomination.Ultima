@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: boot, title menu, demo, character creation and sound
 
-Status: **U2-A evidence, slice 4.** Everything here is read from the Ghidra export and the unmodified `ULTIMAII.EXE` bytes; nothing is ported yet.
+Status: **U2-A evidence, slice 4; ported in U2-C (#192)** (see [Where it is ported](#where-it-is-ported)). Everything here is read from the Ghidra export and the unmodified `ULTIMAII.EXE` bytes.
 Overview and conventions: [ULTIMAII.EXE.md](ULTIMAII.EXE.md). Names: [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv)
 (the "slice 4" block). Per-function status: [port ledger](../port-ledger/ULTIMAII.EXE.csv). Addresses are `1000:xxxx`; `[xx]` is `DS:00xx`
 (`DS` = `1741`). Inline text is printed with `CALL 4fdf`, so in this doc "the text at `0253`" means the zero-terminated string starting there.
@@ -130,17 +130,24 @@ tile or mode value, not decoded here.
 Screen: `PLAYER GENERATION :` `549e`, then the form (text at `54f4-56af`; read directly from the file bytes):
 
 ```
- POINTS LEFT TO DISTRIBUTE : 90
- STRENGTH.......   AGILITY........   STAMINA........
- CHARISMA.......   WISDOM.........   INTELLIGENCE...        (one per line, rows 4-9)
-                M/F-        RACE-       TYPE-       NAME-   (rows 11-14, input column 20)
+          PLAYER GENERATION :                               (row 0)
+     POINTS LEFT TO DISTRIBUTE : 90                         (row 2; the 90 at column 33)
+           STRENGTH.......                                  (rows 4-9, one per line, label at column 11,
+           AGILITY........                                   input at column 26: STRENGTH, AGILITY,
+           STAMINA........                                   STAMINA, CHARISMA, WISDOM, INTELLIGENCE)
+                M/F-                                        (rows 11-14: M/F-, RACE-, TYPE-, NAME-;
+               RACE-                                         the input column is 20)
+               TYPE-
+               NAME-
           SATISFACTORY (Y/N)-                               (row 16, input column 29)
-        RACES:         TYPES:
-         1-HUMAN        1-FIGHTER
+        RACES:         TYPES:                               (row 18)
+         1-HUMAN        1-FIGHTER                           (rows 19-22)
          2-ELF          2-CLERIC
          3-DWARF        3-WIZARD
          4-HOBBIT       4-THIEF
 ```
+
+The form is one inline string with `CR` `LF` pairs; `put_char` moves down a row for **both** `CR` and `LF` (`500d` falls into `501a`), so `CR LF` is two rows and a lone `CR` one.
 
 All values are **packed BCD** (the code uses `DAA`/`DAS`; `53b5` prints a BCD byte as two digits).
 
@@ -148,11 +155,11 @@ All values are **packed BCD** (the code uses `DAA`/`DAS`; `53b5` prints a BCD by
 |---|---|---|
 | Points | `[29]` = `0x90` (BCD 90), shown at (33,2) | `54e6`, `5a8c` |
 | Stats | six 2-digit entries via `51b0` (two keys `0-9`, echoed), at column 26 on rows 4-9, into `[4b]` Strength, `[4c]` Agility, `[4d]` Stamina, `[4e]` Charisma, `[4f]` Wisdom, `[50]` Intelligence | `56b9-5739` |
-| Stat check | each entry (`5a66`): value < 10 **or** value > points left (BCD subtraction borrows) prints a message (text at `5a99`, ends the screen) and **restarts at `5498`**; otherwise `[29]` -= value | `5a66-5a9e` |
+| Stat check | each entry (`5a66`): value < 10 **or** value > points left (BCD subtraction borrows) prints the text at `5a99` and **restarts at `5498`**; otherwise `[29]` -= value, shown at (33,2) in colour `0x70` | `5a66-5a9e` |
 | Sex | at (20,11): `M` -> `MALE` (`575b`) and `[4b]` += 5; `F` -> `FEMALE` (`5788`) and `[4e]` += 0x10; any other key repeats. Key stored in `[46]` | `5751-57ac` |
-| Race | at (20,12): `1` HUMAN `57c9` `[50]` += 5; `2` ELF `57f7` `[4c]` += 5; `3` DWARF `5823` `[4b]` += 5; `4` HOBBIT `5854` `[4f]` += 0x10; `[48]` = key - `'1'` | `57bc-5879` |
-| Type | at (20,13): `1` FIGHTER `589e` `[4b]` += 0x15; `2` CLERIC `58ce` `[4f]` += 0x10; `3` WIZARD `58fd` `[50]` += 0x10; `4` THIEF `592f` `[4c]` += 0x10; `[47]` = key - `'1'` | `5891-5953` |
-| Name | at (20,14): up to 12 characters (`[36]`..`[41]`), `put_char` echo (letters upper-case via `get_key`), **Backspace (`0x08`) restarts the name** (the 14 name bytes are zeroed and the cursor returns to column 20), Enter ends | `595c-59bc` |
+| Race | at (20,12): `1` HUMAN `57c9` `[50]` += 5; `2` ELF `57f7` `[4c]` += 5; `3` DWARF `5823` `[4b]` += 5; `4` HOBBIT `5854` `[4f]` += 0x10; `[48]` = key - `'1'`. Any other key re-sets the cursor and waits again (the key is still stored in `[48]` until a valid one replaces it) | `57bc-5879` |
+| Type | at (20,13): `1` FIGHTER `589e` `[4b]` += 0x15; `2` CLERIC `58ce` `[4f]` += 0x10; `3` WIZARD `58fd` `[50]` += 0x10; `4` THIEF `592f` `[4c]` += 0x10; `[47]` = key - `'1'`. **Any other key jumps to `5879` (`5929`), which subtracts `'1'` from the race byte `[48]` again** before it waits for another key: every wrong key shifts the stored race by 0x31 ([bugs 8](../bugs_and_differences.md)) | `5891-5953` |
+| Name | at (20,14): the field is blanked (15 spaces, text at `596e`), then up to 12 characters (`[36]`..`[41]`), `put_char` echo (letters upper-case via `get_key`), **Backspace (`0x08`) restarts the name** (it re-blanks the field, clears bytes 1-14 and returns the cursor to column 20; **byte 0 is not cleared**, because the loop at `5995` stops when `DI` reaches 0, [bugs 9](../bugs_and_differences.md)), Enter ends; the 12th character ends it without Enter | `595c-59bc` |
 | Confirm | at (29,16): `N` -> `5498` (start over); `Y` continues; any other key repeats | `59bc-59da` |
 | Defaults on `Y` | `[5a]` = `[5b]` = `0x14` (start position 20,20), `[49]` = 2, `[51]` = `[53]` = `[58]` = 4 | `59dc-59f3` |
 | Save | `PLAYER` written (`AH=0x28`, 0x100 bytes from `[36]`, `59ff`); `text_mode`, cursor (11,11), then `JMP 5a61` = `CALL 0100` (restart at `start`, i.e. intro and title again) | `59f6-5a61` |
@@ -193,17 +200,43 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 
 | # | Question | Why it matters / what is needed |
 |---|---|---|
-| 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | DOS evidence is a deliberate halt (reboot expected). What the port does (error and return to title, or allow overwrite) is a **design decision for a human**; do not invent it. |
+| 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | **Decided 2026-12-19 ([U2-01](../decisions.md#ultima-ii-decision-register)):** a hang is always fixed. The check (`544f`: first byte of `PLAYER`, the name, is non-zero) is the floppy original asking for a blank player disk; the port shows the text, returns to the title on a key and never writes the file. Same for `NO CHARACTER ON DISK` and `WRONG DISK` ([bugs 12](../bugs_and_differences.md)). |
 | 2 | `PICCAS` / "PLEAD WITH MEDIEVAL KINGS" scene is dead code | Confirmed dead by the missing file and the unconditional `JMP 0519`; confirm with DOSBox before the demo is ported (the port assumes five scenes). |
-| 3 | Real speed curve and tone length in time | The initial values are known (see above); what remains is to measure or derive the wall-clock durations on the DOS timing the port targets. |
+| 3 | Real speed curve and tone length in time | **Wait rounds decided 2026-12-19:** calibrated to the Steam DOSBox `cycles=500` like U1 ([difference D13](../bugs_and_differences.md), `BootTiming`). The tone lengths and the speed curve of the sound routines remain for U2-G. |
 | 4 | Why a new character starts with HP `04xx`, food `04xx` and gold `0400`, and in era 2 | The fields are decoded ([ULTIMAII-state.md](ULTIMAII-state.md)); the choice of starting values is the game's own data, so port them as they are. `[13]` is the avatar or vehicle tile (see the state note). |
-| 5 | The message printed by `5a96` when a stat is invalid | Text at `5a99`, not captured in `ListText`; decode before porting the stat screen. |
+| 5 | The message printed by `5a96` when a stat is invalid | **Resolved in U2-C:** the bytes at `5a99` are `07 07 07 00`, three BEL characters. `put_char` writes them with INT 10h `AH=9`, which draws the glyph (CP437 `0x07`) and does not beep, and `5a9e` jumps to `5498`, whose `text_mode` clears the screen at once. There is no visible message and no sound; the port prints the three BELs and restarts (`CharacterGeneration`). |
 | 6 | The two floppy-era texts skipped at `5414-543a` and `5a1e-5a58` | Dead code; no action unless a path to them is found. |
 | 7 | No EGA/Tandy path | Same as the overview: the title and demo only use CGA 320x200 pictures and the 40x25 text mode. |
 
 ## Port notes (facts only)
 
 - The title menu has exactly three working keys (`D`, `P`, `C`); other keys redraw the title.
-- `P` with no character waits for ESC and retries forever; the port needs a way out (decision 1 above).
+- `P` with no character waits for ESC and retries forever; the port returns to the title on any key (decision 1 above).
 - Pictures are plain 0x4000-byte CGA bank dumps (see [Files: DOS FCB calls](ULTIMAII.EXE.md#files-dos-fcb-calls)); the file must be read through the managed file layer, never from the install directory at test time.
 - Stat entry is BCD; keep byte-exact semantics, including the points check order (minimum 10 first, then the points-left subtraction).
+
+## Where it is ported
+
+U2-C (#192) ports everything above except the sound routines (U2-G) and the map load that follows a successful `P` (U2-D). The code is host independent
+(`src/WorldDomination.Ultima.Two/Domain`); there is no window yet, so a host drives it by calling `BootSession.Step` once per round of the original's wait loops.
+
+| Piece | Where |
+|---|---|
+| Intro, title, demo, `P` and `C` screens, restart after save | `Boot/BootSession` (state machine), `Boot/BootScript` (text, positions, picture names, wait lengths) |
+| 40x25 text screen (`put_char`, cursor, scroll, BCD print) and the CGA caption layer | `Text/TextScreen` |
+| Game speed `[74]`, delay table, Ctrl+Left and Ctrl+Right | `Boot/GameSpeed` |
+| `PLAYER GENERATION` form and the new record | `Creation/CharacterGeneration`, `Creation/Bcd` |
+| The `PLAYER` file the screens read and write | `Saves/IPlayerFile` (the host implements it over the save folder) |
+
+Timing is kept as the original's own units, not seconds: a wait is `0x6000` (intro) or `0xa000` (demo) rounds of `delay_loop` index `0xa` plus one key poll, and
+the hold after the intro picture is 5 rounds of a `0x2c00` count loop plus `delay_loop` index 8 with no key read. The wall-clock length of a round is calibrated to the Steam DOSBox `cycles=500` (`BootTiming`, [difference D13](../bugs_and_differences.md)); at the start speed `0xff` every `delay_loop` table word is 0, so DOS pacing is the key poll and the count loops alone.
+
+Other facts the port relies on, read from the bytes in U2-C:
+
+- A missing `PLAYER` (the FCB open at `5315` fails; a file that opens but is shorter than 0x100 bytes only gets a partial read at `536f` and shows nothing, [bugs 13](../bugs_and_differences.md)) prints `WRONG DISK` (`531b`: a CR, 15 spaces, the text) from the cursor and waits for ESC before it opens
+  the file again (`5339-5341`). The port reports a missing file as `IPlayerFile.Read` returning null, shows the same text and returns to the title on a key (a host that wants a first-time player to create a character should answer a missing save with a blank record).
+- Reading `PLAYER` (`P` or `C`) overwrites the speed `[74]` with the record's bytes `0x3e`-`0x3f`; `P` then resets it to `0xff` when it is 0 and rebuilds the delay
+  table (`07e6-07f0`), while `C` does not rebuild it. The saved record carries the live `[74]` back (`59ff` writes the whole buffer).
+- The first Ctrl+Right at the start speed divides with overflow in `06ed` (the original hangs or crashes, confirmed in DOSBox by the owner); the port always fixes it ([bugs 10](../bugs_and_differences.md)).
+- Original bugs are ported faithfully by default with one `OriginalBugs` switch each (type-key race shift, name byte 0); crash and hang bugs are always fixed ([U2-01](../decisions.md#ultima-ii-decision-register)).
+- Timing: one wait round is 20 instructions plus 28 per delay-loop count (at 2 µs each, `BootTiming`), so at the start speed a text page waits about 0.98 s, a demo scene about 1.6 s and each of the 5 hold rounds about 45.1 ms.
