@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.Two.Domain.Launcher;
 
-/// <summary>Where the game's own <c>settings.json</c> lives: <c>&lt;root&gt;/world-domination.ultima/ultima2/settings.json</c>, beside Ultima I's <c>ultima1</c> folder.</summary>
+/// <summary>Where the game's own <c>settings.json</c> lives: <c>&lt;root&gt;/world-domination.ultima/ultima2/settings.json</c>, in the game's own folder under the shared root.</summary>
 public static class SettingsLocation
 {
     public const string ApplicationFolder = "world-domination.ultima";

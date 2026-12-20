@@ -17,6 +17,22 @@ public sealed record GameSettings
     [JsonPropertyName("video")]
     public string? Video { get; init; }
 
+    /// <summary>Fix switch for bugs row 8 (a wrong key at the TYPE step shifts the race byte); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixRaceShift")]
+    public bool? FixRaceShift { get; init; }
+
+    /// <summary>Fix switch for bugs row 9 (Backspace in the name keeps its first letter); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixNameFirstByte")]
+    public bool? FixNameFirstByte { get; init; }
+
+    /// <summary>Fix switch for bugs row 16 (a full shop counter wraps); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixShopCounterWrap")]
+    public bool? FixShopCounterWrap { get; init; }
+
+    /// <summary>Fix switch for bugs row 17 (a female cleric is greeted as BROTHER); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixClericSisterTitle")]
+    public bool? FixClericSisterTitle { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

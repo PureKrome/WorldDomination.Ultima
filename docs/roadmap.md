@@ -133,6 +133,7 @@ Each is one or more issues landed under the [workflow](workflow.md); the first m
 7. [ ] **U2-G Sound, saves and parity pass** (DOS runtime comparison, as for U1 #134).
 8. [ ] **U2-H Overlay enhancements** (map, LoS, quest log...) per [enhancements.md](enhancements.md), opt-in as in
    [U1-12](decisions.md#decisions-for-m2-and-m3).
+9. [ ] **U2-I Host: window, input, timing, settings and launcher** (#211): the CGA/text window on the Ultima II Domain, `get_key`, the `cycles=500` pace, one fix switch per original bug and the launcher row; an end-to-end slice from launch to the overworld. See [u2-host.md](u2-host.md) (reused and new, what is not done yet, what is checked by eye).
 
 **Ledger plan.** [`ULTIMAII.EXE.csv`](port-ledger/ULTIMAII.EXE.csv) lists every function in the export. Almost all rows are
 `unreviewed` on purpose: that status means nobody has compared the function with a port yet, and U2-A writes no game code.

@@ -16,7 +16,7 @@ public static class GameCatalog
     [
         new(UltimaOneId, "Ultima I: The First Age of Darkness", true),
         new("ultima1-multiplayer", "Ultima I Multiplayer", false),
-        new(UltimaTwoId, "Ultima II: The Revenge of the Enchantress", false),
+        new(UltimaTwoId, "Ultima II: The Revenge of the Enchantress", true),
         new("ultima3", "Ultima III: Exodus", false),
         new("ultima4", "Ultima IV: Quest of the Avatar", false)
     ];
