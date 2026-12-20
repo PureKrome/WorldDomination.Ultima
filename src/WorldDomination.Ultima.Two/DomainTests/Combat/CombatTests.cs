@@ -162,6 +162,66 @@ public sealed class CombatTests
     }
 
     [Fact]
+    public void MonsterTurn_BigSpecialMonster_AddsTwoAttacksTwoHitsAndTheFortyDamage()
+    {
+        // Arrange: gate 0, spawn skipped (0xff), damage roll 0xff.
+        var state = StartWorld(new WorldFixture());
+        Place(state, 5, 22, 20, 0xf8, 0xe0);
+
+        var result = MonsterTurn.Run(state, new FixedRandom(0x00, 0xff, 0xff));
+
+        // Assert: [22] = 0x40, rolled (0xff and 0x40 and 0x77) + 1 = 0x41; 0400 - 41 = 0359.
+        result.Attacks.ShouldBe(2);
+        result.Hits.ShouldBe(2);
+        result.Damage.ShouldBe((byte)0x41);
+        state.PlayerBytes[PlayerOffsets.HitPoints].ShouldBe((byte)0x03);
+        state.PlayerBytes[PlayerOffsets.HitPoints + 1].ShouldBe((byte)0x59);
+        result.Events.ShouldContain(new CombatEvent(CombatEventKind.SpecialAttack, 5, 0xf8));
+    }
+
+    [Fact]
+    public void MonsterTurn_ThievingMonster_TakesOneOfARandomItemItHas()
+    {
+        // Arrange: gate skip, steal chance 0, item 5, then a missing hit roll (bit 7), spawn skip.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0xa0 + 5] = 0x03;
+        Place(state, 5, 21, 20, 0xfc, 0x40);
+
+        var result = MonsterTurn.Run(state, new FixedRandom(0xff, 0x00, 0x05, 0xff, 0xff));
+
+        state.PlayerBytes[0xa0 + 5].ShouldBe((byte)0x02);
+        result.Events.ShouldContain(new CombatEvent(CombatEventKind.ItemStolen, 5, 0xfc, 5));
+    }
+
+    [Fact]
+    public void MonsterTurn_ThievingMonsterAndAnEmptyItem_StealsNothing()
+    {
+        var state = StartWorld(new WorldFixture());
+        Place(state, 5, 21, 20, 0xfc, 0x40);
+
+        var result = MonsterTurn.Run(state, new FixedRandom(0xff, 0x00, 0x05, 0xff, 0xff));
+
+        result.Events.ShouldNotContain(e => e.Kind == CombatEventKind.ItemStolen);
+    }
+
+    [Fact]
+    public void MonsterTurn_OnTheHorseWithTheToggleSet_SlowMonstersSkipAndFastOnesAct()
+    {
+        // Arrange: a land monster (0x30) and a water monster (0x2c) two cells away, the water one with water in front of it.
+        var state = StartWorld(new WorldFixture());
+        state.AvatarTile = 0x22;
+        state.StepToggle = 0xff;
+        state.Map.SetTile(24, 20, 0x00);
+        Place(state, 5, 26, 20, 0x30, 0x40);
+        Place(state, 6, 25, 21, 0x2c, 0x40);
+
+        MonsterTurn.Run(state, new FixedRandom(0xff));
+
+        state.Monsters[X, 5].ShouldBe((byte)26);
+        state.Monsters[X, 6].ShouldBe((byte)24);
+    }
+
+    [Fact]
     public void MonsterTurn_StoppedTime_KeepsMonstersStill()
     {
         var state = StartWorld(new WorldFixture());
@@ -299,6 +359,70 @@ public sealed class CombatTests
         state.PlayerBytes[0x23].ShouldBe((byte)0x01);
         state.PlayerBytes[0x21].ShouldBe((byte)0x01);
         step.Events.ShouldBe([new CombatEvent(CombatEventKind.MonsterKilled, 5, 0x30, 1)]);
+    }
+
+    private static OverworldState KillOne(byte tile, params byte[] randoms)
+    {
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x10;
+        Place(state, 5, 21, 20, tile, 0x03);
+        PlayerAttack.Attack(state, Direction.East, new FixedRandom([0, .. randoms]));
+        return state;
+    }
+
+    [Fact]
+    public void Attack_KillingTheKeyMonster_AddsTwoKeys()
+    {
+        var state = KillOne(0x60, 0, 0);
+
+        state.PlayerBytes[0x2f].ShouldBe((byte)0x02);
+    }
+
+    [Fact]
+    public void Attack_KillingTheThiefMonster_MayDropAToolAndAnItem()
+    {
+        // Draws after the hit roll: tool chance 0 (below 0x40), item 3, gold 0, experience 0.
+        var state = KillOne(0xfc, 0x00, 0x03, 0, 0);
+
+        state.PlayerBytes[0x30].ShouldBe((byte)0x01);
+        state.PlayerBytes[0xa0 + 3].ShouldBe((byte)0x01);
+    }
+
+    [Fact]
+    public void Attack_KillingTheThiefMonsterWithItemRollZero_DropsNoItem()
+    {
+        var state = KillOne(0xfc, 0xff, 0x00, 0, 0);
+
+        state.PlayerBytes[0x30].ShouldBe((byte)0);
+        state.PlayerBytes[0xa0].ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void Attack_KillingTheTorchMonster_AddsTorchesAndMayDropAnItem()
+    {
+        // Draws: item chance 0, torch roll 2 (+3), gold, experience.
+        var fixture = new WorldFixture();
+        var state = StartWorld(fixture);
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x10;
+        state.PlayerBytes[0x2e] = 0x08;
+        Place(state, 5, 21, 20, 0xf0, 0x03);
+
+        PlayerAttack.Attack(state, Direction.East, new FixedRandom(0, 0x00, 0x02, 0, 0));
+
+        state.PlayerBytes[0xa0 + 5].ShouldBe((byte)0x01);
+        state.PlayerBytes[0x2e].ShouldBe((byte)0x11);
+    }
+
+    [Theory]
+    [InlineData(0x00, 1)]
+    [InlineData(0x01, 2)]
+    public void Attack_KillingTheMagicMonster_AddsOneWandOrStaff(int roll, int item)
+    {
+        var state = KillOne(0xf8, (byte)roll, 0, 0);
+
+        state.PlayerBytes[0xa0 + item].ShouldBe((byte)0x01);
     }
 
     [Fact]
