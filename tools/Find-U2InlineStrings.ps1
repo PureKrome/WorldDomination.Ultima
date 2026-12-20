@@ -38,6 +38,18 @@ $b = [IO.File]::ReadAllBytes($Exe)
 $base = 0x200                      # MZ header size; module offset == Ghidra 1000:offset
 $limit = 0x7410                    # end of the code segment in Ghidra's layout
 if ($b.Length -lt $base + $limit) { throw "$Exe is too short ($($b.Length) bytes) to be ULTIMAII.EXE." }
+
+# Safeguard: never write over the input EXE or anywhere inside the game directory (the install is read only).
+$gameFull = [IO.Path]::GetFullPath($GameDir).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+foreach ($out in @($AnalysisCopy, $ListText)) {
+    if (-not $out) { continue }
+    $full = [IO.Path]::GetFullPath($out)
+    $cmp = [StringComparison]::OrdinalIgnoreCase
+    if ($full.Equals([IO.Path]::GetFullPath($Exe), $cmp) -or $full.Equals($gameFull, $cmp) -or
+        $full.StartsWith($gameFull + [IO.Path]::DirectorySeparatorChar, $cmp)) {
+        throw "Refusing to write to ${full}: it is the input EXE or inside the game directory ($gameFull). Choose a path outside the install."
+    }
+}
 $found = New-Object System.Collections.Generic.List[object]
 $i = 0x100
 while ($i -lt $limit - 3) {
