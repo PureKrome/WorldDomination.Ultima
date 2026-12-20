@@ -238,7 +238,7 @@ Per-field verdicts (CONFIRMED / CORRECTED / STILL UNKNOWN). "Save" = a non-zero 
 3. **`[4ca]`-`[4cc]` (resolved in U2-F)** are the ship's XENO, YAKO and ZABO position: set from the destination tables at the start (`69ad`-`69ca`), by the typed digits of the hyperwarp (`6f0c`-`6f2c`) or by the off-course draws (`6ea8`-`6ebd`); `70b3` stores the matching index in `[6d]` ([space flight](ULTIMAII-space.md)).
 4. **Unreferenced record bytes** are never read or written by the visible code; they may be unused or reached by a pointer the export does not show. The port must keep the whole 0x100-byte record round-trip intact and the 0x80-byte file tail unchanged.
 5. **The level (resolved in U2-F)**: there is no formula. `[56]` is the level as stored; every access of `[56]`/`[57]` was listed: the writers are death (`0c73`), the attack gain (`2def`-`2e00`) and the steal gain (`2f4d`-`2f5e`), the readers the status (`458d`, `5167`) and the spell power (`32b2`). Do not invent one.
-6. **The third food byte and the death triggers (resolved in U2-F)**: the third byte is the low two digits of a six-digit amount (`12db`; steps subtract `0x19`, dungeon turns `0x10`, `PASS` `0x0a`); the eleven jumps to `player_dies` are listed with their causes in the [final fight notes](ULTIMAII-finalfight.md#death-triggers) (one block, `0fc9`, is unreachable).
+6. **The third food byte and the death triggers (resolved in U2-F)**: the third byte is the low two digits of a six-digit amount (`12db`; steps subtract `0x19`, dungeon turns `0x10`, `PASS` `0x0a`); the eleven jumps to `player_dies` are listed with their causes in the [final fight notes](ULTIMAII-finalfight.md#death-triggers) (`0fc9` is Minax's strike, called from the monster turn at `106a`).
 
 ## Next
 

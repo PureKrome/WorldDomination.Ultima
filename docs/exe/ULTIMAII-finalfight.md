@@ -9,7 +9,7 @@ Minax is a monster whose **kind byte `[di + 0x197]` is `0x40`**. The attack comm
 
 **Not found in the EXE**: which map holds Minax. No `MONX##` or `MONG##` file of the installation has a non-zero kind byte in its slot arrays (the kinds are runtime values written by the spawn code `0c9c` and loaded monster tiles), so where kind `0x40` comes from is a **blocker for U2-E**, not guessed here.
 
-`0f8f` holds the text `MINAX CRIES: DIE FOOL!`, a 100 hit-point blow (the BCD byte `[51]` minus 1) and a jump to `player_dies`. **No call, jump or word reference to `0f8e` or `0f8f` exists in the code segment** (checked for near and short jumps and calls and for the address as a word), so this block is **unreachable** and Minax has no special attack in this EXE.
+`0f8e` is **reachable**: it is Minax's strike (the text `MINAX CRIES: DIE FOOL!` at `0f8f`, then 100 hit points: the BCD byte `[51]` minus 1, and a jump to `player_dies` when that borrows). The only reference is `106a: call 0f8e`, in the per-turn monster loop (`1016-1076`, slots 31 down to 0, entered from `0a4e`, `0a55` and `0a5c` while `[4a]` is 1, 2 or 3). The call is reached when the slot's kind `[di+0x197]` is `0x40` (`1040-1046`), its hit/status byte `[di+0x1d7]` is 0 or has bit 7 set (`1027-1033`) and both `|monster x - [0]|` and `|monster y - [1]|` are below 4 (`1048-1068`; `50ef` is the absolute value). An earlier revision of these notes called the block unreachable because the scan looked for absolute jump words and missed this relative call. The strike is part of the monster turn, so it belongs to U2-E (#217 ports it as `MonsterTurn.GuardCheck` and calls the tile-`0x40` monster a guard; the text and the kill test at `2ccd` show it is Minax). It is not ported here.
 
 ## The ending (`72a0-740a`, `MinaxDeath.Run`)
 
@@ -30,7 +30,7 @@ All eleven jumps to `player_dies` (`0c62`) are now explained:
 | Jump | Trigger | Where |
 |---|---|---|
 | `0c00`, `0c1a` | Hit points below 0 after the monsters' blows in the turn (`0be7-0c1a`) | combat (U2-E) |
-| `0fc9` | The unreachable `MINAX CRIES` block (hit points - 100) | never runs |
+| `0fc9` | Minax's strike `MINAX CRIES: DIE FOOL!` (hit points - 100, borrow), called from `106a` | monster turn (U2-E, #217) |
 | `1304` | Food: the borrow out of `[53]` in `12db` (dungeon turn, `0x10`) | dungeon (U2-E) |
 | `13a4` | Hit points below 0 after the random damage `((rand & ...) & 0x77) + [20]` (`1380-13a4`) | dungeon (U2-E) |
 | `140d` | `A GREMLIN STOLE SOME FOOD!`: `[53]` minus 1 borrows | dungeon (U2-E) |

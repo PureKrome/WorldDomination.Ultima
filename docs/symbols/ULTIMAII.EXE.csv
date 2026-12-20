@@ -145,7 +145,7 @@
 1000:0f25,blk_0f25,Code after the inline text printed by the call at 0f12
 1000:0f59,blk_0f59,Code after the inline text printed by the call at 0f48
 1000:0f83,blk_0f83,Code after the inline text printed by the call at 0f70
-1000:0f8e,minax_cries_block,Unreachable: MINAX CRIES: DIE FOOL! and a 100 hit-point blow (U2-F)
+1000:0f8e,minax_cries_block,Minax strike: MINAX CRIES: DIE FOOL! and a 100 hit-point blow; called at 106a by the monster turn when kind 0x40 is within 3 cells (U2-F notes; ported by U2-E)
 1000:0faa,blk_0faa,Code after the inline text printed by the call at 0f8f
 1000:1012,blk_1012,Code after the inline text printed by the call at 0ff5
 1000:12ab,blk_12ab,Code after the inline text printed by the call at 129c

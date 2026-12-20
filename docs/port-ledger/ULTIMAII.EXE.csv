@@ -72,7 +72,7 @@ address,size,name,status,port,note
 1000:0f48,3,print_inline_text,unreviewed,,
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,minax_cries_block,unused,,"MINAX CRIES: DIE FOOL! with a 100 hit-point blow; no jump, call or word in the code segment refers to 0f8e or 0f8f, so it is never reached."
+1000:0f8e,4,print_inline_text,unreviewed,,
 1000:0faa,35,blk_0faa,unreviewed,,
 1000:0fcd,43,FUN_1000_0fcd,unreviewed,,
 1000:1012,1,blk_1012,unreviewed,,
