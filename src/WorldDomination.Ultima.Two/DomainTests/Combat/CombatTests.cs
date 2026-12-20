@@ -254,6 +254,22 @@ public sealed class CombatTests
     }
 
     [Fact]
+    public void Attack_WeaponByteWithTheThirdDoublingCarry_AddsOneBeforeTheShift()
+    {
+        // Arrange: weapon 0x20 doubles to 0x80 on the second add and carries out of the third (2bfb-2c04), then ADC adds the carry.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x13;
+        state.PlayerBytes[0x2b] = 0x20;
+        Place(state, 5, 21, 20, 0x30, 0x40);
+
+        PlayerAttack.Attack(state, Direction.East, new FixedRandom(0));
+
+        // (0x00 + 0x13 + 1) >> 2 = 5.
+        state.Monsters[Health, 5].ShouldBe((byte)0x3b);
+    }
+
+    [Fact]
     public void Attack_HealthEqualToDamage_LeavesTheMonsterAliveAtZero()
     {
         var state = StartWorld(new WorldFixture());

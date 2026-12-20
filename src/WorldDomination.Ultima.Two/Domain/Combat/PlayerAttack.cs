@@ -74,7 +74,7 @@ public static class PlayerAttack
         }
 
         // 2c19-2c24: a borrow kills, so a monster whose health equals the damage survives with 0 health.
-        // 2bfb-2c0e: damage is (weapon * 8 + strength) / 4 on plain bytes.
+        // 2bfb-2c0e: three ADD AL,AL on the weapon, then ADC AL,[4b] (strength) adds the carry of the third doubling, then CLC and two RCR: ((weapon * 8 + strength + carry) and 0xff) / 4 on plain bytes. The carry is only possible for a weapon byte of 0x20 or more, which real saves never hold.
         byte weapon = state.PlayerBytes[WeaponOffset];
         byte damage = (byte)(((byte)((weapon << 3) + state.PlayerBytes[StrengthOffset] + (((weapon << 2) & 0x80) != 0 ? 1 : 0))) >> 2);
         byte health = state.Monsters[HealthArray, slot];

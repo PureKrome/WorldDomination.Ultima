@@ -38,9 +38,9 @@ public sealed class MonsterTurn
     private const int WanderMin = 4;
     private const int WanderMax = 0x3c;
     private const int ItemBase = 0xa0;
-    private const int StrengthSpellItemBoots = 3;
-    private const int ProtectCloak = 4;
-    private const int ProtectIdol = 14;
+    private const int BootsItem = 3;
+    private const int CloakItem = 4;
+    private const int IdolItem = 14;
     private const int ArmourOffset = 0x2c;
     private const int HitPointsOffset = PlayerOffsets.HitPoints;
     private const int SpawnKindOffset = 0x2a;
@@ -192,11 +192,11 @@ public sealed class MonsterTurn
         switch (tile)
         {
             case 0x34:
-                Special(slot, tile, itemIndex: StrengthSpellItemBoots, value => _state.MovementBlockTimer = value);
+                Special(slot, tile, itemIndex: BootsItem, value => _state.MovementBlockTimer = value);
                 al = 0;
                 break;
             case 0x38:
-                Special(slot, tile, ProtectCloak, value => _state.AttackBlockTimer = value);
+                Special(slot, tile, CloakItem, value => _state.AttackBlockTimer = value);
                 al = 0;
                 break;
             case 0xf8:
@@ -207,7 +207,7 @@ public sealed class MonsterTurn
                 al = _damage;
                 break;
             case 0x3c:
-                Special(slot, tile, ProtectIdol, value => _state.ActionBlockTimer = value);
+                Special(slot, tile, IdolItem, value => _state.ActionBlockTimer = value);
                 al = 0;
                 break;
             default:
@@ -217,7 +217,7 @@ public sealed class MonsterTurn
         // 0af5: after 0f12 the compare with 0x3c uses the new [22].
         if (tile == 0xf8 && al == 0x3c)
         {
-            Special(slot, 0x3c, ProtectIdol, value => _state.ActionBlockTimer = value);
+            Special(slot, 0x3c, IdolItem, value => _state.ActionBlockTimer = value);
         }
     }
 

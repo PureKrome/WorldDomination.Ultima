@@ -43,7 +43,8 @@ if ($b.Length -lt $base + $limit) { throw "$Exe is too short ($($b.Length) bytes
 $gameFull = [IO.Path]::GetFullPath($GameDir).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
 foreach ($out in @($AnalysisCopy, $ListText)) {
     if (-not $out) { continue }
-    $full = [IO.Path]::GetFullPath($out)
+    # Resolve the way Set-Content and New-Item do (against $PWD, not the process directory). Junctions and symlinks into the install are not followed here.
+    $full = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($out))
     $cmp = [StringComparison]::OrdinalIgnoreCase
     if ($full.Equals([IO.Path]::GetFullPath($Exe), $cmp) -or $full.Equals($gameFull, $cmp) -or
         $full.StartsWith($gameFull + [IO.Path]::DirectorySeparatorChar, $cmp)) {
