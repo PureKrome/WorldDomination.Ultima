@@ -159,11 +159,14 @@ public sealed class GameSessionTests
 
         // Act.
         PressAndAdvance(session, BiosKeys.Down);
-        string row = Row(session, TextScreen.ScrollTopRow);
+        string[] rows = Enumerable.Range(TextScreen.ScrollTopRow, 4).Select(r => Row(session, r)).ToArray();
         PressAndAdvance(session, BiosKeys.Character(' '));
 
-        // Assert.
-        row[..10].ShouldBe("# ## #####"); // "A IS DEAD!": ink in every cell but the two spaces.
+        // Assert: from row 23 the three CRs at 0c82 scroll the window three times, the name and " IS DEAD!" are on row 23, and the CR at 0c8c scrolls once more.
+        rows[0].Trim().ShouldBeEmpty();
+        rows[1].Trim().ShouldBeEmpty();
+        rows[2][..10].ShouldBe("# ## #####"); // "A IS DEAD!": ink in every cell but the two spaces.
+        rows[3].Trim().ShouldBeEmpty();
         session.Phase.ShouldBe(BootPhase.Title);
     }
 

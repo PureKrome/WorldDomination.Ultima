@@ -18,8 +18,9 @@ public sealed class GameSession
     public const double MaximumCatchUpMicroseconds = 250_000;
 
     private const int MessageColumn = 0;
-    private const int MessageRow = TextScreen.ScrollTopRow;
-    private const string IsDeadText = " IS DEAD!";
+    private const int DeathRow = 23; // draw_status_panel (50f9) ends with set_cursor_xy DI=0, SI=0x17.
+    private const string DeathLead = "\r\r\r"; // print_inline_text 0c82: 8d 8d 8d 00, three CRs (0x8d masked to 0x0d).
+    private const string IsDeadText = " IS DEAD!\r"; // print_inline_text 0c8c: 20 49 53 20 44 45 41 44 21 8d 00.
 
     private readonly IPlayerFile _playerFile;
     private readonly IGameFileStore _store;
@@ -284,8 +285,11 @@ public sealed class GameSession
         if (result.Outcome == StepOutcome.Died)
         {
             _stage = Stage.Dead;
-            _worldText.SetCursor(MessageColumn, MessageRow);
-            _worldText.Print(world.ToPlayerRecord().Name + IsDeadText);
+            // player_dies (0c62): draw_status_panel (0c7f) leaves the cursor at column 0, row 23; print_inline_text (0c82) prints three CRs, which scroll the
+            // text window three times; print_player_name (507a) then " IS DEAD!" and a CR (0c8c), a fourth scroll. The name is at most 14 characters, so the
+            // panel width of 29 ([31]=0x1d) never wraps it and the 40-column model is equivalent.
+            _worldText.SetCursor(MessageColumn, DeathRow);
+            _worldText.Print(DeathLead + world.ToPlayerRecord().Name + IsDeadText);
             return;
         }
 
