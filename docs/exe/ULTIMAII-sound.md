@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the PC-speaker routines (U2-G sound)
 
-Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **no audio backend and no host wiring** (a later owner decision, see [u2-host.md](../u2-host.md#speaker-sink-options-proposed)).
+Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **no audio backend and no host wiring yet** (decided U2-G2, 2026-12-22: PCM through MonoGame, played in the background; a later host milestone, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)).
 Evidence: the code bytes of `5c95-5fe0` of the installed `ULTIMAII.EXE`, disassembled read-only (the file was only read; nothing was written to the game folder), checked
 against the earlier notes in [ULTIMAII-boot.md](ULTIMAII-boot.md#sound-path) and [ULTIMAII-data.md](ULTIMAII-data.md). No Ghidra export of this EXE was used. Addresses are `1000:xxxx`.
 
@@ -12,7 +12,7 @@ The frequency is `1,193,182 / divisor` Hz (a divisor of 0 counts as 65,536).
 
 **Every tone is timed by a busy loop.** The length loop (`5cda-5ce1`, copied inline at `5d40`) is `MOV AX,[58c]`, `DEC AX` / `JNS` until the word goes negative, `DEC CX`, `JNZ`:
 `3 + 2 x ([58c] + 1)` instructions per count, so 5 per count at the start speed (`[58c]` = delay table entry 6 = 0 while `[74]` < `0x68a`, see [ULTIMAII-boot.md](ULTIMAII-boot.md#sound-path)).
-A count of 0 wraps and runs 65,536 passes. The game is frozen for the whole sound: the callers do not return until the routine does.
+A count of 0 wraps and runs 65,536 passes. The original is frozen for the whole sound: the callers do not return until the routine does. The port's host plays in the background instead (decision U2-G2, difference D29).
 
 ## Routines
 

@@ -17,7 +17,7 @@ public sealed class SpeakerTimeline
 
     /// <summary>
     /// The instructions from the <c>CALL</c> of the routine to its <c>RET</c>, including the set-up before the first tone and the clean-up after the last. The original busy-waits for
-    /// this long, so a host that wants the original pace blocks for <see cref="TotalMicroseconds"/>.
+    /// this long, so a host that froze the game for <see cref="TotalMicroseconds"/> would match the original pace (the accepted host policy plays in the background instead).
     /// </summary>
     public long TotalInstructions { get; }
 
