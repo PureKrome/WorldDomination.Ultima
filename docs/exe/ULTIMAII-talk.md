@@ -149,7 +149,7 @@ Digits 1-8 are DAGGER ... PHASER.
 ### Transport (`1f75`, town south-east)
 
 `WELCOME, TO THE TRANSPORT\nSHOPPE. I SELL YOU HORSE ` (`1f79`), `shop_price(4)`, price, `\nGOLD, DEAL, OK? --- ` (`1fc3`), key echoed with a new line. Not `Y`: `\nO.K. BYE THEN...` (`1ff2`). `Y`: pays (abort when short),
-`\nRIDE SWIFTLY!` (`200d`), **`[13]` = `0x22`** (`201c`), the avatar the step rules treat as `VehicleAvatar22` ([overworld doc](ULTIMAII-overworld.md#blockers-recorded), blocker 1: the text says horse). It sets the avatar even when the player is aboard something else; the price check does not depend on it.
+`\nRIDE SWIFTLY!` (`200d`), **`[13]` = `0x22`** (`201c`), the horse avatar (owner decision 2026-12-22, [overworld doc](ULTIMAII-overworld.md#blockers-recorded) blocker 1). It sets the avatar even when the player is aboard something else; the price check does not depend on it.
 
 ## Names used by the shops
 

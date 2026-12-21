@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the command handlers
 
-Status: **names assigned, behavior only partly decoded** (U2-A, slice 1). Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
+Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X, Q, Z and the dungeon half of G are not ported. Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
 [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) (the `cmd_` block). Addresses are `1000:xxxx` (the code segment); variables are `DS:xxxx`.
 
 ## How the names were found
@@ -51,7 +51,7 @@ computed for a direction; see [ULTIMAII.EXE.md](ULTIMAII.EXE.md)).
 | V | `437e` | `cmd_V_view` | V)iew | `VIEW WHAT?`, `VIEW.WITH MAGICAL HELM!` | `[272]`, `[372]`, `[db]`; calls `29d2`, `4f4d` |
 | W | `43f3` | `cmd_W_wear_armour` | W)ear | `WEAR ARMOUR:\r1-CLOTH, 2-LEATHER, 3-CHAIN,\r4-PLATE, 5-REFLECT, 6-POWER,\rWHICH? `, ` NOT OWNED!`, ` <-THOU ART NOT\rSTRONG ENOUGH TO WEAR!`, ` READY.` | `[1f]`, `[4b]`, `[62]`; calls `2028`, `508c` |
 | X | `44d4` | `cmd_X_xit` | X)it | `X-IT`, ` WHAT?`, `-NOT HERE!` | `[13]`, `[14]`, `[47]`, `[6]`; calls `50b3` |
-| Y | `4542` | `cmd_Y_yell` | Y)ell | `YELL WHAT?` | reads keys with `4f4d` and echoes them with `53f4` until `0x0D` |
+| Y | `4542` | `cmd_Y_yell` | Y)ell | `YELL WHAT?` plus a new line | reads keys with `4f4d` and echoes them with `53f4` until `0x0D` |
 | Z | `4568` | `cmd_Z_ztatus` | Z)tatus | `.A LEVEL `, `  WEAPON-`, `TORCHES-`, `  ARMOUR-`, `KEYS-`, `SPELL-`, `TOOLS-` | `text_mode` (`4a1c`), sets `[54f]=1`, `[2e]=1`, `[31]=0x26`; prints the name (`507a`) then `[56]`, `[46]`-`[48]`, `[4b]`, `[4c]`, `[61]`-`[66]` |
 
 Notes on the table:
@@ -78,12 +78,48 @@ Notes on the table:
 
 Sizes are the distance to the next table entry (`B` ends where `C` starts, and so on); a handler's data and subroutine bodies can sit inside that span.
 
+
+## Domain commands without the dungeon (track B)
+
+Twelve handlers are decoded and ported in `Two.Domain/Commands` (one file per command, tested without assets). Each returns the text it prints (a new line is `\n`, the command echo included, the closing new line of `0a33` not) and a `CommandEnd`. **Every handler ends in `0a33`** (a new line, the counters cleared, then the monsters' turn), so a turn passes after every command; a refusal goes through `0a30` first, which only adds the beep (`5c95`): `Completed` is `0a33`, `Beeped` is `0a30`. The direction key (`2362`, with its 65,536-poll time-out), the digit key (`2028`), the beep and the drawing are the host's. Not wired into `GameSession` (a later host milestone).
+
+| Key | Port | Rules (addresses are `1000:`) |
+|---|---|---|
+| P | `PassCommand` | `3dbc`: prints `PASS`, `0a33`. Nothing else. |
+| H | `HyperspaceCommand` | `3782`: prints `HYPER WHAT?`, `0a33`. The real hyperwarp is the `H` key inside the flight (`6ec5`). |
+| J | `JumpCommand` | `37dc`: prints `JUMP...WHEE...`, `0a33`. |
+| Y | `YellSession` | `4542`: `YELL WHAT?` plus a new line (`0x8d`, bytes at `4545`), then `get_key` echoed with `put_char` (bit 7 masked, `0a` is a new line) until the key is `0x0d`, which echoes a new line (`4551-4565`). Nothing is stored. |
+| U | `UnlockCommand` | `42f1`: `UNLOCK DIRECTION-` and the direction word. **Only `[19]` (east-west) is tested and added** (`4309-4334`: target is `[0] + [19]`, `[1]`), so north and south always printed `\nNO DOOR THERE!` in the original; the port uses both steps and opens doors in every direction (bugs row 19, owner port decision). The target must be tile `0xa0` (`433a`), else the same text; no key (`[65]` zero, `433e`) prints `\nNO KEYS THAT FIT!`; both refusals beep. Success: `[65]` minus 1 (BCD), the door cell becomes `[14] * 2` (`436a-4379`; `[14]` is the terrain value of the player's own cell). |
+| V | `ViewCommand` | `437e`: a helm `[db]` (item 5) and `[4a]` under 4, else `VIEW WHAT?` (`4388`). Then `VIEW\nWITH MAGICAL HELM!`, one helm used (`43b8-43c1`), `29d2` draws the map, a key wait, both screen caches `[272]`, `[372]` reset to `0xff` (`43d7-43ed`). `29d2` (400 bytes, table-driven, clears the screen first) is **not decoded** (see the blockers); the port reports `Viewed` and leaves the drawing to the host. |
+| R | `ReadyWeaponCommand` | `3e50`: menu, digit (echoed with a new line), weapon name (table entry `digit + 0x13`). Weapon 0 needs no count; others need `[76 + n]` above 0 (else ` NOT OWNED!` and the beep, `3ed1`). `digit * 8` (a byte) must be below agility `[4c]` as plain bytes, though agility is BCD (`3ed4-3ee1`); else ` <-THOU ART NOT \nAGILE ENOUGH TO WIELD!` (`0a33`). Success ` READY.` and `[61]` = the digit. |
+| W | `WearArmourCommand` | `43f3`: as `R` for armour. A digit of 7 or more becomes 0 = SKIN (`444b-4451`); name entry `digit + 0x1d`; count `[96 + n]` (` NOT OWNED!` ends through **`0a33`, no beep**, `4481`); `digit * 8` below strength `[4b]` (plain bytes) else ` <-THOU ART NOT\nSTRONG ENOUGH TO WEAR!`; success ` READY.` and `[62]`. |
+| S | `StealCommand` | `3f25`: `STEAL DIRECT-`, direction word, new line. The cell in front must have bit 7 or be `0x7c` and the cell behind it `0x68` (`3f54-3f79`). A non-thief (`[47]` is not 3) needs a first random byte without bit 7, everyone a second one, and slot 0's array 5 byte must not be 1 (`3f98-3fb0`). Village (`[4a]` 1): y under 32 and x of 32 or more gives `STEAL FOOD!`, `[53]` + 1. Town (2): y under 32; x of 32 or more `STEAL ARMOUR!` (`random and 3` + 1, `[96 + n]` + 1), else `STEAL WEAPONS!` (`random and 7` + 1, `[76 + n]` + 1). Every other case: `NO LUCK!`, then `random and 7 = 0` calls `113a` (hostility, sub-maps only). |
+| O | `OfferCommand` | `3c2e`: `OFFER GOLD DIRECT-`, the direction word, new line; `23e6` finds the slot (none: `OFFER TO WHOM?`); `HOW MUCH (*100) ? `, a digit, paid as digit * 100 with `2052` (short of gold: `YOU DONT HAVE THAT MUCH!`, beep, gold unchanged). The slot's array 5 byte `[slot + 1d7]`: bit 7 clear, or not map 2, or not era 3: `THANK YOU VERY MUCH!`. Else `0x81` digit 5+: `ENILNO IS YOURS!`, `[7f]` = 1; `0x82` digit 5+: `EARN THE RING!` until `[6c]` is set, then `THE RING IS YOURS!`, `[d6]` = 1; `0x83` (any digit): weapon `random and 7` + 1 gets one, `HERE TAKE THIS!`; any other: `random and 7` below 6 adds four times the digit to attribute `[4b + roll]` (the original chains four `ADC [27]; DAA` steps and drops the last carry; the port adds 4 x digit as plain decimal math capped at 99: bugs row 21, owner port decision), `ALAKAZAM!`; 6 or 7: `THANK YOU VERY MUCH!`. A digit below 5 for `0x81` and `0x82` also thanks. |
+| G | `GetCommand` | `363b`: `GET`; `[4a]` 4 or more is the dungeon half (`36c3`, not ported). On maps 0-3 `[14]` = `0x2a` is armour, `0x2c` a weapon, else ` WHAT?`. The cell under the player becomes tile 8 first (`361c`), then armour `random and 3` (0: ` EMPTY!`, else the count of armour roll + 1) or weapon `random and 7` (0: ` EMPTY!`, else the count of weapon roll + 1); texts ` ARMOUR`, ` WEAPON`. |
+| B | `BoardCommand` | `2f6f`: `BOARD`; `[4a]` 4 or more or an avatar `[13]` below `0x78` prints `\nTHINK AGAIN ` and the name (`507a`), beep. `[14]` picks: `0x22` ` HORSE` (tile 8, avatar `0x22`); `0x24` item 12 `[e2]` else ` SHIP\nTHE CREW OF THIS SHIP\nWILL NOT LET YOU BOARD!` (beep), then ` FRIGATE` (tile **0**, avatar `0x24`); `0x26` item 9 `[df]` else ` PLANE\nSTRANGE YOU CAN'T GET IN!`, then ` PLANE` (tile 8, avatar `0x26`); `0x28` ` ROCKET` then the ankh `[dd]` else `\nA METALIC VOICE COMMANDS:\nYOU MUST HAVE AN ANKH!`, then tile 8, avatar `0x28`; anything else ` WHAT?` (beep). The parked-rocket flag `[69]` is not touched. |
+
+### Handling of the original's quirks
+
+- **Reads outside the map** (`50b3` with x or y above 63): refused, `CommandEnd.OutsideMap` (D16). **Tower and dungeon maps** (`[4a]` 4 and 5): `U`, `G` and `S` read the map buffer, whose content on those maps belongs to the dungeon engine, so they throw `ArgumentOutOfRangeException` for them, as `PlayerAttack` does.
+- **Counts that wrap**: found, stolen or given weapon, armour and food counts add 1 with `CLC; ADC; DAA`, so 99 wraps to 00 in the original; the port stops at 99 (bugs row 20, owner port decision, no faithful option).
+- **`S` hostility slot** (`3f91` calls `113a`): `113a` flags `[20]` as hostile, and in `S` `[20]` is what the direction poll `2362` left in it, the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes it as a host input (`pollCountHigh`, default 0) and writes the flag only inside the 0x100-byte monster block (array 5 plus the byte, so arrays 5 to 7); a higher value would write other program variables and is refused (D30). `A)ttack` is not affected (it flags the real slot).
+- **Weights**: `R` and `W` compare `digit * 8` with agility or strength as plain bytes (the stat is BCD), like the attack's agility test (combat note).
+
+## Unverified (track B)
+
+- **Avatar `0x22` and the horse.** `B` prints ` HORSE` when the terrain is `0x22` and then sets the avatar to `0x22`, which agrees with the talk code (`HorseAvatar` = `0x22`, `TalkSession.Shops.cs`) and closed overworld blocker 1. The owner confirmed on 2026-12-22 that avatar `0x22` is the horse; `StepRules` calls it `Horse`.
+- Which item `B` asks for is by address only: item 12 `[e2]` for the frigate, item 9 `[df]` for the plane, item 7 `[dd]` for the rocket (the state note's item order gives BLUE TASSLE, SKULL KEY, ANKH); the `YOU MUST HAVE AN ANKH!` text confirms only the rocket.
+- The meaning of terrain `0x2a` (armour) and `0x2c` (weapon) in `G` rests on the printed words ` ARMOUR` and ` WEAPON`; the tiles were not looked up in the tile set.
+- `S`: tile `0x7c` and the shopkeeper tile `0x68` are the counter and shopkeeper of the shop rule in `T` (docs/exe/ULTIMAII-talk.md); the quadrants (x and y at 32) are by code only, not checked against a map.
+- `U`: whether the missing north-south test is a bug or the design was not checked against play (DOSBox); the owner decided on 2026-12-22 that doors open in every direction, with no faithful option (row 19). The tile written is `[14] * 2` (`[14]` is stale until the next view refresh, as in the original).
+- `V`: `29d2` is not decoded; what the helm shows (the whole map, a part of it, or a planet map) is by the handler comment only. Which part `[23]`, `[24]` = `0x20` select is not known (`29d2` zeroes `CS:29d0`, `CS:29d1` first).
+- `O`: the wording and rewards come from the code and have not been seen in play. Which attribute index `random and 7` maps to is by the record layout (strength first).
+- The texts' exact bytes were read from the EXE (`0x8d` is the new line); no DOSBox comparison.
+
 ## Open blockers
 
-1. **Behavior is not decoded**, only identified. No damage, hit, steal or spell formulas have been read; they need a per-handler pass with the player record
-   fields named first (next slice: decode `PLAYER` and the `DS` variables listed above).
-2. **Manual rules not yet confirmed in code**: "Cast only in dungeons and towers", "Quit only on Earth outdoors", "Negate needs a particular item", "View needs a magical
-   item". The refusal texts exist, but which variable gates each one is only partly traced (`cmd_Q` tests `[4a]`, `[6d]` and `[13]`; the others are not traced).
-3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `361c`, `29d2`, `2028`, `2052`) are subroutines used by several handlers and are not named.
+1. **Behavior is decoded for the handlers listed in the status line**; D, I, K, X, Q, Z and the tower and dungeon halves of G, A and C are not (the combat and space notes cover A, C, E, F, L, M, N and T). Q needs the save wiring, Z the status text window.
+2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). Not traced: "Cast only in dungeons and towers" (see the combat note) and "Quit only on Earth outdoors" (`cmd_Q` tests `[4a]`, `[6d]` and `[13]`, but the port has no `Q` yet).
+3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `29d2`) are subroutines used by several handlers and are not named; `361c` (clears the picked-up cell), `2028` (digit key) and `2052` (pay gold) are read and ported (track B, talk). `29d2` (the map drawing of `V`) is the open one.
 4. **`cmd_Z` layout**: the labels are listed from the inline-text dump; their on-screen order and which `DS` byte feeds which label are not matched yet.
 5. The `Extras` PDFs have no extractable text for the two maps (images only); the manual text alone was used.

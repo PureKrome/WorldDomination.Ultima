@@ -18,6 +18,12 @@ public static class BiosKeys
     /// <summary>The down arrow: scan code <c>0x50</c>.</summary>
     public const ushort Down = 0x5000;
 
+    /// <summary>Page Up: scan code <c>0x49</c>.</summary>
+    public const ushort PageUp = 0x4900;
+
+    /// <summary>Page Down: scan code <c>0x51</c>.</summary>
+    public const ushort PageDown = 0x5100;
+
     /// <summary>The right arrow: scan code <c>0x4d</c>.</summary>
     public const ushort Right = 0x4d00;
 

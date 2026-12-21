@@ -47,7 +47,8 @@ Ultima II references no other game: no project reference, link, shared namespace
 - `PLAYER` lives in the save folder only. A save folder without one is answered with a blank record so `C` can create a character (`SaveFolderPlayerFile`); the shipped `PLAYER` is never taken for the player's.
 - The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
-- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap` and `fixClericSisterTitle` in `settings.json`; all four default to off, which is the faithful original behaviour (the fix is off). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
+- Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap`, `fixClericSisterTitle`, and `fixPubBuyGossipRoll` in `settings.json`; all default to off, which is the faithful original behaviour (the fix is off). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
+- Settings screen (F1): three rows per switch (title, description, blank), five switches per page (rows 7 to 21); Up and Down move across pages, Page Up and Page Down change page, and a `PAGE n/m` indicator shows when there is more than one page. A switch that could not be saved shows the two-line message `COULD NOT KEEP THE CHOICE:` and the problem (cut to 40 columns) at rows 22 and 23; the footer is row 24.
 
 ## The ending (U2-G part 1)
 
@@ -70,7 +71,7 @@ Rejected alternatives, for the record: NAudio with WASAPI (a new package, Window
 
 ## What is not done (stated, not hidden)
 
-- The four step commands and `A`ttack (with its direction key) work in the world, villages, towns and castles, and monsters act after every command (`GameSession`, U2-E); the other 21 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).
+- The four step commands and `A`ttack (with its direction key) work in the world, villages, towns and castles, and monsters act after every command (`GameSession`, U2-E); the other commands (twelve more are ported in the Domain, track B, but have no key yet), the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).
 - The animated tiles 0 and 23 (`4afc`) do not rotate yet. `4ae6` (four calls) and `4af1` are called at `0887-0893` and `08ea-08f6` in the overworld idle loop, around `delay_loop` `0711` and the `get_key` poll `08c8-08d4`; the animation is ported with that loop (U2-D rest).
 - The text under the map view (rows 20-24) is empty except for the death text ` IS DEAD!`, printed as the original does (`0c82`-`0c8c`): from column 0, row 23, three CRs scroll the text window, then the name and the text on row 23, then a CR scrolls once more, so it ends on row 22 (D20).
 - Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.

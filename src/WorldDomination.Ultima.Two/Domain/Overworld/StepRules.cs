@@ -15,7 +15,7 @@ internal static class StepRules
     private const byte HitPointsPerDamageTile = 0x05;
     private const byte ShipOnlyView = 0x00;
     private const byte FootRefusedView8 = 0x08;
-    private const byte VehicleAvatar22 = 0x22;
+    private const byte Horse = 0x22;
     private const byte ShipAvatar = 0x24;
     private const byte PlaneAvatar = 0x26;
     private const byte RocketAvatar = 0x28;
@@ -153,7 +153,7 @@ internal static class StepRules
             RocketAvatar => Passage.Blocked,
             PlaneAvatar => PlanePassage(state, view, ref effects),
             ShipAvatar => view == ShipOnlyView ? Passage.Open : Passage.Blocked,
-            VehicleAvatar22 => VehiclePassage(state, view, ref effects),
+            Horse => VehiclePassage(state, view, ref effects),
             _ => FootPassage(state, view, ref effects)
         };
         return passage switch
