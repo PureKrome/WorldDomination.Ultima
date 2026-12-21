@@ -37,7 +37,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
   block is loaded, saved and exposed by array and slot only.
 - **Start in a tower or dungeon.** At start `[4a]` of 4 or more goes to the dungeon loop (`0873-087a`, `27c0`); `TryStart` does not, so such a record would run on the world step rules.
 - **Towers and dungeons**: entered and the variables set (`[25]`, `[2]`, `[3]`), but the dungeon loop (`27c0`, `115e`) is U2-E.
-- **Drawing, sound and delays.** The tile bitmaps, the CGA output, the footstep and gate sounds (`5ec7`, `5ef2`, `5fa6`) and the delay loops are the host's.
+- **Drawing, sound and delays.** The tile bitmaps, the CGA output, the footstep and gate sounds (`5ec7`, `5ef2`, `5fa6`; the speaker timelines are in [ULTIMAII-sound.md](ULTIMAII-sound.md)) and the delay loops are the host's.
   The port reports them as `StepEffects`, and the texts the commands print as `StepOutcome`/`EnterOutcome`.
 - **Screen skip flags.** `5ab1` marks cells that did not change since the last frame with bit 7 so they are not redrawn; `2423` masks it
   (`and 0x7f`) and the ship rule accepts 0 and `0x80`, so it is only a cache. The port does not model it. One consequence is kept in mind: the

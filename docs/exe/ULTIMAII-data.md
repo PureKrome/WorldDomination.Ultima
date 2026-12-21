@@ -190,7 +190,7 @@ the bytes before it, once XORed with `0x53`, decode as normal code that reads th
 
 ## Open items and blockers
 
-1. **No caller for the calibration routine at `06b4`** (above), and no caller for the sounds at `5e56`/`5f0d`. They may be reached through a path the export lacks
+1. **No caller for the calibration routine at `06b4`** (above), and no caller for the sounds at `5e56`/`5f0d` (confirmed by a scan of every `CALL`, `JMP` and stored word; [ULTIMAII-sound.md](ULTIMAII-sound.md)). They may be reached through a path the export lacks
    (computed jump). Needs a runtime trace (DOSBox) or a manual look; this is a behaviour question, not a layout one.
 2. **Meaning of the pattern tables** `620d`, `6cac`, `7012` is open until their callers (`6299-63ce`, `6b3d`, `69b5`/`706a`) are read. (`2798` is resolved: the era-gate position table, see [ULTIMAII-state.md](ULTIMAII-state.md), `[6e]`.)
 3. **`PICCAS` and `PICXXX`** are in dead blocks only; the shipped game has no such files. The existing file table in [ULTIMAII.EXE.md](ULTIMAII.EXE.md#files-dos-fcb-calls) lists six `PIC` files; both new names are not used at run time.

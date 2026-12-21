@@ -20,7 +20,7 @@ reused, what is new and how it was checked.
 | Other games' rules and code | **Not used.** Ultima II references no other game. |
 | `ConsolasGlyphSource` (the 8 x 14 glyph masks of the project-wide Consolas look, accepted decision U1-19) | **Own copy in Two** (`Presentation/ConsolasGlyphSource.Masks.cs`, namespace `WorldDomination.Ultima.Two.Presentation`). Owner rule (PR #215, 2026-12-20): Ultima II references nothing from another game, and the same holds for Ultima III and IV. The masks are generated once from Consolas (recipe in the file header); no font file or font library ships. |
 | Frame canvas, pixel buffer, glyph interface and frame layout of other games | **Not reused.** The Ultima II frame is a single 320 x 200 buffer; rewritten small (`ScreenComposer`, 110 lines). |
-| Speaker queue and sink | **Not built yet.** Sound is U2-G; `KeyReader.SoundOff` keeps `[54d]` for it. |
+| Speaker timelines and sink port | **Model and port built, no backend.** `Two.Domain/Sound` turns each speaker routine into a timeline and defines `ISpeakerSink` ([exe/ULTIMAII-sound.md](exe/ULTIMAII-sound.md)); nothing implements it or calls it from `GameSession`, so the game is silent. `KeyReader.SoundOff` keeps `[54d]` for the later wiring. Proposed U2-G2. |
 | Clock, native dialogs and key mapping of other games | **Not reused.** Ultima II uses BIOS keys, an in-window message screen and a frame time. |
 | `GameCatalog` (launcher) | **Reused**: Ultima II flips `IsPlayable`. |
 | MonoGame package, the `Application` project shape, `--check` and `AttachConsole` handling | Written for Two on its own. |
@@ -53,6 +53,23 @@ Ultima II references no other game: no project reference, link, shared namespace
 
 When `A)ttack` kills Minax (`PlayerAttack` reports `MinaxKilled`), `GameSession` runs `MinaxDeath.Run` and plays it back: the death text, 64 stamping passes (one view snapshot per pass, shown one pass per step), `YOU FEEL A STRANGE FORCE!` and the closing text, then the scroll until a key (decision U2-F1) and the title. Pace: the `delay_loop` waits of the code (`EndingTiming`, offsets `0xe` and `6`) with a floor of one 60 Hz frame per step (see [difference D25](bugs_and_differences.md)). A missing `MAPX30` shows `WRONG DISK` and a key returns to the title. Nothing is saved. Evidence and the host work still open (tones, cursor, real pass time): [exe/ULTIMAII-finalfight.md](exe/ULTIMAII-finalfight.md).
 
+## Speaker sink options (Proposed)
+
+**Not decided.** The Domain only produces `SpeakerTimeline`s and defines `ISpeakerSink.Play(SpeakerNote)` ([exe/ULTIMAII-sound.md](exe/ULTIMAII-sound.md), proposed decision U2-G2); nothing implements it. The owner picks a backend and the wiring. What any backend has to cope with, from the model:
+
+- Notes can be very short: the ending's pass tone `5ed7` is 3,584 notes of 70 µs in 0.251 s (once per pass, 64 passes), `5e3b` is 4,096 notes of 670 µs, and `5e83` runs up to 18.6 kHz. Only a backend that renders samples can follow them; a "play frequency F for N ms" call cannot.
+- Tones are square waves (PIT mode 3) at `1,193,182 / divisor` Hz.
+- The original is frozen while a sound plays (the busy loops, [D29](bugs_and_differences.md)); the longest are 1.3 to 2.7 s (`5fc3`, `5e3b`).
+- Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`).
+
+| Option | For | Against |
+|---|---|---|
+| **Render to PCM and play it with MonoGame** (`SoundEffect` from a rendered buffer, or a `DynamicSoundEffectInstance` fed from the notes) | No new package (the Application already uses MonoGame); the same code on Windows, Linux and macOS; sub-millisecond notes are just samples; the renderer is pure and can be tested with golden sample counts; a sound can be cached per (sound, speed word). | A square wave above about 10 kHz is only a few samples per period at 44.1 kHz (the 18.6 kHz end of `5e83` would be coarse; a higher sample rate helps); needs a small streaming or buffering layer and a latency choice. |
+| **NAudio with WASAPI** | Low latency and fine control of the buffer. | A new package; Windows only, so Linux and macOS would still need another backend; a second route to maintain. |
+| **Windows `Console.Beep`** | Almost no code. | Windows only (`PlatformNotSupportedException` elsewhere); one blocking call per tone with whole-millisecond durations, so the 70 µs and 670 µs notes cannot be played and a sweep of thousands of calls would run far too slow; behaviour from a window-only process is not verified. |
+| **Generate a WAV** (in memory or a temp file) and hand it to a player | The simplest to build and to test: the bytes are deterministic; works as the one-shot variant of the first option (`SoundEffect.FromStream`). | A player is still needed per platform (the Windows `SoundPlayer` is Windows only); one buffer per sound, so no live mix; the same sample-rate limit as the first option. |
+
+**Lean, not a decision:** render the timeline to PCM (the first and last rows are the same renderer) and play it through the audio MonoGame already provides. Open questions for the owner: the backend; whether the host blocks for `TotalMicroseconds` as the original does or plays in the background (with sounds queued or replaced); the sample rate and volume; and whether `5e3b`-length sounds (2.7 s) should really freeze play at `cycles=500`.
 ## What is not done (stated, not hidden)
 
 - The four step commands and `A`ttack (with its direction key) work in the world, villages, towns and castles, and monsters act after every command (`GameSession`, U2-E); the other 21 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).
