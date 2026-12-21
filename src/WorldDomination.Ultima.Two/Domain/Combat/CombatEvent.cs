@@ -33,7 +33,7 @@ public enum CombatEventKind
     /// <summary>Minax was struck and survived: it jumps to the transposed cell and stops acting (<c>2c38-2c8f</c>).</summary>
     MinaxDisplaced,
 
-    /// <summary>Minax (tile 0x40) was killed. The original then runs the <c>72a0</c> sequence (not decoded: blocker B3 in docs/exe/ULTIMAII-combat.md); nothing else is done.</summary>
+    /// <summary>Minax (tile 0x40) was killed. The original then runs the <c>72a0</c> sequence (<c>MinaxDeath.Run</c>, run by the host); nothing else is done.</summary>
     MinaxKilled
 }
 

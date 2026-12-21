@@ -385,6 +385,215 @@ public sealed class GameSessionTests
         session.SoundOff.ShouldBeTrue();
     }
 
+    [Fact]
+    public void Press_AThenADirectionAtMinaxWithTooLittleHealth_StartsTheEndingWithItsDeathText()
+    {
+        // Arrange: Minax (tile 0x40) with 8 health beside the avatar; the swing hits (random 0) and does 0x10 damage, so he dies.
+        var session = StartedMinaxFight(health: 0x08);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Assert: from row 23 the CRs scroll the window; "     MINAX IS DEAD!!" ends on row 21 and the second line on row 22.
+        Row(session, 21)[..5].Trim().ShouldBeEmpty();
+        InkIn(session, 5, 21).ShouldBeTrue();
+        InkIn(session, 0, 22).ShouldBeTrue();
+        Row(session, 23).Trim().ShouldBeEmpty();
+        session.Phase.ShouldBe(BootPhase.Playing);
+    }
+
+    [Fact]
+    public void Advance_TheEnding_StampsTheRubbleOnePassPerFrameAndEndsOnTheMapOf30()
+    {
+        // Arrange: every draw is 5 after the swing, so each stamp lands on (5, 5).
+        var session = StartedMinaxFight(health: 0x08);
+        var world = session.World!;
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Act: a few frames show only a few of the 64 passes; the stamps are on the map in memory (the domain ran the whole sequence) and the map of 30 is not shown yet.
+        for (int i = 0; i < 10; i++)
+        {
+            session.Advance(Frame);
+        }
+
+        bool midway = Row(session, 23).Trim().Length == 0;
+        for (int i = 0; i < 70; i++)
+        {
+            session.Advance(Frame);
+        }
+
+        // Assert: the closing text is up (rows 20-23) and the map of the ending (all tile 0x30) replaced the world.
+        midway.ShouldBeTrue();
+        world.Map.TileAt(5, 5).ShouldBe((byte)0x30);
+        InkIn(session, 0, 23).ShouldBeTrue();
+        InkIn(session, 0, 20).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Advance_TheScroll_MovesTheViewAndAKeyReturnsToTheTitle()
+    {
+        // Arrange.
+        var session = StartedMinaxFight(health: 0x08);
+        var world = session.World!;
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+        for (int i = 0; i < 80; i++)
+        {
+            session.Advance(Frame);
+        }
+
+        // Act: a frame is at most one scroll step (73e1-7409): y moves on by 1 and x by 1 whenever the new y is a multiple of 4.
+        int steps = 0;
+        bool rule = true;
+        for (int i = 0; i < 12; i++)
+        {
+            (byte x0, byte y0) = (world.X, world.Y);
+            session.Advance(Frame);
+            if (world.Y != y0)
+            {
+                steps++;
+                byte expectedY = (byte)((y0 + 1) & 0x3f);
+                byte expectedX = (byte)((expectedY & 3) == 0 ? (x0 + 1) & 0x3f : x0);
+                rule &= world.Y == expectedY && world.X == expectedX;
+            }
+        }
+        session.Press(BiosKeys.Character(' '));
+        session.Advance(Frame);
+
+        // Assert.
+        steps.ShouldBeGreaterThan(8);
+        rule.ShouldBeTrue();
+        session.Phase.ShouldBe(BootPhase.Title);
+        session.World.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Press_ADuringTheStampingPasses_IsNotTakenAsTheExitKey()
+    {
+        // Arrange.
+        var session = StartedMinaxFight(health: 0x08);
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Act: a key in the middle of the fight is dropped when the closing text appears.
+        session.Advance(Frame);
+        session.Press(BiosKeys.Character(' '));
+        for (int i = 0; i < 80; i++)
+        {
+            session.Advance(Frame);
+        }
+
+        // Assert: still showing the ending, not the title.
+        session.World.ShouldNotBeNull();
+        session.Phase.ShouldBe(BootPhase.Playing);
+    }
+
+    [Fact]
+    public void Advance_TheEndingWithoutTheMapOf30_ShowsWrongDiskAndAnyKeyReturnsToTheTitle()
+    {
+        // Arrange.
+        var session = StartedMinaxFight(health: 0x08, withEndingMap: false);
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Act.
+        for (int i = 0; i < 80; i++)
+        {
+            session.Advance(Frame);
+        }
+
+        bool messageShown = InkIn(session, 0, 11);
+        Type(session, ' ');
+
+        // Assert.
+        messageShown.ShouldBeTrue();
+        session.Phase.ShouldBe(BootPhase.Title);
+    }
+
+    [Fact]
+    public void Press_AThenADirectionAtMinaxWhoSurvives_DoesNotStartTheEnding()
+    {
+        // Arrange: health 0x40 survives the 0x10 damage; Minax jumps away (2c38-2c8f) and the turn passes.
+        var session = StartedMinaxFight(health: 0x40);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+        for (int i = 0; i < 80; i++)
+        {
+            session.Advance(Frame);
+        }
+
+        // Assert: Minax jumped to the transposed cell and the world is still the one with its tiles; no text was printed.
+        session.World!.Monsters[0, 4].ShouldBe((byte)20);
+        session.World.Monsters[1, 4].ShouldBe((byte)21);
+        Row(session, 23).Trim().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Press_AStepWithMinaxWithinThreeCellsAndTooFewHitPoints_ShowsTheDeathTextAndAnyKeyReturnsToTheTitle()
+    {
+        // Arrange: on a town map (the strike belongs to the village, town and castle loop, 1016-1076) an idle Minax two cells away; the character has 4 hit points.
+        var session = StartedMinaxFight(health: 0x40, minaxX: 22);
+
+        // Act: the step south takes Minax to |dx| 2, |dy| 1, inside the three cells; his strike takes 100 hit points (0f8e), and the borrow jumps to player_dies (0c62).
+        PressAndAdvance(session, BiosKeys.Down);
+        string row = Row(session, 22);
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Assert: the death text as for any death (name and IS DEAD!).
+        row[..10].ShouldBe("# ## #####");
+        session.Phase.ShouldBe(BootPhase.Title);
+    }
+
+    [Fact]
+    public void Press_AStepWithMinaxWithinThreeCellsAndEnoughHitPoints_TakesOneHundredHitPoints()
+    {
+        // Arrange: 0x0150 hit points (the high byte [51] is 1).
+        var session = StartedMinaxFight(health: 0x40, minaxX: 22, highHitPoints: 0x02);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Assert: the high byte went 2 -> 1 and the character lives on.
+        session.World!.ToPlayerRecord().ToBytes()[HitPoints].ShouldBe((byte)0x01);
+    }
+
+    private GameSession StartedMinaxFight(byte health, byte minaxX = 21, bool withEndingMap = true, byte highHitPoints = 0)
+    {
+        var character = Character(era: 2, map: 3, x: 20, y: 20);
+        var bytes = character.ToBytes();
+        bytes[HitPoints] = highHitPoints;
+        PlayerRecord.TryRead(bytes, out var record);
+        _file.Current = record!;
+        var names = MapFileNames.ForLoad(MapFileFamily.Era, 2, 3);
+        var map = new byte[WorldMap.Size + 0x80];
+        Array.Fill(map, (byte)0x08, 0, WorldMap.Size);
+        _store.Files[names.Map] = map;
+        var monsters = new byte[MonsterBlock.Size + 0x80];
+        _store.Files[names.Monsters] = monsters;
+        _store.Files["PLAYER"] = new byte[PlayerRecord.FileSize];
+        if (withEndingMap)
+        {
+            var ending = new byte[WorldMap.Size + 0x80];
+            Array.Fill(ending, (byte)0x30, 0, WorldMap.Size);
+            _store.Files["MAPX30"] = ending;
+        }
+
+        var session = NewSession(new RandomScript(0x00, 0x05));
+        ToTitle(session);
+        Type(session, 'p');
+        var world = session.World!;
+        world.Monsters[0, 4] = minaxX;
+        world.Monsters[1, 4] = 20;
+        world.Monsters[2, 4] = health;
+        world.Monsters[3, 4] = 0x40;
+        world.Map.SetTile(minaxX, 20, 0x40);
+        return session;
+    }
+
     private GameSession StartedWorld(byte neighbourTile = 0x08, Domain.Talk.IRandomByte? random = null)
     {
         _file.Current = Character(era: 2, map: 0, x: 20, y: 20);
