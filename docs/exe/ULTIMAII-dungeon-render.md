@@ -75,7 +75,7 @@ is `MONSTERS[kind * 0x100]`; at depth 2 to 7 it is `MONSTERS[0x80, 0xc0, 0xe0, 0
 is the block column x, the second holds the block row in bits 0-4 and the colour index in bits 5-7. `68a3` draws a block with `4be0`: byte column `x + 4`, pixel rows `row * 4 + 16` to `+3`, the
 byte `CS:48d4[colour]` = `ff 11 88 cc 33 00 00 00` stored in all four rows (so colour 0 is solid colour 3, 1 to 4 are stipples, 5 to 7 clear the block).
 
-## Port decisions and refused reads (see [bugs and differences](../bugs_and_differences.md), D25 to D27)
+## Port decisions and refused reads (see [bugs and differences](../bugs_and_differences.md), D26 to D28)
 
 - A level of 16 or more would read the buffers behind the map (`68c0`); refused (`ArgumentOutOfRangeException`, a programmer error: the engine keeps the level in 0 to 15).
 - A sprite stream without a terminator would run on past `DS:30ff` into other buffers; the port stops at the end of the 0x800-byte file.
