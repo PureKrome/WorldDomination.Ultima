@@ -37,6 +37,18 @@ public sealed record GameSettings
     [JsonPropertyName("fixPubBuyGossipRoll")]
     public bool? FixPubBuyGossipRoll { get; init; }
 
+    /// <summary>Fix switch for bugs row 19 (<c>U</c>nlock ignores north and south); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixUnlockNorthSouth")]
+    public bool? FixUnlockNorthSouth { get; init; }
+
+    /// <summary>Fix switch for bugs row 20 (a found, stolen or given weapon, armour or food count wraps at 99); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixFoundCounterWrap")]
+    public bool? FixFoundCounterWrap { get; init; }
+
+    /// <summary>Fix switch for bugs row 21 (the offer attribute gift wraps and adds stray carries); absent or false keeps the original behaviour.</summary>
+    [JsonPropertyName("fixOfferAttributeGift")]
+    public bool? FixOfferAttributeGift { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

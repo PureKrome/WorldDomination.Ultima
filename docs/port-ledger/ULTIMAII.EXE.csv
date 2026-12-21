@@ -213,7 +213,7 @@ address,size,name,status,port,note
 1000:2997,3,blk_2997,unreviewed,,
 1000:29bc,3,print_inline_text,unreviewed,,
 1000:29c4,3,blk_29c4,unreviewed,,
-1000:29d2,400,FUN_1000_29d2,unreviewed,,
+1000:29d2,400,FUN_1000_29d2,todo,,"Map drawing used by V (clear screen, then the 64 x 64 map, table-driven); not decoded, host drawing"
 1000:2b65,42,FUN_1000_2b65,unreviewed,,
 1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) are not ported (docs/exe/ULTIMAII-combat.md blockers); the Minax-kill sequence 72a0 is ported (MinaxDeath) and run by GameSession
 1000:2b9b,70,blk_2b9b,unreviewed,,
@@ -231,20 +231,20 @@ address,size,name,status,port,note
 1000:2f41,35,blk_2f41,unreviewed,,
 1000:2f64,3,print_inline_text,unreviewed,,
 1000:2f6c,3,blk_2f6c,unreviewed,,
-1000:2f6f,3,cmd_B_board,unreviewed,,
-1000:2f78,66,blk_2f78,unreviewed,,
-1000:2f90,6,blk_2f90,unreviewed,,
-1000:2fca,3,blk_2fca,unreviewed,,
-1000:2fe0,22,blk_2fe0,unreviewed,,
-1000:2ff6,15,FUN_1000_2ff6,unreviewed,,
-1000:3035,3,blk_3035,unreviewed,,
-1000:3045,20,blk_3045,unreviewed,,
-1000:3059,15,FUN_1000_3059,unreviewed,,
-1000:3085,3,blk_3085,unreviewed,,
-1000:3093,22,blk_3093,unreviewed,,
-1000:30a9,4,print_inline_text,unreviewed,,
-1000:30b5,33,blk_30b5,unreviewed,,
-1000:30f1,3,blk_30f1,unreviewed,,
+1000:2f6f,3,cmd_B_board,ported,BoardCommand.Run,"Echo BOARD, then the vehicle tests below. Avatar 0x22 prints HORSE here (the blocker: owner to confirm the name)"
+1000:2f78,66,blk_2f78,ported,BoardCommand.Run,"Map 4 and up, or an avatar below 0x78, prints THINK AGAIN and the name and beeps"
+1000:2f90,6,blk_2f90,ported,BoardCommand.Run,"print_player_name (507a) after THINK AGAIN; the name read is PlayerRecord-style, 12 characters up to the first NUL"
+1000:2fca,3,blk_2fca,ported,BoardCommand.Run,Other terrain: WHAT? and the beep
+1000:2fe0,22,blk_2fe0,ported,BoardCommand.Run,Horse: the cell becomes tile 8 and the avatar 0x22
+1000:2ff6,15,FUN_1000_2ff6,ported,BoardCommand.Run,Frigate (terrain 0x24) needs item 12 [e2]
+1000:3035,3,blk_3035,ported,BoardCommand.Run,"Without it: SHIP, the crew will not let you board, and the beep"
+1000:3045,20,blk_3045,ported,BoardCommand.Run,Frigate: the cell becomes tile 0 (water) and the avatar 0x24
+1000:3059,15,FUN_1000_3059,ported,BoardCommand.Run,Plane (terrain 0x26) needs item 9 [df]
+1000:3085,3,blk_3085,ported,BoardCommand.Run,"Without it: PLANE, STRANGE YOU CAN'T GET IN! and the beep"
+1000:3093,22,blk_3093,ported,BoardCommand.Run,Plane: the cell becomes tile 8 and the avatar 0x26
+1000:30a9,4,print_inline_text,ported,BoardCommand.Run,Rocket (terrain 0x28): ROCKET is printed before the ankh test
+1000:30b5,33,blk_30b5,ported,BoardCommand.Run,"The rocket needs the ankh, item 7 [dd]; the cell becomes tile 8 and the avatar 0x28"
+1000:30f1,3,blk_30f1,ported,BoardCommand.Run,Without the ankh: the metallic voice text and the beep
 1000:310b,3,cmd_C_cast,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects after 31e2 act only on maps 4 and 5 and are not ported (dungeon engine, #219)"
 1000:3114,2,blk_3114,unreviewed,,
 1000:3153,261,FUN_1000_3153,unreviewed,,
@@ -288,28 +288,28 @@ address,size,name,status,port,note
 1000:35c9,14,blk_35c9,unreviewed,,
 1000:35da,3,blk_35da,unreviewed,,
 1000:35ea,50,blk_35ea,unreviewed,,
-1000:361c,31,FUN_1000_361c,unreviewed,,
-1000:363b,3,cmd_G_get,unreviewed,,
-1000:3642,24,blk_3642,unreviewed,,
-1000:3662,3,blk_3662,unreviewed,,
-1000:3665,3,print_inline_text,unreviewed,,
-1000:3670,32,blk_3670,unreviewed,,
-1000:3698,3,blk_3698,unreviewed,,
-1000:369b,3,print_inline_text,unreviewed,,
-1000:36a6,29,blk_36a6,unreviewed,,
-1000:36c3,15,FUN_1000_36c3,unreviewed,,
-1000:36d5,3,blk_36d5,unreviewed,,
-1000:36f1,60,blk_36f1,unreviewed,,
-1000:3722,36,blk_3722,unreviewed,,
-1000:3757,3,blk_3757,unreviewed,,
-1000:376a,13,blk_376a,unreviewed,,
-1000:3782,3,cmd_H_hyperspace,unreviewed,,
-1000:3791,3,blk_3791,unreviewed,,
+1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing (the dungeon half is not ported)
+1000:363b,3,cmd_G_get,partial,GetCommand.Run,"Maps 0-3 only. [4a] >= 4 jumps to 36c3, the dungeon half (chest, gold, tri-lithium), which is not ported (U2-E)"
+1000:3642,24,blk_3642,partial,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?. The [4a] >= 4 jump to 36c3 is not ported"
+1000:3662,3,blk_3662,ported,GetCommand.Run,WHAT?
+1000:3665,3,print_inline_text,ported,GetCommand.Run,WEAPON
+1000:3670,32,blk_3670,ported,GetCommand.Run,"Weapon roll random and 7: 0 is EMPTY!, else weapon 1-7 + 1 (bugs row 20)"
+1000:3698,3,blk_3698,ported,GetCommand.Run,EMPTY!
+1000:369b,3,print_inline_text,ported,GetCommand.Run,ARMOUR
+1000:36a6,29,blk_36a6,ported,GetCommand.Run,"Armour roll random and 3: 0 is EMPTY!, else armour 1-3 + 1 (bugs row 20)"
+1000:36c3,15,FUN_1000_36c3,todo,,"Dungeon half of G: chest at [14] = 0x40; not ported, belongs to the dungeon engine (U2-E)"
+1000:36d5,3,blk_36d5,todo,,Dungeon half of G (WHAT? when the cell is not a chest); not ported (U2-E)
+1000:36f1,60,blk_36f1,todo,,"Dungeon half of G: chest contents through 1451, gold and tri-lithium; not ported (U2-E)"
+1000:3722,36,blk_3722,todo,,Dungeon half of G: gold from a chest; not ported (U2-E)
+1000:3757,3,blk_3757,todo,,Dungeon half of G; not ported (U2-E)
+1000:376a,13,blk_376a,todo,,Dungeon half of G: one tri-lithium [e5]; not ported (U2-E)
+1000:3782,3,cmd_H_hyperspace,ported,HyperspaceCommand.Run,Prints HYPER WHAT? and ends through 0a33
+1000:3791,3,blk_3791,ported,HyperspaceCommand.Run,Jump to 0a33
 1000:3794,3,cmd_I_ignite,unreviewed,,
 1000:37a4,40,blk_37a4,unreviewed,,
 1000:37c5,3,blk_37c5,unreviewed,,
-1000:37dc,3,cmd_J_jump,unreviewed,,
-1000:37ee,3,blk_37ee,unreviewed,,
+1000:37dc,3,cmd_J_jump,ported,JumpCommand.Run,Prints JUMP...WHEE... and ends through 0a33
+1000:37ee,3,blk_37ee,ported,JumpCommand.Run,Jump to 0a33
 1000:37f1,3,cmd_K_klimb,unreviewed,,
 1000:37fa,31,blk_37fa,unreviewed,,
 1000:380f,3,blk_380f,unreviewed,,
@@ -345,40 +345,40 @@ address,size,name,status,port,note
 1000:3bdd,25,blk_3bdd,unreviewed,,
 1000:3c01,3,blk_3c01,unreviewed,,
 1000:3c26,8,blk_3c26,unreviewed,,
-1000:3c2e,3,cmd_O_offer,unreviewed,,
-1000:3c44,30,blk_3c44,unreviewed,,
-1000:3c6e,3,blk_3c6e,unreviewed,,
-1000:3c87,46,blk_3c87,unreviewed,,
-1000:3cb6,4,print_inline_text,unreviewed,,
-1000:3ccf,3,blk_3ccf,unreviewed,,
-1000:3cd2,83,FUN_1000_3cd2,unreviewed,,
-1000:3d08,8,blk_3d08,unreviewed,,
-1000:3d30,3,blk_3d30,unreviewed,,
-1000:3d4a,8,blk_3d4a,unreviewed,,
-1000:3d7b,3,blk_3d7b,unreviewed,,
-1000:3d7e,49,FUN_1000_3d7e,unreviewed,,
-1000:3db9,3,blk_3db9,unreviewed,,
-1000:3dbc,3,cmd_P_pass,unreviewed,,
-1000:3dc4,3,blk_3dc4,unreviewed,,
+1000:3c2e,3,cmd_O_offer,ported,OfferCommand.Start,"Echo OFFER GOLD DIRECT-, the direction word, a new line"
+1000:3c44,30,blk_3c44,ported,OfferCommand.Start,"Direction (2362, the host reads the key), slot search 23e6, nobody there: OFFER TO WHOM?"
+1000:3c6e,3,blk_3c6e,ported,OfferCommand.Start,Jump to 0a33
+1000:3c87,46,blk_3c87,ported,OfferCommand.Answer,Digit (2028) times 100 from the gold (2052); not enough: YOU DONT HAVE THAT MUCH! and the beep; then the object byte decides
+1000:3cb6,4,print_inline_text,ported,OfferCommand.Answer,THANK YOU VERY MUCH!
+1000:3ccf,3,blk_3ccf,ported,OfferCommand.Answer,Jump to 0a33
+1000:3cd2,83,FUN_1000_3cd2,ported,OfferCommand.Answer,"Object 0x81 quick sword (digit 5+), 0x82 ring (digit 5+, quest flag [6c]), 0x83 a weapon, else the attribute gift"
+1000:3d08,8,blk_3d08,ported,OfferCommand.Answer,Quick sword [7f] = 1
+1000:3d30,3,blk_3d30,ported,OfferCommand.Answer,"EARN THE RING!, jump to 0a33"
+1000:3d4a,8,blk_3d4a,ported,OfferCommand.Answer,Ring [d6] = 1
+1000:3d7b,3,blk_3d7b,ported,OfferCommand.Answer,Jump to 0a33
+1000:3d7e,49,FUN_1000_3d7e,ported,OfferCommand.Answer,"Attribute gift: random and 7 below 6, four ADC/DAA steps of the digit onto [4b + roll] (bugs row 21)"
+1000:3db9,3,blk_3db9,ported,OfferCommand.Answer,Jump to 0a33
+1000:3dbc,3,cmd_P_pass,ported,PassCommand.Run,Prints PASS and ends through 0a33
+1000:3dc4,3,blk_3dc4,ported,PassCommand.Run,Jump to 0a33
 1000:3dc7,3,cmd_Q_quit_save,unreviewed,,
 1000:3ddd,33,blk_3ddd,unreviewed,,
 1000:3df7,3,blk_3df7,unreviewed,,
 1000:3e14,3,blk_3e14,unreviewed,,
 1000:3e30,3,blk_3e30,unreviewed,,
 1000:3e4a,6,blk_3e4a,unreviewed,,
-1000:3e50,3,cmd_R_ready_weapon,unreviewed,,
-1000:3e9f,59,blk_3e9f,unreviewed,,
-1000:3ed1,3,blk_3ed1,unreviewed,,
-1000:3f0e,3,blk_3f0e,unreviewed,,
-1000:3f1c,9,blk_3f1c,unreviewed,,
-1000:3f25,3,cmd_S_steal,unreviewed,,
-1000:3f36,74,blk_3f36,unreviewed,,
-1000:3f8a,14,blk_3f8a,unreviewed,,
-1000:3f98,75,FUN_1000_3f98,unreviewed,,
-1000:3fec,13,blk_3fec,unreviewed,,
-1000:400b,25,blk_400b,unreviewed,,
-1000:4024,4,print_inline_text,unreviewed,,
-1000:4037,25,blk_4037,unreviewed,,
+1000:3e50,3,cmd_R_ready_weapon,ported,ReadyWeaponCommand.Run,Echo and the menu; the digit key (2028) is the host
+1000:3e9f,59,blk_3e9f,ported,ReadyWeaponCommand.Run,"Weapon name (508c entry digit + 0x13), count [76 + n], digit * 8 below agility [4c] as plain bytes"
+1000:3ed1,3,blk_3ed1,ported,ReadyWeaponCommand.Run,NOT OWNED! and the beep
+1000:3f0e,3,blk_3f0e,ported,ReadyWeaponCommand.Run,"NOT AGILE ENOUGH TO WIELD!, no beep"
+1000:3f1c,9,blk_3f1c,ported,ReadyWeaponCommand.Run,READY.: [61] = the weapon
+1000:3f25,3,cmd_S_steal,ported,StealCommand.Run,"Echo STEAL DIRECT-, then the direction"
+1000:3f36,74,blk_3f36,ported,StealCommand.Run,"Direction, front tile sign bit or 0x7c, shopkeeper 0x68 behind it; else NO LUCK!"
+1000:3f8a,14,blk_3f8a,ported,StealCommand.Run,"NO LUCK! then random and 7 = 0 calls 113a; [20] is the poll counter byte 2362 left (host input, D30)"
+1000:3f98,75,FUN_1000_3f98,ported,StealCommand.Run,"Class and two rolls, slot 0 hostile, village and town quadrants"
+1000:3fec,13,blk_3fec,ported,StealCommand.Run,STEAL FOOD!: [53] + 1 (bugs row 20)
+1000:400b,25,blk_400b,ported,StealCommand.Run,STEAL ARMOUR!: armour (random and 3) + 1 gets one (bugs row 20)
+1000:4024,4,print_inline_text,ported,StealCommand.Run,STEAL WEAPONS!
+1000:4037,25,blk_4037,ported,StealCommand.Run,Weapon (random and 7) + 1 gets one (bugs row 20)
 1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/exe/ULTIMAII-talk.md)"
 1000:405d,153,blk_405d,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40a6,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
@@ -395,24 +395,24 @@ address,size,name,status,port,note
 1000:425f,6,blk_425f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:4281,16,blk_4281,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:42aa,71,blk_42aa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
-1000:42f1,3,cmd_U_unlock,unreviewed,,
-1000:4306,79,blk_4306,unreviewed,,
-1000:4323,3,blk_4323,unreviewed,,
-1000:435b,3,blk_435b,unreviewed,,
-1000:437e,20,cmd_V_view,unreviewed,,
-1000:4393,3,blk_4393,unreviewed,,
-1000:43b8,59,blk_43b8,unreviewed,,
-1000:43f3,3,cmd_W_wear_armour,unreviewed,,
-1000:4445,69,blk_4445,unreviewed,,
-1000:4481,3,blk_4481,unreviewed,,
-1000:44bd,3,blk_44bd,unreviewed,,
-1000:44cb,9,blk_44cb,unreviewed,,
+1000:42f1,3,cmd_U_unlock,ported,UnlockCommand.Run,Echo UNLOCK DIRECTION- and the direction word
+1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Tests only [19] (bugs row 19), the target tile 0xa0, a key; the door cell becomes [14] * 2"
+1000:4323,3,blk_4323,ported,UnlockCommand.Run,NO DOOR THERE! and the beep
+1000:435b,3,blk_435b,ported,UnlockCommand.Run,NO KEYS THAT FIT! and the beep
+1000:437e,20,cmd_V_view,partial,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. The map drawing (29d2) is not decoded and not ported"
+1000:4393,3,blk_4393,ported,ViewCommand.Run,Jump to 0a33
+1000:43b8,59,blk_43b8,partial,ViewCommand.Run,"One helm used; 29d2 draws the map (not decoded; host), a key wait, then both screen caches reset to 0xff (host)"
+1000:43f3,3,cmd_W_wear_armour,ported,WearArmourCommand.Run,Echo and the menu; the digit key (2028) is the host
+1000:4445,69,blk_4445,ported,WearArmourCommand.Run,A digit of 7 or more is 0; name entry digit + 0x1d; count [96 + n]; digit * 8 below strength [4b] as plain bytes
+1000:4481,3,blk_4481,ported,WearArmourCommand.Run,"NOT OWNED!, jump to 0a33 (no beep)"
+1000:44bd,3,blk_44bd,ported,WearArmourCommand.Run,"NOT STRONG ENOUGH TO WEAR!, jump to 0a33"
+1000:44cb,9,blk_44cb,ported,WearArmourCommand.Run,READY.: [62] = the armour
 1000:44d4,3,cmd_X_xit,unreviewed,,
 1000:44dc,78,blk_44dc,unreviewed,,
 1000:44ed,3,blk_44ed,unreviewed,,
 1000:4520,3,blk_4520,unreviewed,,
-1000:4542,3,cmd_Y_yell,unreviewed,,
-1000:4551,23,blk_4551,unreviewed,,
+1000:4542,3,cmd_Y_yell,ported,YellSession.Start,Prints YELL WHAT?
+1000:4551,23,blk_4551,ported,YellSession.Answer,"Echo each key (high bit masked) until 0x0d, which prints a new line and ends through 0a33; the key poll is the host"
 1000:4568,27,cmd_Z_ztatus,unreviewed,,
 1000:458d,58,blk_458d,unreviewed,,
 1000:45d1,27,blk_45d1,unreviewed,,

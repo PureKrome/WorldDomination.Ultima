@@ -40,4 +40,22 @@ public sealed record OriginalBugs
     /// gossip index the tip path uses (<c>[25]</c>); owner decision pending.
     /// </summary>
     public bool FixPubBuyGossipRoll { get; init; }
+
+    /// <summary>
+    /// Bugs row 19 (<c>4309-430e</c>, <c>U</c>nlock): when true, a door can be unlocked in any of the four directions; when false, the handler tests only the east-west step <c>[19]</c> and
+    /// builds the target from <c>[1]</c> alone (<c>4326-4334</c>), so north and south always answer <c>NO DOOR THERE!</c>.
+    /// </summary>
+    public bool FixUnlockNorthSouth { get; init; }
+
+    /// <summary>
+    /// Bugs row 20 (<c>3683</c>, <c>36b9</c>, <c>3d61</c>, <c>3ff0</c>, <c>401a</c>, <c>4046</c>): when true, a weapon, armour or food count found, stolen or given stops at 99; when false, <c>CLC; ADC AL,1; DAA</c> drops
+    /// the carry and 99 wraps to 00.
+    /// </summary>
+    public bool FixFoundCounterWrap { get; init; }
+
+    /// <summary>
+    /// Bugs row 21 (<c>3d8f-3da8</c>, <c>O</c>ffer): when true, the attribute gift adds four times the digit as a decimal sum and stops at 99; when false, four <c>ADC; DAA</c> steps feed each step's carry into the next one
+    /// (a stray +1 after a decimal carry) and the last carry is dropped, so a high attribute wraps.
+    /// </summary>
+    public bool FixOfferAttributeGift { get; init; }
 }

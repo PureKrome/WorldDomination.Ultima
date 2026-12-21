@@ -17,6 +17,9 @@ public sealed class SettingsScreen
         new("FIX SHOP COUNTER WRAP", "A FULL COUNTER WRAPS 99 TO 00", bugs => bugs.FixShopCounterWrap, (bugs, on) => bugs with { FixShopCounterWrap = on }),
         new("FIX CLERIC SISTER TITLE", "A FEMALE CLERIC IS CALLED BROTHER", bugs => bugs.FixClericSisterTitle, (bugs, on) => bugs with { FixClericSisterTitle = on }),
         new("FIX PUB GOSSIP ROLL", "A PUB DRINK GIVES A RANDOM GOSSIP", bugs => bugs.FixPubBuyGossipRoll, (bugs, on) => bugs with { FixPubBuyGossipRoll = on }),
+        new("FIX UNLOCK NORTH SOUTH", "U ONLY OPENS EAST AND WEST DOORS", bugs => bugs.FixUnlockNorthSouth, (bugs, on) => bugs with { FixUnlockNorthSouth = on }),
+        new("FIX FOUND COUNTER WRAP", "A FOUND OR STOLEN 99 WRAPS TO 00", bugs => bugs.FixFoundCounterWrap, (bugs, on) => bugs with { FixFoundCounterWrap = on }),
+        new("FIX OFFER ATTRIBUTE GIFT", "A GIFT ADDS STRAY CARRIES, WRAPS", bugs => bugs.FixOfferAttributeGift, (bugs, on) => bugs with { FixOfferAttributeGift = on }),
     ];
 
     private readonly Func<OriginalBugs, string?> _save;
@@ -90,7 +93,7 @@ public sealed class SettingsScreen
         Put(0, 4, "ALWAYS FIXED AND HAVE NO SWITCH.");
         for (int i = 0; i < Switches.Count; i++)
         {
-            int row = 7 + (i * 3);
+            int row = 7 + (i * 2);
             var line = Switches[i];
             Put(0, row, $"{(i == Selected ? '>' : ' ')} [{(line.Get(Bugs) ? 'X' : ' ')}] {line.Title}");
             Put(6, row + 1, line.Description);
@@ -98,8 +101,8 @@ public sealed class SettingsScreen
 
         if (Problem is not null)
         {
-            Put(0, 20, "COULD NOT KEEP THE CHOICE:");
-            Put(0, 21, Problem.Length > TextScreen.Columns ? Problem[..TextScreen.Columns] : Problem);
+            string message = $"NOT KEPT: {Problem}";
+            Put(0, 23, message.Length > TextScreen.Columns ? message[..TextScreen.Columns] : message);
         }
 
         Put(0, 24, "UP/DOWN  SPACE: SWITCH  ESC: BACK");

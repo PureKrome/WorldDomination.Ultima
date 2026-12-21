@@ -138,7 +138,7 @@ public sealed class SettingsScreenTests
 
         // Assert.
         screen.Screen.RowText(7).ShouldContain("[ ]");
-        screen.Screen.RowText(10).ShouldContain("[X]");
+        screen.Screen.RowText(9).ShouldContain("[X]");
     }
 
     [Fact]
