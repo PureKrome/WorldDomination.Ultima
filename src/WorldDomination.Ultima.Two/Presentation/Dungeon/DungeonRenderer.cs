@@ -165,7 +165,12 @@ public sealed partial class DungeonRenderer
 
                 byte rowAndColour = monsters[pointer + 1];
                 pointer += 2;
-                DrawBlock(x, rowAndColour & RowMask, rowAndColour >> ColourShift);
+
+                // A block whose byte column x + 4 is outside the 80-byte row is skipped (refused, bugs row D28); the stream goes on.
+                if (x + (Origin / BlockSide) < CgaVideo.RowBytes)
+                {
+                    DrawBlock(x, rowAndColour & RowMask, rowAndColour >> ColourShift);
+                }
             }
 
             return;

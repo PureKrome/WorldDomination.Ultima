@@ -79,7 +79,7 @@ byte `CS:48d4[colour]` = `ff 11 88 cc 33 00 00 00` stored in all four rows (so c
 
 - A level of 16 or more would read the buffers behind the map (`68c0`); refused (`ArgumentOutOfRangeException`, a programmer error: the engine keeps the level in 0 to 15).
 - A sprite stream without a terminator would run on past `DS:30ff` into other buffers; the port stops at the end of the 0x800-byte file.
-- A block column past the end of a row runs on into the following bytes of the bank, as in the original; bytes past the end of video memory are dropped.
+- A sprite block whose byte column `x + 4` is 80 or more (x of 76 or more) would write into the next row or past video memory (`4be0`). **Refused (owner decision 2026-12-21, option B, D28):** `CgaVideo.FillBlock` throws `ArgumentOutOfRangeException`; the renderer skips the block and goes on with the stream. Checked on the installed `MONSTERS` (read only): the largest x of all seven kind streams and the six far streams is 45 (column 49), so nothing a real file draws is changed. Rows never exceed 143.
 
 ## Unverified
 

@@ -26,6 +26,7 @@ public sealed class CgaVideo
     private const int PixelMask = 3;
     private const int BitsPerPixel = 2;
     private const int PlayfieldBankBytes = 0x1900;
+    private const int BlockRows = 4;
     private static ReadOnlySpan<byte> PixelMasks => [0xc0, 0x30, 0x0c, 0x03];
 
     private readonly byte[] _memory = new byte[MemorySize];
@@ -104,26 +105,18 @@ public sealed class CgaVideo
 
     /// <summary>
     /// Stores one byte (four pixels) into a 4 x 4 pixel block (<c>4be0</c>): at byte column <paramref name="byteColumn"/> of rows <paramref name="row"/> and <paramref name="row"/> + 1
-    /// and of the rows two below them (offset <c>+0x50</c>). The column is not limited to the row: a column past 79 runs into the following bytes of the bank as it does in the original;
-    /// bytes past the end of the 0x4000 video memory are dropped.
+    /// and of the rows two below them (offset <c>+0x50</c>). A column outside the 80-byte row is refused (owner decision 2026-12-21, bugs row D28): the original would write into the
+    /// following row or past the video memory.
     /// </summary>
     internal void FillBlock(int byteColumn, int row, byte pattern)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(byteColumn);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(byteColumn, RowBytes);
         ArgumentOutOfRangeException.ThrowIfNegative(row);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row + 1, Height);
-        for (int r = row; r <= row + 1; r++)
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row + BlockRows - 1, Height);
+        for (int r = row; r < row + BlockRows; r++)
         {
-            Store(RowOffset(r) + byteColumn, pattern);
-            Store(RowOffset(r) + byteColumn + RowBytes, pattern);
-        }
-    }
-
-    private void Store(int offset, byte value)
-    {
-        if (offset < MemorySize)
-        {
-            _memory[offset] = value;
+            _memory[RowOffset(r) + byteColumn] = pattern;
         }
     }
 

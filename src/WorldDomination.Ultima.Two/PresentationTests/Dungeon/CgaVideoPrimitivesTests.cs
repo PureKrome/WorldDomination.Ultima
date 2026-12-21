@@ -71,32 +71,36 @@ public sealed class CgaVideoPrimitivesTests
         video.PixelAt(40, 24).ShouldBe(0);
     }
 
-    [Fact]
-    public void FillBlock_ColumnPastTheRow_RunsOnIntoTheNextRowOfTheBank()
-    {
-        // Arrange: byte column 80 of row 0 is byte 0 of row 2.
-        var video = new CgaVideo();
-
-        // Act.
-        video.FillBlock(80, 0, 0xff);
-
-        // Assert.
-        video.PixelAt(0, 2).ShouldBe(3);
-        video.PixelAt(0, 4).ShouldBe(3);
-        video.PixelAt(0, 3).ShouldBe(3);
-    }
-
-    [Fact]
-    public void FillBlock_PastTheEndOfVideoMemory_DropsTheBytes()
+    [Theory]
+    [InlineData(79)]
+    public void FillBlock_LastColumnOfTheRow_IsDrawn(int column)
     {
         // Arrange.
         var video = new CgaVideo();
 
         // Act.
-        var exception = Record.Exception(() => video.FillBlock(400, 198, 0xff));
+        video.FillBlock(column, 10, 0xff);
 
         // Assert.
-        exception.ShouldBeNull();
+        video.PixelAt(316, 10).ShouldBe(3);
+        video.PixelAt(319, 13).ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData(80)]
+    [InlineData(81)]
+    [InlineData(400)]
+    public void FillBlock_ColumnOutsideTheRow_IsRefusedAndWritesNothing(int column)
+    {
+        // Arrange.
+        var video = new CgaVideo();
+
+        // Act.
+        var exception = Record.Exception(() => video.FillBlock(column, 10, 0xff));
+
+        // Assert.
+        exception.ShouldBeOfType<ArgumentOutOfRangeException>();
+        video.Memory.ToArray().ShouldAllBe(b => b == 0);
     }
 
     [Fact]

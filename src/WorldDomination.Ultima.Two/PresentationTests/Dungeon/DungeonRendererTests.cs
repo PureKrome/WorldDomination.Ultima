@@ -531,4 +531,29 @@ public sealed class DungeonRendererTests
         Lit(video, 0xdf, 0x50).ShouldBeFalse();
     }
 
+
+    [Fact]
+    public void Render_BlockColumn79_IsDrawnAndColumn80IsSkippedWhileTheStreamGoesOn()
+    {
+        // Arrange: block x 75 is byte column 79 (the last of the row), x 76 is column 80 (refused), x 10 follows.
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 5, 4, 0x01);
+        var monsters = new byte[DungeonRenderer.MonstersSize];
+        monsters[0x100] = 75;
+        monsters[0x101] = 5;
+        monsters[0x102] = 76;
+        monsters[0x103] = 5;
+        monsters[0x104] = 10;
+        monsters[0x105] = 5;
+
+        // Act.
+        var video = Draw(map, monsters);
+
+        // Assert: column 79 is pixels 316 to 319; nothing leaks into the next row (pixel 0 of rows 38 and 40); the block after the refused one is drawn.
+        video.PixelAt(316, 36).ShouldBe(3);
+        video.PixelAt(319, 39).ShouldBe(3);
+        video.PixelAt(0, 36).ShouldBe(0);
+        video.PixelAt(0, 38).ShouldBe(0);
+        video.PixelAt(56, 36).ShouldBe(3);
+    }
 }
