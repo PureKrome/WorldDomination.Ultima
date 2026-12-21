@@ -439,11 +439,11 @@ address,size,name,status,port,note
 1000:4afc,42,rotate_tile_rows,todo,,"Rotates the 16 rows of a tile bitmap up by one; not ported, see 4ae6"
 1000:4b26,15,FUN_1000_4b26,host,,Screen effect around the flash
 1000:4b35,25,FUN_1000_4b35,unreviewed,,
-1000:4b4e,15,clear_cga_screen,host,BootSession.Picture,Clearing CGA RAM is the host's; BootSession.Step clears Picture and the caption layer between demo scenes
+1000:4b4e,15,clear_cga_screen,ported,CgaVideo.ClearPlayfield,"0x1900 bytes of each bank (rows 0-159); the full-screen clear stays CgaVideo.Clear."
 1000:4b5d,25,FUN_1000_4b5d,unreviewed,,
-1000:4b76,52,FUN_1000_4b76,unreviewed,,
+1000:4b76,52,FUN_1000_4b76,ported,CgaVideo.OrPixel,"Colour 3 OR plot."
 1000:4baa,54,FUN_1000_4baa,unreviewed,,
-1000:4be0,62,FUN_1000_4be0,unreviewed,,
+1000:4be0,62,FUN_1000_4be0,ported,CgaVideo.FillBlock,"Four rows by one byte."
 1000:4c1e,55,FUN_1000_4c1e,unreviewed,,
 1000:4f11,37,monster_offset_x4,ported,MonsterTurn.Offsets,"Scaled offsets (each difference x4, then sign)"
 1000:4f36,23,monster_offset,ported,MonsterTurn.Offsets,Raw offsets
@@ -520,25 +520,25 @@ address,size,name,status,port,note
 1000:5fa6,29,sound_5fa6,unreviewed,,
 1000:5fc3,29,FUN_1000_5fc3,host,,Sound
 1000:5fe0,29,FUN_1000_5fe0,host,,Sound
-1000:6000,120,FUN_1000_6000,unreviewed,,
-1000:6078,204,FUN_1000_6078,unreviewed,,
-1000:6144,198,FUN_1000_6144,unreviewed,,
-1000:6291,115,FUN_1000_6291,unreviewed,,
-1000:6304,115,FUN_1000_6304,unreviewed,,
-1000:6377,87,FUN_1000_6377,unreviewed,,
-1000:63ce,87,FUN_1000_63ce,unreviewed,,
-1000:6425,104,FUN_1000_6425,unreviewed,,
-1000:648d,85,FUN_1000_648d,unreviewed,,
-1000:64e2,93,FUN_1000_64e2,unreviewed,,
-1000:653f,85,FUN_1000_653f,unreviewed,,
-1000:6594,120,FUN_1000_6594,unreviewed,,
-1000:660c,120,FUN_1000_660c,unreviewed,,
-1000:6684,71,FUN_1000_6684,unreviewed,,
-1000:66cb,232,FUN_1000_66cb,unreviewed,,
-1000:67b3,237,FUN_1000_67b3,unreviewed,,
-1000:68a3,29,FUN_1000_68a3,unreviewed,,
-1000:68c0,45,FUN_1000_68c0,unreviewed,,
-1000:68ed,144,FUN_1000_68ed,unreviewed,,
+1000:6000,120,FUN_1000_6000,ported,DungeonRenderer.Render; DungeonFlags.Read,"Light test [26], scene, then [14], [15], [16] (6029-6074). Writes of [483], [484] are scratch."
+1000:6078,204,FUN_1000_6078,ported,DungeonSight.Sample,"Samples left, ahead, right and the monster number for depths 0-7."
+1000:6144,198,FUN_1000_6144,ported,DungeonRenderer.DrawWalls,"Clear, then the depth walk 0-6; returns [482]."
+1000:6291,115,FUN_1000_6291,ported,DungeonRenderer.OpenLeft,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:6304,115,FUN_1000_6304,ported,DungeonRenderer.OpenRight,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:6377,87,FUN_1000_6377,ported,DungeonRenderer.LeftWall,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:63ce,87,FUN_1000_63ce,ported,DungeonRenderer.RightWall,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:6425,104,FUN_1000_6425,ported,DungeonRenderer.NearPlane,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:648d,85,FUN_1000_648d,ported,DungeonRenderer.DoorFront,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:64e2,93,FUN_1000_64e2,ported,DungeonRenderer.LeftDoor,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:653f,85,FUN_1000_653f,ported,DungeonRenderer.RightDoor,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:6594,120,FUN_1000_6594,ported,DungeonRenderer.FloorLadder,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:660c,120,FUN_1000_660c,ported,DungeonRenderer.CeilingLadder,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:6684,71,FUN_1000_6684,ported,DungeonRenderer.LadderRungs,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:66cb,232,FUN_1000_66cb,ported,DungeonRenderer.Marker,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
+1000:67b3,237,FUN_1000_67b3,ported,DungeonRenderer.Line,"Line routine, byte arithmetic."
+1000:68a3,29,FUN_1000_68a3,ported,DungeonRenderer.DrawBlock,"4 x 4 pixel block."
+1000:68c0,45,FUN_1000_68c0,ported,DungeonMap.CellAt,"Cell read; level 16 and up refused."
+1000:68ed,144,FUN_1000_68ed,ported,DungeonRenderer.DrawNearestMonster,"Draws only the nearest monster; sprite stream read stops at the end of MONSTERS."
 1000:6999,87,space_flight,ported,"SpaceFlight.Begin, Press, Idle","The flight screen: start (699a-6a86), the command loop (6a97-6ac9) and its steering texts. The CGA picture, status panel (6fa3), delay (711) and the text mode switch (4a3e) are the host's."
 1000:69f8,18,blk_69f8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6a12,18,blk_6a12,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
