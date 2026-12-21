@@ -72,7 +72,7 @@ address,size,name,status,port,note
 1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Inline text not yet checked"
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,Minax strike: 100 hit points (0f8e-0fcc). Text not yet checked
+1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! verified
 1000:0faa,35,blk_0faa,unreviewed,,
 1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
 1000:1012,1,blk_1012,unreviewed,,
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,FUN_1000_7242,unreviewed,,
 1000:7276,19,FUN_1000_7276,unreviewed,,
 1000:7289,19,FUN_1000_7289,unreviewed,,
-1000:72a0,9,FUN_1000_72a0,blocked,,"Minax-kill sequence (writes tile 0x74 over random cells, reloads MAPX30): not decoded; needs the inline texts and the file name operand"
+1000:72a0,9,FUN_1000_72a0,blocked,,"Minax-kill sequence (writes tile 0x74 over random cells, reloads MAPX30): texts and file name MAPX30 read 2026-12-21; this is the ending sequence, owned by U2-F (#218), not ported here"
 1000:72da,64,blk_72da,unreviewed,,
 1000:7335,29,blk_7335,unreviewed,,
 1000:73ae,3,blk_73ae,unreviewed,,

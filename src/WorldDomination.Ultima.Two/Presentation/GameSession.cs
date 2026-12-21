@@ -348,7 +348,7 @@ public sealed class GameSession
         _worldText.Print(DeathLead + world.ToPlayerRecord().Name + IsDeadText);
     }
 
-    // 0a33-0c5f: the monsters act (maps 0-3), then the turn tail. The texts of the monster events are not shown yet (their wording is unverified).
+    // 0a33-0c5f: the monsters act (maps 0-3), then the turn tail. The texts of the monster events are not shown yet (the wording is verified in docs/exe/ULTIMAII-combat.md; showing it is left to the host work).
     private void FinishTurn(OverworldState world)
     {
         if (world.MapNumber <= LastTownMap && MonsterTurn.Run(world, _random).Died)

@@ -4,7 +4,7 @@ Status: **partly ported** in `WorldDomination.Ultima.Two.Domain.Combat` (`Monste
 Spells, ship fire, the tower and dungeon engine and the host screen are **not done**; see [what is not done](#not-done-and-blockers). Companion to
 [ULTIMAII-overworld.md](ULTIMAII-overworld.md), [ULTIMAII-state.md](ULTIMAII-state.md) and [ULTIMAII-commands.md](ULTIMAII-commands.md). Code addresses are `1000:xxxx`,
 variables `DS:xxxx` (`[xx]`). Everything below was read from the local Ghidra listing; the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.EXE.csv).
-**Inline texts were not re-read** (see [Unverified](#unverified)).
+**Inline texts were read from the restored EXE on 2026-12-21** (see [Verified texts](#verified-texts) and [Unverified](#unverified)).
 
 ## Turn structure
 
@@ -39,26 +39,42 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 
 1. **Tower and dungeon (`[4a]` 4 and 5)**: the main loop (`115e`, `115f`, `27c0`), the cell reader `1451`, `D`escend/`K`limb level changes (`3823`, `382a`, `3844`), the attack branch `2e16-2f6c` and the dungeon monsters are decoded only as far as the entry points. Not ported.
 2. **Spells (`C`, `M`)**: `cmd_C` (`310b`) prints the readied spell, refuses with no wand or staff, subtracts one charge and then jumps by spell number 1-8 to code that changes the dungeon level (`382a`, `3844`), searches for a target (`330c`) or sets the light timer `[26] = 0x96`. Six of the nine spells need the dungeon engine, so none is ported.
-3. **Minax kill (`72a0`)**: killing Minax (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It reads an inline file name and texts that were not reviewed; only `MinaxKilled` is reported.
+3. **Minax kill (`72a0`)**: killing Minax (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It prints "MINAX IS DEAD!!  ALL HER WORKS SHALL DIE!" (`72a9`), then the "YOU FEEL A STRANGE FORCE!" and "YOU HAVE SAVED THE UNIVERSE, AND COMPLETED ULTIMA ][!" texts (`731a`, `7352`) and reads `MAPX30` through `52ca`: this is the ending, owned by U2-F (#218). Only `MinaxKilled` is reported here.
 4. **Fire (`F`, `35c1`)**, ship guns, and the other commands the issue lists as related are not ported.
 5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` with its direction key (the original gives up after 65536 empty polls; the host waits for a key and treats a non-direction key as giving up). The `CombatEvent` texts are not shown yet because their wording is unverified. Maps 4 and 5 ignore `A`. The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
 6. The `[2]`/`[3]` dungeon facing variables (see the overworld blockers) remain open.
 
+## Verified texts
+
+Read from the restored `ULTIMAII.EXE` (37,344 bytes) on 2026-12-21 with `tools/Find-U2InlineStrings.ps1 -ListText` writing to a temp folder (the call address is the text address minus 3; `\r` is byte `0x8d`). The mapping of each text to its rule matches the code in `0e70-0f8d`; nothing in the code depends on the wording (texts are host-side).
+
+| Call | Text | Rule |
+|---|---|---|
+| `0e70` | `LEGS PARALIZED!` | special that sets `[26b]` (movement block) |
+| `0e9b` | `SAVED BY MAGICAL BOOTS!` | its resisted message (boots item) |
+| `0ec2` | `ARMS PARALIZED!` | special that sets `[26c]` (attack block) |
+| `0eed` | `SAVED BY MAGICAL CLOAK` | its resisted message (cloak item) |
+| `0f12` | `MAGIC MISSILE!` | tile `0xf8` special: two extra attacks and hits, `[22]` + 0x40 (no item resists it) |
+| `0f48` | `SLEEP SPELL!` | special that sets `[26d]` (action block) |
+| `0f70` | `SAVED BY IDOL!` | its resisted message (idol item) |
+| `0f8f` | `MINAX CRIES: DIE FOOL!` | strike of tile `0x40` within three cells (`0f8e`) |
+| `0ff5` | `A THIEF STOLE SOMETHING!` | theft |
+| `2b8f` | `ATTACK--` | `A` prompt |
+| `2bad` | `PARALIZED!` | attack refused while `[26c]` runs |
+| `2bec` | `--HIT!!!` | player hit |
+| `2c8f` | `SHE'S GONE!!!` | struck Minax survives and jumps away (`2c38-2c8f`) |
+| `2da2` | `KILLED--GOLD+` | kill, gold |
+| `2dd6` | `--EXP.+` | kill, experience |
+| `2e09` | `--MISS` | player misses |
+| `2e8e` | `HIT!` | dungeon attack branch (not ported) |
+| `2f02` | `KILLED--GOLD+` | dungeon attack kill (not ported) |
+| `72a6`, `7317`, `734f`, `73ae` | `MINAX IS DEAD!!` ..., `YOU FEEL A STRANGE FORCE!`, the ending texts | `72a0` ending sequence (U2-F, #218) |
+
+The test at `2ccd` (`CMP AL,0x40; JNZ 2cd3; CALL 72a0; JMP 0a33`) is confirmed in the listing: killing tile `0x40` runs the ending, so tile `0x40` is Minax.
+
 ## Unverified
 
-The installed `ULTIMAII.EXE` was overwritten by mistake while this slice was written (see the PR), so **no inline text could be read**. These need checking against the EXE once it is restored; nothing in the code depends on them (texts are host-side):
-
-| Text call | Meaning to confirm |
-|---|---|
-| `0e9b`, `0eed`, `0f70` | the three "resisted" messages |
-| `0e70`, `0ec2`, `0f12`, `0f48` | the four special-attack messages |
-| `0ff5` | the theft message |
-| `0f8f` | the Minax strike message ("MINAX CRIES: DIE FOOL!", worker 65 read) |
-| `2bad` | the refusal text (`PARALIZED!` by the commands note) |
-| `2bec`, `2c8f`, `2da2`, `2dd6`, `2f02` ... | hit, Minax gone, killed, gold, experience |
-| `2e09` | the miss text |
-
-Also unverified: after a resisted special the original `RET`s with `AL` left as the print routine leaves it; the port assumes it never equals one of the compared tiles. The pub gossip item (bugs row 15) and the shop counter (row 16) are in [bugs and differences](../bugs_and_differences.md).
+The host still shows no combat event text; wiring them is part of the remaining U2-E work. After a resisted special the original `RET`s with `AL` left as the print routine leaves it; the port assumes it never equals one of the compared tiles (not checked against the print routine). The pub gossip item (bugs row 15) and the shop counter (row 16) are in [bugs and differences](../bugs_and_differences.md).
 
 ## Tower and dungeon engine: decoded as far as read, not ported
 
@@ -76,4 +92,4 @@ So a playable tower or dungeon needs the renderer (Presentation work with the CG
 
 ## Naming: tile `0x40` is Minax
 
-The first rules pass called monster tile `0x40` a "guard". It is Minax. Evidence: worker 65's (U2-F, #218) read of the EXE before the install was overwritten: the inline text printed at `0f8f` is "MINAX CRIES: DIE FOOL!", and the ending test at `2ccd` (`CMP AL,0x40` before `CALL 72a0`) tests the same tile. The call graph agrees (`106a` is the only call to `0f8e`; `2ccd` calls `72a0`). This session has not read the text itself, so it **stays on the PR's Unverified list: to be re-verified after the install is restored.** The code uses `MinaxCheck`, `MinaxStrike`, `MinaxDisplaced` and `MinaxKilled`; the sequence at `72a0` is the Minax-kill sequence.
+The first rules pass called monster tile `0x40` a "guard". It is Minax, **verified against the restored EXE on 2026-12-21**: the text printed at `0f8f` is `MINAX CRIES: DIE FOOL!`, `2c8f` prints `SHE'S GONE!!!`, and the kill path at `2ccd` calls `72a0`, whose first text is `MINAX IS DEAD!!  ALL HER WORKS SHALL DIE!`. (Worker 65's earlier read of a pre-overwrite copy agrees.) The code uses `MinaxCheck`, `MinaxStrike`, `MinaxDisplaced` and `MinaxKilled`.
