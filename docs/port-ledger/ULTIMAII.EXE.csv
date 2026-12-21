@@ -245,7 +245,7 @@ address,size,name,status,port,note
 1000:30a9,4,print_inline_text,unreviewed,,
 1000:30b5,33,blk_30b5,unreviewed,,
 1000:30f1,3,blk_30f1,unreviewed,,
-1000:310b,3,cmd_C_cast,todo,,cmd_C cast; not ported (depends on the dungeon engine)
+1000:310b,3,cmd_C_cast,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects after 31e2 act only on maps 4 and 5 and are not ported (dungeon engine, #219)"
 1000:3114,2,blk_3114,unreviewed,,
 1000:3153,261,FUN_1000_3153,unreviewed,,
 1000:317f,6,blk_317f,unreviewed,,
@@ -284,7 +284,7 @@ address,size,name,status,port,note
 1000:3592,3,blk_3592,ported,MapEntry.Enter,Sign exit.
 1000:35a8,3,blk_35a8,ported,MapEntry.Enter,Sign exit.
 1000:35be,3,blk_35be,ported,MapEntry.Enter,Sign exit.
-1000:35c1,3,cmd_F_fire,unreviewed,,
+1000:35c1,3,cmd_F_fire,ported,ShipFire.Fire,"Ship guns (35c1-3619): the cell next to the ship, random or 0x20 damage, shared kill rules"
 1000:35c9,14,blk_35c9,unreviewed,,
 1000:35da,3,blk_35da,unreviewed,,
 1000:35ea,50,blk_35ea,unreviewed,,
@@ -338,7 +338,7 @@ address,size,name,status,port,note
 1000:3b47,26,FUN_1000_3b47,unreviewed,,
 1000:3b69,8,blk_3b69,unreviewed,,
 1000:3b8f,3,blk_3b8f,unreviewed,,
-1000:3b92,3,cmd_M_magic,unreviewed,,
+1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac); the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
 1000:3bce,3,cmd_N_negate,unreviewed,,
