@@ -20,7 +20,7 @@ reused, what is new and how it was checked.
 | Other games' rules and code | **Not used.** Ultima II references no other game. |
 | `ConsolasGlyphSource` (the 8 x 14 glyph masks of the project-wide Consolas look, accepted decision U1-19) | **Own copy in Two** (`Presentation/ConsolasGlyphSource.Masks.cs`, namespace `WorldDomination.Ultima.Two.Presentation`). Owner rule (PR #215, 2026-12-20): Ultima II references nothing from another game, and the same holds for Ultima III and IV. The masks are generated once from Consolas (recipe in the file header); no font file or font library ships. |
 | Frame canvas, pixel buffer, glyph interface and frame layout of other games | **Not reused.** The Ultima II frame is a single 320 x 200 buffer; rewritten small (`ScreenComposer`, 110 lines). |
-| Speaker queue and sink | **Not built yet.** Sound is U2-G; `KeyReader.SoundOff` keeps `[54d]` for it. |
+| Speaker timelines and sink port | **Model and port built; backend decided (PCM through MonoGame), not built.** `Two.Domain/Sound` turns each speaker routine into a timeline and defines `ISpeakerSink` ([exe/ULTIMAII-sound.md](exe/ULTIMAII-sound.md)); nothing implements it or calls it from `GameSession`, so the game is silent. `KeyReader.SoundOff` keeps `[54d]` for the later wiring. Accepted U2-G2. |
 | Clock, native dialogs and key mapping of other games | **Not reused.** Ultima II uses BIOS keys, an in-window message screen and a frame time. |
 | `GameCatalog` (launcher) | **Reused**: Ultima II flips `IsPlayable`. |
 | MonoGame package, the `Application` project shape, `--check` and `AttachConsole` handling | Written for Two on its own. |
@@ -53,6 +53,21 @@ Ultima II references no other game: no project reference, link, shared namespace
 ## The ending (U2-G part 1)
 
 When `A)ttack` kills Minax (`PlayerAttack` reports `MinaxKilled`), `GameSession` runs `MinaxDeath.Run` and plays it back: the death text, 64 stamping passes (one view snapshot per pass, shown one pass per step), `YOU FEEL A STRANGE FORCE!` and the closing text, then the scroll until a key (decision U2-F1) and the title. Pace: the `delay_loop` waits of the code (`EndingTiming`, offsets `0xe` and `6`) with a floor of one 60 Hz frame per step (see [difference D25](bugs_and_differences.md)). A missing `MAPX30` shows `WRONG DISK` and a key returns to the title. Nothing is saved. Evidence and the host work still open (tones, cursor, real pass time): [exe/ULTIMAII-finalfight.md](exe/ULTIMAII-finalfight.md).
+
+## Speaker sink (accepted, U2-G2)
+
+Decided by the owner on 2026-12-22 (decision U2-G2): the backend is **PCM through MonoGame**. The Domain produces `SpeakerTimeline`s and defines `ISpeakerSink.Play(SpeakerNote)` ([exe/ULTIMAII-sound.md](exe/ULTIMAII-sound.md)); the host renders the notes to square-wave samples (`1,193,182 / divisor` Hz) and plays them. Notes can be very short (the ending's pass tone `5ed7` is 3,584 notes of 70 µs in 0.251 s; `5e83` reaches 18.6 kHz), which is why samples are rendered instead of asking a device to play a frequency for a length.
+
+Policy (a recorded difference from the original, which freezes for the length of every tone, [D29](bugs_and_differences.md)):
+
+- Sounds play in the **background**; the game is not frozen.
+- Each sound plays to its end before the next starts.
+- At most **2 sounds wait** behind the playing one; when the queue is full the oldest waiting sound is dropped.
+- Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`), which makes every routine silent.
+
+**Not built yet:** the sample renderer, the queue and the MonoGame sink, and the calls from `GameSession`; they are a later host milestone. Open there: the sample rate and the volume.
+
+Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
 
 ## What is not done (stated, not hidden)
 

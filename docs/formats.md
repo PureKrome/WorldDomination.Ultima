@@ -280,3 +280,5 @@ Decoded from the loader code (U2-D, #193; rules and addresses in [exe/ULTIMAII-o
 `<era>` is `[49]` and `<map>` is `[4a]` (0 world map, 1 village, 2 town, 3 castle, 4 tower, 5 dungeon), each written as `'0' + value`. After the
 orbit code patches the letter (`720b`), `MAPG##`/`MONG##`/`TLKG##` are read with the destination number as `<era>`. The save routine always writes
 the `X` names. Like `PLAYER`, only the first bytes are read or written and the tail is left alone.
+
+In a tower or dungeon (`<map>` 4 or 5) the `MAPX` bytes are 16 levels of 16 x 16 cells (`level * 256 + y * 16 + x`), each cell the terrain in the high nibble and the monster number in the low nibble; the bits the first-person renderer reads are in [exe/ULTIMAII-dungeon-render.md](exe/ULTIMAII-dungeon-render.md#the-cell-byte-rules-decoded-from-6144). `MONSTERS` (0x800 bytes at `DS:2900`) holds the dungeon monster sprites as streams of two-byte block records (x; row in bits 0-4 and colour in bits 5-7) ended by an x of 0: one 0x100-byte page per monster number and the far-distance sprites in page 0 from `0x80` (same page).

@@ -25,6 +25,9 @@ public sealed class CgaVideo
     private const int PixelsPerByte = 4;
     private const int PixelMask = 3;
     private const int BitsPerPixel = 2;
+    private const int PlayfieldBankBytes = 0x1900;
+    private const int BlockRows = 4;
+    private static ReadOnlySpan<byte> PixelMasks => [0xc0, 0x30, 0x0c, 0x03];
 
     private readonly byte[] _memory = new byte[MemorySize];
 
@@ -75,6 +78,45 @@ public sealed class CgaVideo
         for (int row = 0; row < TileSet.Side; row++)
         {
             rows.Slice(row * TileSet.RowBytes, TileSet.RowBytes).CopyTo(_memory.AsSpan(RowOffset(y + row) + (x / PixelsPerByte), TileSet.RowBytes));
+        }
+    }
+
+    /// <summary>
+    /// Clears the playfield as <c>clear_cga_screen</c> does (<c>4b4e</c>, <c>4b5d</c>): the first 0x1900 bytes of each bank, which is pixel rows 0 to 159. The text rows below are kept.
+    /// </summary>
+    internal void ClearPlayfield()
+    {
+        Array.Clear(_memory, 0, PlayfieldBankBytes);
+        Array.Clear(_memory, OddBank, PlayfieldBankBytes);
+    }
+
+    /// <summary>
+    /// ORs colour 3 into one pixel (<c>4b76</c>: mask <c>CS:48d0 + (column and 3)</c> into the byte at column shr 2). The caller adds the viewport origin. A position outside the
+    /// 320 x 200 screen is refused because the original would index past its row table.
+    /// </summary>
+    internal void OrPixel(int column, int row)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(column);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(column, Width);
+        ArgumentOutOfRangeException.ThrowIfNegative(row);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row, Height);
+        _memory[RowOffset(row) + (column / PixelsPerByte)] |= PixelMasks[column % PixelsPerByte];
+    }
+
+    /// <summary>
+    /// Stores one byte (four pixels) into a 4 x 4 pixel block (<c>4be0</c>): at byte column <paramref name="byteColumn"/> of rows <paramref name="row"/> and <paramref name="row"/> + 1
+    /// and of the rows two below them (offset <c>+0x50</c>). A column outside the 80-byte row is refused (owner decision 2026-12-21, bugs row D28): the original would write into the
+    /// following row or past the video memory.
+    /// </summary>
+    internal void FillBlock(int byteColumn, int row, byte pattern)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(byteColumn);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(byteColumn, RowBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(row);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row + BlockRows - 1, Height);
+        for (int r = row; r < row + BlockRows; r++)
+        {
+            _memory[RowOffset(r) + byteColumn] = pattern;
         }
     }
 
