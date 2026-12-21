@@ -33,6 +33,10 @@ public sealed record GameSettings
     [JsonPropertyName("fixClericSisterTitle")]
     public bool? FixClericSisterTitle { get; init; }
 
+    /// <summary>Fix switch for bugs row 15 (the pub purchase gossip roll).</summary>
+    [JsonPropertyName("fixPubBuyGossipRoll")]
+    public bool? FixPubBuyGossipRoll { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

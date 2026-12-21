@@ -116,7 +116,8 @@ and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the k
 | [ULTIMAII-state.md](ULTIMAII-state.md) | The `PLAYER` record and game-state variables; also in [formats.md](../formats.md) |
 | [ULTIMAII-data.md](ULTIMAII-data.md) | The data segment, text tables and code-segment gaps |
 | [ULTIMAII-boot.md](ULTIMAII-boot.md) | Title menu, demo, character creation, sound, game speed |
-| [ULTIMAII-talk.md](ULTIMAII-talk.md) | `T`alk, TLK files, pub, shops, clues; the Time Lords finding |
+| [ULTIMAII-talk.md](ULTIMAII-talk.md) | `T`alk, TLK files, pub, shops, clues |
+| [ULTIMAII-combat.md](ULTIMAII-combat.md) | The monster turn, spawn and the player's attack on the world map and in towns; what is not done (spells, dungeons, towers) |
 
 ## Next
 

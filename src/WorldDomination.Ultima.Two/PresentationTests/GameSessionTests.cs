@@ -138,6 +138,45 @@ public sealed class GameSessionTests
     }
 
     [Fact]
+    public void Press_AStepWithAMonsterBesideTheAvatar_LetsTheMonsterHit()
+    {
+        // Arrange: gate 0xff (no special), hit roll 0, spawn 0xff (none), damage roll 0xff.
+        var session = StartedWorld(random: new RandomScript(0xff, 0x00, 0xff, 0xff));
+        var world = session.World!;
+        world.Monsters[0, 4] = 22;
+        world.Monsters[1, 4] = 20;
+        world.Monsters[2, 4] = 0x40;
+        world.Monsters[3, 4] = 0x30;
+        world.Map.SetTile(22, 20, 0x30);
+
+        // Act: the avatar steps south and the monster, now two cells away on the diagonal, closes in or strikes.
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Assert: a monster turn ran, so the monster has moved off its cell.
+        (world.Monsters[0, 4], world.Monsters[1, 4]).ShouldNotBe(((byte)22, (byte)20));
+    }
+
+    [Fact]
+    public void Press_AThenADirectionInTheWorld_AttacksTheMonsterThere()
+    {
+        // Arrange: agility 0x50 and a random 0 make the swing hit.
+        var session = StartedWorld(random: new RandomScript(0x00, 0xff));
+        var world = session.World!;
+        world.Monsters[0, 4] = 21;
+        world.Monsters[1, 4] = 20;
+        world.Monsters[2, 4] = 0x40;
+        world.Monsters[3, 4] = 0x30;
+        world.Map.SetTile(21, 20, 0x30);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Assert: the monster lost health to the hit.
+        world.Monsters[2, 4].ShouldBeLessThan((byte)0x40);
+    }
+
+    [Fact]
     public void Press_AnUnportedCommandInTheWorld_ChangesNothing()
     {
         // Arrange.
@@ -301,11 +340,11 @@ public sealed class GameSessionTests
         session.SoundOff.ShouldBeTrue();
     }
 
-    private GameSession StartedWorld(byte neighbourTile = 0x08)
+    private GameSession StartedWorld(byte neighbourTile = 0x08, Domain.Talk.IRandomByte? random = null)
     {
         _file.Current = Character(era: 2, map: 0, x: 20, y: 20);
         AddWorld(neighbourTile);
-        var session = NewSession();
+        var session = NewSession(random);
         ToTitle(session);
         Type(session, 'p');
         return session;
@@ -328,6 +367,8 @@ public sealed class GameSessionTests
         bytes[0] = (byte)'A';
         bytes[HitPoints + 1] = 0x04; // Two BCD bytes, high first: 4 hit points.
         bytes[Food] = 0x04;
+        bytes[0x15] = 0x40; // Strength (0x4b): damage (0 * 8 + 0x40) / 4 = 0x10.
+        bytes[0x16] = 0x50; // Agility (0x4c), plain bytes in the hit test.
         bytes[Era] = era;
         bytes[MapOffset] = map;
         bytes[SavedX] = x;
@@ -336,7 +377,7 @@ public sealed class GameSessionTests
         return record!;
     }
 
-    private GameSession NewSession()
+    private GameSession NewSession(Domain.Talk.IRandomByte? random = null)
     {
         var tiles = new byte[TileSet.Count * TileSet.PixelBytes];
         for (int n = 0; n < TileSet.Count; n++)
@@ -358,7 +399,8 @@ public sealed class GameSessionTests
                 }
 
                 return _saveProblem;
-            });
+            },
+            random ?? new RandomScript(0xff));
     }
 
     private static void ToTitle(GameSession session)
@@ -423,4 +465,12 @@ public sealed class GameSessionTests
             return true;
         }
     }
+}
+
+/// <summary>A random source that returns the given bytes in turn and then the last one for ever.</summary>
+internal sealed class RandomScript(params byte[] values) : WorldDomination.Ultima.Two.Domain.Talk.IRandomByte
+{
+    private int _next;
+
+    public byte Next() => values[Math.Min(_next++, values.Length - 1)];
 }

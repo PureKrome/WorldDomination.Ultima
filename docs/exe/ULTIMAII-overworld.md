@@ -30,7 +30,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 
 ## Not ported here (open for later slices)
 
-- **Talk, shops, pubs and clues are ported in U2-D2** (`Domain.Talk`, [ULTIMAII-talk.md](ULTIMAII-talk.md)); the Time Lords have no evidence. Before that slice: the `TLKX##`/`TLKG##` block is loaded and kept (`OverworldState.Talk`), but the dialogue,
+- **Talk, shops, pubs and clues are ported in U2-D2** (`Domain.Talk`, [ULTIMAII-talk.md](ULTIMAII-talk.md)). Before that slice: the `TLKX##`/`TLKG##` block is loaded and kept (`OverworldState.Talk`), but the dialogue,
   the pub gossip (`155d`, `16bc`), the hint seller (`1b3c`, `1b6a`) and the town and castle command code are not decoded or ported.
   Villages, towns and castles can be entered and left; walking about in them uses the same step rules, but the people are not there yet.
 - **Monsters and combat** (the monster move code, `spawn_monster`, `0bd1`-`0c1a` hit part of the turn, `[19]`/`[1a]` scratch): U2-E. The monster
