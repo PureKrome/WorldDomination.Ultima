@@ -77,6 +77,10 @@ State, all runtime only (never saved):
 - A `[6d]` above 9 at the start would index the three tables past their ends and fly from EXE bytes; the port refuses it (it cannot occur: a flight returns only through a landing, which stores 0-9).
 - Sound is U2-G: the port keeps the speaker flag and counters (they decide when the game random generator is drawn) and exposes `LastBlipDivisor` and `SweepDivisor`.
 
+## Host work for later (not started; U2-G)
+
+Read from the notes above, so a later host slice starts from one list: (1) `GameSession` wires no `L` command, so the launch, the flight screens (the cockpit text, `HYPERWARP ENGAGED!`, `SHIP OFF COURSE!`, the star pixels and the cross, the end-of-pass delay `[4c7]`) and the landing screens are not shown; `SpaceFlight` reports each pass through its callback for that. (2) The explosion and sun texts and the return to the title of decision U2-F2. (3) The speaker: `SweepDivisor`, `LastBlipDivisor` and the blip and sweep tones. (4) The touchdown walk (`LandingWalk`, one step per round until a key) and its draw. (5) The plane half of `L` (not ported at all, see Unverified).
+
 ## Unverified
 
 - The star motion, the order of generator draws and so the off-course positions were read from the disassembly only; no DOSBox trace was compared.
