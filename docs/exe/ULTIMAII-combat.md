@@ -89,9 +89,10 @@ Read from the listing for the next slice (all `1000:`; texts unread):
 - **Monster loop (`1160-1308`).** Slots 31 to 1 with a non-zero tile; offsets by `152e` (signs); health below 0x0f flees; the monster moves along x then y when the target cell (`143c`, `144c`) is on its level and free (`and 0x7f` zero); the cell's monster number is moved with it. A monster on the player's cell (`1308`) strikes: 1 in 4 at most (random below 0x40), by monster number 2, 5 and 7 specials (`13ab`: `[26] = 0`; `13da`: food `[53]` - 1, death on a borrow; `1410`: `[26d]` = random and 7), otherwise the armour test (`and 7` against `[62]`, bit 7 misses) and damage `(random and 0x77) + (level * 4 and 0x77)` in BCD off `[52]`, death on a borrow.
 - **Spawn (`147f-152b`).** One free slot: x and y are `(random and 7) * 2 + 1`; the cell must be free; `[DI + 0x1b7]` takes `slot / 2`, the kind is `(random and 7)` limited by the level (`2 * kind <= level`); health `(kind * 2 + level) * 8 or 0x10`.
 - **Level changes (`3823`, `382a`, `3844`, `3381`).** `D` and `K` need `[14] and 0x20` and `[14] and 0x10` (cell flags); in a tower `D` and `K` swap roles (`3358-337e`, `3819-3820`); level 0 going up leaves through `3844` (saved position, map 0 reloaded, `PLAYER` written).
-- **Not read:** the first-person renderer (`6000` and about 1.5 KB of line routines `6078-68ed`), which sets `[14]`, `[15]`, `[16]` for the dungeon (it is the only writer of these in the dungeon, so the rules above cannot be run without it), the dungeon attack branch `2e16-2f6c` beyond what the table lists, `cmd_F` (`35c1`), `cmd_C` effects (`3224-3301`) and the `M`agic/`I`gnite/`X`it handlers.
+- **Renderer: ported (U2-E2, #219).** `6000` and the routines `6078-68ed`, which set `[14]`, `[15]`, `[16]`, are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md) with the interface the engine uses.
+- **Not read:** the dungeon attack branch `2e16-2f6c` beyond what the table lists, `cmd_F` (`35c1`), `cmd_C` effects (`3224-3301`) and the `M`agic/`I`gnite/`X`it handlers.
 
-So a playable tower or dungeon needs the renderer (Presentation work with the CGA line routines) and the cell flags it computes; porting the engine without it would mean guessing `[14]`, `[15]`, `[16]`.
+The renderer and the cell flags it computes are now ported (see above); the engine is the remaining work.
 
 ## Naming: tile `0x40` is Minax
 
