@@ -55,32 +55,32 @@ address,size,name,status,port,note
 1000:0a02,3,print_inline_text,unreviewed,,
 1000:0a15,2,blk_0a15,unreviewed,,
 1000:0a30,119,FUN_1000_0a30,unreviewed,,
-1000:0aa7,255,FUN_1000_0aa7,unreviewed,,
-1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn,"The turn tail 0c1c-0c5f is ported (view mode, era-gate tick, four countdowns) and the view rebuild 5ab1 is OverworldState.RefreshView, which the caller runs first. The [20] countdown loop at 0bb2-0bd0 (sound 5eac), the monster hit part 0bd1-0c1a and the status panel draw are not ported (U2-E)."
+1000:0aa7,255,FUN_1000_0aa7,ported,MonsterTurn.Act,"Monster action: special attack gate, flee below health 0x0f, step or strike (0aa7-0bac)"
+1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. Flash and sound loop 0bb2-0bcf is the host's
 1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text and the self-jump at 0c9a are the host's; the combat triggers are U2-E."
 1000:0c89,6,blk_0c89,unreviewed,,
 1000:0c9a,2,blk_0c9a,unreviewed,,
-1000:0c9c,457,spawn_monster,unreviewed,,
-1000:0e70,3,print_inline_text,unreviewed,,
+1000:0c9c,457,spawn_monster,ported,MonsterTurn.Spawn,"Spawn on the world map, eight kinds by the lowest set bit of the counter [60] (0c9c-0e6d)"
+1000:0e70,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x34 (boots resist, sets [26b]). Inline text addresses not yet checked against the EXE"
 1000:0e84,36,blk_0e84,unreviewed,,
 1000:0eb7,1,blk_0eb7,unreviewed,,
-1000:0ec2,3,print_inline_text,unreviewed,,
+1000:0ec2,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x38 (cloak resists, sets [26c]). Inline text not yet checked"
 1000:0ed6,35,blk_0ed6,unreviewed,,
 1000:0f08,1,blk_0f08,unreviewed,,
-1000:0f12,3,print_inline_text,unreviewed,,
+1000:0f12,3,print_inline_text,partial,MonsterTurn.SpecialAttack,"Special 0xf8 (two extra hits, [22] + 0x40). Inline text not yet checked"
 1000:0f25,35,blk_0f25,unreviewed,,
-1000:0f48,3,print_inline_text,unreviewed,,
+1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Inline text not yet checked"
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,print_inline_text,unreviewed,,
+1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! verified
 1000:0faa,35,blk_0faa,unreviewed,,
-1000:0fcd,43,FUN_1000_0fcd,unreviewed,,
+1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
 1000:1012,1,blk_1012,unreviewed,,
-1000:1013,44,FUN_1000_1013,unreviewed,,
-1000:1040,246,FUN_1000_1040,unreviewed,,
-1000:1082,4,thunk_FUN_1000_0aa7,unreviewed,,
-1000:113a,36,FUN_1000_113a,unreviewed,,
-1000:115e,330,FUN_1000_115e,unreviewed,,
+1000:1013,44,FUN_1000_1013,ported,MonsterTurn.TownLoop,Town monster loop for sub-maps 1-3 (1016-1078)
+1000:1040,246,FUN_1000_1040,ported,MonsterTurn.MinaxCheck,Minax check and next slot (1040-1076)
+1000:1082,4,thunk_FUN_1000_0aa7,ported,MonsterTurn.Act,Thunk to 0aa7
+1000:113a,36,FUN_1000_113a,ported,PlayerAttack.MakeHostile,Sub-map hostility flags: slots 0-7 and the slot hit (113a-115d)
+1000:115e,330,FUN_1000_115e,todo,,Tower and dungeon main loop; not ported (U2-E open work)
 1000:12ab,2,blk_12ab,unreviewed,,
 1000:12ca,17,blk_12ca,unreviewed,,
 1000:12db,45,consume_food,unreviewed,,
@@ -92,7 +92,7 @@ address,size,name,status,port,note
 1000:142e,14,blk_142e,unreviewed,,
 1000:143c,16,FUN_1000_143c,unreviewed,,
 1000:144c,5,FUN_1000_144c,unreviewed,,
-1000:1451,46,FUN_1000_1451,unreviewed,,
+1000:1451,46,FUN_1000_1451,todo,,Dungeon cell read; not ported
 1000:147f,175,FUN_1000_147f,unreviewed,,
 1000:152e,32,FUN_1000_152e,unreviewed,,
 1000:154e,14,print_talk_string,ported,TlkText.TryGet,"TLK string n; n = 0 and strings without a terminator inside 0x100 bytes are refused (D18)"
@@ -162,9 +162,9 @@ address,size,name,status,port,note
 1000:2052,61,pay_gold,ported,Gold.TryPay,"BCD subtraction, restore and abort"
 1000:20a4,3,blk_20a4,unreviewed,,
 1000:20ab,119,shop_price,ported,ShopPrice.Of,"4 * Fib(k + 2), BCD"
-1000:2122,119,FUN_1000_2122,unreviewed,,
-1000:2199,101,FUN_1000_2199,unreviewed,,
-1000:2201,116,FUN_1000_2201,unreviewed,,
+1000:2122,119,FUN_1000_2122,ported,MonsterTurn.Move,Monster step with the two fall-back axes (2122-2198)
+1000:2199,101,FUN_1000_2199,ported,MonsterTurn.Passable,Monster passability (2199-21fe)
+1000:2201,116,FUN_1000_2201,ported,MonsterTurn.Commit,Move commit (2201-2272)
 1000:2275,3,print_inline_text,unreviewed,,
 1000:228a,3,blk_228a,unreviewed,,
 1000:228d,3,player_dies,ported,OverworldState.Die,Thunk to player_dies.
@@ -195,7 +195,7 @@ address,size,name,status,port,note
 1000:2664,19,FUN_1000_2664,ported,StepRules.Open,Masks x and y with 0x3f (the world wraps).
 1000:2677,130,use_era_gate,ported,EraGate.Step,"Restores the tile under the gate, saves the old era, loads the new era map and monsters, moves to the new era's gate cell. The two 5fa6 tone sweeps are StepEffects.EraGateSound."
 1000:26f9,159,move_era_gate,ported,EraGate.Tick,"The gate moves every 8 turns (a fresh 0 wraps to 255), table EraGateTable."
-1000:27c0,11,FUN_1000_27c0,unreviewed,,
+1000:27c0,11,FUN_1000_27c0,todo,,Tower and dungeon loop entry; not ported
 1000:27d1,8,blk_27d1,unreviewed,,
 1000:27db,26,blk_27db,unreviewed,,
 1000:27fb,97,blk_27fb,unreviewed,,
@@ -215,7 +215,7 @@ address,size,name,status,port,note
 1000:29c4,3,blk_29c4,unreviewed,,
 1000:29d2,400,FUN_1000_29d2,unreviewed,,
 1000:2b65,42,FUN_1000_2b65,unreviewed,,
-1000:2b8f,3,cmd_A_attack,unreviewed,,
+1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) and the Minax-kill sequence 72a0 are not ported: see docs/exe/ULTIMAII-combat.md blockers
 1000:2b9b,70,blk_2b9b,unreviewed,,
 1000:2bbb,3,blk_2bbb,unreviewed,,
 1000:2bf8,408,blk_2bf8,unreviewed,,
@@ -224,7 +224,7 @@ address,size,name,status,port,note
 1000:2de1,40,blk_2de1,unreviewed,,
 1000:2e09,3,print_inline_text,unreviewed,,
 1000:2e13,3,blk_2e13,unreviewed,,
-1000:2e16,122,FUN_1000_2e16,unreviewed,,
+1000:2e16,122,FUN_1000_2e16,todo,,"Tower and dungeon attack branch; needs the dungeon engine (1451, 115e)"
 1000:2e96,59,blk_2e96,unreviewed,,
 1000:2ed1,52,FUN_1000_2ed1,unreviewed,,
 1000:2f14,37,blk_2f14,unreviewed,,
@@ -245,7 +245,7 @@ address,size,name,status,port,note
 1000:30a9,4,print_inline_text,unreviewed,,
 1000:30b5,33,blk_30b5,unreviewed,,
 1000:30f1,3,blk_30f1,unreviewed,,
-1000:310b,3,cmd_C_cast,unreviewed,,
+1000:310b,3,cmd_C_cast,todo,,cmd_C cast; not ported (depends on the dungeon engine)
 1000:3114,2,blk_3114,unreviewed,,
 1000:3153,261,FUN_1000_3153,unreviewed,,
 1000:317f,6,blk_317f,unreviewed,,
@@ -257,7 +257,7 @@ address,size,name,status,port,note
 1000:32ad,37,FUN_1000_32ad,unreviewed,,
 1000:32d2,47,FUN_1000_32d2,unreviewed,,
 1000:3301,11,FUN_1000_3301,unreviewed,,
-1000:330c,65,FUN_1000_330c,unreviewed,,
+1000:330c,65,FUN_1000_330c,todo,,Spell target search; not ported
 1000:334d,3,cmd_D_descend,unreviewed,,
 1000:3358,31,blk_3358,unreviewed,,
 1000:336d,3,blk_336d,unreviewed,,
@@ -437,7 +437,7 @@ address,size,name,status,port,note
 1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; called 4 times with 4af1 once at 0887-0893 and 08ea-08f6, in the overworld idle loop around delay_loop 0711 and the get_key poll 08c8-08d4; not ported because that loop is not ported yet (docs/u2-host.md)"
 1000:4af1,11,animate_tile_23,todo,,"Rotates tile 23 via 4afc; not ported, see 4ae6"
 1000:4afc,42,rotate_tile_rows,todo,,"Rotates the 16 rows of a tile bitmap up by one; not ported, see 4ae6"
-1000:4b26,15,FUN_1000_4b26,unreviewed,,
+1000:4b26,15,FUN_1000_4b26,host,,Screen effect around the flash
 1000:4b35,25,FUN_1000_4b35,unreviewed,,
 1000:4b4e,15,clear_cga_screen,host,BootSession.Picture,Clearing CGA RAM is the host's; BootSession.Step clears Picture and the caption layer between demo scenes
 1000:4b5d,25,FUN_1000_4b5d,unreviewed,,
@@ -445,8 +445,8 @@ address,size,name,status,port,note
 1000:4baa,54,FUN_1000_4baa,unreviewed,,
 1000:4be0,62,FUN_1000_4be0,unreviewed,,
 1000:4c1e,55,FUN_1000_4c1e,unreviewed,,
-1000:4f11,37,monster_offset_x4,unreviewed,,
-1000:4f36,23,monster_offset,unreviewed,,
+1000:4f11,37,monster_offset_x4,ported,MonsterTurn.Offsets,"Scaled offsets (each difference x4, then sign)"
+1000:4f36,23,monster_offset,ported,MonsterTurn.Offsets,Raw offsets
 1000:4f4d,142,get_key,ported,"KeyReader.Read; GameSpeed.Faster; GameSpeed.Slower; BootSession.Step","INT 16h is the host window (BiosKeys). KeyReader: one key per call and the rest of the buffer dropped (4f69-4f74), Ctrl-E/N/W as key 0 (4f58-4f66), Ctrl-S flips the sound flag (4f77-4f7b), Ctrl+Right/Left change the speed (the wrap bug of row 10 is fixed), the arrow remap 48/50/4d/4b to 0e/19/05/17 (4fbb-4fcc), other extended keys as key 0, upper-casing (4fd3). U2-I (#211)"
 1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
 1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap past column 40 and the rows 20-23 scroll; drawing the glyphs is the host's"
@@ -457,7 +457,7 @@ address,size,name,status,port,note
 1000:508c,39,print_table_string,partial,TalkTexts.SpellNames,"Only the entries the shops print are ported (weapons 20-27, armour 30-35, spells 37-45 as TalkTexts arrays). The general table at CS:4c60 and the out-of-range refusal (bugs row 11) belong to the status code"
 1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
 1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
-1000:50ef,10,FUN_1000_50ef,unreviewed,,
+1000:50ef,10,FUN_1000_50ef,ported,MonsterTurn.Abs,Absolute value of a signed byte
 1000:50f9,18,draw_status_panel,unreviewed,,
 1000:5111,37,blk_5111,unreviewed,,
 1000:513c,37,blk_513c,unreviewed,,
@@ -468,8 +468,8 @@ address,size,name,status,port,note
 1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
 1000:51fd,26,set_cursor,host,,INT 10h AH=2 cursor
 1000:5217,39,random_byte,ported,OriginalRandom.Next,"The six-byte generator; the seed from the BIOS tick (0112-012c) is the caller's"
-1000:523e,23,FUN_1000_523e,unreviewed,,
-1000:5255,17,FUN_1000_5255,unreviewed,,
+1000:523e,23,FUN_1000_523e,host,,Flash at the target cell
+1000:5255,17,FUN_1000_5255,host,,Hit disc drawn at the target
 1000:52ca,84,file_io_fcb_inline,host,,DOS FCB file access (INT 21h 0Fh 1Ah 27h 28h 10h); replaced by .NET file IO; the file names and sizes are in docs/exe/ULTIMAII.EXE.md
 1000:5339,71,blk_5339,unreviewed,,
 1000:538f,17,clear_caption_rows,ported,BootSession.Step,Rows 23 and 24 blanked between demo scenes (BootSession.NextScene clears the caption layer)
@@ -512,14 +512,14 @@ address,size,name,status,port,note
 1000:5e3b,27,FUN_1000_5e3b,unreviewed,,
 1000:5e56,45,sound_sweep_a,unreviewed,,
 1000:5e83,41,FUN_1000_5e83,unreviewed,,
-1000:5eac,27,FUN_1000_5eac,unreviewed,,
+1000:5eac,27,FUN_1000_5eac,host,,Sound
 1000:5ec7,16,FUN_1000_5ec7,unreviewed,,
-1000:5ed7,27,FUN_1000_5ed7,unreviewed,,
-1000:5ef2,27,FUN_1000_5ef2,unreviewed,,
+1000:5ed7,27,FUN_1000_5ed7,host,,Sound
+1000:5ef2,27,FUN_1000_5ef2,host,,Sound
 1000:5f0d,152,sound_sweep_b,unreviewed,,
 1000:5fa6,29,sound_5fa6,unreviewed,,
-1000:5fc3,29,FUN_1000_5fc3,unreviewed,,
-1000:5fe0,29,FUN_1000_5fe0,unreviewed,,
+1000:5fc3,29,FUN_1000_5fc3,host,,Sound
+1000:5fe0,29,FUN_1000_5fe0,host,,Sound
 1000:6000,120,FUN_1000_6000,unreviewed,,
 1000:6078,204,FUN_1000_6078,unreviewed,,
 1000:6144,198,FUN_1000_6144,unreviewed,,
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,FUN_1000_7242,unreviewed,,
 1000:7276,19,FUN_1000_7276,unreviewed,,
 1000:7289,19,FUN_1000_7289,unreviewed,,
-1000:72a0,9,FUN_1000_72a0,unreviewed,,
+1000:72a0,9,FUN_1000_72a0,blocked,,"Minax-kill sequence (writes tile 0x74 over random cells, reloads MAPX30): texts and file name MAPX30 read 2026-12-21; this is the ending sequence, owned by U2-F (#218), not ported here"
 1000:72da,64,blk_72da,unreviewed,,
 1000:7335,29,blk_7335,unreviewed,,
 1000:73ae,3,blk_73ae,unreviewed,,

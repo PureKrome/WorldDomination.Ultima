@@ -38,6 +38,40 @@ $b = [IO.File]::ReadAllBytes($Exe)
 $base = 0x200                      # MZ header size; module offset == Ghidra 1000:offset
 $limit = 0x7410                    # end of the code segment in Ghidra's layout
 if ($b.Length -lt $base + $limit) { throw "$Exe is too short ($($b.Length) bytes) to be ULTIMAII.EXE." }
+
+# Safeguard: never write over the input EXE or anywhere inside the game directory (the install is read only).
+# Paths are compared as given and with junctions and symbolic links in their existing folders resolved to the real location.
+function Get-RealPath([string]$Path) {
+    $full = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path))
+    $root = [IO.Path]::GetPathRoot($full)
+    $current = $root
+    $parts = $full.Substring($root.Length).Split([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) | Where-Object { $_ }
+    $missing = $false
+    foreach ($part in $parts) {
+        $current = [IO.Path]::Combine($current, $part)
+        if ($missing -or -not (Test-Path -LiteralPath $current)) { $missing = $true; continue }
+        # Resolve every existing component, so a link in the middle of the path is followed too.
+        $target = (Get-Item -LiteralPath $current -Force).ResolveLinkTarget($true)
+        if ($target) { $current = $target.FullName }
+    }
+    return $current
+}
+$sep = [IO.Path]::DirectorySeparatorChar
+$gameRoots = @([IO.Path]::GetFullPath($GameDir), (Get-RealPath $GameDir)) | ForEach-Object { $_.TrimEnd($sep, [IO.Path]::AltDirectorySeparatorChar) } | Select-Object -Unique
+$exePaths = @([IO.Path]::GetFullPath($Exe), (Get-RealPath $Exe))
+$cmp = [StringComparison]::OrdinalIgnoreCase
+foreach ($out in @($AnalysisCopy, $ListText)) {
+    if (-not $out) { continue }
+    foreach ($candidate in @((Get-RealPath $out), [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($out))) | Select-Object -Unique) {
+        $inside = $false
+        foreach ($root in $gameRoots) {
+            if ($candidate.Equals($root, $cmp) -or $candidate.StartsWith($root + $sep, $cmp)) { $inside = $true }
+        }
+        if ($inside -or ($exePaths | Where-Object { $candidate.Equals($_, $cmp) })) {
+            throw "Refusing to write to ${candidate}: it is the input EXE or inside the game directory. Choose a path outside the install."
+        }
+    }
+}
 $found = New-Object System.Collections.Generic.List[object]
 $i = 0x100
 while ($i -lt $limit - 3) {

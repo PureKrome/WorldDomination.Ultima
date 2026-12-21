@@ -30,6 +30,9 @@ public sealed class OverworldState
     private const byte RocketStamp = 0x50;
     private const int TimerCount = 4;
     private const int MovementBlockTimerIndex = 1;
+    private const int AttackBlockTimerIndex = 0;
+    private const int ActionBlockTimerIndex = 2;
+    private const int TimeStopTimerIndex = 3;
 
     private readonly byte[] _player;
     private readonly byte[] _view = new byte[ViewColumns * ViewRows];
@@ -109,6 +112,27 @@ public sealed class OverworldState
     {
         get => _timers[MovementBlockTimerIndex];
         internal set => _timers[MovementBlockTimerIndex] = value;
+    }
+
+    /// <summary>The countdown <c>[26c]</c> that stops the player attacking while it is not 0 (<c>2ba6-2bad</c>); set by the monster special at <c>0f09</c>, counted down by <see cref="EndTurn"/>.</summary>
+    public byte AttackBlockTimer
+    {
+        get => _timers[AttackBlockTimerIndex];
+        internal set => _timers[AttackBlockTimerIndex] = value;
+    }
+
+    /// <summary>The countdown <c>[26d]</c> that costs the player the whole turn while it is not 0 (<c>08a0-08c5</c>); set at <c>0f85</c>, counted down by <see cref="EndTurn"/>.</summary>
+    public byte ActionBlockTimer
+    {
+        get => _timers[ActionBlockTimerIndex];
+        internal set => _timers[ActionBlockTimerIndex] = value;
+    }
+
+    /// <summary>The countdown <c>[26a]</c>: while it is not 0 no monster can move (<c>219c-21a3</c>); set by <c>N</c>egate, counted down by <see cref="EndTurn"/>.</summary>
+    public byte TimeStopTimer
+    {
+        get => _timers[TimeStopTimerIndex];
+        internal set => _timers[TimeStopTimerIndex] = value;
     }
 
     /// <summary>Which file family the loaders read.</summary>

@@ -33,4 +33,11 @@ public sealed record OriginalBugs
     /// which character creation never stores (it stores <c>M</c> or <c>F</c>), so the greeting is always <c>BROTHER</c>.
     /// </summary>
     public bool FixClericSisterTitle { get; init; }
+
+    /// <summary>
+    /// Bugs row 15 (<c>1647-164c</c>): when true, a pub purchase uses the roll the original computes (<c>random_byte and 3</c>, so gossip 0-3) instead of throwing it away; when false, the
+    /// roll is overwritten by 1 (<c>MOV AL,1</c>) and every purchase gets gossip 1. Which gossip the roll was meant to pick is not in the evidence, so the fix uses the roll as the
+    /// gossip index the tip path uses (<c>[25]</c>); owner decision pending.
+    /// </summary>
+    public bool FixPubBuyGossipRoll { get; init; }
 }
