@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using WorldDomination.Ultima.Two.Domain.Launcher;
+using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.Application;
@@ -107,13 +108,8 @@ internal static partial class Program
         return args[i];
     }
 
-    private static string DefaultSaveDirectory()
-    {
-        string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.IsPathFullyQualified(localData)
-            ? Path.Combine(localData, "WorldDomination.Ultima", "Two", "Saves")
-            : throw new IOException("The OS did not provide a per-user local application data directory. Specify --save-dir.");
-    }
+    private static string DefaultSaveDirectory() =>
+        SaveLocation.Current() ?? throw new IOException("The OS did not provide a per-user local application data directory. Specify --save-dir.");
 
     // A WinExe started from a console without a redirect has no standard handles, even after AttachConsole, so .NET hands back Stream.Null.
     // Write straight to the attached console instead; with no console at all the text is dropped.

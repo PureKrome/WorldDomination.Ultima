@@ -43,6 +43,7 @@ Ultima II references no other game: no project reference, link, shared namespace
 ## Host policies
 
 - `WRONG DISK`, `NOT A BLANK PLAYER DISK` and `NO CHARACTER ON DISK` return to the title on any key (decided on #207, always fixed).
+- Save folder (D19, U2-02): `<local application data>/WorldDomination.Ultima/Two/Saves` (.NET's local data folder: `%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux and macOS; `SaveLocation`, one folder per user, tested with temp folders only); `--save-dir` overrides it for one run and a folder inside the game folder is refused. `settings.json` lives apart, in the per-user data root (Windows `Documents\Games`, Linux `$XDG_CONFIG_HOME`, macOS Application Support) under `world-domination.ultima/ultima2/` (`SettingsLocation`); saves are not moved there yet (the owner accepted on 2026-12-21 that they move there when the per-user data root move is made). A later sidecar is `PLAYER.json` beside `PLAYER` (`SaveLocation.SidecarFileName`, not written yet). The installed game's `PLAYER` is never imported.
 - `PLAYER` lives in the save folder only. A save folder without one is answered with a blank record so `C` can create a character (`SaveFolderPlayerFile`); the shipped `PLAYER` is never taken for the player's.
 - The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
@@ -75,3 +76,5 @@ dotnet run --project src/WorldDomination.Ultima.Two/Application -- --game-dir "C
 Without `--game-dir` the game folder in `settings.json`, then the Steam default, is used. Saves go to `%LOCALAPPDATA%\WorldDomination.Ultima\Two\Saves` unless `--save-dir` says otherwise.
 Keys: Esc skips the intro; D, P, C at the title; arrows move; F1 settings; Ctrl+S sound flag; Ctrl+Left/Right game speed.
 The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`.
+
+**Unverified:** the Linux and macOS save and settings paths follow .NET and the settings rule but have not been run on those systems.
