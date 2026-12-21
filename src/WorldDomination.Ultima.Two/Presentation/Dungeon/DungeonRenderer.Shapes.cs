@@ -1,7 +1,8 @@
 namespace WorldDomination.Ultima.Two.Presentation.Dungeon;
 
 // Routines 6291 to 66cb. The statements were generated one for one from the listing: each "MOV AL,CS:[DI + t]" then "MOV [479..47c],AL" becomes an assignment to a line end
-// point and each "CALL 67b3" a Line call. d is DI, the depth. Names describe the geometry of the lines; the address is on each routine.
+// point and each "CALL 67b3" a Line call. d is DI, the depth. Names describe the geometry of the lines; the address is on each routine. The generator skipped the two nested
+// "CALL 6684" at 6600 (end of 6594) and 6678 (end of 660c); they were added by hand after review (bytes e8 81 00 and e8 09 00, checked in the EXE).
 public sealed partial class DungeonRenderer
 {
     private const int Table6231 = 0x6231;
@@ -156,6 +157,7 @@ public sealed partial class DungeonRenderer
         Line();
         _x1 = Pattern(Table6231 + 1, d);
         Line();
+        LadderRungs(d);
     }
 
     // 1000:660c
@@ -173,6 +175,7 @@ public sealed partial class DungeonRenderer
         Line();
         _x1 = Pattern(Table6231 + 1, d);
         Line();
+        LadderRungs(d);
     }
 
     // 1000:6684

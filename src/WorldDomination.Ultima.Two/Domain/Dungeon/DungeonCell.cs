@@ -12,7 +12,7 @@ public static class DungeonCell
     /// <summary>Bit 6: with <see cref="Solid"/> a door the view can pass only from the cell the player stands in.</summary>
     public const byte Door = 0x40;
 
-    /// <summary>Bit 6 of an open cell: a marker drawn on the floor (<c>66cb</c>), unless bit 4 is also set.</summary>
+    /// <summary>Bit 6 of an open cell (the same bit as <see cref="Door"/>, read in an open cell): a marker drawn on the floor (<c>66cb</c>), unless bit 4 is also set.</summary>
     public const byte Marker = 0x40;
 
     /// <summary>Bit 5: with <see cref="Solid"/> and <see cref="Door"/> a hidden door (it is drawn as a plain wall); in an open cell a ladder down (<c>D</c>, <c>3370</c>).</summary>
@@ -21,7 +21,7 @@ public static class DungeonCell
     /// <summary>Bit 4: in an open cell a ladder up (<c>K</c>, <c>3812</c>).</summary>
     public const byte LadderUp = 0x10;
 
-    /// <summary>Bit 5 of an open cell: a ladder down.</summary>
+    /// <summary>Bit 5 of an open cell (the same bit as <see cref="Hidden"/>, read in an open cell): a ladder down.</summary>
     public const byte LadderDown = 0x20;
 
     /// <summary>The terrain nibble.</summary>

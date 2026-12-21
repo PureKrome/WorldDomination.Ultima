@@ -416,4 +416,119 @@ public sealed class DungeonRendererTests
         // Assert.
         southMemory.ShouldBe(northMemory);
     }
+    // The expected pixels below are read off the CS:620d tables and the listing (6594, 660c, 6684, 648d, 64e2, 653f, 66cb) by hand: x and y are view coordinates (the origin is added by Lit).
+    private static CgaVideo DrawOwnCell(byte cell)
+    {
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 5, 5, cell);
+        return Draw(map);
+    }
+
+    [Fact]
+    public void Render_LadderDownInOwnCell_DrawsTheFloorTrapezoidAndTheRungs()
+    {
+        // Arrange: 6594 at depth 0 draws (0x48,0x77)-(0x58,0x67), y 0x67 to x 0xa7, (0xb7,0x77), y 0x77 back; 6684 then draws x 0x7f and 0x80 from y 0x08 to 0x77.
+
+        // Act.
+        var video = DrawOwnCell(0x20);
+
+        // Assert.
+        Lit(video, 0x58, 0x67).ShouldBeTrue();
+        Lit(video, 0xa7, 0x67).ShouldBeTrue();
+        Lit(video, 0xb7, 0x77).ShouldBeTrue();
+        Lit(video, 0x80, 0x77).ShouldBeTrue();
+        Lit(video, 0x7f, 0x25).ShouldBeTrue();
+        Lit(video, 0x80, 0x25).ShouldBeTrue();
+        Lit(video, 0x7f, 0x50).ShouldBeTrue();
+        Lit(video, 0x80, 0x50).ShouldBeTrue();
+        Lit(video, 0x7e, 0x50).ShouldBeFalse();
+        Lit(video, 0x81, 0x50).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Render_LadderUpInOwnCell_DrawsTheCeilingHatchAndTheRungs()
+    {
+        // Arrange: 660c at depth 0 draws (0x48,0x08)-(0x58,0x18), y 0x18 to x 0xa7, (0xb7,0x08), y 0x08 back; 6684 draws the rungs from y 0x08 to 0x77.
+
+        // Act.
+        var video = DrawOwnCell(0x10);
+
+        // Assert.
+        Lit(video, 0x58, 0x18).ShouldBeTrue();
+        Lit(video, 0xa7, 0x18).ShouldBeTrue();
+        Lit(video, 0xb7, 0x08).ShouldBeTrue();
+        Lit(video, 0x48, 0x08).ShouldBeTrue();
+        Lit(video, 0x7f, 0x50).ShouldBeTrue();
+        Lit(video, 0x80, 0x50).ShouldBeTrue();
+        Lit(video, 0x80, 0x76).ShouldBeTrue();
+        Lit(video, 0x7e, 0x50).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Render_MarkerInOwnCell_DrawsTheBoxOnTheFloor()
+    {
+        // Arrange: 66cb at depth 0: the box x 0x60-0x8f, y 0x6f-0x77.
+
+        // Act.
+        var video = DrawOwnCell(0x40);
+
+        // Assert.
+        Lit(video, 0x70, 0x6f).ShouldBeTrue();
+        Lit(video, 0x70, 0x77).ShouldBeTrue();
+        Lit(video, 0x60, 0x73).ShouldBeTrue();
+        Lit(video, 0x8f, 0x73).ShouldBeTrue();
+        Lit(video, 0x7a, 0x73).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Render_DoorOneAhead_DrawsTheDoorwayOfDepth1()
+    {
+        // Arrange: 648d at depth 1: x 0x60 from y 0x5f up to 0x30, y 0x30 across to x 0x9f, x 0x9f back down.
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 5, 4, 0xc0);
+
+        // Act.
+        var video = Draw(map);
+
+        // Assert.
+        Lit(video, 0x60, 0x45).ShouldBeTrue();
+        Lit(video, 0x9f, 0x45).ShouldBeTrue();
+        Lit(video, 0x80, 0x30).ShouldBeTrue();
+        Lit(video, 0x80, 0x45).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Render_DoorInTheLeftWall_DrawsItsThreeLines()
+    {
+        // Arrange: 64e2 at depth 0: x 0x10 from y 0x77 to 0x20, then to (0x30, 0x2a), then x 0x30 down to y 0x67.
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 4, 5, 0xc0);
+
+        // Act.
+        var video = Draw(map);
+
+        // Assert.
+        Lit(video, 0x10, 0x50).ShouldBeTrue();
+        Lit(video, 0x30, 0x50).ShouldBeTrue();
+        Lit(video, 0x30, 0x2a).ShouldBeTrue();
+        Lit(video, 0x20, 0x50).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Render_DoorInTheRightWall_DrawsItsThreeLines()
+    {
+        // Arrange: 653f at depth 0: x 0xef from y 0x77 to 0x20, then to (0xcf, 0x2a), then x 0xcf down to y 0x67.
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 6, 5, 0xc0);
+
+        // Act.
+        var video = Draw(map);
+
+        // Assert.
+        Lit(video, 0xef, 0x50).ShouldBeTrue();
+        Lit(video, 0xcf, 0x50).ShouldBeTrue();
+        Lit(video, 0xcf, 0x2a).ShouldBeTrue();
+        Lit(video, 0xdf, 0x50).ShouldBeFalse();
+    }
+
 }
