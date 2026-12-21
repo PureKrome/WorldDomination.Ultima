@@ -277,6 +277,24 @@ public sealed class SpeakerRoutinesTests
         timeline.Notes.All(note => note.Audible).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(SpeakerSound.Sweep5eac, 512, 49, 27, 17_975)]
+    [InlineData(SpeakerSound.Sweep5ef2, 2048, 49, 27, 71_822)]
+    [InlineData(SpeakerSound.Sweep5fe0, 512, 349, 327, 171_577)]
+    public void Wrappers_HaveHandDerivedBusyTimes(SpeakerSound sound, int notes, long firstNote, long lastNote, long total)
+    {
+        // Act.
+        var timeline = SpeakerRoutines.Play(sound, StartSpeed);
+
+        // Assert: 5eac and 5ef2 count 4 (35 a step, the lead merged into the first); 5fe0 counts 0x40 (335 a step).
+        // 5eac: 512 steps, no turn. 5ef2: 17 full periods of 116 steps (58 up with a turn of 2, 58 down with a turn of 3) and 58 + 18 more, so 18 turns of 2 and 17 of 3.
+        // 5fe0: 512 steps, no turn. Sum = steps x step + turns + 14 (lead) - 8 (last step); total adds the set-up (36 or 37) and the tail (13 or 14).
+        timeline.Notes.Count.ShouldBe(notes);
+        timeline.Notes[0].Instructions.ShouldBe(firstNote);
+        timeline.Notes[^1].Instructions.ShouldBe(lastNote);
+        timeline.TotalInstructions.ShouldBe(total);
+    }
+
     [Fact]
     public void Sweep5e3b_ClimbsByOneFrom0x100()
     {

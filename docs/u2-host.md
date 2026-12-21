@@ -67,6 +67,7 @@ Policy (a recorded difference from the original, which freezes for the length of
 **Not built yet:** the sample renderer, the queue and the MonoGame sink, and the calls from `GameSession`; they are a later host milestone. Open there: the sample rate and the volume.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
+
 ## What is not done (stated, not hidden)
 
 - The four step commands and `A`ttack (with its direction key) work in the world, villages, towns and castles, and monsters act after every command (`GameSession`, U2-E); the other 21 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).

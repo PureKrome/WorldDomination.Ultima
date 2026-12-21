@@ -506,7 +506,7 @@ address,size,name,status,port,note
 1000:5cb2,32,speaker_start,ported,SpeakerRoutines (private Start),"PIT mode 3, the divisor, the port 61h save and the gate on, 16 instructions (model; the 61h save is assumed to hold the speaker off)."
 1000:5cd2,18,speaker_set_divisor,ported,SpeakerRoutines (private SetDivisor),New divisor then the length loop: 3 + 2 x ([58c] + 1) instructions per count (model).
 1000:5ce4,9,speaker_stop,ported,SpeakerRoutines (private Stop),"Port 61h back to the saved value, the gate off (model)."
-1000:5ced,28,tone_speaker,unused,SpeakerRoutines,"|Bit-banged tone (gate on, count CX, gate off). Called only from 5f63 and 5f88, inside 5f0d, which has no caller; not modelled."
+1000:5ced,28,tone_speaker,unused,,"Bit-banged tone (gate on, count CX, gate off). Called only from 5f63 and 5f88, inside 5f0d, which has no caller; not modelled."
 1000:5d09,83,FUN_1000_5d09,ported,SpeakerRoutines.Sequence,The sequence player over the three records at CS:5d5d; only sequence 0 is called (5ec7). An index above 2 is refused (U2-01). Rests are modelled but no record has one.
 1000:5da9,145,tone_sweep,ported,SpeakerRoutines.ToneSweep,"The divisor sweep: direction from the sign of 0 - CX, turn at the ends, DX notes, BP / 2 length passes per note. All seven wrapper calls are modelled; the lead note, the turns and the busy time are in docs/exe/ULTIMAII-sound.md."
 1000:5e3b,27,FUN_1000_5e3b,ported,SpeakerRoutines.Play (Sweep5e3b),"tone_sweep(0x100, 0x4000, 1, 0x1000, 0x80); the trap at 28cd."
@@ -516,7 +516,7 @@ address,size,name,status,port,note
 1000:5ec7,16,FUN_1000_5ec7,ported,SpeakerRoutines.Sequence5ec7,"Sound sequence 0 (one tone, divisor 0x4000) after the [54d] test; the walking sound (08e3, 2557, 2575, 2590, 3a5f)."
 1000:5ed7,27,FUN_1000_5ed7,ported,SpeakerRoutines.Play (Sweep5ed7),"tone_sweep(0x200, 0x3000, 0x20, 0xe00, 8): 3,584 notes, 125,517 instructions (0.251 s at cycles=500); one per pass of the ending (72df). Model; the audio is the host's."
 1000:5ef2,27,FUN_1000_5ef2,ported,SpeakerRoutines.Play (Sweep5ef2),"tone_sweep(0x800, 0x1800, 0x47, 0x800, 8). Model; the audio is the host's."
-1000:5f0d,152,sound_sweep_b,unused,,"Second sound effect (uses [74] and [554], two divides that can fault, and the 5ced tone). No call, jump or word pointer to it was found; decoded in docs/exe/ULTIMAII-sound.md, not modelled."
+1000:5f0d,152,sound_sweep_b,unused,,"Second sound effect (uses [74] and [554], two divides that can fault, and the 5ced tone). No call, jump or word pointer to it was found; summarised in docs/exe/ULTIMAII-sound.md (not fully decoded), not modelled."
 1000:5fa6,29,sound_5fa6,ported,SpeakerRoutines.Play (Sweep5fa6),"tone_sweep(0x2f8, 0x320, 0xffff, 0x50, 0xf00): the 80-note warble (19.2 ms a note at cycles=500, 1.54 s in all). Model; the audio is the host's."
 1000:5fc3,29,FUN_1000_5fc3,ported,SpeakerRoutines.Play (Sweep5fc3),"tone_sweep(0x492, 0x4c0, 0xffff, 0x5c, 0xb00). Model; the audio is the host's."
 1000:5fe0,29,FUN_1000_5fe0,ported,SpeakerRoutines.Play (Sweep5fe0),"tone_sweep(0x400, 0x1000, 1, 0x200, 0x80). Model; the audio is the host's."
