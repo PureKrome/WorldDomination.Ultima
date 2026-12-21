@@ -219,4 +219,4 @@ every name and size below is in `docs/exe/ULTIMAII.EXE.md` ("Files: DOS FCB call
   evidence records the pattern, not which names exist, so the list is left out rather than guessed.
 - **`--check`** prints the same JSON shape as Ultima I with `"game": "ultima2"` (exit 0 ready, 1 not ready, 2 bad arguments).
 - **Settings:** `<root>/world-domination.ultima/ultima2/settings.json` with `gameDirectory` and `video` (only `cga` is accepted; see the open adapter question in the U2 tracker).
-- **Saves:** the per-user local data folder under `WorldDomination.Ultima/Two/Saves`. The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched.
+- **Saves:** the per-user local data folder under `WorldDomination.Ultima/Two/Saves` (`SaveLocation`; a future sidecar is `PLAYER.json` beside `PLAYER`; U2-02). The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched.
