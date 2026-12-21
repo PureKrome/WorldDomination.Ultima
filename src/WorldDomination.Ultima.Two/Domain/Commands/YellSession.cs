@@ -17,8 +17,8 @@ public sealed class YellSession
 
     private YellSession() => _text.Append(PromptText);
 
-    /// <summary>The text at <c>4545</c>.</summary>
-    public const string PromptText = "YELL WHAT?";
+    /// <summary>The text at <c>4545</c>: <c>YELL WHAT?</c> followed by <c>0x8d</c>, a new line.</summary>
+    public const string PromptText = "YELL WHAT?\n";
 
     /// <summary>True once the return key was given.</summary>
     public bool Done { get; private set; }

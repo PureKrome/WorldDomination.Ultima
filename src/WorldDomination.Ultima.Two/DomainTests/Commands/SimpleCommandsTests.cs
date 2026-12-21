@@ -47,7 +47,7 @@ public sealed class SimpleCommandsTests
         session.Answer(0x0d);
 
         // Assert.
-        session.TakeText().ShouldBe("YELL WHAT?HI\n");
+        session.TakeText().ShouldBe("YELL WHAT?\nHI\n");
         doneBefore.ShouldBeFalse();
         session.Done.ShouldBeTrue();
     }

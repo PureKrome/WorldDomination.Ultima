@@ -48,6 +48,7 @@ Ultima II references no other game: no project reference, link, shared namespace
 - The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
 - Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap`, `fixClericSisterTitle`, `fixPubBuyGossipRoll`, `fixUnlockNorthSouth` and `fixOfferAttributeGift` in `settings.json`; all default to off, which is the faithful original behaviour (the fix is off). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
+- Settings screen: the switch list is two rows per switch (seven switches). A switch that could not be saved shows one `NOT KEPT: <problem>` line, cut to 40 columns (it was a two-line message).
 
 ## The ending (U2-G part 1)
 

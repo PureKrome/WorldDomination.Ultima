@@ -3,28 +3,6 @@ using WorldDomination.Ultima.Two.Domain.Overworld;
 
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
-/// <summary>What <c>B</c>oard stepped onto; the names are the ones the original prints.</summary>
-public enum BoardedVehicle
-{
-    /// <summary>Terrain <c>0x22</c>; avatar tile <c>0x22</c>; printed <c>HORSE</c> (<c>2fd9</c>). No item is needed.</summary>
-    Horse,
-
-    /// <summary>Terrain <c>0x24</c>; avatar tile <c>0x24</c>; printed <c>FRIGATE</c> (<c>303c</c>). Needs item 12 (<c>[e2]</c>).</summary>
-    Frigate,
-
-    /// <summary>Terrain <c>0x26</c>; avatar tile <c>0x26</c>; printed <c>PLANE</c> (<c>308c</c>). Needs item 9 (<c>[df]</c>).</summary>
-    Plane,
-
-    /// <summary>Terrain <c>0x28</c>; avatar tile <c>0x28</c>; printed <c>ROCKET</c> (<c>30ad</c>). Needs the ankh (<c>[dd]</c>).</summary>
-    Rocket
-}
-
-/// <summary>What <c>B</c>oard did.</summary>
-/// <param name="Text">What the handler printed.</param>
-/// <param name="End">How the handler left.</param>
-/// <param name="Vehicle">The vehicle the avatar boarded, or null when it did not.</param>
-public sealed record BoardResult(string Text, CommandEnd End, BoardedVehicle? Vehicle) : CommandResult(Text, End);
-
 /// <summary>
 /// The <c>B</c>oard command (<c>cmd_B_board</c>, <c>2f6f-30f4</c>). It works only on foot (<c>[13]</c> at or above <c>0x78</c>, <c>2f97-2f9c</c>) and below the tower level (<c>[4a]</c> under 4, <c>2f78-2f7d</c>); otherwise it prints
 /// <c>THINK AGAIN</c> and the player's name and beeps (<c>2f7f-2f93</c>). The terrain value of the player's cell <c>[14]</c> picks the vehicle (<c>2fad-2fbe</c>); any other terrain prints <c>WHAT?</c> and beeps. Boarding
@@ -107,7 +85,7 @@ public static class BoardCommand
 
     private static string ThinkAgainText(OverworldState state)
     {
-        // 2f90: print_player_name (507a) prints the record's name up to the first NUL.
+        // 2f90: print_player_name (507a) prints the record's name up to the first NUL, unbounded; the port stops at the 12-byte name field (it would otherwise read on into the record).
         byte[] record = state.PlayerBytes;
         int length = Array.IndexOf(record, (byte)0, 0, Saves.PlayerRecord.NameLength);
         string name = Encoding.ASCII.GetString(record, 0, length < 0 ? Saves.PlayerRecord.NameLength : length);

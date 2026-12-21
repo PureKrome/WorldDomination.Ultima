@@ -293,10 +293,10 @@ address,size,name,status,port,note
 1000:3642,24,blk_3642,partial,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?. The [4a] >= 4 jump to 36c3 is not ported"
 1000:3662,3,blk_3662,ported,GetCommand.Run,WHAT?
 1000:3665,3,print_inline_text,ported,GetCommand.Run,WEAPON
-1000:3670,32,blk_3670,ported,GetCommand.Run,"Weapon roll random and 7: 0 is EMPTY!, else weapon 1-7 + 1 (bugs row 20)"
+1000:3670,32,blk_3670,ported,GetCommand.Run,"Weapon roll random and 7: 0 is EMPTY!, else count of weapon roll + 1 (bugs row 20)"
 1000:3698,3,blk_3698,ported,GetCommand.Run,EMPTY!
 1000:369b,3,print_inline_text,ported,GetCommand.Run,ARMOUR
-1000:36a6,29,blk_36a6,ported,GetCommand.Run,"Armour roll random and 3: 0 is EMPTY!, else armour 1-3 + 1 (bugs row 20)"
+1000:36a6,29,blk_36a6,ported,GetCommand.Run,"Armour roll random and 3: 0 is EMPTY!, else count of armour roll + 1 (bugs row 20)"
 1000:36c3,15,FUN_1000_36c3,todo,,"Dungeon half of G: chest at [14] = 0x40; not ported, belongs to the dungeon engine (U2-E)"
 1000:36d5,3,blk_36d5,todo,,Dungeon half of G (WHAT? when the cell is not a chest); not ported (U2-E)
 1000:36f1,60,blk_36f1,todo,,"Dungeon half of G: chest contents through 1451, gold and tri-lithium; not ported (U2-E)"
@@ -411,7 +411,7 @@ address,size,name,status,port,note
 1000:44dc,78,blk_44dc,unreviewed,,
 1000:44ed,3,blk_44ed,unreviewed,,
 1000:4520,3,blk_4520,unreviewed,,
-1000:4542,3,cmd_Y_yell,ported,YellSession.Start,Prints YELL WHAT?
+1000:4542,3,cmd_Y_yell,ported,YellSession.Start,Prints YELL WHAT? plus a new line
 1000:4551,23,blk_4551,ported,YellSession.Answer,"Echo each key (high bit masked) until 0x0d, which prints a new line and ends through 0a33; the key poll is the host"
 1000:4568,27,cmd_Z_ztatus,unreviewed,,
 1000:458d,58,blk_458d,unreviewed,,

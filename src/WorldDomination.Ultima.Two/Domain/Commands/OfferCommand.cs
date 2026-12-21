@@ -6,16 +6,6 @@ using WorldDomination.Ultima.Two.Domain.Talk;
 
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
-/// <summary>What <c>O</c>ffer waits for.</summary>
-public enum OfferPrompt
-{
-    /// <summary>The command has ended.</summary>
-    None,
-
-    /// <summary>A digit 0-9: the gold in hundreds (<c>2028</c>).</summary>
-    Digit
-}
-
 /// <summary>
 /// The <c>O</c>ffer command (<c>cmd_O_offer</c>, <c>3c2e-3dbb</c>): gold for a person. <see cref="Start"/> runs it up to the question; <see cref="Answer"/> feeds the digit. After the direction (<c>2362</c>) the cell beside
 /// the player is searched for a monster slot (<c>23e6</c>); nobody there prints <c>OFFER TO WHOM?</c> (<c>3c5c</c>). Otherwise the digit is read (<c>2028</c>, echoed with a new line) and paid from the gold <c>[58]:[59]</c>
