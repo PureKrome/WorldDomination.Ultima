@@ -17,23 +17,42 @@ public sealed class SettingsScreen
         new("FIX SHOP COUNTER WRAP", "A FULL COUNTER WRAPS 99 TO 00", bugs => bugs.FixShopCounterWrap, (bugs, on) => bugs with { FixShopCounterWrap = on }),
         new("FIX CLERIC SISTER TITLE", "A FEMALE CLERIC IS CALLED BROTHER", bugs => bugs.FixClericSisterTitle, (bugs, on) => bugs with { FixClericSisterTitle = on }),
         new("FIX PUB GOSSIP ROLL", "A PUB DRINK GIVES A RANDOM GOSSIP", bugs => bugs.FixPubBuyGossipRoll, (bugs, on) => bugs with { FixPubBuyGossipRoll = on }),
-        new("FIX UNLOCK NORTH SOUTH", "U ONLY OPENS EAST AND WEST DOORS", bugs => bugs.FixUnlockNorthSouth, (bugs, on) => bugs with { FixUnlockNorthSouth = on }),
-        new("FIX OFFER ATTRIBUTE GIFT", "A GIFT ADDS STRAY CARRIES, WRAPS", bugs => bugs.FixOfferAttributeGift, (bugs, on) => bugs with { FixOfferAttributeGift = on }),
     ];
 
-    private readonly Func<OriginalBugs, string?> _save;
+    private const int FirstRow = 7;
+    private const int MessageRow = 22;
+    private const int FooterRow = 24;
+    private const int RowsPerSwitch = 3;
 
-    /// <summary>Opens the screen.</summary>
+    private readonly Func<OriginalBugs, string?> _save;
+    private readonly IReadOnlyList<BugSwitch> _switches;
+
+    /// <summary>Opens the screen on the port's <see cref="Switches"/>.</summary>
     /// <param name="bugs">The switches as they are now.</param>
     /// <param name="save">Keeps the switches; returns null, or the message to show when they could not be kept.</param>
     public SettingsScreen(OriginalBugs bugs, Func<OriginalBugs, string?> save)
+        : this(bugs, save, Switches)
+    {
+    }
+
+    /// <summary>Opens the screen on a given list of switches (a seam so that paging can be tested with more switches than the port has).</summary>
+    /// <param name="bugs">The switches as they are now.</param>
+    /// <param name="save">Keeps the switches; returns null, or the message to show when they could not be kept.</param>
+    /// <param name="switches">The rows to show, at least one.</param>
+    public SettingsScreen(OriginalBugs bugs, Func<OriginalBugs, string?> save, IReadOnlyList<BugSwitch> switches)
     {
         ArgumentNullException.ThrowIfNull(bugs);
         ArgumentNullException.ThrowIfNull(save);
+        ArgumentNullException.ThrowIfNull(switches);
+        ArgumentOutOfRangeException.ThrowIfZero(switches.Count);
         Bugs = bugs;
         _save = save;
+        _switches = switches;
         Draw();
     }
+
+    /// <summary>How many switches fit on a page: three rows each (title, description, blank) between row 7 and the message rows.</summary>
+    public static int PageCapacity => (MessageRow - FirstRow) / RowsPerSwitch;
 
     /// <summary>The switches as chosen.</summary>
     public OriginalBugs Bugs { get; private set; }
@@ -47,7 +66,13 @@ public sealed class SettingsScreen
     /// <summary>The drawn screen.</summary>
     public TextScreen Screen { get; } = new();
 
-    /// <summary>Handles a key: Up and Down move, Enter or Space flip the switch, ESC closes. Returns true when the screen should close.</summary>
+    /// <summary>The page the highlighted row is on, from 0.</summary>
+    public int Page => Selected / PageCapacity;
+
+    /// <summary>How many pages the switches need.</summary>
+    public int PageCount => (_switches.Count + PageCapacity - 1) / PageCapacity;
+
+    /// <summary>Handles a key: Up and Down move (across pages too), Page Up and Page Down change page, Enter or Space flip the switch, ESC closes. Returns true when the screen should close.</summary>
     public bool Press(ushort key)
     {
         switch (key)
@@ -55,10 +80,16 @@ public sealed class SettingsScreen
             case BiosKeys.Escape:
                 return true;
             case BiosKeys.Up:
-                Selected = (Selected + Switches.Count - 1) % Switches.Count;
+                Selected = (Selected + _switches.Count - 1) % _switches.Count;
                 break;
             case BiosKeys.Down:
-                Selected = (Selected + 1) % Switches.Count;
+                Selected = (Selected + 1) % _switches.Count;
+                break;
+            case BiosKeys.PageUp:
+                Selected = ((Page + PageCount - 1) % PageCount) * PageCapacity;
+                break;
+            case BiosKeys.PageDown:
+                Selected = ((Page + 1) % PageCount) * PageCapacity;
                 break;
             case BiosKeys.Enter:
             case 0x0020:
@@ -74,7 +105,7 @@ public sealed class SettingsScreen
 
     private void Flip()
     {
-        var row = Switches[Selected];
+        var row = _switches[Selected];
         var changed = row.Set(Bugs, !row.Get(Bugs));
         Problem = _save(changed);
         if (Problem is null)
@@ -90,21 +121,27 @@ public sealed class SettingsScreen
         Put(0, 2, "ORIGINAL BUGS: OFF KEEPS THE ORIGINAL,");
         Put(0, 3, "ON FIXES IT. CRASH AND HANG BUGS ARE");
         Put(0, 4, "ALWAYS FIXED AND HAVE NO SWITCH.");
-        for (int i = 0; i < Switches.Count; i++)
+        if (PageCount > 1)
         {
-            int row = 7 + (i * 2);
-            var line = Switches[i];
+            Put(31, 0, $"PAGE {Page + 1}/{PageCount}");
+        }
+
+        int first = Page * PageCapacity;
+        for (int i = first; i < Math.Min(_switches.Count, first + PageCapacity); i++)
+        {
+            int row = FirstRow + ((i - first) * RowsPerSwitch);
+            var line = _switches[i];
             Put(0, row, $"{(i == Selected ? '>' : ' ')} [{(line.Get(Bugs) ? 'X' : ' ')}] {line.Title}");
             Put(6, row + 1, line.Description);
         }
 
         if (Problem is not null)
         {
-            string message = $"NOT KEPT: {Problem}";
-            Put(0, 23, message.Length > TextScreen.Columns ? message[..TextScreen.Columns] : message);
+            Put(0, MessageRow, "COULD NOT KEEP THE CHOICE:");
+            Put(0, MessageRow + 1, Problem.Length > TextScreen.Columns ? Problem[..TextScreen.Columns] : Problem);
         }
 
-        Put(0, 24, "UP/DOWN  SPACE: SWITCH  ESC: BACK");
+        Put(0, FooterRow, PageCount > 1 ? "UP/DN SPACE:SWITCH PGUP/PGDN ESC: BACK" : "UP/DOWN  SPACE: SWITCH  ESC: BACK");
     }
 
     private void Put(int column, int row, string text)

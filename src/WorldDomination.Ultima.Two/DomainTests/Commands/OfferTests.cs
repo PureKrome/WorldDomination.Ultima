@@ -1,4 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.DomainTests.Talk;
@@ -227,38 +226,23 @@ public sealed class OfferTests
         fixture.Record[0x17].ShouldBe((byte)0x22);
     }
 
-    [Fact]
-    public void Answer_AnAttributeNearTheTop_GetsAStrayCarryUnlessFixed()
+    [Theory]
+    [InlineData((byte)0x96, (byte)'5', (byte)0x99)]
+    [InlineData((byte)0x90, (byte)'5', (byte)0x99)]
+    [InlineData((byte)0x75, (byte)'5', (byte)0x95)]
+    [InlineData((byte)0x38, (byte)'4', (byte)0x54)]
+    [InlineData((byte)0x70, (byte)'0', (byte)0x70)]
+    public void Answer_TheAttributeGift_IsPlainMathCappedAt99(byte before, byte digit, byte expected)
     {
-        // Arrange: 96 + 5 carries (0x01), and each later ADC adds the previous carry once more: 0x01, 0x07, 0x12 (0x0c adjusted), 0x17; the true sum would be 16 with the carry dropped.
-        var faithful = Town(0x90);
-        faithful.Record[0x15] = 0x96;
-        var fixedUp = Town(0x90);
-        fixedUp.Record[0x15] = 0x96;
+        // Arrange: the stat plus four times the digit (decimal), never above 99, whatever the original's carry chain did.
+        var fixture = Town(0x90);
+        fixture.Record[0x15] = before;
 
         // Act.
-        Offer(faithful, '5', 0x00);
-        var command = OfferCommand.Start(fixedUp.State, Direction.East, new FixedRandom(0x00), new OriginalBugs { FixOfferAttributeGift = true });
-        command.Answer((byte)'5');
+        Offer(fixture, (char)digit, 0x00);
 
         // Assert.
-        faithful.Record[0x15].ShouldBe((byte)0x17);
-        fixedUp.Record[0x15].ShouldBe((byte)0x99);
-    }
-
-    [Fact]
-    public void Answer_TheFixedGift_IsAPlainDecimalSumBelowTheCap()
-    {
-        // Arrange.
-        var fixture = Town(0x90);
-        fixture.Record[0x16] = 0x38;
-
-        // Act.
-        var command = OfferCommand.Start(fixture.State, Direction.East, new FixedRandom(0x01), new OriginalBugs { FixOfferAttributeGift = true });
-        command.Answer((byte)'4');
-
-        // Assert: 38 + 16 = 54.
-        fixture.Record[0x16].ShouldBe((byte)0x54);
+        fixture.Record[0x15].ShouldBe(expected);
     }
 
     [Fact]

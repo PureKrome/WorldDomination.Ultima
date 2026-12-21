@@ -356,7 +356,7 @@ address,size,name,status,port,note
 1000:3d30,3,blk_3d30,ported,OfferCommand.Answer,"EARN THE RING!, jump to 0a33"
 1000:3d4a,8,blk_3d4a,ported,OfferCommand.Answer,Ring [d6] = 1
 1000:3d7b,3,blk_3d7b,ported,OfferCommand.Answer,Jump to 0a33
-1000:3d7e,49,FUN_1000_3d7e,ported,OfferCommand.Answer,"Attribute gift: random and 7 below 6, four ADC/DAA steps of the digit onto [4b + roll] (bugs row 21)"
+1000:3d7e,49,FUN_1000_3d7e,ported,OfferCommand.Answer,"Attribute gift: random and 7 below 6, 4 x digit added as plain decimal math, capped at 99, onto [4b + roll] (bugs row 21)"
 1000:3db9,3,blk_3db9,ported,OfferCommand.Answer,Jump to 0a33
 1000:3dbc,3,cmd_P_pass,ported,PassCommand.Run,Prints PASS and ends through 0a33
 1000:3dc4,3,blk_3dc4,ported,PassCommand.Run,Jump to 0a33
@@ -396,7 +396,7 @@ address,size,name,status,port,note
 1000:4281,16,blk_4281,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:42aa,71,blk_42aa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:42f1,3,cmd_U_unlock,ported,UnlockCommand.Run,Echo UNLOCK DIRECTION- and the direction word
-1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Tests only [19] (bugs row 19), the target tile 0xa0, a key; the door cell becomes [14] * 2"
+1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Target is the cell in the chosen direction (both steps, bugs row 19), the tile 0xa0, a key; the door cell becomes [14] * 2"
 1000:4323,3,blk_4323,ported,UnlockCommand.Run,NO DOOR THERE! and the beep
 1000:435b,3,blk_435b,ported,UnlockCommand.Run,NO KEYS THAT FIT! and the beep
 1000:437e,20,cmd_V_view,partial,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. The map drawing (29d2) is not decoded and not ported"

@@ -97,6 +97,8 @@ internal sealed class UltimaTwoGame : Game
             Keys.Back => BiosKeys.Backspace,
             Keys.Up => BiosKeys.Up,
             Keys.Down => BiosKeys.Down,
+            Keys.PageUp => BiosKeys.PageUp,
+            Keys.PageDown => BiosKeys.PageDown,
             Keys.Left => control ? BiosKeys.CtrlLeft : BiosKeys.Left,
             Keys.Right => control ? BiosKeys.CtrlRight : BiosKeys.Right,
             Keys.S when control => BiosKeys.CtrlS,

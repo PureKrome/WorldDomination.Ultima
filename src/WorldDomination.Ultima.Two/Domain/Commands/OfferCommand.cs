@@ -1,5 +1,4 @@
 using System.Text;
-using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Talk;
@@ -13,7 +12,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// outside a town (<c>[4a]</c> 2) or outside era 3 the reply is <c>THANK YOU VERY MUCH!</c> and the gold is gone. In a town of era 3, object <c>0x81</c> with a digit of 5 or more gives the quick sword
 /// (<c>[7f]</c> = 1, <c>ENILNO IS YOURS!</c>); object <c>0x82</c> with a digit of 5 or more says <c>EARN THE RING!</c> until the quest flag <c>[6c]</c> is set and then gives the ring (<c>[d6]</c> = 1, <c>THE RING IS YOURS!</c>);
 /// object <c>0x83</c> gives one weapon 1 to 8 whatever the digit (<c>HERE TAKE THIS!</c>); any other object rolls <c>random and 7</c> and, below 6, raises attribute <c>[4b + roll]</c> by four times the digit
-/// (<c>ALAKAZAM!</c>), else says <c>THANK YOU VERY MUCH!</c>. A weapon count stops at 99 (bugs row 20, owner decision) and the attribute add has its own quirks (bugs row 21, <c>OriginalBugs.FixOfferAttributeGift</c>).
+/// (<c>ALAKAZAM!</c>), else says <c>THANK YOU VERY MUCH!</c>. A weapon count stops at 99 (bugs row 20, owner decision). The attribute gift is plain decimal math: the stat plus four times the digit, never above 99 (bugs row 21, owner port decision, no faithful option; the original adds with four carry-chained <c>ADC; DAA</c> steps).
 /// The direction key and the digit key are the host's. Evidence: docs/exe/ULTIMAII-commands.md.
 /// </summary>
 public sealed class OfferCommand
@@ -56,20 +55,18 @@ public sealed class OfferCommand
     private const int QuickSword = 9;
     private const int WeaponMask = 7;
     private const int AttributeRollLimit = 6;
-    private const int AttributeAdditions = 4;
+    private const int AttributeMultiplier = 4;
     private const byte LargestBcdByte = 0x99;
 
     private readonly StringBuilder _text = new();
     private readonly OverworldState _state;
     private readonly IRandomByte _random;
-    private readonly OriginalBugs _bugs;
     private int _slot;
 
-    private OfferCommand(OverworldState state, IRandomByte random, OriginalBugs bugs)
+    private OfferCommand(OverworldState state, IRandomByte random)
     {
         _state = state;
         _random = random;
-        _bugs = bugs;
     }
 
     /// <summary>What the command waits for.</summary>
@@ -79,11 +76,11 @@ public sealed class OfferCommand
     public CommandEnd End { get; private set; }
 
     /// <summary>Starts the command towards <paramref name="direction"/> (the key <c>2362</c> read).</summary>
-    public static OfferCommand Start(OverworldState state, Direction direction, IRandomByte random, OriginalBugs? bugs = null)
+    public static OfferCommand Start(OverworldState state, Direction direction, IRandomByte random)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
-        var command = new OfferCommand(state, random, bugs ?? OriginalBugs.Faithful);
+        var command = new OfferCommand(state, random);
         command.Run(direction);
         return command;
     }
@@ -207,30 +204,15 @@ public sealed class OfferCommand
 
         byte[] record = _state.PlayerBytes;
         int offset = CommandOffsets.Strength + roll;
-        if (_bugs.FixOfferAttributeGift)
-        {
-            record[offset] = CappedSum(record[offset], digit);
-        }
-        else
-        {
-            // 3d8f-3da8: CLC, then four ADC AL,[27] with a DAA each; the carry of one step is added by the next.
-            byte value = record[offset];
-            bool carry = false;
-            for (int i = 0; i < AttributeAdditions; i++)
-            {
-                value = BcdSum.Add(value, digit, carry, out carry);
-            }
-
-            record[offset] = value;
-        }
-
+        record[offset] = CappedSum(record[offset], digit);
         _text.Append(Alakazam);
     }
 
+    // Plain math (owner decision): decode the BCD stat, add, cap at 99 and encode it back; the record keeps its BCD bytes.
     private static byte CappedSum(byte attribute, byte digit)
     {
         int tens = (attribute >> 4) * 10;
-        int sum = tens + (attribute & 0x0f) + (AttributeAdditions * digit);
+        int sum = tens + (attribute & 0x0f) + (AttributeMultiplier * digit);
         return sum > 99 ? LargestBcdByte : (byte)(((sum / 10) << 4) | (sum % 10));
     }
 }

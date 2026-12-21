@@ -138,7 +138,7 @@ public sealed class SettingsScreenTests
 
         // Assert.
         screen.Screen.RowText(7).ShouldContain("[ ]");
-        screen.Screen.RowText(9).ShouldContain("[X]");
+        screen.Screen.RowText(10).ShouldContain("[X]");
     }
 
     [Fact]
@@ -159,12 +159,167 @@ public sealed class SettingsScreenTests
     }
 
     [Fact]
+    public void Press_Escape_AfterPaging_Closes()
+    {
+        // Arrange.
+        var screen = OpenMany(7);
+        screen.Press(BiosKeys.PageDown);
+
+        // Act and assert.
+        screen.Press(BiosKeys.Escape).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void PageCapacity_IsFiveSwitchesOfThreeRows()
+    {
+        // Assert: rows 7 to 21, then the two message rows and the footer.
+        SettingsScreen.PageCapacity.ShouldBe(5);
+    }
+
+    [Fact]
+    public void Screen_WithOnePage_ShowsNoPageIndicator()
+    {
+        // Arrange.
+        var screen = OpenMany(SettingsScreen.PageCapacity);
+
+        // Assert.
+        screen.PageCount.ShouldBe(1);
+        Rows(screen).ShouldNotContain(row => row.Contains("PAGE", StringComparison.Ordinal) && !row.Contains("PGUP", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Screen_WithManySwitches_ShowsOnePageAndTheIndicator()
+    {
+        // Arrange: 7 switches need two pages.
+        var screen = OpenMany(7);
+        var rows = Rows(screen);
+
+        // Assert.
+        screen.PageCount.ShouldBe(2);
+        rows.ShouldContain(row => row.Contains("PAGE 1/2", StringComparison.Ordinal));
+        rows.ShouldContain(row => row.Contains("PGUP/PGDN", StringComparison.Ordinal));
+        rows.ShouldContain(row => row.Contains("SWITCH 4 ", StringComparison.Ordinal));
+        rows.ShouldNotContain(row => row.Contains("SWITCH 5 ", StringComparison.Ordinal));
+        rows[7].ShouldContain("SWITCH 0");
+        rows[10].ShouldContain("SWITCH 1");
+    }
+
+    [Fact]
+    public void Press_PageDown_ShowsTheNextPageAndWraps()
+    {
+        // Arrange.
+        var screen = OpenMany(7);
+
+        // Act.
+        screen.Press(BiosKeys.PageDown);
+
+        // Assert.
+        screen.Page.ShouldBe(1);
+        screen.Selected.ShouldBe(5);
+        Rows(screen)[7].ShouldContain("SWITCH 5");
+        Rows(screen).ShouldContain(row => row.Contains("PAGE 2/2", StringComparison.Ordinal));
+        Rows(screen).ShouldNotContain(row => row.Contains("SWITCH 0 ", StringComparison.Ordinal));
+
+        screen.Press(BiosKeys.PageDown);
+        screen.Page.ShouldBe(0);
+        screen.Selected.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Press_PageUp_GoesBackAndWrapsToTheLastPage()
+    {
+        // Arrange.
+        var screen = OpenMany(7);
+
+        // Act.
+        screen.Press(BiosKeys.PageUp);
+
+        // Assert.
+        screen.Page.ShouldBe(1);
+        screen.Selected.ShouldBe(5);
+    }
+
+    [Fact]
+    public void Press_DownAtTheEndOfAPage_MovesToTheNextPage()
+    {
+        // Arrange.
+        var screen = OpenMany(7);
+        for (int i = 0; i < 5; i++)
+        {
+            screen.Press(BiosKeys.Down);
+        }
+
+        // Assert.
+        screen.Selected.ShouldBe(5);
+        screen.Page.ShouldBe(1);
+
+        // Act: Up goes back across the page edge.
+        screen.Press(BiosKeys.Up);
+
+        // Assert.
+        screen.Selected.ShouldBe(4);
+        screen.Page.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Press_EnterOnTheSecondPage_FlipsThatSwitch()
+    {
+        // Arrange.
+        var flipped = new List<int>();
+        var screen = new SettingsScreen(OriginalBugs.Faithful, _ => null, Many(7, flipped));
+        screen.Press(BiosKeys.PageDown);
+        screen.Press(BiosKeys.Down);
+
+        // Act.
+        screen.Press(BiosKeys.Enter);
+
+        // Assert.
+        flipped.ShouldBe([6]);
+    }
+
+    [Fact]
+    public void Press_WithTheMessageShown_ShowsBothLinesAndLeavesTheList()
+    {
+        // Arrange.
+        _problem = "DISK FULL";
+        var screen = Open();
+
+        // Act.
+        screen.Press(BiosKeys.Enter);
+
+        // Assert.
+        screen.Screen.RowText(22).ShouldContain("COULD NOT KEEP THE CHOICE:");
+        screen.Screen.RowText(23).ShouldContain("DISK FULL");
+        screen.Screen.RowText(24).ShouldContain("ESC: BACK");
+    }
+
+    [Fact]
+    public void Constructor_NoSwitches_Throws()
+    {
+        // Act and assert.
+        Should.Throw<ArgumentOutOfRangeException>(() => new SettingsScreen(OriginalBugs.Faithful, _ => null, []));
+    }
+
+    [Fact]
     public void Constructor_NullArguments_Throw()
     {
         // Act and assert.
         Should.Throw<ArgumentNullException>(() => new SettingsScreen(null!, _ => null));
         Should.Throw<ArgumentNullException>(() => new SettingsScreen(OriginalBugs.Faithful, null!));
     }
+
+    private static List<string> Rows(SettingsScreen screen) => Enumerable.Range(0, 25).Select(screen.Screen.RowText).ToList();
+
+    private static List<BugSwitch> Many(int count, List<int>? flipped = null) =>
+        Enumerable.Range(0, count)
+            .Select(i => new BugSwitch($"SWITCH {i} ", $"DESCRIPTION {i}", _ => false, (bugs, _) =>
+            {
+                flipped?.Add(i);
+                return bugs;
+            }))
+            .ToList();
+
+    private SettingsScreen OpenMany(int count) => new(OriginalBugs.Faithful, _ => null, Many(count));
 
     private SettingsScreen Open() => new(OriginalBugs.Faithful, bugs =>
     {
