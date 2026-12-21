@@ -1,6 +1,6 @@
-# ULTIMAII.EXE: talk, shops, pubs, clues and the Time Lords (U2-D2, #212)
+# ULTIMAII.EXE: talk, shops, pubs and clues (U2-D2, #212)
 
-Status: **decoded and ported in `WorldDomination.Ultima.Two.Domain.Talk`**, except the Time Lords, for which **the EXE has no evidence** (see [the Time Lords](#the-time-lords)).
+Status: **decoded and ported in `WorldDomination.Ultima.Two.Domain.Talk`**, complete. The "Time Lords" named in the early issue text have no evidence anywhere and were closed by the owner (see [the Time Lords](#the-time-lords)).
 Companion to [ULTIMAII-commands.md](ULTIMAII-commands.md) (the `T` row), [ULTIMAII-overworld.md](ULTIMAII-overworld.md) (maps and the `TLK` load) and
 [ULTIMAII-state.md](ULTIMAII-state.md) (variables). Code addresses are `1000:xxxx` (`CS`); variables are `DS:xxxx` (`[xx]`). Every rule below was read from the
 local Ghidra listing and the EXE bytes; the file contents quoted (never committed) were read only to check the format against the shipped game.
@@ -176,19 +176,21 @@ Entries of the table at `CS:4c60` (1-based; [state doc](ULTIMAII-state.md)): wea
 
 ## The Time Lords
 
-**There is no evidence for them in the EXE or the game data, so nothing is ported for them.** What was checked:
+**Closed: there is nothing to port.** The term first appeared in the agent-written text of issue #193 ("...shops, pubs, clues and the Time Lords") and was copied into #212, the roadmap and these docs. The owner did not introduce it and no original source uses it. The owner closed it as "no evidence" on 2026-12-21; it is no longer a blocker.
 
-- No text in the EXE contains `TIME LORD`, `LORD` (only `LORD BRITISH`, the credits at `01ed` and `02be`) or a time-lord name; the only other `TIME` strings are the intro (`063a`, `0649`), `NEGATE TIME` (`3bd1`) and the hint seller's first line.
-- No `TLKX##`/`TLKG##` file in the install mentions them, and no `MON*` slot uses an object byte outside `0x81`-`0x85`. The talk path has no branch keyed to a ruler or time lord; the only special rule is the `[6c]` quest flag above (object `0x81` in the castle of destination 9), whose first string is Father Antos.
-- The era is `[49]` and the only code that reads it for people is the file name; no other address in `4050-42f1` or `1590-2028` tests it.
+What was searched (read-only, on 2026-12-21):
 
-The issue text and the roadmap name the Time Lords; the evidence does not. If the owner means a feature seen in the DOS game (for example a particular NPC), it needs a DOSBox trace or a pointer to the screen where it happens.
-Blocker recorded; the port neither guesses a meaning nor adds a behaviour.
+- **The genuine `ULTIMAII.EXE`** (37,344 bytes), with the high bit stripped and unmasked, for `TIME LORD`, `LORD`, `LORDS`, `TIME`, `KEEPER`, `WISE`, `ELDER`, `GUARDIAN`, `ANCIENT`, `MASTER`, `SAGE`, `WHO`, `DOCTOR`, `CHRONO` and `RULER`. The only hits: `LORD BRITISH` (the credits, `01ed` and `02be`), `TIME ITSELF` (the intro story), `TIME AND TRAVEL MADE ME WISE` (the hint seller's first line), `NEGATE TIME` (`3bd1`) and a programming credit containing `MASTER`.
+- **All 111 non-PDF files in the install** with the same words. The only data hits were a `MASTER` in `TLKX21` and a `SAGE` in `TLKX31` (the Sightless Sage), both unrelated.
+- **All 19 `TLKX##`/`TLKG##` files**, dumped string by string. The people are jokes, cameos and Father Antos hints; none is a ruler, keeper or time-related being. The monster files use object bytes `0x81`-`0x85` only.
+- **The shipped manual** (`Ultima_II_Manual.pdf`): `Lord British` only; its time-travel text says the time doors come from Mondain's defeat. The two map PDFs have no text layer.
+- **The code**: the talk path has no branch keyed to a ruler or time lord; the only special rule is the `[6c]` quest flag above (object `0x81` in the castle of destination 9), whose first string is Father Antos. The era `[49]` is read for people only in the file name.
+
+If the owner later points to a screen or NPC in the DOS game that this misses, it needs a DOSBox trace or screenshot first.
 
 ## Not settled
 
-1. **Time Lords**: above.
-2. **Direction input** (`2362`) and the direction words it prints are shared with the other commands; the port takes a `Direction` and leaves the keyboard poll and the time-out to the host.
-3. **Delays** (`4214-4221`) and the screen refresh of `0a30` are the host's.
-4. The `[26e]`-`[271]` direction codes and the keyboard mapping are in the [overworld doc](ULTIMAII-overworld.md); not changed here.
-5. The hit-point priest's tile `0x6c` and the guard, jester, merchant, fighter, cleric, wizard and thief tiles `0x60`-`0xfc` are named after their texts; the evidence has no other names for them.
+1. **Direction input** (`2362`) and the direction words it prints are shared with the other commands; the port takes a `Direction` and leaves the keyboard poll and the time-out to the host.
+2. **Delays** (`4214-4221`) and the screen refresh of `0a30` are the host's.
+3. The `[26e]`-`[271]` direction codes and the keyboard mapping are in the [overworld doc](ULTIMAII-overworld.md); not changed here.
+4. The hit-point priest's tile `0x6c` and the guard, jester, merchant, fighter, cleric, wizard and thief tiles `0x60`-`0xfc` are named after their texts; the evidence has no other names for them.
