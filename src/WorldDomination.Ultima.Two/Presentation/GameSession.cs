@@ -3,6 +3,7 @@ using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
+using WorldDomination.Ultima.Two.Domain.Spells;
 using WorldDomination.Ultima.Two.Domain.Talk;
 using WorldDomination.Ultima.Two.Domain.Text;
 
@@ -44,8 +45,13 @@ public sealed class GameSession
     private OriginalBugs _bugs;
     private IRandomByte _random;
     private bool _awaitingAttackDirection;
+    private bool _awaitingSpellDigit;
+    private bool _awaitingFireDirection;
 
     private const byte AttackKey = (byte)'A';
+    private const byte CastKey = (byte)'C';
+    private const byte MagicKey = (byte)'M';
+    private const byte FireKey = (byte)'F';
     private const byte LastTownMap = 3;
     private const int RandomStateLength = OriginalRandom.StateLength;
 
@@ -300,13 +306,68 @@ public sealed class GameSession
             return;
         }
 
+        // F)ire needs the ship avatar (35c9-35d0; any other avatar answers WHAT? and the turn passes) and then a direction key (2362), as A)ttack does.
+        if (_awaitingFireDirection)
+        {
+            _awaitingFireDirection = false;
+            var shot = ToDirection(key.Value);
+            if (shot is not null)
+            {
+                ShipFire.Fire(world, shot.Value, _random);
+            }
+
+            FinishTurn(world);
+            return;
+        }
+
+        // M)agic waits for a digit (2028 ignores every other key); the digit becomes the readied spell. The texts are not shown yet.
+        if (_awaitingSpellDigit)
+        {
+            if (key >= (byte)'0' && key <= (byte)'9')
+            {
+                _awaitingSpellDigit = false;
+                SpellCasting.ReadySpell(world, key.Value - (byte)'0');
+                FinishTurn(world);
+            }
+
+            return;
+        }
+
         if (key == AttackKey)
         {
             _awaitingAttackDirection = world.MapNumber <= LastTownMap;
             return;
         }
 
-        // The step commands and A)ttack are the only commands wired so far; every other command is ignored (docs/exe/ULTIMAII-commands.md, ledger).
+        if (key == FireKey && world.MapNumber <= LastTownMap)
+        {
+            if (ShipFire.CanFire(world))
+            {
+                _awaitingFireDirection = true;
+            }
+            else
+            {
+                FinishTurn(world);
+            }
+
+            return;
+        }
+
+        if (key == MagicKey && world.MapNumber <= LastTownMap)
+        {
+            _awaitingSpellDigit = true;
+            return;
+        }
+
+        // C)ast outside the tower and the dungeon uses a charge and fails; every outcome ends the turn (the texts and tones are not shown yet).
+        if (key == CastKey && world.MapNumber <= LastTownMap)
+        {
+            SpellCasting.Cast(world);
+            FinishTurn(world);
+            return;
+        }
+
+        // The step commands, A)ttack, F)ire, M)agic and C)ast are the only commands wired so far; every other command is ignored (docs/exe/ULTIMAII-commands.md, ledger).
         var direction = ToDirection(key.Value);
         if (direction is null)
         {

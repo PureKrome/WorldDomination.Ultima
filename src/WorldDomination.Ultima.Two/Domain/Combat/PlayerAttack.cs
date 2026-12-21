@@ -77,6 +77,15 @@ public static class PlayerAttack
         // 2bfb-2c0e: three ADD AL,AL on the weapon, then ADC AL,[4b] (strength) adds the carry of the third doubling, then CLC and two RCR: ((weapon * 8 + strength + carry) and 0xff) / 4 on plain bytes. The carry is only possible for a weapon byte of 0x20 or more, which real saves never hold.
         byte weapon = state.PlayerBytes[WeaponOffset];
         byte damage = (byte)(((byte)((weapon << 3) + state.PlayerBytes[StrengthOffset] + (((weapon << 2) & 0x80) != 0 ? 1 : 0))) >> 2);
+        return Resolve(state, slot, damage, random, events);
+    }
+
+    /// <summary>
+    /// 2c19-2c8f and 2ca4-2e06: the damage is taken from the monster's health; a monster that cannot take it dies and pays its reward. Shared with the ship's guns
+    /// (<see cref="ShipFire"/>, <c>3619</c> jumps here with the damage in <c>[1f]</c>).
+    /// </summary>
+    internal static CombatStep Resolve(OverworldState state, int slot, byte damage, IRandomByte random, List<CombatEvent> events)
+    {
         byte health = state.Monsters[HealthArray, slot];
         byte tile = state.Monsters[TileArray, slot];
         if (health >= damage)
@@ -96,7 +105,7 @@ public static class PlayerAttack
         return new CombatStep(events);
     }
 
-    private static int FindSlot(MonsterBlock monsters, byte x, byte y)
+    internal static int FindSlot(MonsterBlock monsters, byte x, byte y)
     {
         for (int slot = HighestSlot; slot > 0; slot--)
         {
