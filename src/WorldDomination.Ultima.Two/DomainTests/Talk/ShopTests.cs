@@ -36,6 +36,25 @@ public sealed class ShopTests
     }
 
     [Theory]
+    [InlineData(0x00, 0)]
+    [InlineData(0x01, 1)]
+    [InlineData(0x06, 2)]
+    [InlineData(0xff, 3)]
+    public void Pub_BuyWithTheGossipRollFix_UsesTheRollMaskedWithThree(int roll, int expectedIndex)
+    {
+        // Arrange.
+        var fixture = Shop(Town, 10, 40);
+        var session = TalkSession.Start(fixture.State, Domain.Overworld.Direction.East, new FixedRandom((byte)roll), new OriginalBugs { FixPubBuyGossipRoll = true });
+        session.TakeText();
+
+        // Act.
+        session.Answer((byte)'1');
+
+        // Assert.
+        session.TakeText().ShouldEndWith(TalkTexts.Gossip[expectedIndex]);
+    }
+
+    [Theory]
     [InlineData(0x00, 3, 3)]
     [InlineData(0x01, 3, 4)]
     [InlineData(0x80, 3, 2)]

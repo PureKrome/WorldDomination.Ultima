@@ -18,6 +18,7 @@ public sealed partial class TalkSession
     private const int SpellCharges = 5;
     private const int BarkeepFirstGossip = 1;
     private const int GossipCount = 10;
+    private const int PubRollMask = 3;
     private const byte HorseAvatar = 0x22;
     private const byte MaleSex = (byte)'M';
     private const int ClericClass = 1;
@@ -40,8 +41,8 @@ public sealed partial class TalkSession
                 }
 
                 Append(TalkTexts.PubStrongOne);
-                _random.Next();
-                Barkeep(BarkeepFirstGossip);
+                byte roll = (byte)(_random.Next() & PubRollMask);
+                Barkeep(_bugs.FixPubBuyGossipRoll ? roll : BarkeepFirstGossip);
             }
             else if (choice == DoubleItem)
             {

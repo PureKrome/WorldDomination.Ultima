@@ -1,7 +1,9 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
+using WorldDomination.Ultima.Two.Domain.Talk;
 using WorldDomination.Ultima.Two.Domain.Text;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -40,6 +42,20 @@ public sealed class GameSession
     private double _budget;
     private Stage _stage = Stage.Boot;
     private OriginalBugs _bugs;
+    private IRandomByte _random;
+    private bool _awaitingAttackDirection;
+
+    private const byte AttackKey = (byte)'A';
+    private const byte LastTownMap = 3;
+    private const int RandomStateLength = OriginalRandom.StateLength;
+
+    // 0112-012c seeds the six state bytes from the BIOS tick; the host uses the clock instead.
+    private static OriginalRandom SeededRandom()
+    {
+        var seed = new byte[RandomStateLength];
+        Random.Shared.NextBytes(seed);
+        return new OriginalRandom(seed);
+    }
 
     private enum Stage
     {
@@ -62,8 +78,10 @@ public sealed class GameSession
         Func<string, byte[]?> readPicture,
         TileSet tiles,
         OriginalBugs bugs,
-        Func<OriginalBugs, string?> saveBugs)
+        Func<OriginalBugs, string?> saveBugs,
+        IRandomByte? random = null)
     {
+        _random = random ?? SeededRandom();
         _playerFile = playerFile ?? throw new ArgumentNullException(nameof(playerFile));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _readPicture = readPicture ?? throw new ArgumentNullException(nameof(readPicture));
@@ -83,6 +101,7 @@ public sealed class GameSession
         _tiles = null!;
         _saveBugs = null!;
         _bugs = OriginalBugs.Faithful;
+        _random = SeededRandom();
         _keys = new KeyReader(_speed);
         _boot = null!;
         _stage = Stage.Message;
@@ -260,16 +279,35 @@ public sealed class GameSession
     private void RunWorld()
     {
         var world = _world!;
-        var direction = _keys.Read() switch
+        byte? key = _keys.Read();
+        if (key is null)
         {
-            KeyReader.North => Direction.North,
-            KeyReader.South => Direction.South,
-            KeyReader.East => Direction.East,
-            KeyReader.West => Direction.West,
-            _ => (Direction?)null,
-        };
+            return;
+        }
 
-        // Only the four step commands are ported so far; every other command is ignored (docs/exe/ULTIMAII-commands.md, ledger).
+        // A)ttack waits for its direction key (2362). The original gives up after 65536 empty polls and ends the command; the port waits for a key and
+        // takes any key that is not a direction as giving up (the turn still passes, as at 0a30). Maps 4 and 5 are not ported (docs/exe/ULTIMAII-combat.md).
+        if (_awaitingAttackDirection)
+        {
+            _awaitingAttackDirection = false;
+            var target = ToDirection(key.Value);
+            if (target is not null && world.MapNumber <= LastTownMap)
+            {
+                PlayerAttack.Attack(world, target.Value, _random);
+            }
+
+            FinishTurn(world);
+            return;
+        }
+
+        if (key == AttackKey)
+        {
+            _awaitingAttackDirection = world.MapNumber <= LastTownMap;
+            return;
+        }
+
+        // The step commands and A)ttack are the only commands wired so far; every other command is ignored (docs/exe/ULTIMAII-commands.md, ledger).
+        var direction = ToDirection(key.Value);
         if (direction is null)
         {
             return;
@@ -284,12 +322,38 @@ public sealed class GameSession
 
         if (result.Outcome == StepOutcome.Died)
         {
-            _stage = Stage.Dead;
-            // player_dies (0c62): draw_status_panel (0c7f) leaves the cursor at column 0, row 23; print_inline_text (0c82) prints three CRs, which scroll the
-            // text window three times; print_player_name (507a) then " IS DEAD!" and a CR (0c8c), a fourth scroll. The name is at most 14 characters, so the
-            // panel width of 29 ([31]=0x1d) never wraps it and the 40-column model is equivalent.
-            _worldText.SetCursor(MessageColumn, DeathRow);
-            _worldText.Print(DeathLead + world.ToPlayerRecord().Name + IsDeadText);
+            ShowDeath(world);
+            return;
+        }
+
+        FinishTurn(world);
+    }
+
+    private static Direction? ToDirection(byte key) => key switch
+    {
+        KeyReader.North => Direction.North,
+        KeyReader.South => Direction.South,
+        KeyReader.East => Direction.East,
+        KeyReader.West => Direction.West,
+        _ => null,
+    };
+
+    // player_dies (0c62): draw_status_panel (0c7f) leaves the cursor at column 0, row 23; print_inline_text (0c82) prints three CRs, which scroll the
+    // text window three times; print_player_name (507a) then " IS DEAD!" and a CR (0c8c), a fourth scroll. The name is at most 14 characters, so the
+    // panel width of 29 ([31]=0x1d) never wraps it and the 40-column model is equivalent.
+    private void ShowDeath(OverworldState world)
+    {
+        _stage = Stage.Dead;
+        _worldText.SetCursor(MessageColumn, DeathRow);
+        _worldText.Print(DeathLead + world.ToPlayerRecord().Name + IsDeadText);
+    }
+
+    // 0a33-0c5f: the monsters act (maps 0-3), then the turn tail. The texts of the monster events are not shown yet (the wording is verified in docs/exe/ULTIMAII-combat.md; showing it is left to the host work).
+    private void FinishTurn(OverworldState world)
+    {
+        if (world.MapNumber <= LastTownMap && MonsterTurn.Run(world, _random).Died)
+        {
+            ShowDeath(world);
             return;
         }
 
