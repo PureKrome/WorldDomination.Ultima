@@ -531,7 +531,6 @@ public sealed class DungeonRendererTests
         Lit(video, 0xdf, 0x50).ShouldBeFalse();
     }
 
-
     [Fact]
     public void Render_BlockColumn79_IsDrawnAndColumn80IsSkippedWhileTheStreamGoesOn()
     {

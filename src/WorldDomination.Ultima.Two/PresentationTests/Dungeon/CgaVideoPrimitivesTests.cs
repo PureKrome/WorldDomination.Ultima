@@ -71,15 +71,14 @@ public sealed class CgaVideoPrimitivesTests
         video.PixelAt(40, 24).ShouldBe(0);
     }
 
-    [Theory]
-    [InlineData(79)]
-    public void FillBlock_LastColumnOfTheRow_IsDrawn(int column)
+    [Fact]
+    public void FillBlock_LastColumnOfTheRow_IsDrawn()
     {
         // Arrange.
         var video = new CgaVideo();
 
         // Act.
-        video.FillBlock(column, 10, 0xff);
+        video.FillBlock(79, 10, 0xff);
 
         // Assert.
         video.PixelAt(316, 10).ShouldBe(3);

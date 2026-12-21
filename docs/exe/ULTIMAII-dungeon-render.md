@@ -87,3 +87,4 @@ byte `CS:48d4[colour]` = `ff 11 88 cc 33 00 00 00` stored in all four rows (so c
 - Whether any later code reads the scratch bytes `[4]`, `[5]` or `[482]` left by the renderer is not checked.
 - The pixel output is tested against figures derived by hand from the tables and the line algorithm, not against a DOS capture (no DOSBox run).
 - `MONSTERS` page 0 below `0x80` and the use of kind 0 are not known.
+- The installed `MONSTERS` file is 0x880 (2176) bytes but the game reads only the first 0x800 (`MOV CX,0x800` at `07f3`, `07fc`), so the renderer never sees the last 0x80 bytes; what they hold is not known and the port does not use them (the host passes the first 0x800 bytes).
