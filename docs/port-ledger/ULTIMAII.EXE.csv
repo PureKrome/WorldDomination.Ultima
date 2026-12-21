@@ -379,7 +379,7 @@ address,size,name,status,port,note
 1000:400b,25,blk_400b,unreviewed,,
 1000:4024,4,print_inline_text,unreviewed,,
 1000:4037,25,blk_4037,unreviewed,,
-1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches; the Time Lords have no evidence (docs/exe/ULTIMAII-talk.md)"
+1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/exe/ULTIMAII-talk.md)"
 1000:405d,153,blk_405d,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40a6,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40bd,3,blk_40bd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
