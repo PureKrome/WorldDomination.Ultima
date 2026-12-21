@@ -31,9 +31,17 @@ public sealed class SaveLocationTests
     }
 
     [Fact]
-    public void FileNames_SidecarIsThePlayerFileNamePlusJson()
+    public void Resolve_PlayerAndSidecarFilesLiveSideBySideInTheSaveFolder()
     {
-        SaveLocation.PlayerFileName.ShouldBe("PLAYER");
-        SaveLocation.SidecarFileName.ShouldBe("PLAYER.json");
+        using var folder = new TempFolder();
+        string saves = SaveLocation.Resolve(folder.Path)!;
+
+        string player = Path.Combine(saves, SaveLocation.PlayerFileName);
+        string sidecar = Path.Combine(saves, SaveLocation.SidecarFileName);
+
+        Path.GetDirectoryName(sidecar).ShouldBe(Path.GetDirectoryName(player));
+        Path.GetFileName(player).ShouldBe("PLAYER");
+        Path.GetFileName(sidecar).ShouldBe(Path.GetFileName(player) + ".json");
+        sidecar.ShouldStartWith(folder.Path);
     }
 }
