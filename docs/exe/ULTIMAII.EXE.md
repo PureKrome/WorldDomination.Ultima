@@ -118,6 +118,9 @@ and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the k
 | [ULTIMAII-boot.md](ULTIMAII-boot.md) | Title menu, demo, character creation, sound, game speed |
 | [ULTIMAII-talk.md](ULTIMAII-talk.md) | `T`alk, TLK files, pub, shops, clues |
 | [ULTIMAII-combat.md](ULTIMAII-combat.md) | The monster turn, spawn and the player's attack on the world map and in towns; what is not done (spells, dungeons, towers) |
+| [ULTIMAII-space.md](ULTIMAII-space.md) | The rocket launch, the flight screen, hyperwarp, landing (U2-F) |
+| [ULTIMAII-timedoors.md](ULTIMAII-timedoors.md) | The time door (era gate) values, `N`egate time, Time Lords, resolved evidence gaps (U2-F) |
+| [ULTIMAII-finalfight.md](ULTIMAII-finalfight.md) | The ending after Minax's death, Minax's strike (monster turn), the death triggers (U2-F) |
 
 ## Next
 

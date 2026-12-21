@@ -29,6 +29,7 @@ public sealed class OverworldState
     private const int PlayerRow = 5;
     private const byte RocketStamp = 0x50;
     private const int TimerCount = 4;
+    private const int NegateTimeTimerIndex = 0;
     private const int MovementBlockTimerIndex = 1;
     private const int AttackBlockTimerIndex = 0;
     private const int ActionBlockTimerIndex = 2;
@@ -106,6 +107,13 @@ public sealed class OverworldState
 
     /// <summary>The step toggle <c>[26]</c>: XOR <c>0xff</c> after every accepted step (<c>09e9</c>), cleared by any other command (<c>09f7</c>).</summary>
     public byte StepToggle { get; internal set; }
+
+    /// <summary>The countdown <c>[26a]</c> set by <c>N</c>egate time (<c>3c26-3c28</c>); while it is not 0 monsters do not move (<c>219c</c>). Counted down by <see cref="EndTurn"/>.</summary>
+    public byte NegateTimeTimer
+    {
+        get => _timers[NegateTimeTimerIndex];
+        internal set => _timers[NegateTimeTimerIndex] = value;
+    }
 
     /// <summary>The countdown <c>[26b]</c> that blocks movement while it is not 0 (<c>2520-2538</c>); counted down by <see cref="EndTurn"/>.</summary>
     public byte MovementBlockTimer

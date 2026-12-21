@@ -145,6 +145,7 @@
 1000:0f25,blk_0f25,Code after the inline text printed by the call at 0f12
 1000:0f59,blk_0f59,Code after the inline text printed by the call at 0f48
 1000:0f83,blk_0f83,Code after the inline text printed by the call at 0f70
+1000:0f8e,minax_cries_block,Minax strike: MINAX CRIES: DIE FOOL! and a 100 hit-point blow; called at 106a by the monster turn when kind 0x40 is within 3 cells (U2-F notes; ported by U2-E)
 1000:0faa,blk_0faa,Code after the inline text printed by the call at 0f8f
 1000:1012,blk_1012,Code after the inline text printed by the call at 0ff5
 1000:12ab,blk_12ab,Code after the inline text printed by the call at 129c
@@ -496,3 +497,20 @@
 1000:4209,talk_tlk,cmd_T person path: object byte >= 0x80 prints TLK string (byte - 0x80); sets the quest flag [6c] for object 0x81 on destination 9 castle (U2-D2)
 1000:4249,priest_raise_hit_points,cmd_T tile 0x6c: 50 gold for +100/+200/+300 hit points by [51] (U2-D2)
 1000:50d8,sign_of_byte,AL = 0 for 0, 1 for 0x01-0x7f, 0xff for 0x80-0xff (U2-D2)
+1000:6999,space_flight,Flight screen of the rocket: start, command loop (LEFT/RIGHT/CLIMB/DIVE, H hyperwarp, L land) (U2-F)
+1000:6b3d,star_step,One pass over the 64 stars of the flight screen (6b3e); 6b3d is a nop before it (U2-F)
+1000:6cc4,erase_reticle,Erases the cross at the vanishing point (U2-F)
+1000:6d3e,init_stars,Places 64 stars from the star generator (U2-F)
+1000:6d5b,star_rng_reset,Seeds the star generator with 3b 67 at cs:6996/6997 (U2-F)
+1000:6d68,star_rng_next,Star generator: first+9+second+carry (U2-F)
+1000:6d83,draw_reticle,Draws the cross at the vanishing point (U2-F)
+1000:6dfd,hyperwarp_engage,HYPERWARP ENGAGED! animation, off-course test and location test (U2-F)
+1000:6ec5,cmd_hyperwarp,H in flight: NO FUEL!, fuel -1, XENO/YAKO/ZABO prompts, warp (U2-F)
+1000:6f7f,read_coordinate_digit,Waits for a digit 0-9 while the stars move (U2-F)
+1000:6fa3,draw_flight_status,FUEL/XENO/YAKO/ZABO panel (U2-F)
+1000:7030,locate_ship,Sun at (4,4,4); 10 destinations from the tables at cs:7012/701c/7026; deep space sets [6d] = 0xa (U2-F)
+1000:7185,request_landing,L in flight: LANDING REQUESTED!, REQUEST DENIED!, or set the map family and era (U2-F)
+1000:7242,engine_blip,Alternating random blip and silence; one game RNG draw per blip (U2-F)
+1000:7276,speaker_on_if_off,Calls 5cb2 when cs:6998 = 0xff and clears it (U2-F)
+1000:7289,speaker_off_if_on,Calls 5ce4 when cs:6998 = 0 and sets it to 0xff (U2-F)
+1000:72a0,minax_dies,The ending: MINAX IS DEAD!!, rubble cells, MAPX30 reload, closing text, endless scroll; called from cmd_A at 2ccd when the monster kind is 0x40 (U2-F)
