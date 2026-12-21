@@ -41,10 +41,6 @@ public sealed record GameSettings
     [JsonPropertyName("fixUnlockNorthSouth")]
     public bool? FixUnlockNorthSouth { get; init; }
 
-    /// <summary>Fix switch for bugs row 20 (a found, stolen or given weapon, armour or food count wraps at 99); absent or false keeps the original behaviour.</summary>
-    [JsonPropertyName("fixFoundCounterWrap")]
-    public bool? FixFoundCounterWrap { get; init; }
-
     /// <summary>Fix switch for bugs row 21 (the offer attribute gift wraps and adds stray carries); absent or false keeps the original behaviour.</summary>
     [JsonPropertyName("fixOfferAttributeGift")]
     public bool? FixOfferAttributeGift { get; init; }

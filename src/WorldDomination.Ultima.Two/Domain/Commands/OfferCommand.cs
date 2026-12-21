@@ -23,7 +23,7 @@ public enum OfferPrompt
 /// outside a town (<c>[4a]</c> 2) or outside era 3 the reply is <c>THANK YOU VERY MUCH!</c> and the gold is gone. In a town of era 3, object <c>0x81</c> with a digit of 5 or more gives the quick sword
 /// (<c>[7f]</c> = 1, <c>ENILNO IS YOURS!</c>); object <c>0x82</c> with a digit of 5 or more says <c>EARN THE RING!</c> until the quest flag <c>[6c]</c> is set and then gives the ring (<c>[d6]</c> = 1, <c>THE RING IS YOURS!</c>);
 /// object <c>0x83</c> gives one weapon 1 to 8 whatever the digit (<c>HERE TAKE THIS!</c>); any other object rolls <c>random and 7</c> and, below 6, raises attribute <c>[4b + roll]</c> by four times the digit
-/// (<c>ALAKAZAM!</c>), else says <c>THANK YOU VERY MUCH!</c>. Weapon counts wrap at 99 (bugs row 20) and the attribute add has its own quirks (bugs row 21, <c>OriginalBugs.FixOfferAttributeGift</c>).
+/// (<c>ALAKAZAM!</c>), else says <c>THANK YOU VERY MUCH!</c>. A weapon count stops at 99 (bugs row 20, owner decision) and the attribute add has its own quirks (bugs row 21, <c>OriginalBugs.FixOfferAttributeGift</c>).
 /// The direction key and the digit key are the host's. Evidence: docs/exe/ULTIMAII-commands.md.
 /// </summary>
 public sealed class OfferCommand
@@ -202,7 +202,7 @@ public sealed class OfferCommand
     {
         int weapon = (_random.Next() & WeaponMask) + 1;
         byte[] record = _state.PlayerBytes;
-        record[CommandOffsets.Weapons + weapon] = FoundCounter.Increment(record[CommandOffsets.Weapons + weapon], _bugs.FixFoundCounterWrap);
+        record[CommandOffsets.Weapons + weapon] = FoundCounter.Increment(record[CommandOffsets.Weapons + weapon]);
         _text.Append(WeaponGiven);
     }
 

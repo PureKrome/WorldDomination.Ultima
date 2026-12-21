@@ -48,12 +48,6 @@ public sealed record OriginalBugs
     public bool FixUnlockNorthSouth { get; init; }
 
     /// <summary>
-    /// Bugs row 20 (<c>3683</c>, <c>36b9</c>, <c>3d61</c>, <c>3ff0</c>, <c>401a</c>, <c>4046</c>): when true, a weapon, armour or food count found, stolen or given stops at 99; when false, <c>CLC; ADC AL,1; DAA</c> drops
-    /// the carry and 99 wraps to 00.
-    /// </summary>
-    public bool FixFoundCounterWrap { get; init; }
-
-    /// <summary>
     /// Bugs row 21 (<c>3d8f-3da8</c>, <c>O</c>ffer): when true, the attribute gift adds four times the digit as a decimal sum and stops at 99; when false, four <c>ADC; DAA</c> steps feed each step's carry into the next one
     /// (a stray +1 after a decimal carry) and the last carry is dropped, so a high attribute wraps.
     /// </summary>

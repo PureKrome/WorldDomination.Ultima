@@ -82,7 +82,7 @@ public sealed class GameSettingsBugsTests : IDisposable
         // Arrange.
         var store = new Store(null);
         var service = new GameSettingsService(store, "settings.json");
-        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixUnlockNorthSouth = true, FixFoundCounterWrap = true, FixOfferAttributeGift = true };
+        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixUnlockNorthSouth = true, FixOfferAttributeGift = true };
 
         // Act.
         string? problem = service.TrySaveBugs(store, "settings.json", chosen);
@@ -93,7 +93,6 @@ public sealed class GameSettingsBugsTests : IDisposable
         store.Written.ShouldNotBeNull().ShouldContain("fixShopCounterWrap");
         store.Written.ShouldNotBeNull().ShouldContain("fixClericSisterTitle");
         store.Written.ShouldNotBeNull().ShouldContain("fixUnlockNorthSouth");
-        store.Written.ShouldNotBeNull().ShouldContain("fixFoundCounterWrap");
         store.Written.ShouldNotBeNull().ShouldContain("fixOfferAttributeGift");
         reread.Bugs.ShouldBe(chosen);
     }

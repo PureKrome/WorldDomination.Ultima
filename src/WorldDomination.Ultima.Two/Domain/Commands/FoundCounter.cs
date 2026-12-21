@@ -2,15 +2,18 @@ using WorldDomination.Ultima.Two.Domain.Talk;
 
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
-/// <summary>The <c>CLC; ADC AL,1; DAA</c> that adds one found, stolen or given item to a packed-BCD count; the carry out is dropped, so 99 becomes 00 (bugs row 20).</summary>
+/// <summary>
+/// Adds one found, stolen or given item to a packed-BCD count. The original's <c>CLC; ADC AL,1; DAA</c> drops the carry, so 99 wraps to 00; the port stops at 99 (owner decision 2026-12-22, bugs row 20,
+/// no faithful option).
+/// </summary>
 internal static class FoundCounter
 {
     private const byte LargestCount = 0x99;
 
-    /// <summary>The count plus one; with <paramref name="fixWrap"/> a count of 99 stays 99.</summary>
-    public static byte Increment(byte count, bool fixWrap)
+    /// <summary>The count plus one; a count of 99 stays 99.</summary>
+    public static byte Increment(byte count)
     {
         byte next = BcdSum.Add(count, 1, carryIn: false, out bool carry);
-        return fixWrap && carry ? LargestCount : next;
+        return carry ? LargestCount : next;
     }
 }

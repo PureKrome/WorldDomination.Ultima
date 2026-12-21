@@ -32,8 +32,7 @@ public sealed record BoardResult(string Text, CommandEnd End, BoardedVehicle? Ve
 /// the plane and the rocket need an item (<c>2ff7</c>, <c>305a</c>, <c>30b5</c>); without it a text and the beep follow (the rocket prints <c>ROCKET</c> first, then <c>YOU MUST HAVE AN ANKH!</c>). The parked-rocket flag
 /// <c>[69]</c> is not touched. Evidence: docs/exe/ULTIMAII-commands.md.
 /// <para>
-/// Blocker (overworld doc, blocker 1): avatar <c>0x22</c> is called <c>VehicleAvatar22</c> because no text tied it to a name. This handler prints <c>HORSE</c> when it boards terrain <c>0x22</c>, which is
-/// direct evidence for the name; the port keeps the overworld name until the owner confirms the rename (docs/decisions.md).
+/// Avatar <c>0x22</c> is the horse (owner decision 2026-12-22): this handler prints <c>HORSE</c> when it boards terrain <c>0x22</c> and the horse sprite then represents the avatar.
 /// </para>
 /// </summary>
 public static class BoardCommand

@@ -101,13 +101,13 @@ Twelve handlers are decoded and ported in `Two.Domain/Commands` (one file per co
 ### Handling of the original's quirks
 
 - **Reads outside the map** (`50b3` with x or y above 63): refused, `CommandEnd.OutsideMap` (D16). **Tower and dungeon maps** (`[4a]` 4 and 5): `U`, `G` and `S` read the map buffer, whose content on those maps belongs to the dungeon engine, so they throw `ArgumentOutOfRangeException` for them, as `PlayerAttack` does.
-- **Counts that wrap**: found, stolen or given weapon, armour and food counts add 1 with `CLC; ADC; DAA`, so 99 wraps to 00 (bugs row 20, `OriginalBugs.FixFoundCounterWrap`). Same class as the shop counters (row 16) and the kill rewards (row 18).
+- **Counts that wrap**: found, stolen or given weapon, armour and food counts add 1 with `CLC; ADC; DAA`, so 99 wraps to 00 in the original; the port stops at 99 (bugs row 20, owner port decision, no faithful option).
 - **`S` hostility slot** (`3f91` calls `113a`): `113a` flags `[20]` as hostile, and in `S` `[20]` is what the direction poll `2362` left in it, the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes it as a host input (`pollCountHigh`, default 0) and writes the flag only inside the 0x100-byte monster block (array 5 plus the byte, so arrays 5 to 7); a higher value would write other program variables and is refused (D30). `A)ttack` is not affected (it flags the real slot).
 - **Weights**: `R` and `W` compare `digit * 8` with agility or strength as plain bytes (the stat is BCD), like the attack's agility test (combat note).
 
 ## Unverified (track B)
 
-- **Avatar `0x22` and the horse.** `B` prints ` HORSE` when the terrain is `0x22` and then sets the avatar to `0x22`, the only text in the EXE that ties the avatar to a name (overworld blocker 1). The port keeps the name `VehicleAvatar22` in `StepRules` and names the vehicle `Horse` only in `BoardedVehicle`, because the overworld doc asked for confirmation; owner to confirm the rename (decision U2-B1).
+- **Avatar `0x22` and the horse.** `B` prints ` HORSE` when the terrain is `0x22` and then sets the avatar to `0x22`, the only text in the EXE that ties the avatar to a name (overworld blocker 1). The owner confirmed on 2026-12-22 that avatar `0x22` is the horse; `StepRules` calls it `Horse`.
 - Which item `B` asks for is by address only: item 12 `[e2]` for the frigate, item 9 `[df]` for the plane, item 7 `[dd]` for the rocket (the state note's item order gives BLUE TASSLE, SKULL KEY, ANKH); the `YOU MUST HAVE AN ANKH!` text confirms only the rocket.
 - The meaning of terrain `0x2a` (armour) and `0x2c` (weapon) in `G` rests on the printed words ` ARMOUR` and ` WEAPON`; the tiles were not looked up in the tile set.
 - `S`: tile `0x7c` and the shopkeeper tile `0x68` are the counter and shopkeeper of the shop rule in `T` (docs/exe/ULTIMAII-talk.md); the quadrants (x and y at 32) are by code only, not checked against a map.

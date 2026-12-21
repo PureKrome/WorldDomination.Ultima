@@ -229,21 +229,17 @@ public sealed class StealTests
     }
 
     [Fact]
-    public void Run_AFoodCountOf99_WrapsUnlessFixed()
+    public void Run_AFoodCountOf99_StopsAt99()
     {
         // Arrange.
-        var faithful = Shop(1, 40, 10);
-        faithful.Record[0x1d] = 0x99;
-        var fixedUp = Shop(1, 40, 10);
-        fixedUp.Record[0x1d] = 0x99;
+        var shop = Shop(1, 40, 10);
+        shop.Record[0x1d] = 0x99;
 
         // Act.
-        StealCommand.Run(faithful.State, Direction.East, new FixedRandom(0x00, 0x00));
-        StealCommand.Run(fixedUp.State, Direction.East, new FixedRandom(0x00, 0x00), 0, new OriginalBugs { FixFoundCounterWrap = true });
+        StealCommand.Run(shop.State, Direction.East, new FixedRandom(0x00, 0x00));
 
-        // Assert.
-        faithful.Record[0x1d].ShouldBe((byte)0x00);
-        fixedUp.Record[0x1d].ShouldBe((byte)0x99);
+        // Assert: the original wraps to 00; the port stops at 99 (owner decision, bugs row 20).
+        shop.Record[0x1d].ShouldBe((byte)0x99);
     }
 
     [Fact]

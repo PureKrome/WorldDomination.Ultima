@@ -1,4 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Talk;
 
@@ -12,8 +11,8 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// below 32 gives <c>STEAL ARMOUR!</c> for x of 32 or more (armour 1 to 4, <c>random and 3</c> plus one, <c>[96 + n]</c>) and <c>STEAL WEAPONS!</c> below that (weapon 1 to 8, <c>random and 7</c> plus one, <c>[76 + n]</c>).
 /// Every other case prints <c>NO LUCK!</c>, then a random byte and 7 of 0 provokes the guards (<c>113a</c>, villages and towns only): array 5 of slots 0-7 and the slot in <c>[20]</c> become 1. In the original <c>[20]</c>
 /// is whatever the direction poll <c>2362</c> left in it: the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes that byte from the host
-/// (<c>pollCountHigh</c>) and writes the hostile flag only inside the 0x100-byte monster block (D30; a higher slot would write into other variables of the program). Every added count is a decimal add that wraps at 99
-/// (bugs row 20, <c>OriginalBugs.FixFoundCounterWrap</c>). Evidence: docs/exe/ULTIMAII-commands.md.
+/// (<c>pollCountHigh</c>) and writes the hostile flag only inside the 0x100-byte monster block (D30; a higher slot would write into other variables of the program). Every added count stops at 99 where the original wraps to 00
+/// (bugs row 20, owner decision). Evidence: docs/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class StealCommand
 {
@@ -48,12 +47,11 @@ public static class StealCommand
     private const int HostileChanceMask = 7;
 
     /// <summary>Steals towards <paramref name="direction"/> (the key <c>2362</c> read); <paramref name="pollCountHigh"/> is <c>[20]</c> as <c>2362</c> left it.</summary>
-    public static CommandResult Run(OverworldState state, Direction direction, IRandomByte random, byte pollCountHigh = 0, OriginalBugs? bugs = null)
+    public static CommandResult Run(OverworldState state, Direction direction, IRandomByte random, byte pollCountHigh = 0)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(state.MapNumber, (byte)3);
-        OriginalBugs rules = bugs ?? OriginalBugs.Faithful;
         string echo = Prompt + DirectionStep.Word(direction) + "\n";
         (int dx, int dy) = DirectionStep.Of(direction);
         byte frontX = (byte)(state.X + dx);
@@ -75,7 +73,7 @@ public static class StealCommand
 
             if (state.Map.TileAt(behindX, behindY) == ShopkeeperTile)
             {
-                return Attempt(state, echo, random, pollCountHigh, rules);
+                return Attempt(state, echo, random, pollCountHigh);
             }
         }
 
@@ -83,7 +81,7 @@ public static class StealCommand
     }
 
     // 3f98-4049: the luck rolls, the map position and the loot.
-    private static CommandResult Attempt(OverworldState state, string echo, IRandomByte random, byte pollCountHigh, OriginalBugs rules)
+    private static CommandResult Attempt(OverworldState state, string echo, IRandomByte random, byte pollCountHigh)
     {
         byte[] record = state.PlayerBytes;
         if (record[ClassOffset] != ThiefClass && (random.Next() & SignBit) != 0)
@@ -108,7 +106,7 @@ public static class StealCommand
                 return Fail(state, echo, random, pollCountHigh);
             }
 
-            record[CommandOffsets.FoodHundreds] = FoundCounter.Increment(record[CommandOffsets.FoodHundreds], rules.FixFoundCounterWrap);
+            record[CommandOffsets.FoodHundreds] = FoundCounter.Increment(record[CommandOffsets.FoodHundreds]);
             return new CommandResult(echo + Food, CommandEnd.Completed);
         }
 
@@ -120,12 +118,12 @@ public static class StealCommand
         if (state.X >= QuadrantSize)
         {
             int armour = (random.Next() & ArmourMask) + 1;
-            record[CommandOffsets.Armour + armour] = FoundCounter.Increment(record[CommandOffsets.Armour + armour], rules.FixFoundCounterWrap);
+            record[CommandOffsets.Armour + armour] = FoundCounter.Increment(record[CommandOffsets.Armour + armour]);
             return new CommandResult(echo + ArmourText, CommandEnd.Completed);
         }
 
         int weapon = (random.Next() & WeaponMask) + 1;
-        record[CommandOffsets.Weapons + weapon] = FoundCounter.Increment(record[CommandOffsets.Weapons + weapon], rules.FixFoundCounterWrap);
+        record[CommandOffsets.Weapons + weapon] = FoundCounter.Increment(record[CommandOffsets.Weapons + weapon]);
         return new CommandResult(echo + WeaponsText, CommandEnd.Completed);
     }
 

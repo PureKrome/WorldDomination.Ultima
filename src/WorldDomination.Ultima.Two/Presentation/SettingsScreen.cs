@@ -18,7 +18,6 @@ public sealed class SettingsScreen
         new("FIX CLERIC SISTER TITLE", "A FEMALE CLERIC IS CALLED BROTHER", bugs => bugs.FixClericSisterTitle, (bugs, on) => bugs with { FixClericSisterTitle = on }),
         new("FIX PUB GOSSIP ROLL", "A PUB DRINK GIVES A RANDOM GOSSIP", bugs => bugs.FixPubBuyGossipRoll, (bugs, on) => bugs with { FixPubBuyGossipRoll = on }),
         new("FIX UNLOCK NORTH SOUTH", "U ONLY OPENS EAST AND WEST DOORS", bugs => bugs.FixUnlockNorthSouth, (bugs, on) => bugs with { FixUnlockNorthSouth = on }),
-        new("FIX FOUND COUNTER WRAP", "A FOUND OR STOLEN 99 WRAPS TO 00", bugs => bugs.FixFoundCounterWrap, (bugs, on) => bugs with { FixFoundCounterWrap = on }),
         new("FIX OFFER ATTRIBUTE GIFT", "A GIFT ADDS STRAY CARRIES, WRAPS", bugs => bugs.FixOfferAttributeGift, (bugs, on) => bugs with { FixOfferAttributeGift = on }),
     ];
 

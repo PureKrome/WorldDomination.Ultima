@@ -72,21 +72,17 @@ public sealed class GetTests
     }
 
     [Fact]
-    public void Run_AFullCount_WrapsUnlessFixed()
+    public void Run_AFullCount_StopsAt99()
     {
         // Arrange.
-        var faithful = new CommandWorld().Terrain(WeaponTerrain);
-        faithful.Record[0x40 + 1] = 0x99;
-        var fixedUp = new CommandWorld().Terrain(WeaponTerrain);
-        fixedUp.Record[0x40 + 1] = 0x99;
+        var world = new CommandWorld().Terrain(WeaponTerrain);
+        world.Record[0x40 + 1] = 0x99;
 
         // Act.
-        GetCommand.Run(faithful.State, new FixedRandom(0x01));
-        GetCommand.Run(fixedUp.State, new FixedRandom(0x01), new OriginalBugs { FixFoundCounterWrap = true });
+        GetCommand.Run(world.State, new FixedRandom(0x01));
 
-        // Assert.
-        faithful.Record[0x40 + 1].ShouldBe((byte)0x00);
-        fixedUp.Record[0x40 + 1].ShouldBe((byte)0x99);
+        // Assert: the original wraps to 00; the port stops at 99 (owner decision, bugs row 20).
+        world.Record[0x40 + 1].ShouldBe((byte)0x99);
     }
 
     [Fact]

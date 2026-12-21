@@ -199,22 +199,17 @@ public sealed class OfferTests
     }
 
     [Fact]
-    public void Answer_Object83WithAFullCount_WrapsUnlessFixed()
+    public void Answer_Object83WithAFullCount_StopsAt99()
     {
         // Arrange.
-        var faithful = Town(0x83);
-        faithful.Record[0x40 + 3] = 0x99;
-        var fixedUp = Town(0x83);
-        fixedUp.Record[0x40 + 3] = 0x99;
+        var fixture = Town(0x83);
+        fixture.Record[0x40 + 3] = 0x99;
 
         // Act.
-        Offer(faithful, '1', 0x02);
-        var command = OfferCommand.Start(fixedUp.State, Direction.East, new FixedRandom(0x02), new OriginalBugs { FixFoundCounterWrap = true });
-        command.Answer((byte)'1');
+        Offer(fixture, '1', 0x02);
 
-        // Assert.
-        faithful.Record[0x40 + 3].ShouldBe((byte)0x00);
-        fixedUp.Record[0x40 + 3].ShouldBe((byte)0x99);
+        // Assert: the original wraps to 00; the port stops at 99 (owner decision, bugs row 20).
+        fixture.Record[0x40 + 3].ShouldBe((byte)0x99);
     }
 
     [Fact]
