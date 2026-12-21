@@ -61,15 +61,15 @@ address,size,name,status,port,note
 1000:0c89,6,blk_0c89,unreviewed,,
 1000:0c9a,2,blk_0c9a,unreviewed,,
 1000:0c9c,457,spawn_monster,ported,MonsterTurn.Spawn,"Spawn on the world map, eight kinds by the lowest set bit of the counter [60] (0c9c-0e6d)"
-1000:0e70,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x34 (boots resist, sets [26b]). Inline text addresses not yet checked against the EXE"
+1000:0e70,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x34 (boots resist, sets [26b]). Text LEGS PARALIZED! (0e70) and SAVED BY MAGICAL BOOTS! (0e9b) verified"
 1000:0e84,36,blk_0e84,unreviewed,,
 1000:0eb7,1,blk_0eb7,unreviewed,,
-1000:0ec2,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x38 (cloak resists, sets [26c]). Inline text not yet checked"
+1000:0ec2,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x38 (cloak resists, sets [26c]). Text ARMS PARALIZED! (0ec2) and SAVED BY MAGICAL CLOAK (0eed) verified"
 1000:0ed6,35,blk_0ed6,unreviewed,,
 1000:0f08,1,blk_0f08,unreviewed,,
-1000:0f12,3,print_inline_text,partial,MonsterTurn.SpecialAttack,"Special 0xf8 (two extra hits, [22] + 0x40). Inline text not yet checked"
+1000:0f12,3,print_inline_text,partial,MonsterTurn.SpecialAttack,"Special 0xf8 (two extra hits, [22] + 0x40). Text MAGIC MISSILE! verified"
 1000:0f25,35,blk_0f25,unreviewed,,
-1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Inline text not yet checked"
+1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Text SLEEP SPELL! (0f48) and SAVED BY IDOL! (0f70) verified"
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
 1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! verified
@@ -245,7 +245,7 @@ address,size,name,status,port,note
 1000:30a9,4,print_inline_text,unreviewed,,
 1000:30b5,33,blk_30b5,unreviewed,,
 1000:30f1,3,blk_30f1,unreviewed,,
-1000:310b,3,cmd_C_cast,todo,,cmd_C cast; not ported (depends on the dungeon engine)
+1000:310b,3,cmd_C_cast,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects after 31e2 act only on maps 4 and 5 and are not ported (dungeon engine, #219)"
 1000:3114,2,blk_3114,unreviewed,,
 1000:3153,261,FUN_1000_3153,unreviewed,,
 1000:317f,6,blk_317f,unreviewed,,
@@ -284,7 +284,7 @@ address,size,name,status,port,note
 1000:3592,3,blk_3592,ported,MapEntry.Enter,Sign exit.
 1000:35a8,3,blk_35a8,ported,MapEntry.Enter,Sign exit.
 1000:35be,3,blk_35be,ported,MapEntry.Enter,Sign exit.
-1000:35c1,3,cmd_F_fire,unreviewed,,
+1000:35c1,3,cmd_F_fire,ported,ShipFire.Fire,"Ship guns (35c1-3619): the cell next to the ship, random or 0x20 damage, shared kill rules"
 1000:35c9,14,blk_35c9,unreviewed,,
 1000:35da,3,blk_35da,unreviewed,,
 1000:35ea,50,blk_35ea,unreviewed,,
@@ -338,7 +338,7 @@ address,size,name,status,port,note
 1000:3b47,26,FUN_1000_3b47,unreviewed,,
 1000:3b69,8,blk_3b69,unreviewed,,
 1000:3b8f,3,blk_3b8f,unreviewed,,
-1000:3b92,3,cmd_M_magic,unreviewed,,
+1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac); the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
 1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves.
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw) and silence; only the draw and the counters are kept, the tone is the host's."
 1000:7276,19,speaker_on_if_off,partial,SpaceFlight.SpeakerOff,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
 1000:7289,19,speaker_off_if_on,partial,SpaceFlight.Finish,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
-1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Called from the attack command at 2ccd when the killed kind is 0x40 (U2-E calls it)."
+1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). The attack command reaches it at 2ccd when the killed kind is 0x40; PlayerAttack reports that as CombatEventKind.MinaxKilled. Open: the host call and screens (GameSession does not run it yet)."
 1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
