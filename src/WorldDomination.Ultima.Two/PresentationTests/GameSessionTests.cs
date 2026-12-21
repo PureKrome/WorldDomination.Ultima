@@ -177,6 +177,51 @@ public sealed class GameSessionTests
     }
 
     [Fact]
+    public void Press_MThenADigitInTheWorld_ReadiesThatSpell()
+    {
+        // Arrange.
+        var session = StartedWorld();
+
+        // Act: other keys are ignored until a digit arrives.
+        PressAndAdvance(session, BiosKeys.Character('M'));
+        PressAndAdvance(session, BiosKeys.Character('x'));
+        PressAndAdvance(session, BiosKeys.Character('7'));
+
+        // Assert.
+        session.World!.ToPlayerRecord().ToBytes()[0x2d].ShouldBe((byte)7);
+    }
+
+    [Fact]
+    public void Press_CInTheWorldWithAReadiedSpell_UsesACharge()
+    {
+        // Arrange: the character holds a wand and has spell 3 readied with 5 charges.
+        var session = StartedWorld();
+        var world = session.World!;
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('C'));
+
+        // Assert.
+        world.ToPlayerRecord().ToBytes()[0x80 + 3].ShouldBe((byte)0x04);
+    }
+
+    [Fact]
+    public void Press_FOnFoot_PassesTheTurnWithoutWaitingForADirection()
+    {
+        // Arrange: a monster next to the player would act in the turn that passes; the avatar is not a ship.
+        var session = StartedWorld();
+        var world = session.World!;
+        byte x = world.X;
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('F'));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Assert: F did not wait for a direction, so Right moved the avatar.
+        world.X.ShouldBe((byte)(x + 1));
+    }
+
+    [Fact]
     public void Press_AnUnportedCommandInTheWorld_ChangesNothing()
     {
         // Arrange.
@@ -369,6 +414,9 @@ public sealed class GameSessionTests
         bytes[Food] = 0x04;
         bytes[0x15] = 0x40; // Strength (0x4b): damage (0 * 8 + 0x40) / 4 = 0x10.
         bytes[0x16] = 0x50; // Agility (0x4c), plain bytes in the hit test.
+        bytes[0xa1] = 0x01; // A wand, so C)ast is allowed.
+        bytes[0x2d] = 3; // Spell 3 readied (0x63) with five charges (0xb9).
+        bytes[0x83] = 0x05;
         bytes[Era] = era;
         bytes[MapOffset] = map;
         bytes[SavedX] = x;
