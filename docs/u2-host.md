@@ -49,6 +49,10 @@ Ultima II references no other game: no project reference, link, shared namespace
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
 - Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap` and `fixClericSisterTitle` in `settings.json`; all four default to off, which is the faithful original behaviour (the fix is off). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
 
+## The ending (U2-G part 1)
+
+When `A)ttack` kills Minax (`PlayerAttack` reports `MinaxKilled`), `GameSession` runs `MinaxDeath.Run` and plays it back: the death text, 64 stamping passes (one view snapshot per pass, shown one pass per step), `YOU FEEL A STRANGE FORCE!` and the closing text, then the scroll until a key (decision U2-F1) and the title. Pace: the `delay_loop` waits of the code (`EndingTiming`, offsets `0xe` and `6`) with a floor of one 60 Hz frame per step (see [difference D25](bugs_and_differences.md)). A missing `MAPX30` shows `WRONG DISK` and a key returns to the title. Nothing is saved. Evidence and the host work still open (tones, cursor, real pass time): [exe/ULTIMAII-finalfight.md](exe/ULTIMAII-finalfight.md).
+
 ## What is not done (stated, not hidden)
 
 - The four step commands and `A`ttack (with its direction key) work in the world, villages, towns and castles, and monsters act after every command (`GameSession`, U2-E); the other 21 commands, the `CMD:` text, the status text, monsters and the step sounds are later milestones (U2-D rest, U2-E, U2-G). The world is not saved (the `Q`uit command is not ported).

@@ -1,6 +1,7 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
+using WorldDomination.Ultima.Two.Domain.FinalFight;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Domain.Spells;
@@ -47,6 +48,14 @@ public sealed class GameSession
     private bool _awaitingAttackDirection;
     private bool _awaitingSpellDigit;
     private bool _awaitingFireDirection;
+    private MinaxDeath? _ending;
+    private byte[][] _endingFrames = [];
+    private int _endingFrame;
+    private byte[]? _endingView;
+    private bool _endingScrolling;
+
+    // The host's frame is the smallest step of the ending: the original's per-pass time (stamping, redraw, sound 5ed7) is not modelled, only its delay_loop (EndingTiming).
+    private const double EndingStepFloorMicroseconds = 1_000_000.0 / 60;
 
     private const byte AttackKey = (byte)'A';
     private const byte CastKey = (byte)'C';
@@ -68,6 +77,7 @@ public sealed class GameSession
         Boot,
         World,
         Dead,
+        Ending,
         Message,
     }
 
@@ -216,6 +226,9 @@ public sealed class GameSession
                 case Stage.World:
                     RunWorld();
                     break;
+                case Stage.Ending:
+                    RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
                 default:
                     if (_keys.Read() is not null)
                     {
@@ -299,7 +312,14 @@ public sealed class GameSession
             var target = ToDirection(key.Value);
             if (target is not null && world.MapNumber <= LastTownMap)
             {
-                PlayerAttack.Attack(world, target.Value, _random);
+                var step = PlayerAttack.Attack(world, target.Value, _random);
+
+                // 2ccd: killing Minax calls 72a0, which never comes back to the turn (0a33); nothing else of the kill is done.
+                if (step.Events.Any(e => e.Kind == CombatEventKind.MinaxKilled))
+                {
+                    StartEnding(world);
+                    return;
+                }
             }
 
             FinishTurn(world);
@@ -409,6 +429,90 @@ public sealed class GameSession
         _worldText.Print(DeathLead + world.ToPlayerRecord().Name + IsDeadText);
     }
 
+    // 72a0-740a (docs/exe/ULTIMAII-finalfight.md). MinaxDeath.Run does the whole sequence at once; the host plays it back in the original's order: the death text, 64 redraws
+    // (a view snapshot per pass), then YOU FEEL A STRANGE FORCE! and the closing text, then the endless scroll, which accepted decision U2-F1 ends on a key (back to the title).
+    // The text starts from row 23 (the row draw_status_panel leaves the cursor on, as for the death text): its first CR scrolls the window. MAPX30 unreadable: WRONG DISK.
+    private void StartEnding(OverworldState world)
+    {
+        _endingView = SnapshotView(world);
+        var frames = new List<byte[]>();
+        _ending = MinaxDeath.Run(world, _random, () => frames.Add(SnapshotView(world)));
+        _endingFrames = [.. frames];
+        _endingFrame = 0;
+        _endingScrolling = false;
+        _budget = 0;
+        _stage = Stage.Ending;
+        _awaitingAttackDirection = false;
+        _worldText.SetCursor(MessageColumn, DeathRow);
+        _worldText.Print(MinaxDeath.DeathText);
+        _keys.Clear();
+    }
+
+    private static byte[] SnapshotView(OverworldState world)
+    {
+        var view = new byte[OverworldState.ViewColumns * OverworldState.ViewRows];
+        for (int row = 0; row < OverworldState.ViewRows; row++)
+        {
+            for (int column = 0; column < OverworldState.ViewColumns; column++)
+            {
+                view[(row * OverworldState.ViewColumns) + column] = world.ViewCell(column, row);
+            }
+        }
+
+        return view;
+    }
+
+    private void RunEnding(double microseconds)
+    {
+        var ending = _ending!;
+        _budget += microseconds;
+        while (!_endingScrolling && _endingFrame < _endingFrames.Length)
+        {
+            double pass = Math.Max(EndingStepFloorMicroseconds, EndingTiming.PassMicroseconds(_speed));
+            if (_budget < pass)
+            {
+                return;
+            }
+
+            _budget -= pass;
+            _endingView = _endingFrames[_endingFrame++];
+        }
+
+        if (!_endingScrolling)
+        {
+            if (ending.Fault is not null)
+            {
+                ShowFault(ending.Fault);
+                return;
+            }
+
+            _worldText.Print(MinaxDeath.StrangeForceText + MinaxDeath.ClosingText);
+            _endingScrolling = true;
+            _keys.Clear(); // A key pressed during the fight is not an answer to the closing text.
+            return;
+        }
+
+        if (_keys.Read() is not null)
+        {
+            RestartAtTitle();
+            return;
+        }
+
+        // The original scrolls for ever (no key test); decision U2-F1 stops it on a key. Until the first step the view still shows the last stamped picture (73e1 draws after the first step).
+        while (true)
+        {
+            double step = Math.Max(EndingStepFloorMicroseconds, EndingTiming.ScrollMicroseconds(_speed));
+            if (_budget < step)
+            {
+                return;
+            }
+
+            _budget -= step;
+            ending.ScrollStep();
+            _endingView = null;
+        }
+    }
+
     // 0a33-0c5f: the monsters act (maps 0-3), then the turn tail. The texts of the monster events are not shown yet (the wording is verified in docs/exe/ULTIMAII-combat.md; showing it is left to the host work).
     private void FinishTurn(OverworldState world)
     {
@@ -444,6 +548,8 @@ public sealed class GameSession
     private void RestartAtTitle()
     {
         _world = null;
+        _ending = null;
+        _endingView = null;
         _message = null;
         _stage = Stage.Boot;
         _budget = 0;
@@ -468,6 +574,7 @@ public sealed class GameSession
                 break;
             case Stage.World:
             case Stage.Dead:
+            case Stage.Ending:
                 DrawView();
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
@@ -503,7 +610,7 @@ public sealed class GameSession
         {
             for (int column = 0; column < OverworldState.ViewColumns; column++)
             {
-                byte value = world.ViewCell(column, row);
+                byte value = _stage == Stage.Ending && _endingView is { } shown ? shown[(row * OverworldState.ViewColumns) + column] : world.ViewCell(column, row);
                 if (value < 0x80)
                 {
                     // 4ac7 uses the byte as an offset into a table of words, so only even values are whole pointers. RefreshView yields (tile >> 1) and 0xfe, the avatar 0x78 + 2 * class and the view modes 0 and 4, all even; value >> 1 is then the table index.

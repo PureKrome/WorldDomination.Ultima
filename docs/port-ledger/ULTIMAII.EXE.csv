@@ -72,7 +72,7 @@ address,size,name,status,port,note
 1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Text SLEEP SPELL! (0f48) and SAVED BY IDOL! (0f70) verified"
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! verified
+1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,"Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! (plus a CR) verified in the EXE bytes. The death on the borrow (0c62) is reached through MonsterTurn.Run and GameSession.ShowDeath on maps 1-3; the strike text is not shown yet (it needs the command text window, later host work)"
 1000:0faa,35,blk_0faa,unreviewed,,
 1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
 1000:1012,1,blk_1012,unreviewed,,
@@ -215,7 +215,7 @@ address,size,name,status,port,note
 1000:29c4,3,blk_29c4,unreviewed,,
 1000:29d2,400,FUN_1000_29d2,unreviewed,,
 1000:2b65,42,FUN_1000_2b65,unreviewed,,
-1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) and the Minax-kill sequence 72a0 are not ported: see docs/exe/ULTIMAII-combat.md blockers
+1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) are not ported (docs/exe/ULTIMAII-combat.md blockers); the Minax-kill sequence 72a0 is ported (MinaxDeath) and run by GameSession
 1000:2b9b,70,blk_2b9b,unreviewed,,
 1000:2bbb,3,blk_2bbb,unreviewed,,
 1000:2bf8,408,blk_2bf8,unreviewed,,
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw) and silence; only the draw and the counters are kept, the tone is the host's."
 1000:7276,19,speaker_on_if_off,partial,SpaceFlight.SpeakerOff,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
 1000:7289,19,speaker_off_if_on,partial,SpaceFlight.Finish,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
-1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). The attack command reaches it at 2ccd when the killed kind is 0x40; PlayerAttack reports that as CombatEventKind.MinaxKilled. Open: the host call and screens (GameSession does not run it yet)."
+1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). Open: the tones (5ed7 per pass, 5fa6 at 7335 and 734c) and the real pass time (sound is later host work)."
 1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
