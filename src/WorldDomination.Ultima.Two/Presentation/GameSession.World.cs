@@ -15,7 +15,6 @@ public sealed partial class GameSession
     private const byte AttackKey = (byte)'A';
     private const byte EnterKey = (byte)'E';
     private const byte LaunchKey = (byte)'L';
-    private const byte SpaceIdleMode = 0x80;
     private const byte NegateKey = (byte)'N';
     private const byte TransactKey = (byte)'T';
     private const byte CastKey = (byte)'C';

@@ -75,6 +75,9 @@ public sealed class SpaceFlight
     /// <summary>The pass mode <c>[4c7]</c> of the frame being reported: 0 and 1, then 2 to 0x7e even, and 0x80 while idle.</summary>
     public byte Mode => _mode;
 
+    /// <summary>The loop the frame being reported belongs to; each has its own <c>delay_loop</c> after the pass.</summary>
+    public FlightLoop Loop { get; private set; }
+
     /// <summary>The number of star passes run so far (every frame the host would draw).</summary>
     public int Frames { get; private set; }
 
@@ -138,6 +141,7 @@ public sealed class SpaceFlight
     {
         if (Prompt != SpacePrompt.None)
         {
+            Loop = FlightLoop.Waiting;
             Frame();
         }
     }
@@ -290,6 +294,7 @@ public sealed class SpaceFlight
         Append(SpaceTexts.PrepareForHyperwarp);
         Prompt = SpacePrompt.None;
         Stars.ResetGenerator();
+        Loop = FlightLoop.Warp;
         do
         {
             Frame();
@@ -315,6 +320,7 @@ public sealed class SpaceFlight
     {
         Append(SpaceTexts.HyperwarpEngaged);
         _mode = 0;
+        Loop = FlightLoop.Engage;
         Stars.ResetGenerator();
         _sweep = SweepStart;
         _sweepStep = ushort.MaxValue;
@@ -334,6 +340,7 @@ public sealed class SpaceFlight
 
         _mode++;
         _blipCounter = 1;
+        Loop = FlightLoop.Accelerate;
         do
         {
             Frame();
