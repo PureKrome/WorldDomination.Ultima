@@ -1,7 +1,8 @@
 # ULTIMAII.EXE: the tower and dungeon engine (U2-E, #194)
 
-Status: **movement, traps, the monster turn, the torch and food are ported** in `WorldDomination.Ultima.Two.Domain.Dungeon` (`DungeonMove`, `DungeonTurn`, `DungeonState`),
-tested without the game files and not yet wired into `GameSession`. `D`/`K`, `I`, `X`, the attack and the spells are not ported; see [not done](#not-done).
+Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `I` and `X` are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
+`DungeonState`, `DungeonLevels`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into `GameSession`. The attack and the spells
+are not ported; see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
@@ -51,6 +52,21 @@ countdowns `[26a]`, `[26b]`, `[26c]` therefore do not move (`[26d]` moves only a
 
 The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn where it happens.
 
+## Level changes, `I` and `X`
+
+| Command | Address | Rule | Port |
+|---|---|---|---|
+| `D` | `334d-3388` | Maps 4 and 5 only and `[14] and 0x20`, else `-WHAT?` with a beep. In a dungeon the level goes up by 1 (`3381`); in a tower it goes down by 1 (`3823`) | `DungeonLevels.Descend` |
+| `K` | `37f1-3822` | Maps 4 and 5 and `[14] and 0x10`, else `-WHAT?` with **no** beep. A dungeon goes down by 1, a tower up by 1 | `DungeonLevels.Klimb` |
+| New level | `382a-3841` | `TO LEVEL ` and two decimal digits (`DAA`, `53b5`) | same |
+| Before level 0 | `3844-38ad` | Saved position `[5a]`, `[5b]`, the era's world map and monsters, then `PLAYER` is written, or on a planet (`[6d]` not 0) the parked rocket is stamped. The next turn is the world's | `StepRules.TryReturnToWorld` |
+| `I` | `3794-37da` | `IGNITE TORCH`; on maps 0-3 nothing else. With `[64]` = 0 `NONE OWNED!` and a beep; else one torch less and `[26] = 0x96`, also over a burning torch | `IgniteCommand` |
+| `X` | `44d4-4541` | `X-IT`; on foot ` WHAT?`. `[14]` must be 4, or 0 with the frigate `0x24`, else `-NOT HERE!`; the cell takes `[13] * 2` and `[13]` becomes `0x78 + 2 * class` | `XitCommand` |
+
+`X` leaves a vehicle, so inside a village, town, castle, tower or dungeon it always says `WHAT?`. The level has no upper bound in the original: `D` in a dungeon or `K` in a
+tower on level 15 would read past the map. The port refuses it ([D31](../bugs_and_differences.md)); in the shipped `MAP??4` and `MAP??5` files (read only) no level-15 cell
+leads further up.
+
 ## Supporting observations
 
 The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNED OUT!` with that step's view still drawn and `IT'S DARK!` on a black view after the next command,
@@ -58,13 +74,13 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 
 ## Not done
 
-- `D`escend and `K`limb (`334d`, `37f1`, `3381`, `3823`, `382a`, leaving through `3844`), `I`gnite (`3794`) and `X`it (`44d4`).
 - The attack branch `2e16-2f6c` and the spells `31e2-3309`.
 - `G`et in a tower or dungeon (`36c3-3781`) and `29d2`.
 - Host wiring: keys, the long wait that becomes `PASS`, texts, sounds, the screen clear of the trap, `MONSTERS` for the renderer.
 
 ## Unverified
 
+- The owner's recording shows `KLIMB-WHAT?`, `IGNITE TORCH` and `NONE OWNED!`; no level change, exit or `X` was seen.
 - No DOSBox run of the port. Trap, monster movement and the special strikes have not been seen in a recording.
 - A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that
   start (`TryStart` leaves the facing at 0 too). Whether such a record can be written is not established.

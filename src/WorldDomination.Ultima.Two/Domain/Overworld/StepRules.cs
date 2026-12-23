@@ -227,10 +227,20 @@ internal static class StepRules
 
     private static StepResult LeaveSubMap(OverworldState state)
     {
+        var fault = TryReturnToWorld(state);
+        return fault is null ? new StepResult(StepOutcome.LeftSubMap) : new StepResult(StepOutcome.Faulted, Fault: fault);
+    }
+
+    /// <summary>
+    /// Back to the era's world map at the saved position (<c>2423-2473</c>; the same code for a tower or dungeon at <c>3844-38ad</c>): loads the map and monsters, then
+    /// writes <c>PLAYER</c>, or on a planet stamps the parked rocket. On a fault nothing has changed.
+    /// </summary>
+    internal static OverworldFault? TryReturnToWorld(OverworldState state)
+    {
         var loadFault = OverworldState.TryLoad(state.Store, state.Family, state.Era, 0, out var maps);
         if (loadFault is not null)
         {
-            return new StepResult(StepOutcome.Faulted, Fault: loadFault);
+            return loadFault;
         }
 
         byte leftMap = state.MapNumber;
@@ -245,11 +255,11 @@ internal static class StepRules
             state.MapNumber = leftMap;
             state.Map = leftMapData;
             state.Monsters = leftMonsters;
-            return new StepResult(StepOutcome.Faulted, Fault: fault);
+            return fault;
         }
 
         state.X = state.PlayerBytes[PlayerOffsets.SavedX];
         state.Y = state.PlayerBytes[PlayerOffsets.SavedY];
-        return new StepResult(StepOutcome.LeftSubMap);
+        return null;
     }
 }
