@@ -74,8 +74,11 @@ internal static class MapEntry
         else
         {
             state.DungeonLevel = 0;
-            state.DungeonVariable3 = 0;
-            state.DungeonVariable2 = 1;
+            state.FacingY = 0;
+            state.FacingX = 1;
+
+            // 09f7: E is not a step command, so [26] is 0 when it runs; in a tower or dungeon that byte is the torch light, so it is dark on entry.
+            state.StepToggle = 0;
             state.X = DungeonStart;
             state.Y = DungeonStart;
         }

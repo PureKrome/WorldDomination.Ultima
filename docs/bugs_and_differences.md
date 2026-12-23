@@ -46,6 +46,9 @@ or **port decision**.
 | 19 | ULTIMAII | `4309-430e`, `4326-4334` `cmd_U_unlock` (track B) | **Class: port decision, no faithful option (owner 2026-12-22).** After the direction `U` tests only the east-west step `[19]` and builds the target from `[0] + [19]` and `[1]`, ignoring `[1a]`, so a door north or south is never found (`NO DOOR THERE!`). The port always uses both steps: the target is the cell in the chosen direction, so doors open north, south, east and west. | No | Differs from the original on purpose; `UnlockTests` open a door in all four directions |
 | 20 | ULTIMAII | `3683`, `36b9`, `3d61`, `3ff0`, `401a`, `4046` found, stolen and given counts (track B) | **Class: port decision, no faithful option (owner 2026-12-22).** The original adds 1 with `CLC; ADC AL,1; DAA` and drops the carry, so a weapon, armour or food count of 99 wraps to 00 when `G` picks one up, `S` steals one or `O` is given one. The port never wraps: the count stops at 99 (`FoundCounter`). Rows 16 and 18 are unchanged. | No | Differs from the original on purpose; `GetTests`, `StealTests`, `OfferTests` assert the cap |
 | 21 | ULTIMAII | `3d8f-3da8` `O)ffer` attribute gift (track B) | **Class: port decision, no faithful option (owner 2026-12-22).** The original adds four times the digit to an attribute with four `ADC AL,[27]; DAA` steps; each step's carry goes into the next `ADC`, so a decimal carry adds a stray +1, and the last carry is dropped, so a high attribute wraps (96 plus 5 four times gives 17). The port uses plain math: decode the BCD stat, add 4 x digit, cap at 99 and encode it back (90 + 5 gives 99, 75 + 5 gives 95). The player record keeps its BCD bytes. | No | Differs from the original on purpose; `OfferTests` |
+| 22 | ULTIMAII | `1371-1382` tower and dungeon monster hit (U2-E, #194) | **Class: bug, faithful default + fix setting** (`OriginalBugs.FixDungeonDamageSum`). The damage is `(random and 0x77) + (level * 4 and 0x77)`, two bytes of decimal digits added with `ADC` and no `DAA`, then subtracted from the decimal hit points with `SBB`/`DAS`. The sum can hold a digit above 9 (level 5: `0x77 + 0x14 = 0x8b`), which changes the amount taken and can leave hit points with digits above 9. With the fix on the two parts are added as decimals. That this is what was meant is an inference from the masks and the decimal hit points | No | Kept by default; fix setting (`DungeonTurnTests`); on the host settings screen (F1) and as `fixDungeonDamageSum` in `settings.json` |
+| 23 | ULTIMAII | `147f-152b` tower and dungeon spawn (U2-E, #194) | **Class: bug, faithful default + fix setting** (`OriginalBugs.FixDungeonSpawnOnPlayer`, owner 2026-12-24). The spawn tests only that the cell is 0, not that the player stands there. A monster that appears on the player's cell has no step towards the player and never strikes while the player stays. With the fix on, such a try ends like one on an occupied cell | No | Kept by default; fix setting (`DungeonTurnTests`); on the host settings screen (F1) and as `fixDungeonSpawnOnPlayer` in `settings.json` |
+| 24 | ULTIMAII | `115e-12d8` the tower and dungeon turn (U2-E, #194) | **Class: bug, faithful default + fix setting** (`OriginalBugs.FixDungeonFrozenTimers`, owner 2026-12-24). The loop returns to `086f` and never reaches the countdowns at `0c33-0c5b`, so paralysis (`[26b]`, `[26c]`) and negate time (`[26a]`) do not run down until the player is outside. With the fix on each loses 1 after every tower or dungeon turn. The fix only counts them down: it adds no test of `[26a]` or `[26b]` to the dungeon loop or movement | No | Kept by default; fix setting (`DungeonTurnTests`); on the host settings screen (F1) and as `fixDungeonFrozenTimers` in `settings.json` |
 ## 4. Out-of-grid write in dungeon block placement: refuted
 
 Claimed in the dungeon-navigation PR (#35): the lowest roll of the 16-entry block table indexes one word before
@@ -68,6 +71,12 @@ read before their start, so there is no out-of-grid write. The port's `index < 0
 2. State whether it can crash, hang, or corrupt state or a save.
 3. Record the port's handling and link the test or commit.
 4. If the port deviates from DOS, mark it `review:human`.
+
+## Port corrections
+
+Errors in the port, not in the original, and not differences: the port now does what DOS does.
+
+- `3c28` `N)egate time` (PR #233): the port set the attack block `[26c]`; the EXE sets the negate-time timer `[26a]`, which stops monster moves. Fixed.
 
 ## Deliberate port differences
 

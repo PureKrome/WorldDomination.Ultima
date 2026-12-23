@@ -19,6 +19,9 @@ public sealed class WorldMap
 
     private WorldMap(byte[] tiles) => _tiles = tiles;
 
+    /// <summary>The live map bytes (<c>DS:1800</c>), shared with the tower and dungeon cell view, which writes monster numbers into them.</summary>
+    internal byte[] Cells => _tiles;
+
     /// <summary>A map of zeros.</summary>
     public static WorldMap Empty => new(new byte[Size]);
 

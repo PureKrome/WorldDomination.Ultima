@@ -39,6 +39,9 @@ public static class CommandTiming
     /// <summary>The rounds after a TLK line (<c>4211</c>).</summary>
     public const int TalkPauseRounds = 3;
 
+    /// <summary>The <c>delay_loop</c> table byte offset of each of those rounds (<c>421a</c>).</summary>
+    public const int TalkPauseDelayOffset = 4;
+
     /// <summary>One star pass without its waits (<c>6b3e-6c75</c>): 64 stars of about 125 instructions.</summary>
     public const int StarPassInstructions = 64 * 125;
 
@@ -75,7 +78,7 @@ public static class CommandTiming
     public static double TalkPauseMicroseconds(GameSpeed speed)
     {
         ArgumentNullException.ThrowIfNull(speed);
-        long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(4));
+        long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(TalkPauseDelayOffset));
         return TalkPauseRounds * round * BootTiming.InstructionMicroseconds;
     }
 
