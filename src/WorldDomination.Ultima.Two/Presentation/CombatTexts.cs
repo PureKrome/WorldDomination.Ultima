@@ -36,6 +36,11 @@ public static class CombatTexts
 
     private const string Hit = "--HIT!!!";
 
+    // The monster tiles with a special attack of their own (0e70); any other special puts the player to sleep.
+    private const byte LegsAttackTile = 0x34;
+    private const byte ArmsAttackTile = 0x38;
+    private const byte MissileAttackTile = 0xf8;
+
     private static string Shared(CombatEvent e) => e.Kind switch
     {
         CombatEventKind.MinaxDisplaced => "\nSHE'S GONE!!!",
@@ -51,16 +56,16 @@ public static class CombatTexts
 
     private static string SpecialAttack(byte tile) => tile switch
     {
-        0x34 => "LEGS PARALIZED!\n",
-        0x38 => "ARMS PARALIZED!\n",
-        0xf8 => "MAGIC MISSILE!\n",
+        LegsAttackTile => "LEGS PARALIZED!\n",
+        ArmsAttackTile => "ARMS PARALIZED!\n",
+        MissileAttackTile => "MAGIC MISSILE!\n",
         _ => "SLEEP SPELL!\n"
     };
 
     private static string Saved(byte tile) => tile switch
     {
-        0x34 => "SAVED BY MAGICAL BOOTS!\n",
-        0x38 => "SAVED BY MAGICAL CLOAK\n",
+        LegsAttackTile => "SAVED BY MAGICAL BOOTS!\n",
+        ArmsAttackTile => "SAVED BY MAGICAL CLOAK\n",
         _ => "SAVED BY IDOL!\n"
     };
 }

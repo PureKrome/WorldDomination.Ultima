@@ -307,6 +307,7 @@ public sealed partial class GameSession
         _budget = 0;
         _stage = Stage.Ending;
         _prompt = null;
+        _worldText.Width = TextScreen.Columns; // 72a1: [31] = 0x28, so the status panel scrolls away with the text.
         _worldText.Print(MinaxDeath.DeathText);
         _keys.Clear();
     }

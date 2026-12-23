@@ -429,6 +429,7 @@ public sealed partial class GameSessionTests
         world.Map.TileAt(5, 5).ShouldBe((byte)0x30);
         InkIn(session, 0, 23).ShouldBeTrue();
         InkIn(session, 0, 20).ShouldBeTrue();
+        Status(session).ShouldAllBe(row => row.Length == 0); // The 40-column scroll took the status panel with it.
     }
 
     [Fact]
