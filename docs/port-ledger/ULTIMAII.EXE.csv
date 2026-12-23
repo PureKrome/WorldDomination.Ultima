@@ -1,38 +1,38 @@
 address,size,name,status,port,note
 1000:0100,62,start,partial,BootSession.BootSession,"Ported: speed reset (06ac, 06ed), demo flag 0, text mode, intro. Not ported: the BIOS tick seed bytes [23f]-[244]; the port picks its own RNG seed with the RNG port (U2-D)"
 1000:013e,16,intro_pages,ported,BootSession.Step,"Intro pages 1-3 and the five hold rounds (BootScript.IntroOrigin, IntroPartTwo, IntroPicture); ESC and the demo-flag loop"
-1000:0155,12,blk_0155,unreviewed,,
-1000:0172,30,blk_0172,unreviewed,,
-1000:0198,12,blk_0198,unreviewed,,
-1000:01bb,12,blk_01bb,unreviewed,,
-1000:01e1,12,blk_01e1,unreviewed,,
-1000:01fd,68,blk_01fd,unreviewed,,
+1000:0155,12,blk_0155,ported,BootScript.IntroOrigin,"Cursor and text setup of intro page 1"
+1000:0172,30,blk_0172,ported,BootSession.Step,"Wait and ESC poll after intro page 1"
+1000:0198,12,blk_0198,ported,BootScript.IntroPartTwo,"Cursor and text setup of intro page 2"
+1000:01bb,12,blk_01bb,ported,BootScript.IntroPartTwo,"Cursor and text setup of intro page 2"
+1000:01e1,12,blk_01e1,ported,BootScript.IntroPartTwo,"Cursor and text setup of intro page 2"
+1000:01fd,68,blk_01fd,ported,BootSession.Step,"Wait after page 2, PICDRA, the hold rounds and the demo-flag branch"
 1000:0242,17,title_screen,ported,BootSession.Step,"Title screen text (BootScript.Title) and the D, P, C keys; any other key redraws"
-1000:025d,13,blk_025d,unreviewed,,
-1000:0272,13,blk_0272,unreviewed,,
-1000:0287,13,blk_0287,unreviewed,,
-1000:02a0,13,blk_02a0,unreviewed,,
-1000:02cb,13,blk_02cb,unreviewed,,
-1000:02e3,13,blk_02e3,unreviewed,,
-1000:02f7,13,blk_02f7,unreviewed,,
-1000:031e,13,blk_031e,unreviewed,,
-1000:034a,13,blk_034a,unreviewed,,
-1000:0374,13,blk_0374,unreviewed,,
-1000:0389,37,blk_0389,unreviewed,,
+1000:025d,13,blk_025d,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0272,13,blk_0272,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0287,13,blk_0287,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02a0,13,blk_02a0,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02cb,13,blk_02cb,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02e3,13,blk_02e3,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02f7,13,blk_02f7,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:031e,13,blk_031e,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:034a,13,blk_034a,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0374,13,blk_0374,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0389,37,blk_0389,ported,BootSession.Step,"Title key loop: echo, D, P and C; any other key redraws"
 1000:03af,41,demo_start,ported,BootSession.Step,"Demo: five scenes (BootScript.DemoScenes), PICCAS (04a8-0518) is dead code and is not ported"
-1000:03f9,13,blk_03f9,unreviewed,,
-1000:0429,41,blk_0429,unreviewed,,
-1000:0478,13,blk_0478,unreviewed,,
-1000:04a3,5,blk_04a3,unreviewed,,
-1000:04a8,39,dead_demo_piccas,unreviewed,,
-1000:04f1,13,blk_04f1,unreviewed,,
-1000:0516,41,blk_0516,unreviewed,,
-1000:0565,13,blk_0565,unreviewed,,
-1000:0593,41,blk_0593,unreviewed,,
-1000:05df,13,blk_05df,unreviewed,,
-1000:0611,41,blk_0611,unreviewed,,
-1000:065f,13,blk_065f,unreviewed,,
-1000:0682,6,blk_0682,unreviewed,,
+1000:03f9,13,blk_03f9,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0429,41,blk_0429,ported,BootSession.Step,"Wait after a scene (068f), clear, load the next demo picture and set up its first caption"
+1000:0478,13,blk_0478,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:04a3,5,blk_04a3,ported,BootSession.Step,"Wait after scene 2, then JMP 0519 over the dead PICCAS scene"
+1000:04a8,39,dead_demo_piccas,unused,,"Dead PICCAS demo scene, jumped over by 04a6; no PICCAS file ships"
+1000:04f1,13,blk_04f1,unused,,"Inside the dead PICCAS demo scene (04a8-0518)"
+1000:0516,41,blk_0516,ported,BootSession.Step,"0516-0518 belong to the dead scene; from 0519 (the JMP target) it loads PICDNG, demo scene 3"
+1000:0565,13,blk_0565,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0593,41,blk_0593,ported,BootSession.Step,"Wait after a scene (068f), clear, load the next demo picture and set up its first caption"
+1000:05df,13,blk_05df,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0611,41,blk_0611,ported,BootSession.Step,"Wait after a scene (068f), clear, load the next demo picture and set up its first caption"
+1000:065f,13,blk_065f,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0682,6,blk_0682,ported,BootSession.Step,"Wait after scene 5, then JMP 013e (the intro again)"
 1000:0688,7,wait_intro,ported,BootSession.Step,"0x6000 rounds (BootScript.IntroWaitRounds); round length in BootTiming (D13, cycles=500)"
 1000:068f,7,wait_demo,ported,BootSession.Step,0xa000 rounds (BootScript.DemoWaitRounds); round length in BootTiming (D13)
 1000:0696,22,wait_or_escape,ported,BootSession.Step,One round: delay index 0xa then one key poll; ESC goes to the title
@@ -177,7 +177,7 @@ address,size,name,status,port,note
 1000:23c7,5,blk_23c7,unreviewed,,
 1000:23d4,5,blk_23d4,unreviewed,,
 1000:23e1,5,blk_23e1,unreviewed,,
-1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1"
+1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1. The same search is used by ShipFire and PlayerAttack (PlayerAttack.FindSlot)"
 1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
 1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
 1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe and the 523e visual are not; the sound 5ef2 is StepEffects.
@@ -216,9 +216,9 @@ address,size,name,status,port,note
 1000:29d2,400,FUN_1000_29d2,todo,,"Map drawing used by V (clear screen, then the 64 x 64 map, table-driven); not decoded, host drawing"
 1000:2b65,42,FUN_1000_2b65,unreviewed,,
 1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) are not ported (docs/exe/ULTIMAII-combat.md blockers); the Minax-kill sequence 72a0 is ported (MinaxDeath) and run by GameSession
-1000:2b9b,70,blk_2b9b,unreviewed,,
+1000:2b9b,70,blk_2b9b,ported,PlayerAttack.Attack,"After ATTACK--: the block timer, direction and target; the texts are the host's"
 1000:2bbb,3,blk_2bbb,unreviewed,,
-1000:2bf8,408,blk_2bf8,unreviewed,,
+1000:2bf8,408,blk_2bf8,ported,PlayerAttack.Attack,"Hit: damage (2bfb-2c0e), then from 2c19 the health test, Minax's jump and the kill (PlayerAttack.Resolve, shared with ShipFire: 3619 jumps to 2c19). Texts, tone (5fa6 at 2c3b) and flashes are the host's"
 1000:2ca1,3,blk_2ca1,unreviewed,,
 1000:2db4,37,blk_2db4,unreviewed,,
 1000:2de1,40,blk_2de1,unreviewed,,
@@ -247,7 +247,7 @@ address,size,name,status,port,note
 1000:30f1,3,blk_30f1,ported,BoardCommand.Run,Without the ankh: the metallic voice text and the beep
 1000:310b,3,cmd_C_cast,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects after 31e2 act only on maps 4 and 5 and are not ported (dungeon engine, #219)"
 1000:3114,2,blk_3114,unreviewed,,
-1000:3153,261,FUN_1000_3153,unreviewed,,
+1000:3153,261,FUN_1000_3153,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects from 31e2 (maps 4 and 5) are not ported (dungeon engine, #194)"
 1000:317f,6,blk_317f,unreviewed,,
 1000:31aa,6,blk_31aa,unreviewed,,
 1000:31dc,6,blk_31dc,unreviewed,,
@@ -262,7 +262,7 @@ address,size,name,status,port,note
 1000:3358,31,blk_3358,unreviewed,,
 1000:336d,3,blk_336d,unreviewed,,
 1000:3381,8,FUN_1000_3381,unreviewed,,
-1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome."
+1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. Not wired to a key in GameSession yet."
 1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
 1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.
 1000:33c0,3,blk_33c0,ported,MapEntry.Enter,EnterOutcome.NotOnFoot.
@@ -316,7 +316,7 @@ address,size,name,status,port,note
 1000:3823,10,FUN_1000_3823,unreviewed,,
 1000:3838,12,blk_3838,unreviewed,,
 1000:3844,108,FUN_1000_3844,unreviewed,,
-1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet."
+1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet (#227). Not wired to a key in GameSession yet."
 1000:38cf,3,blk_38cf,unreviewed,,
 1000:38e4,13,blk_38e4,unreviewed,,
 1000:3920,3,blk_3920,unreviewed,,
@@ -341,7 +341,7 @@ address,size,name,status,port,note
 1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac); the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
-1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves.
+1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,"Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves. Not wired to a key in GameSession yet."
 1000:3bdd,25,blk_3bdd,unreviewed,,
 1000:3c01,3,blk_3c01,unreviewed,,
 1000:3c26,8,blk_3c26,unreviewed,,
@@ -379,7 +379,7 @@ address,size,name,status,port,note
 1000:400b,25,blk_400b,ported,StealCommand.Run,STEAL ARMOUR!: armour (random and 3) + 1 gets one (bugs row 20)
 1000:4024,4,print_inline_text,ported,StealCommand.Run,STEAL WEAPONS!
 1000:4037,25,blk_4037,ported,StealCommand.Run,Weapon (random and 7) + 1 gets one (bugs row 20)
-1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/exe/ULTIMAII-talk.md)"
+1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/exe/ULTIMAII-talk.md). Not wired to a key in GameSession yet."
 1000:405d,153,blk_405d,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40a6,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40bd,3,blk_40bd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
@@ -480,27 +480,27 @@ address,size,name,status,port,note
 1000:53df,20,FUN_1000_53df,ported,TextScreen.NumberAttribute,"[23e] = 0x70 while [478] is 0, which text_mode (4a34) always leaves it"
 1000:53f4,4,FUN_1000_53f4,unreviewed,,
 1000:5400,68,create_character,ported,BootSession.Step,"C: read PLAYER, refuse a filled record (BootPhase.NotABlank), start the form"
-1000:5477,18,blk_5477,unreviewed,,
-1000:5495,3,blk_5495,unreviewed,,
+1000:5477,18,blk_5477,ported,BootScript.PlayerDisk,"Cursor setup of the PLAYER DISK refusal line"
+1000:5495,3,blk_5495,ported,BootSession.Step,"JMP 5a64 (the hang); always fixed: the title on a key (bugs row 12)"
 1000:5498,6,character_generation,ported,CharacterGeneration.Step,Whole PLAYER GENERATION form and the record written at 59ff; bugs rows 8 and 9 kept by default with OriginalBugs switches
-1000:54bc,3,blk_54bc,unreviewed,,
-1000:54e3,17,blk_54e3,unreviewed,,
-1000:56af,179,blk_56af,unreviewed,,
-1000:5760,32,blk_5760,unreviewed,,
-1000:578f,82,blk_578f,unreviewed,,
-1000:57cf,33,blk_57cf,unreviewed,,
-1000:57fb,32,blk_57fb,unreviewed,,
-1000:5829,32,blk_5829,unreviewed,,
-1000:585b,91,blk_585b,unreviewed,,
-1000:58a6,33,blk_58a6,unreviewed,,
-1000:58d5,32,blk_58d5,unreviewed,,
-1000:5904,32,blk_5904,unreviewed,,
-1000:5935,57,blk_5935,unreviewed,,
-1000:597e,160,blk_597e,unreviewed,,
-1000:5a59,11,blk_5a59,unreviewed,,
+1000:54bc,3,blk_54bc,ported,CharacterGeneration.Step,"Prints the POINTS LEFT TO DISTRIBUTE label"
+1000:54e3,17,blk_54e3,ported,CharacterGeneration.Step,"Sets and prints the 90 points (BCD)"
+1000:56af,179,blk_56af,ported,CharacterGeneration.Step,"After the form text: the six stat entries and the sex key"
+1000:5760,32,blk_5760,ported,CharacterGeneration.Step,"Male: Strength bonus"
+1000:578f,82,blk_578f,ported,CharacterGeneration.Step,"Female: Charisma bonus, then the race key"
+1000:57cf,33,blk_57cf,ported,CharacterGeneration.Step,"Human: Intelligence bonus"
+1000:57fb,32,blk_57fb,ported,CharacterGeneration.Step,"Elf: Agility bonus"
+1000:5829,32,blk_5829,ported,CharacterGeneration.Step,"Dwarf: Strength bonus"
+1000:585b,91,blk_585b,ported,CharacterGeneration.Step,"Hobbit: Wisdom bonus, the race byte minus 1 and the type key (bugs row 8)"
+1000:58a6,33,blk_58a6,ported,CharacterGeneration.Step,"Fighter: Strength bonus"
+1000:58d5,32,blk_58d5,ported,CharacterGeneration.Step,"Cleric: Wisdom bonus"
+1000:5904,32,blk_5904,ported,CharacterGeneration.Step,"Wizard: Intelligence bonus"
+1000:5935,57,blk_5935,ported,CharacterGeneration.Step,"Thief: Agility bonus, then the name field"
+1000:597e,160,blk_597e,ported,CharacterGeneration.Step,"Name entry (bugs row 9), the Y/N confirmation and the record written at 59ff"
+1000:5a59,11,blk_5a59,ported,BootSession.Step,"5a59-5a60 are dead floppy code (5a1c jumps over them); 5a61 is CALL 0100, the restart after saving"
 1000:5a64,2,hang_forever,ported,BootPhase.NotABlank,"The original hangs here; always fixed: the message, then the title on a key, never a write (bugs row 12, U2-01)"
 1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
-1000:5a9d,4,blk_5a9d,unreviewed,,
+1000:5a9d,4,blk_5a9d,ported,CharacterGeneration.Step,"POP AX and JMP 5498: a refused stat restarts the form"
 1000:5ab1,469,FUN_1000_5ab1,partial,OverworldState.RefreshView,The 20 x 10 view values and the five cells [14]-[18] (wrap path and the outside-cell path). The pixel drawing and the bit-7 skip flags (screen cache) are not modelled.
 1000:5c95,29,beep,ported,SpeakerRoutines.Beep,"Divisor 0x500 for 0x4000 length passes after the [54d] test. Model only: the timeline is the Domain's, the audio is the host's (ISpeakerSink, no backend). See docs/exe/ULTIMAII-sound.md."
 1000:5cb2,32,speaker_start,ported,SpeakerRoutines (private Start),"PIT mode 3, the divisor, the port 61h save and the gate on, 16 instructions (model; the 61h save is assumed to hold the speaker off)."
