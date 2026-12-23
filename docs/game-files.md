@@ -208,15 +208,15 @@ Neither OS has been run yet; the checklist is in [m2-spike.md](m2-spike.md#left-
 
 ## Ultima II (U2-B)
 
-`WorldDomination.Ultima.Two.Application` has no window yet (gameplay starts at U2-C); it only offers `--check`, `--game-dir` and `--save-dir`. Evidence for
-every name and size below is in `docs/exe/ULTIMAII.EXE.md` ("Files: DOS FCB calls") on the U2-A branch.
+`WorldDomination.Ultima.Two.Application` opens the game window ([u2-host.md](u2-host.md)) and offers `--check`, `--game-dir` and `--save-dir`. Evidence for
+every name and size below is in [exe/ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md#files-dos-fcb-calls).
 
 - **Game folder:** the player's Ultima II install, default `<ProgramFilesX86>\Steam\steamapps\common\Ultima II` (Linux and macOS as for Ultima I). It is never written to.
 - **Proof of purchase:** `ULTIMAII.EXE` must exist (presence only).
 - **Checked files** (too short when under the byte count the game reads; the shipped extra tail is accepted): `PICDRA`, `PICOUT`, `PICTWN`, `PICDNG`, `PICSPA`, `PICMIN` (0x4000 each),
   `PLAYER` (0x100; 0x180 on disk) and `MONSTERS` (0x800).
-- **Not checked yet (blocker):** the `MAPX##`, `MAPG##`, `MONX##`, `MONG##`, `TLKX##` and `TLKG##` families. The EXE builds those names from digits at run time and the
-  evidence records the pattern, not which names exist, so the list is left out rather than guessed.
+- **Not checked by `--check`:** the `MAPX##`, `MAPG##`, `MONX##`, `MONG##`, `TLKX##` and `TLKG##` families. The EXE builds those names from digits at run time (the pattern is in
+  [formats.md](formats.md#map-files-mapx-monx-tlkx-and-the-g-planet-family)) and the game loads them as needed, but the evidence does not list which names must exist, so no list is guessed.
 - **`--check`** prints the same JSON shape as Ultima I with `"game": "ultima2"` (exit 0 ready, 1 not ready, 2 bad arguments).
 - **Settings:** `<root>/world-domination.ultima/ultima2/settings.json` with `gameDirectory` and `video` (only `cga` is accepted; see the open adapter question in the U2 tracker).
 - **Saves:** the per-user local data folder under `WorldDomination.Ultima/Two/Saves` (`SaveLocation`; a future sidecar is `PLAYER.json` beside `PLAYER`; U2-02). The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched.

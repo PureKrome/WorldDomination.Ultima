@@ -79,7 +79,7 @@ Other callers: `5c95` from `0a30` (the end of a refused command), `12ca`, `13cf`
 
 At a slower game speed `[58c]` grows (entry 6 of the table: `(speed - 0x68a) x 3 / 0x68a`) and every count costs more, so the tones lengthen with it.
 The ending (`72df`) therefore spends about 0.25 s of busy time on the tone in each of its 64 passes (about 16 s in all) on top of the stamping and the redraw;
-the port's pass time (proposed decision U2-G1) does not include it yet.
+the port's pass time (accepted decision U2-G1) does not include it yet.
 
 ## Not modelled, and why
 
