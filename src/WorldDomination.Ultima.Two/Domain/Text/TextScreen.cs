@@ -48,6 +48,12 @@ public sealed class TextScreen
     /// <summary>The cursor row, <c>[2f]</c>.</summary>
     public int Row { get; set; }
 
+    /// <summary>
+    /// The window width <c>[31]</c>: the last column a character may be written to before the cursor wraps, and the right edge of the scrolled window (<c>502c</c>).
+    /// <c>text_mode</c> sets <c>0x28</c>; <c>draw_status_panel</c> sets <c>0x1d</c> (<c>5196</c>), so the status text to the right does not scroll.
+    /// </summary>
+    public int Width { get; set; } = Columns;
+
     /// <summary>The colour of the next character, <c>[23e]</c>.</summary>
     public byte Attribute { get; set; } = WhiteAttribute;
 
@@ -58,6 +64,7 @@ public sealed class TextScreen
         Array.Clear(_attributes);
         Column = 0;
         Row = 0;
+        Width = Columns;
         Attribute = WhiteAttribute;
     }
 
@@ -109,7 +116,7 @@ public sealed class TextScreen
         {
             Write(masked);
             Column++;
-            if (Columns < Column)
+            if (Width < Column)
             {
                 Column = LeftMargin;
                 LineDown();
@@ -164,14 +171,16 @@ public sealed class TextScreen
             return;
         }
 
+        // INT 10h AH=6 with DL = [31]: only columns 0 to [31] move.
+        int scrolled = Math.Min(Width + 1, Columns);
         for (int row = ScrollTopRow; row < ScrollBottomRow; row++)
         {
-            Array.Copy(_characters, (row + 1) * Columns, _characters, row * Columns, Columns);
-            Array.Copy(_attributes, (row + 1) * Columns, _attributes, row * Columns, Columns);
+            Array.Copy(_characters, (row + 1) * Columns, _characters, row * Columns, scrolled);
+            Array.Copy(_attributes, (row + 1) * Columns, _attributes, row * Columns, scrolled);
         }
 
-        Array.Clear(_characters, ScrollBottomRow * Columns, Columns);
-        Array.Clear(_attributes, ScrollBottomRow * Columns, Columns);
+        Array.Clear(_characters, ScrollBottomRow * Columns, scrolled);
+        Array.Clear(_attributes, ScrollBottomRow * Columns, scrolled);
         Row = ScrollBottomRow;
     }
 }
