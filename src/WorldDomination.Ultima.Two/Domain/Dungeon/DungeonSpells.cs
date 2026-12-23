@@ -128,7 +128,8 @@ public static class DungeonSpells
         return slot == 0 ? Failed() : new DungeonSpellResult(DungeonSpellOutcome.MonsterKilled, DungeonMonsters.Kill(state, slot, random));
     }
 
-    // 32ad-32cf: the damage is twice the byte [56] plus 0x1e and the carry of the doubling, in plain bytes.
+    // 32ad-32cf: the damage is twice the byte [56] plus 0x1e and the carry of the doubling, in plain bytes. CMC at 32c0 (no STC before it) turns the carry of that ADC
+    // into the borrow of the SBB, so the monster loses one more point unless the ADC carried.
     private static DungeonSpellResult Missile(OverworldState state, IRandomByte random)
     {
         int slot = FindAhead(state);
@@ -138,14 +139,15 @@ public static class DungeonSpells
         }
 
         int doubled = state.PlayerBytes[ExperienceOffset] * 2;
-        byte damage = (byte)(doubled + MissileBase + (doubled >> 8));
+        int sum = (byte)doubled + MissileBase + (doubled >> 8);
+        int taken = (byte)sum + (sum > byte.MaxValue ? 0 : 1);
         byte health = state.Monsters[DungeonMonsters.Health, slot];
-        if (health < damage)
+        if (health < taken)
         {
             return new DungeonSpellResult(DungeonSpellOutcome.MonsterKilled, DungeonMonsters.Kill(state, slot, random));
         }
 
-        state.Monsters[DungeonMonsters.Health, slot] = (byte)(health - damage);
+        state.Monsters[DungeonMonsters.Health, slot] = (byte)(health - taken);
         return new DungeonSpellResult(DungeonSpellOutcome.MonsterHit);
     }
 

@@ -80,7 +80,8 @@ the paralysis countdown `[26c]`. Port: `DungeonAttack`.
 
 1. A cell whose low three bits are 0 is `MISS`. Otherwise the slots are searched from 31 down for the cell's `x`, `y` and level.
 2. After a mismatch the search goes on only while the byte it last compared is not 0 (`OR AL,AL`, `2e76`), so a slot with a 0 there ends it with `MISS`. This has no visible effect
-   in play: the spawn has written an odd `x` and `y` into every slot from 31 to 1 before the player can act. A search past slot 0 would read outside the block; the port stops
+   in play: the spawn has written an odd `x` and `y` into every slot from 31 to 1 before the player can act, and no monster can walk into row or column 0 (all wall in the shipped
+   `MAP??4` and `MAP??5` files). Below slot 0 the index wraps to 255, outside the block; the port stops
    ([D34](../bugs_and_differences.md)).
 3. Found: a random byte halved must be below the agility `[4c]`, else `MISS`. Then `HIT!`, and the damage is the world map's, `((weapon * 8 + strength) and 0xff) / 4`.
 4. A monster with less health than the damage dies (`2ed1`): health, number and level are cleared (`x`, `y` stay), the cell keeps its high nibble, then `KILLED--GOLD+` with
@@ -98,7 +99,7 @@ the paralysis countdown `[26c]`. Port: `DungeonAttack`.
 | 4 | `3272` | The cell ahead (`and 0x0f`), not in row or column 0: a cell with bit 7 (wall, door, hidden door) becomes empty; any other fails |
 | 5 | `32a2` | Leaves to the world (`3844`) |
 | 6 | `32a5` | A random byte with bit 7 set fails; otherwise as spell 9 |
-| 7 | `32ad` | Monster ahead: damage is twice the byte `[56]` plus `0x1e` and the carry, in plain bytes. It prints nothing when the monster lives; a borrow kills as above |
+| 7 | `32ad` | Monster ahead: the damage byte is twice the byte `[56]` plus `0x1e` and the carry of the doubling. The `CMC` at `32c0` has no `STC` before it, so the `SBB` borrows 1 more unless that `ADC` carried: the monster usually loses damage + 1. It prints nothing when the monster lives; a borrow kills as above |
 | 8 | `32d2` | One try at a random odd column and row of the level: moves there if the cell is empty |
 | 9 | `3301` | Kills the monster ahead (`330c`: slots 31 to 1) |
 

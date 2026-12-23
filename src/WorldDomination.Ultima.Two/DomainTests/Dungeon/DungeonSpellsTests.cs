@@ -214,9 +214,13 @@ public sealed class DungeonSpellsTests
     }
 
     [Theory]
-    [InlineData(0x01, 0x40, 0x20)]
-    [InlineData(0x90, 0x40, 0x01)]
-    public void Missile_TakesTwiceTheExperienceByteAndThirtyWithTheCarry(int experience, int health, int left)
+    // The last ADC carries only for 0x75: there the damage is 8. Otherwise one more point than the damage byte is taken.
+    [InlineData(0x01, 0x40, 0x1f)]
+    [InlineData(0x90, 0x40, 0x00)]
+    [InlineData(0x75, 0x40, 0x38)]
+    [InlineData(0x75, 0x08, 0x00)]
+    [InlineData(0x00, 0x1f, 0x00)]
+    public void Missile_TakesTwiceTheExperienceByteAndThirtyWithTheCarries(int experience, int health, int left)
     {
         // Arrange.
         var world = Ready(new DungeonWorld(), 7).Monster(1, 6, 5, 3, (byte)health);
@@ -230,11 +234,15 @@ public sealed class DungeonSpellsTests
         world.State.Monsters[2, 1].ShouldBe((byte)left);
     }
 
-    [Fact]
-    public void Missile_MoreThanTheHealth_Kills()
+    [Theory]
+    [InlineData(0x00, 0x1e)]
+    [InlineData(0x00, 0x1d)]
+    [InlineData(0x75, 0x07)]
+    public void Missile_MoreThanTheHealth_Kills(int experience, int health)
     {
-        // Arrange.
-        var world = Ready(new DungeonWorld(), 7).Monster(1, 6, 5, 3, health: 0x1d);
+        // Arrange. With no last carry, health equal to the damage byte 0x1e is not enough.
+        var world = Ready(new DungeonWorld(), 7).Monster(1, 6, 5, 3, (byte)health);
+        world.Record[Experience] = (byte)experience;
 
         // Act.
         var result = Cast(world, 0, 0);
