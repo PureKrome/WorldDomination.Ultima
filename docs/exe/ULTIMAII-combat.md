@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: monsters and combat on the world map and in towns (U2-E, #194)
 
 Status: **partly ported** in `WorldDomination.Ultima.Two.Domain.Combat` (`MonsterTurn`, `PlayerAttack`, `CombatEvent`), tested without the game files.
-The spells that act in the tower and dungeon, the dungeon attack branch and the combat texts on screen are **not done**; see [what is not done](#not-done-and-blockers). Companion to
+The spells that act in the tower and dungeon and the dungeon attack branch are **not done**; see [what is not done](#not-done-and-blockers). Companion to
 [ULTIMAII-overworld.md](ULTIMAII-overworld.md), [ULTIMAII-state.md](ULTIMAII-state.md) and [ULTIMAII-commands.md](ULTIMAII-commands.md). Code addresses are `1000:xxxx`,
 variables `DS:xxxx` (`[xx]`). Everything below was read from the local Ghidra listing; the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.EXE.csv).
 **Inline texts were read from the restored EXE on 2026-12-21** (see [Verified texts](#verified-texts) and [Unverified](#unverified)).
@@ -44,7 +44,7 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 2. **Spells (`C`, `M`)**: ported outside the tower and dungeon in `Domain/Spells/SpellCasting` (see the rules table). Everything after the map-number test at `31c9` (`31e2-3309`) acts only on maps 4 and 5: spell 1 sets the light timer `[26] = 0x96` (`321c`), 2 and 3 change the dungeon level (`382a`), 4 (`3272`) opens a wall cell, 5 leaves the dungeon (`3844`), 6 (`PRAYER`, `32a5`) is decoded only as a branch (a random byte with bit 7 set fails, otherwise it jumps to `3301`, the path spell 9 uses; its effect in play is not confirmed), 7 (`32ad`) is the magic missile (damage `[56] * 2 + 0x1e` off the target ahead, `330c`), 8 (`32d2`) teleports to a random free cell of the level, 9 kills the monster ahead (`3301`, `2ed1`). These are not ported: they need the dungeon engine (#194).
 3. **Minax kill (`72a0`)** (ported in U2-F and run by `GameSession` since U2-G part 1): killing Minax (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It prints `MINAX IS DEAD!!` and, on the next line (a CR, byte `0x8d`), `ALL HER WORKS SHALL DIE!` (`72a9`), then the "YOU FEEL A STRANGE FORCE!" and "YOU HAVE SAVED THE UNIVERSE, AND COMPLETED ULTIMA ][!" texts (`731a`, `7352`) and reads `MAPX30` through `52ca`: this is the ending, owned by U2-F (#218). Only `MinaxKilled` is reported here.
 4. Of the other commands the issue lists as related, `D`, `K`, `I` and `X` are not ported (`R` and `W` are in [commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b), `N` in [time doors](ULTIMAII-timedoors.md)).
-5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` and `F` with their direction key (the original gives up after 65536 empty polls; the host waits for a key and treats a non-direction key as giving up), `M` with its digit and `C`. The `CombatEvent` texts are not shown yet (they need the command text window). Maps 4 and 5 ignore `A`. The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
+5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` and `F` with their direction key (the original gives up after 65536 empty polls; the port does the same, ignoring other keys), `M` with its digit and `C`. The `CombatEvent` texts are shown in the command text window ([ULTIMAII-textwindow.md](ULTIMAII-textwindow.md)). Maps 4 and 5 ignore `A`. The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
 6. `[2]`/`[3]` are the dungeon facing step ([engine](ULTIMAII-dungeon-engine.md#map-position-and-facing)).
 
 ## Verified texts
@@ -77,7 +77,7 @@ The test at `2ccd` (`CMP AL,0x40; JNZ 2cd3; CALL 72a0; JMP 0a33`) is confirmed i
 
 ## Unverified
 
-The host still shows no combat event text; wiring them is part of the remaining U2-E work. After a resisted special the original `RET`s with `AL` left as the print routine leaves it; the port assumes it never equals one of the compared tiles (not checked against the print routine). The pub gossip item (bugs row 15) and the shop counter (row 16) are in [bugs and differences](../bugs_and_differences.md). Two host choices are not from the EXE: a non-direction key after `F` gives up and the turn still passes (as for `A`), and `F`, `M` and `C` are ignored on maps 4 and 5 (the same stance as `A`).
+After a resisted special the original `RET`s with `AL` left as the print routine leaves it; the port assumes it never equals one of the compared tiles (not checked against the print routine). The pub gossip item (bugs row 15) and the shop counter (row 16) are in [bugs and differences](../bugs_and_differences.md). One host choice is not from the EXE: `F`, `M` and `C` are ignored on maps 4 and 5 (the same stance as `A`).
 
 ## Tower and dungeon engine
 

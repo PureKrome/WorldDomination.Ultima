@@ -42,19 +42,19 @@ address,size,name,status,port,note
 1000:0711,16,delay_loop,ported,GameSpeed.DelayRounds,"Iteration count per index; the 28 instructions per count are costed in BootTiming (D13, cycles=500)"
 1000:0764,223,load_player_screen,partial,"BootSession.Step; OverworldState.TryStart","BootSession.Step: P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC forever; the port returns to the title on a key, bugs row 12), speed reset/rebuild. OverworldState.TryStart: the world start at 0807-086c (map and monster load, avatar from the class, timers cleared, saved position, parked-rocket stamp, first view; U2-D, #193). Not ported: the game loop start (0808) beyond that"
 1000:07db,11,blk_07db,unreviewed,,
-1000:0887,180,blk_0887,unreviewed,,
-1000:08b1,23,blk_08b1,unreviewed,,
-1000:090c,42,blk_090c,unreviewed,,
-1000:094d,2,blk_094d,unreviewed,,
-1000:0962,19,blk_0962,partial,OverworldState.Step,"North step: uses the north neighbour [15], then 09e9 or the undo. The echo and blocked texts are printed by the host from StepOutcome."
-1000:0989,18,blk_0989,partial,OverworldState.Step,South step: uses [16] and undoes on a refusal. Texts are the host's.
-1000:09af,18,blk_09af,partial,OverworldState.Step,West step: uses [18] and undoes on a refusal. Texts are the host's.
-1000:09d5,18,blk_09d5,partial,OverworldState.Step,East step: uses [17] and undoes on a refusal. Texts are the host's.
+1000:0887,180,blk_0887,partial,GameSession.Wait,"Idle loop of the prompt: poll, timeout and PASS ported (estimated length, D31); tile animation (4ae6, 4af1) not ported"
+1000:08b1,23,blk_08b1,ported,GameSession.StartCommandLine,Sleeping turn: the Z characters and their wait (D31)
+1000:090c,42,blk_090c,ported,OverworldState.ConsumePassFood,Food cost of the space bar and the idle pass
+1000:094d,2,blk_094d,ported,GameSession.PassWithFood,Jump to the food cost
+1000:0962,19,blk_0962,ported,GameSession.Step,"North step; word, texts and 0a30 on a refusal"
+1000:0989,18,blk_0989,ported,GameSession.Step,"South step; word, texts and 0a30 on a refusal"
+1000:09af,18,blk_09af,ported,GameSession.Step,"West step; word, texts and 0a30 on a refusal"
+1000:09d5,18,blk_09d5,ported,GameSession.Step,"East step; word, texts and 0a30 on a refusal"
 1000:09e9,10,FUN_1000_09e9,ported,StepRules.Step,XOR 0xff of [26] after an accepted step (StepRules.Step).
-1000:09fb,31,dispatch_command,todo,,Command dispatch A-Z through CS:0x730; handlers cmd_A..cmd_Z
-1000:0a02,3,print_inline_text,unreviewed,,
-1000:0a15,2,blk_0a15,unreviewed,,
-1000:0a30,119,FUN_1000_0a30,unreviewed,,
+1000:09fb,31,dispatch_command,partial,GameSession.Dispatch,"Letter table and illegal key; only A, F, M and C have handlers on a key so far"
+1000:0a02,3,print_inline_text,ported,GameSession.Step,--INVALID MOVE! text
+1000:0a15,2,blk_0a15,ported,GameSession.Refuse,Jump to 0a30
+1000:0a30,119,FUN_1000_0a30,partial,GameSession.EndCommand,"0a30 and 0a33: new line, monsters (maps 0-3), status panel, turn tail; the beep and the tower and dungeon loops are not ported"
 1000:0aa7,255,FUN_1000_0aa7,ported,MonsterTurn.Act,"Monster action: special attack gate, flee below health 0x0f, step or strike (0aa7-0bac)"
 1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. Flash and sound loop 0bb2-0bcf is the host's
 1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text and the self-jump at 0c9a are the host's; the combat triggers are U2-E."
@@ -72,7 +72,7 @@ address,size,name,status,port,note
 1000:0f48,3,print_inline_text,partial,MonsterTurn.Special,"Special 0x3c (item 14 resists, sets [26d]). Text SLEEP SPELL! (0f48) and SAVED BY IDOL! (0f70) verified"
 1000:0f59,36,blk_0f59,unreviewed,,
 1000:0f83,1,blk_0f83,unreviewed,,
-1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,"Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! (plus a CR) verified in the EXE bytes. The death on the borrow (0c62) is reached through MonsterTurn.Run and GameSession.ShowDeath on maps 1-3; the strike text is not shown yet (it needs the command text window, later host work)"
+1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,"Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! (plus a CR) verified in the EXE bytes. The death on the borrow (0c62) is reached through MonsterTurn.Run and GameSession.ShowDeath on maps 1-3; the host shows the text (CombatTexts.MonsterTurn)"
 1000:0faa,35,blk_0faa,unreviewed,,
 1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
 1000:1012,1,blk_1012,unreviewed,,
@@ -165,13 +165,13 @@ address,size,name,status,port,note
 1000:2122,119,FUN_1000_2122,ported,MonsterTurn.Move,Monster step with the two fall-back axes (2122-2198)
 1000:2199,101,FUN_1000_2199,ported,MonsterTurn.Passable,Monster passability (2199-21fe)
 1000:2201,116,FUN_1000_2201,ported,MonsterTurn.Commit,Move commit (2201-2272)
-1000:2275,3,print_inline_text,unreviewed,,
+1000:2275,3,print_inline_text,ported,GameSession.Dispatch,-ILLEGAL COMMAND! text
 1000:228a,3,blk_228a,unreviewed,,
 1000:228d,3,player_dies,ported,OverworldState.Die,Thunk to player_dies.
 1000:2290,69,load_map_and_monsters,ported,OverworldState.TryLoad,"MAP and MON by family letter, [49] and [4a] (MapFileNames.ForLoad). A missing file is returned as an OverworldFault where DOS prints WRONG DISK and waits; the trailing get_key (22d1) is the host's."
 1000:22d5,40,FUN_1000_22d5,ported,OverworldState.TryLoadTalk,"The TLK block, same naming."
 1000:22fd,101,save_map_monsters_player,ported,OverworldState.SaveWorld,"Writes MAP, MON (era-letter names) and PLAYER; skipped while [6d] is not 0."
-1000:2362,82,read_direction,partial,TalkSession.Start,"The Direction is an argument and the four direction words (23b3-23dc) are printed by the session. Not ported: the key poll (host) and the 65,536-poll time-out that prints PASS (238d) and ends through 0a30 (host)"
+1000:2362,82,read_direction,ported,GameSession.AskDirection,"Ignores other keys, gives up with PASS after the poll count (D31); direction words"
 1000:2392,3,blk_2392,unreviewed,,
 1000:23b9,5,blk_23b9,unreviewed,,
 1000:23c7,5,blk_23c7,unreviewed,,
@@ -222,7 +222,7 @@ address,size,name,status,port,note
 1000:2ca1,3,blk_2ca1,unreviewed,,
 1000:2db4,37,blk_2db4,unreviewed,,
 1000:2de1,40,blk_2de1,unreviewed,,
-1000:2e09,3,print_inline_text,unreviewed,,
+1000:2e09,3,print_inline_text,ported,CombatTexts.Attack,"Prints --MISS and ends the turn (0a33); shown by GameSession for A and F"
 1000:2e13,3,blk_2e13,unreviewed,,
 1000:2e16,122,FUN_1000_2e16,todo,,"Tower and dungeon attack branch; needs the dungeon engine (1451, 115e)"
 1000:2e96,59,blk_2e96,unreviewed,,
@@ -434,7 +434,7 @@ address,size,name,status,port,note
 1000:4a3e,54,cga_graphics_mode,ported,"BootSession.Mode; CgaColors.Palette1; CgaVideo.Clear","Mode 4 with background 0 and palette 1 (4a46-4a54) is CgaColors.Palette1 and a cleared CgaVideo; the tile-buffer fill at 4a5e-4a71 is screen caching and is not modelled (OverworldState.RefreshView). U2-I (#211)"
 1000:4a74,57,draw_tile,ported,"CgaVideo.DrawTile; TileSet","Copies a 16 x 16 tile (04 10 header, 16 rows of 4 bytes) to the CGA row addresses of CS:48dc; pixel x is a multiple of 4. U2-I (#211)"
 1000:4aad,57,draw_map_view,ported,GameSession.DrawView,"20 x 10 tiles from the view cells; value 0x80 or more is skipped; bitmap number = value >> 1 (4ac7). U2-I (#211)"
-1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; called 4 times with 4af1 once at 0887-0893 and 08ea-08f6, in the overworld idle loop around delay_loop 0711 and the get_key poll 08c8-08d4; not ported because that loop is not ported yet (docs/u2-host.md)"
+1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; called 4 times with 4af1 once at 0887-0893 and 08ea-08f6, in the overworld idle loop around delay_loop 0711 and the get_key poll 08c8-08d4; not ported: the idle loop is (row 0887), the tile animation is not yet (docs/exe/ULTIMAII-textwindow.md)"
 1000:4af1,11,animate_tile_23,todo,,"Rotates tile 23 via 4afc; not ported, see 4ae6"
 1000:4afc,42,rotate_tile_rows,todo,,"Rotates the 16 rows of a tile bitmap up by one; not ported, see 4ae6"
 1000:4b26,15,FUN_1000_4b26,host,,Screen effect around the flash
@@ -449,7 +449,7 @@ address,size,name,status,port,note
 1000:4f36,23,monster_offset,ported,MonsterTurn.Offsets,Raw offsets
 1000:4f4d,142,get_key,ported,"KeyReader.Read; GameSpeed.Faster; GameSpeed.Slower; BootSession.Step","INT 16h is the host window (BiosKeys). KeyReader: one key per call and the rest of the buffer dropped (4f69-4f74), Ctrl-E/N/W as key 0 (4f58-4f66), Ctrl-S flips the sound flag (4f77-4f7b), Ctrl+Right/Left change the speed (the wrap bug of row 10 is fixed), the arrow remap 48/50/4d/4b to 0e/19/05/17 (4fbb-4fcc), other extended keys as key 0, upper-casing (4fd3). U2-I (#211)"
 1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
-1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap past column 40 and the rows 20-23 scroll; drawing the glyphs is the host's"
+1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap and rows 20-23 scroll by the width [31]; drawing the glyphs is the host's"
 1000:505f,13,print_sex_text,unreviewed,,
 1000:506e,1,blk_506e,unreviewed,,
 1000:5079,1,blk_5079,unreviewed,,
@@ -458,11 +458,11 @@ address,size,name,status,port,note
 1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
 1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
 1000:50ef,10,FUN_1000_50ef,ported,MonsterTurn.Abs,Absolute value of a signed byte
-1000:50f9,18,draw_status_panel,unreviewed,,
-1000:5111,37,blk_5111,unreviewed,,
-1000:513c,37,blk_513c,unreviewed,,
-1000:5167,27,blk_5167,unreviewed,,
-1000:5188,29,blk_5188,unreviewed,,
+1000:50f9,18,draw_status_panel,ported,CommandWindow.DrawStatus,Status panel
+1000:5111,37,blk_5111,ported,CommandWindow.DrawStatus,Status panel: hit points
+1000:513c,37,blk_513c,ported,CommandWindow.DrawStatus,Status panel: food
+1000:5167,27,blk_5167,ported,CommandWindow.DrawStatus,Status panel: experience
+1000:5188,29,blk_5188,ported,CommandWindow.DrawStatus,"Status panel: gold, window width 29, cursor row 23"
 1000:51a5,11,print_bcd_pair,ported,TalkSession.AppendPrice,"Two BCD bytes as four digits, no zero suppression (shop prices, priest raise)"
 1000:51b0,59,read_two_digits,ported,CharacterGeneration.Step,"Two digit keys 0-9 echoed, packed BCD"
 1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
@@ -478,7 +478,7 @@ address,size,name,status,port,note
 1000:53d0,9,wait_key,ported,CharacterGeneration.Step,Each get_key-until-ready wait is one Step with a key
 1000:53d9,6,set_text_colour_white,ported,TextScreen.WhiteAttribute,[23e] = 0x0f
 1000:53df,20,FUN_1000_53df,ported,TextScreen.NumberAttribute,"[23e] = 0x70 while [478] is 0, which text_mode (4a34) always leaves it"
-1000:53f4,4,FUN_1000_53f4,unreviewed,,
+1000:53f4,4,FUN_1000_53f4,ported,CommandWindow.NewLine,Prints one character (the new line of 0a33)
 1000:5400,68,create_character,ported,BootSession.Step,"C: read PLAYER, refuse a filled record (BootPhase.NotABlank), start the form"
 1000:5477,18,blk_5477,ported,BootScript.PlayerDisk,"Cursor setup of the PLAYER DISK refusal line"
 1000:5495,3,blk_5495,ported,BootSession.Step,"JMP 5a64 (the hang); always fixed: the title on a key (bugs row 12)"

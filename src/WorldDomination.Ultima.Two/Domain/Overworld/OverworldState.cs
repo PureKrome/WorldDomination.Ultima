@@ -28,6 +28,8 @@ public sealed class OverworldState
     private const int PlayerColumn = 9;
     private const int PlayerRow = 5;
     private const byte RocketStamp = 0x50;
+    private const byte PassFood = 0x10;
+    private const int FoodBytes = 3;
     private const int TimerCount = 4;
     private const int NegateTimeTimerIndex = 3;
     private const int MovementBlockTimerIndex = 1;
@@ -338,6 +340,25 @@ public sealed class OverworldState
     /// leaves the sub-map or steps through the era gate (<c>094f-09f1</c>, <c>2423</c>). The caller redraws and runs the turn afterwards.
     /// </summary>
     public StepResult Step(Direction direction) => StepRules.Step(this, direction);
+
+    /// <summary>Every command but a step clears the step toggle <c>[26]</c> first (<c>0942</c>, <c>0901</c>, <c>09f7</c>).</summary>
+    public void ClearStepToggle() => StepToggle = 0;
+
+    /// <summary>
+    /// The food a pass costs when it comes from the space bar or from the idle time-out (<c>090c-0933</c>): <c>SBB AL,0x0a</c> with <c>DAS</c> on the low byte, which takes BCD
+    /// 10 from <c>[53]-[55]</c>. A borrow out of the top byte kills the player (<c>0930</c>). The <c>P</c> command does not do this (<c>3dbc</c>).
+    /// </summary>
+    /// <returns>False when the player starved: the record is then cleared like <c>player_dies</c>.</returns>
+    public bool ConsumePassFood()
+    {
+        if (Bcd.Subtract(_player.AsSpan(PlayerOffsets.Food, FoodBytes), PassFood))
+        {
+            return true;
+        }
+
+        Die();
+        return false;
+    }
 
     /// <summary>The <c>E</c>nter command (<c>cmd_E_enter</c>, <c>3389</c>).</summary>
     public EnterResult Enter() => MapEntry.Enter(this);

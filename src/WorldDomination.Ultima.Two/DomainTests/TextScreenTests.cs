@@ -192,6 +192,25 @@ public sealed class TextScreenTests
     }
 
     [Fact]
+    public void Print_InTheNarrowedWindow_WrapsAfterTheWidthAndScrollsOnlyThoseColumns()
+    {
+        // Arrange: width 29, as the status panel leaves it, with a status cell to the right.
+        var screen = new TextScreen();
+        screen.SetCursor(30, 21);
+        screen.Print("S");
+        screen.Width = 29;
+        screen.SetCursor(0, 23);
+
+        // Act: 31 characters wrap after column 29, which scrolls the window.
+        screen.Print(new string('x', 31));
+
+        // Assert.
+        screen.RowText(22).ShouldBe(new string('x', 30) + new string(' ', 10));
+        screen.RowText(23).TrimEnd().ShouldBe("x");
+        screen.CharacterAt(30, 21).ShouldBe((byte)'S');
+    }
+
+    [Fact]
     public void Print_Null_Throws()
     {
         // Arrange.
