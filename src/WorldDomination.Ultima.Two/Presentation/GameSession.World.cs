@@ -126,7 +126,7 @@ public sealed partial class GameSession
             return;
         }
 
-        // The tower and dungeon halves of these commands are not ported, and the letters not listed have no key yet (docs/port-ledger).
+        // The tower and dungeon halves of these commands are not ported; D, I, K, Q, X and Z are not ported or not wired (docs/port-ledger).
         if (world.MapNumber > LastTownMap)
         {
             return;
@@ -142,7 +142,7 @@ public sealed partial class GameSession
             LaunchKey => Launch,
             NegateKey => Negate,
             TransactKey => Transact,
-            _ => null
+            _ => TrackB(key)
         };
         if (command is not null)
         {

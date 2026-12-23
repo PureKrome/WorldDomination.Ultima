@@ -213,8 +213,8 @@ address,size,name,status,port,note
 1000:2997,3,blk_2997,unreviewed,,
 1000:29bc,3,print_inline_text,unreviewed,,
 1000:29c4,3,blk_29c4,unreviewed,,
-1000:29d2,400,FUN_1000_29d2,todo,,"Map drawing used by V (clear screen, then the 64 x 64 map, table-driven); not decoded, host drawing"
-1000:2b65,42,FUN_1000_2b65,unreviewed,,
+1000:29d2,400,FUN_1000_29d2,ported,HelmMap.Draw,"The map of V: 64 x 64 cells of 4 x 4 pixels; rows past the 160-entry row table are dropped (D32)."
+1000:2b65,42,FUN_1000_2b65,ported,HelmMap.Draw,"Plots one pixel of a map cell (4b76)."
 1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) are not ported (docs/exe/ULTIMAII-combat.md blockers); the Minax-kill sequence 72a0 is ported (MinaxDeath) and run by GameSession
 1000:2b9b,70,blk_2b9b,ported,PlayerAttack.Attack,"After ATTACK--: the block timer, direction and target; the texts are the host's"
 1000:2bbb,3,blk_2bbb,unreviewed,,
@@ -399,7 +399,7 @@ address,size,name,status,port,note
 1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Target is the cell in the chosen direction (both steps, bugs row 19), the tile 0xa0, a key; the door cell becomes [14] * 2"
 1000:4323,3,blk_4323,ported,UnlockCommand.Run,NO DOOR THERE! and the beep
 1000:435b,3,blk_435b,ported,UnlockCommand.Run,NO KEYS THAT FIT! and the beep
-1000:437e,20,cmd_V_view,partial,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. The map drawing (29d2) is not decoded and not ported"
+1000:437e,20,cmd_V_view,ported,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. On key V; the map is HelmMap.Draw."
 1000:4393,3,blk_4393,ported,ViewCommand.Run,Jump to 0a33
 1000:43b8,59,blk_43b8,partial,ViewCommand.Run,"One helm used; 29d2 draws the map (not decoded; host), a key wait, then both screen caches reset to 0xff (host)"
 1000:43f3,3,cmd_W_wear_armour,ported,WearArmourCommand.Run,Echo and the menu; the digit key (2028) is the host

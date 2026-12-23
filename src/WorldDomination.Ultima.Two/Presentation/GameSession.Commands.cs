@@ -1,0 +1,142 @@
+using WorldDomination.Ultima.Two.Domain.Commands;
+using WorldDomination.Ultima.Two.Domain.Overworld;
+
+namespace WorldDomination.Ultima.Two.Presentation;
+
+/// <summary>
+/// The commands without the dungeon (B, G, H, J, O, P, R, S, U, V, W, Y) on their keys. The rules and texts are <c>Two.Domain/Commands</c>; this class asks for the direction
+/// and digit keys and ends each command as its <see cref="CommandEnd"/> says. Evidence: docs/exe/ULTIMAII-commands.md.
+/// </summary>
+public sealed partial class GameSession
+{
+    private Action<OverworldState>? TrackB(byte key) => key switch
+    {
+        (byte)'B' => world => Finish(BoardCommand.Run(world)),
+        (byte)'G' => world => Finish(GetCommand.Run(world, _random)),
+        (byte)'H' => _ => Finish(HyperspaceCommand.Run()),
+        (byte)'J' => _ => Finish(JumpCommand.Run()),
+        (byte)'O' => Offer,
+        (byte)'P' => _ => Finish(PassCommand.Run()),
+        (byte)'R' => ReadyWeapon,
+        (byte)'S' => Steal,
+        (byte)'U' => Unlock,
+        (byte)'V' => View,
+        (byte)'W' => WearArmour,
+        (byte)'Y' => _ => Yell(),
+        _ => null
+    };
+
+    // 0a30 beeps and falls into 0a33; a read outside the map is refused (D16) and ends the same way.
+    private void Finish(CommandResult result, int printed = 0)
+    {
+        _window.Print(result.Text[printed..]);
+        if (result.End == CommandEnd.Beeped)
+        {
+            Refuse();
+        }
+        else
+        {
+            EndCommand();
+        }
+    }
+
+    // The words before the direction read; the command's own text starts with them and the direction's word, which are already on the screen.
+    private void WithDirection(string prompt, Action<Direction, int> then)
+    {
+        _window.Print(prompt);
+        AskDirection(direction => then(direction, prompt.Length + DirectionWord(direction).Length));
+    }
+
+    // 2028: a digit key, echoed with a new line by the command's text.
+    private void AskDigit(Action<int> then)
+    {
+        _promptTimesOut = false;
+        _prompt = key =>
+        {
+            if (key >= FirstDigit && key <= LastDigit)
+            {
+                _prompt = null;
+                then(key - FirstDigit);
+            }
+        };
+    }
+
+    private void ReadyWeapon(OverworldState world)
+    {
+        _window.Print(ReadyWeaponCommand.Menu);
+        AskDigit(digit => Finish(ReadyWeaponCommand.Run(world, digit), ReadyWeaponCommand.Menu.Length));
+    }
+
+    private void WearArmour(OverworldState world)
+    {
+        _window.Print(WearArmourCommand.Menu);
+        AskDigit(digit => Finish(WearArmourCommand.Run(world, digit), WearArmourCommand.Menu.Length));
+    }
+
+    private void Unlock(OverworldState world) =>
+        WithDirection(UnlockCommand.Prompt, (direction, printed) => Finish(UnlockCommand.Run(world, direction), printed));
+
+    private void Steal(OverworldState world) =>
+        WithDirection(StealCommand.Prompt, (direction, printed) =>
+        {
+            // 3f91: the slot 113a flags is [20], the high byte of the empty polls the direction read counted.
+            byte pollCountHigh = (byte)(_waited / (CommandTiming.DirectionPollInstructions * Domain.Boot.BootTiming.InstructionMicroseconds) / 256);
+            Finish(StealCommand.Run(world, direction, _random, pollCountHigh), printed);
+        });
+
+    private void Offer(OverworldState world) =>
+        WithDirection(OfferCommand.Prompt, (direction, printed) =>
+        {
+            var offer = OfferCommand.Start(world, direction, _random);
+            _window.Print(offer.TakeText()[printed..]);
+            if (offer.Prompting != OfferPrompt.Digit)
+            {
+                EndCommand();
+                return;
+            }
+
+            _promptTimesOut = false;
+            _prompt = key =>
+            {
+                offer.Answer(key);
+                if (offer.Prompting == OfferPrompt.None)
+                {
+                    Finish(new CommandResult(offer.TakeText(), offer.End));
+                }
+            };
+        });
+
+    private void Yell()
+    {
+        var yell = YellSession.Start();
+        _window.Print(yell.TakeText());
+        _promptTimesOut = false;
+        _prompt = key =>
+        {
+            yell.Answer(key);
+            _window.Print(yell.TakeText());
+            if (yell.Done)
+            {
+                EndCommand();
+            }
+        };
+    }
+
+    // 437e-43f0: the map stays until a key, then the turn ends.
+    private void View(OverworldState world)
+    {
+        var result = ViewCommand.Run(world);
+        if (!result.Viewed)
+        {
+            Finish(result);
+            return;
+        }
+
+        _window.Print(result.Text);
+        _video.Clear();
+        HelmMap.Draw(_video, world.Map);
+        _loadedPicture = null;
+        _stage = Stage.Viewing;
+        _keys.Clear();
+    }
+}

@@ -1,0 +1,120 @@
+using WorldDomination.Ultima.Two.Presentation;
+
+namespace WorldDomination.Ultima.Two.PresentationTests;
+
+/// <summary>The commands without the dungeon on their keys (docs/exe/ULTIMAII-commands.md). Their rules are tested in the Domain.</summary>
+public sealed partial class GameSessionTests
+{
+    // PLAYER offsets: the weapons and the armour counts, the readied weapon, the worn armour and the magical helm.
+    private const int Weapons = 0x40;
+    private const int ArmourCounts = 0x60;
+    private const int ReadiedWeapon = 0x2b;
+    private const int Helm = 0xa5;
+
+    [Theory]
+    [InlineData('P', "CMD: PASS")]
+    [InlineData('H', "CMD: HYPER WHAT?")]
+    [InlineData('J', "CMD: JUMP...WHEE...")]
+    [InlineData('G', "CMD: GET WHAT?")]
+    [InlineData('B', "CMD: BOARD WHAT?")]
+    [InlineData('V', "CMD: VIEW WHAT?")]
+    public void Press_ACommandWithOneLine_PrintsItAndPassesTheTurn(char key, string line)
+    {
+        // Arrange.
+        var session = StartedWorld();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character(key));
+
+        // Assert: none of them takes the food a PASS on the space bar costs.
+        Window(session).ShouldBe(["", "", line, "CMD:"]);
+        session.World!.ToPlayerRecord().ToBytes()[Food].ShouldBe((byte)0x04);
+    }
+
+    [Fact]
+    public void Press_RAndTheDigitOfAnOwnedWeapon_ReadiesIt()
+    {
+        // Arrange.
+        var session = StartedWorld(edit: bytes => bytes[Weapons + 1] = 1);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('R'));
+        PressAndAdvance(session, BiosKeys.Character('1'));
+
+        // Assert.
+        Window(session)[1..].ShouldBe(["9-QU, WHICH? 1", "DAGGER READY.", "CMD:"]);
+        session.World!.ToPlayerRecord().ToBytes()[ReadiedWeapon].ShouldBe((byte)1);
+    }
+
+    [Fact]
+    public void Press_WAndTheDigitOfArmourNotOwned_SaysSo()
+    {
+        // Arrange.
+        var session = StartedWorld(edit: bytes => bytes[ArmourCounts + 1] = 0);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('W'));
+        PressAndAdvance(session, BiosKeys.Character('1'));
+
+        // Assert.
+        Window(session)[1..].ShouldBe(["WHICH? 1", "CLOTH NOT OWNED!", "CMD:"]);
+    }
+
+    [Theory]
+    [InlineData('U', "CMD: UNLOCK DIRECTION-EAST", "NO DOOR THERE!")]
+    [InlineData('S', "CMD: STEAL DIRECT-EAST", "NO LUCK!")]
+    [InlineData('O', "CMD: OFFER GOLD DIRECT-EAST", "OFFER TO WHOM?")]
+    public void Press_ACommandAndADirection_PrintsTheDirectionOnce(char key, string first, string second)
+    {
+        // Arrange.
+        var session = StartedWorld();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character(key));
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Assert.
+        Window(session).ShouldBe(["", first, second, "CMD:"]);
+    }
+
+    [Fact]
+    public void Press_Y_EchoesWhatIsTypedUntilReturn()
+    {
+        // Arrange.
+        var session = StartedWorld();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('Y'));
+        PressAndAdvance(session, BiosKeys.Character('h'));
+        PressAndAdvance(session, BiosKeys.Character('i'));
+        Run(session, 200);
+        var typing = Window(session);
+        PressAndAdvance(session, BiosKeys.Character('\r'));
+
+        // Assert: nothing times out while the player types.
+        typing[2..].ShouldBe(["CMD: YELL WHAT?", "HI"]);
+        Window(session)[3].ShouldBe("CMD:");
+    }
+
+    [Fact]
+    public void Press_VWithAHelm_ShowsTheMapUntilAKey()
+    {
+        // Arrange: tile 8 everywhere.
+        var session = StartedWorld(edit: bytes => bytes[Helm] = 0x01);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('V'));
+        Run(session, 200);
+        var viewing = Window(session);
+        int lit = session.Pixels[(16 * 320) + 17];
+        int outside = session.Pixels[(16 * 320) + 15];
+        PressAndAdvance(session, BiosKeys.Character('x'));
+
+        // Assert: the pixel of the first cell is white, the one left of the map is black, and the helm is used up.
+        viewing[2..].ShouldBe(["CMD: VIEW", "WITH MAGICAL HELM!"]);
+        lit.ShouldBe(CgaColors.Palette1[3]);
+        outside.ShouldBe(CgaColors.Palette1[0]);
+        Window(session)[3].ShouldBe("CMD:");
+        session.World!.ToPlayerRecord().ToBytes()[Helm].ShouldBe((byte)0);
+    }
+}
