@@ -38,6 +38,9 @@ public static class CommandTiming
     /// <summary>The rounds after a TLK line (<c>4211</c>).</summary>
     public const int TalkPauseRounds = 3;
 
+    /// <summary>The <c>delay_loop</c> table byte offset of each of those rounds (<c>421a</c>).</summary>
+    public const int TalkPauseDelayOffset = 4;
+
     /// <summary>The time with no key after which the command loop prints <c>PASS</c> (<c>08ff-0933</c>), in microseconds.</summary>
     public static double IdlePassMicroseconds(GameSpeed speed)
     {
@@ -53,7 +56,7 @@ public static class CommandTiming
     public static double TalkPauseMicroseconds(GameSpeed speed)
     {
         ArgumentNullException.ThrowIfNull(speed);
-        long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(4));
+        long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(TalkPauseDelayOffset));
         return TalkPauseRounds * round * BootTiming.InstructionMicroseconds;
     }
 
