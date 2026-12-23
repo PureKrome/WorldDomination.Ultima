@@ -19,7 +19,7 @@ public sealed class SettingsScreen
         new("FIX PUB GOSSIP ROLL", "A PUB DRINK GIVES A RANDOM GOSSIP", bugs => bugs.FixPubBuyGossipRoll, (bugs, on) => bugs with { FixPubBuyGossipRoll = on }),
         new("FIX DUNGEON DAMAGE", "MONSTER HITS CAN SPOIL HIT POINTS", bugs => bugs.FixDungeonDamageSum, (bugs, on) => bugs with { FixDungeonDamageSum = on }),
         new("FIX DUNGEON SPAWN", "MONSTERS APPEAR ON THE PLAYER", bugs => bugs.FixDungeonSpawnOnPlayer, (bugs, on) => bugs with { FixDungeonSpawnOnPlayer = on }),
-        new("FIX DUNGEON TIMERS", "PARALYSIS NEVER ENDS IN DUNGEONS", bugs => bugs.FixDungeonFrozenTimers, (bugs, on) => bugs with { FixDungeonFrozenTimers = on }),
+        new("FIX DUNGEON TIMERS", "BLOCK TIMERS PAUSE IN DUNGEONS", bugs => bugs.FixDungeonFrozenTimers, (bugs, on) => bugs with { FixDungeonFrozenTimers = on }),
     ];
 
     private const int FirstRow = 7;
