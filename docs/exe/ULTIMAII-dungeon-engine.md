@@ -63,9 +63,15 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
 | `I` | `3794-37da` | `IGNITE TORCH`; on maps 0-3 nothing else. With `[64]` = 0 `NONE OWNED!` and a beep; else one torch less and `[26] = 0x96`, also over a burning torch | `IgniteCommand` |
 | `X` | `44d4-4541` | `X-IT`; on foot ` WHAT?`. `[14]` must be 4, or 0 with the frigate `0x24`, else `-NOT HERE!`; the cell takes `[13] * 2` and `[13]` becomes `0x78 + 2 * class` | `XitCommand` |
 
-`X` leaves a vehicle, so inside a village, town, castle, tower or dungeon it always says `WHAT?`. The level has no upper bound in the original: `D` in a dungeon or `K` in a
-tower on level 15 would read past the map. The port refuses it ([D33](../bugs_and_differences.md)); in the shipped `MAP??4` and `MAP??5` files (read only) no level-15 cell
-leads further up.
+`D` tests only bit 5 of the cell (`3370-3375`), so besides the down ladder it works **inside a hidden door** (`0xE0`), on every level. This is what the original does and the port
+is faithful; there is no switch. In a tower `D` goes down, so from a hidden door on level 0 it leaves the tower. `K` needs bit 4, which a hidden door does not have.
+
+The level has no upper bound in the original. On level 15, `MAPX15`, `MAPX25`, `MAPX35` and `MAPX45` (read only) each have 12 hidden doors that can be reached from the entrance (checked with monsters and traps left out),
+so `D` there goes past the level data: the original reads the talk buffer at `DS:2800` as level 16. The port refuses the move
+([D33](../bugs_and_differences.md)). No shipped tower has a level-15 cell that lets `K` go further up.
+
+`X` says `WHAT?` only on foot. In a tower or dungeon that is always the case (`E` needs the player on foot, `33a7`, and `B` refuses there). `B` does work in a village, town or
+castle, and shipped maps hold vehicle tiles there (for example `MAPX03` and `MAPX32`), so after boarding one `X` works.
 
 ## Supporting observations
 
