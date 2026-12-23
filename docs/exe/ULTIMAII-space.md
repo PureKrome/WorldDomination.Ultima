@@ -90,7 +90,7 @@ State, all runtime only (never saved):
 | `YOU HIT THE SUN!` clears the playfield, both ends then wait for a key and go back to the title (U2-F2) | `GameSession.EndFlightForGood` | `705d`, `6a74`, `6a77` |
 | Touchdown: `(PRESS ANY KEY)`, one step, draw and `delay_loop` per round, then the key | `GameSession.RunLanding` | `3961-39f7` |
 
-Waits, estimates at `cycles=500` like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, and an idle pass also has `delay_loop` at byte offset `0x14`; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
+Waits, estimates at `cycles=500` like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, plus the `delay_loop` of its loop, by table byte offset: `0x16` after the passes of modes 0 and 1 (`6e36`, `6e5c`), `0x18` after modes 2 to `0x7e` (`6e76`), `0x1a` in both hyperwarp loops (`6f51`, `6f6d`) and `0x14` before each key poll (`6a89`, `6f82`). These are 0 rounds at the start speed and grow after Ctrl+Left; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
 
 **Not done:** the speaker (the tones and blips; U2-G2) and the plane half of `L` (#227), where the key does nothing.
 

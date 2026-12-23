@@ -1,0 +1,70 @@
+# ULTIMAII.EXE: the tower and dungeon engine (U2-E, #194)
+
+Status: **movement, traps, the monster turn, the torch and food are ported** in `WorldDomination.Ultima.Two.Domain.Dungeon` (`DungeonMove`, `DungeonTurn`, `DungeonState`),
+tested without the game files and not yet wired into `GameSession`. `D`/`K`, `I`, `X`, the attack and the spells are not ported; see [not done](#not-done).
+Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
+the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
+
+## Map, position and facing
+
+A tower (`[4a]` = 4) and a dungeon (5) use the same code. The map is the 0x1000 bytes at `DS:1800` read as 16 levels of 16 x 16 cells (`1451`, `144c`: the same address
+rule as `68c0`). A cell byte has the terrain in the high nibble and the monster number in the low nibble. `DungeonState.Cells` shares the bytes of the state's map.
+
+`[25]` is the level and `[0]`, `[1]` the position. **`[2]`, `[3]` are the facing step in x and y**: the forward step adds them to the position (`288c-28a2`) and the turns rotate them.
+Entry sets them to 1 and 0 (`349a-34a2`, `350c-3514`), so the player faces east. `[26]`, the overworld step toggle, is the torch light here. `E` is not a step command, so it clears
+`[26]` before it runs (`09f7`): it is dark on entry. The loop's own command dispatch (`285e` to `09fb`) does not pass `09f7`, so other commands keep the light.
+
+## The loop (`27c0-29c4`)
+
+| Step | Address | Port |
+|---|---|---|
+| While `[26d]` is set: `CMD: ` and 20 times `Z`, `[26d]` - 1, no key, then the turn | `27c1-27ee` | `DungeonMove.TakeSleepTurn` |
+| `CMD: ` and a key; no key in time prints `PASS` | `27f2-282f` | host; `DungeonMove.Pass` |
+| Forward key: refused (`-BLOCKED!`, beep) when `[15] and 0x0f` or `[15] = 0x80`; else position + facing, both `and 0x3f` | `2861-28a2` | `DungeonMove.Forward` |
+| Trap: a random byte below the level. Screen cleared, `[26] = 0`, `ARGH! A TRAP!`, sounds; with `[66]` tools one is used (`ESCAPED! BY USE OF TOOLS!`), with none the player dies | `28a5-290f` | `DungeonMove.Forward` |
+| Left and right keys: facing `(x, y)` becomes `(y, -x)` or `(-y, x)` | `2912-2974` | `TurnLeft`, `TurnRight` |
+| Back key: refused when `[16] and 0x8f`; else position - facing, `and 0x3f`; no trap | `2977-29b9` | `DungeonMove.Back` |
+| Space: `PASS` | `29bc` | `DungeonMove.Pass` |
+| Any other key: `dispatch_command` | `285e` | host |
+
+`[15]` and `[16]` are the cells the renderer read at the end of the last turn (`DungeonFlags`); nothing changes the map or position between that and the next key, so the port reads
+them when the command runs.
+
+## The turn (`0a33` to `115e`/`115f`)
+
+`0a33` sends `[4a]` 4 to `115f` and 5 to `115e`; both fall into the same code, which ends at `086f` and so never reaches the world and town tail `0c1c`. In a tower or dungeon the
+countdowns `[26a]`, `[26b]`, `[26c]` therefore do not move (`[26d]` moves only at `27ea`; bugs row 24), and the movement block `[26b]` is not tested. `DungeonTurn.Run` does, in order:
+
+1. **Spawn (`147f-152b`).** Every empty slot, 31 down to 1, gets one try (`152b` jumps back to the slot loop, so this is not one monster per turn). x and y are each
+   `(random and 7) * 2 + 1`; the level is `slot / 2` (x, y and level are stored even when the try fails). The cell must be 0. `random and 7` = 7, or twice it above the level, ends the
+   try (the player's position is not looked at, bugs row 23); otherwise the monster number is it plus 1 (1 to 7), the health `((number * 2 + level) * 8) or 0x10`, and the number is written into the cell.
+2. **Monsters (`1164-128e`).** Slots 31 down to 1 with a number. The step is the sign of (player - monster) on each axis, reversed when health is below 0x0f. x first, then y:
+   a target on the player is a strike; a monster on another level does not move; a cell of 0, or of any value but 0x80 and 0xff with no bits 0-2, is entered (doors, ladders, `0x90`);
+   a cell with bits 0-2 ends the monster's turn; 0x80 (and 0xff) lets the other axis be tried. Moving clears the low nibble of the old cell and ORs the number into the new one.
+3. **Strike (`1308-13a8`).** A random byte first, then the level test (so an adjacent monster on another level still uses a byte). Below 0x40: monster 2 puts the torch out
+   (`YOUR TORCH IS BLOWN OUT!`, nothing if already dark), 5 takes 1 from `[53]`, a hundred food (`A GREMLIN STOLE SOME FOOD!`), 7 sets `[26d]` to `random and 7`
+   (`YOU FEEL A STRONG MAGIC!`). Otherwise, and for the other numbers: a random byte with bit 7 set or with `and 7` below the armour `[62]` misses; a hit takes
+   `(random and 0x77) + (level * 4 and 0x77)` from the hit points (`SBB`, `DAS`), death on a borrow. The sum is a binary `ADC` without `DAA` (bugs row 22).
+4. **Torch (`1292-12cd`).** With `[26] = 0` the screen is cleared and `IT'S DARK!` printed; otherwise `[26]` - 1, and at 0 `TORCH BURNED OUT!` with a beep. The renderer `6000`
+   then draws only when `[26]` is not 0, so the last picture stays for the turn in which the torch burns out.
+5. **Food (`12d0`, `12db`).** 0x10 is taken from the three decimal bytes `[53]-[55]` (`[55]` is the part below one unit, so 0.10 food a turn); death on a borrow.
+
+The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn where it happens.
+
+## Supporting observations
+
+The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNED OUT!` with that step's view still drawn and `IT'S DARK!` on a black view after the next command,
+which agrees with step 4; monster hits show no text, which agrees with step 3. It is support only; nothing here rests on it.
+
+## Not done
+
+- `D`escend and `K`limb (`334d`, `37f1`, `3381`, `3823`, `382a`, leaving through `3844`), `I`gnite (`3794`) and `X`it (`44d4`).
+- The attack branch `2e16-2f6c` and the spells `31e2-3309`.
+- `G`et in a tower or dungeon (`36c3-3781`) and `29d2`.
+- Host wiring: keys, the long wait that becomes `PASS`, texts, sounds, the screen clear of the trap, `MONSTERS` for the renderer.
+
+## Unverified
+
+- No DOSBox run of the port. Trap, monster movement and the special strikes have not been seen in a recording.
+- A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that
+  start (`TryStart` leaves the facing at 0 too). Whether such a record can be written is not established.

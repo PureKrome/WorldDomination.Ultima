@@ -28,7 +28,7 @@ public sealed partial class GameSession
     private int _lastMode;
     private bool _starsShown;
 
-    private sealed record FlightPass(byte[] X, byte[] Y, byte VanishX, byte VanishY, byte Mode, string Text, FlightReadings Readings);
+    private sealed record FlightPass(byte[] X, byte[] Y, byte VanishX, byte VanishY, byte Mode, FlightLoop Loop, string Text, FlightReadings Readings);
 
     private readonly record struct FlightReadings(byte Fuel, byte X, byte Y, byte Z);
 
@@ -77,7 +77,7 @@ public sealed partial class GameSession
             y[i] = flight.Stars.Y(i);
         }
 
-        _passes.Enqueue(new FlightPass(x, y, flight.Stars.VanishX, flight.Stars.VanishY, flight.Mode, flight.TakeText(), Readings(flight)));
+        _passes.Enqueue(new FlightPass(x, y, flight.Stars.VanishX, flight.Stars.VanishY, flight.Mode, flight.Loop, flight.TakeText(), Readings(flight)));
     }
 
     private static FlightReadings Readings(SpaceFlight flight) => new(flight.Fuel, flight.PositionX, flight.PositionY, flight.PositionZ);
@@ -90,7 +90,7 @@ public sealed partial class GameSession
         {
             if (_passes.TryPeek(out var pass))
             {
-                double length = CommandTiming.StarPassMicroseconds(_speed, pass.Mode);
+                double length = CommandTiming.StarPassMicroseconds(_speed, pass.Loop, pass.Mode);
                 if (_budget < length)
                 {
                     return;
@@ -116,7 +116,7 @@ public sealed partial class GameSession
                 return;
             }
 
-            if (_budget < CommandTiming.StarPassMicroseconds(_speed, SpaceIdleMode))
+            if (_budget < CommandTiming.StarPassMicroseconds(_speed, FlightLoop.Waiting, flight.Mode))
             {
                 return;
             }
@@ -144,7 +144,6 @@ public sealed partial class GameSession
 
         _window.Print(text);
     }
-
 
     private void PressInFlight(SpaceFlight flight, byte key)
     {

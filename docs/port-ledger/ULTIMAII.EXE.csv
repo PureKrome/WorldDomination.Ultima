@@ -80,21 +80,21 @@ address,size,name,status,port,note
 1000:1040,246,FUN_1000_1040,ported,MonsterTurn.MinaxCheck,Minax check and next slot (1040-1076)
 1000:1082,4,thunk_FUN_1000_0aa7,ported,MonsterTurn.Act,Thunk to 0aa7
 1000:113a,36,FUN_1000_113a,ported,PlayerAttack.MakeHostile,Sub-map hostility flags: slots 0-7 and the slot hit (113a-115d)
-1000:115e,330,FUN_1000_115e,todo,,Tower and dungeon main loop; not ported (U2-E open work)
-1000:12ab,2,blk_12ab,unreviewed,,
-1000:12ca,17,blk_12ca,unreviewed,,
-1000:12db,45,consume_food,unreviewed,,
-1000:1308,172,FUN_1000_1308,unreviewed,,
-1000:13cf,11,blk_13cf,unreviewed,,
-1000:13da,3,print_inline_text,unreviewed,,
-1000:13f9,23,blk_13f9,unreviewed,,
-1000:1410,4,print_inline_text,unreviewed,,
-1000:142e,14,blk_142e,unreviewed,,
-1000:143c,16,FUN_1000_143c,unreviewed,,
-1000:144c,5,FUN_1000_144c,unreviewed,,
-1000:1451,46,FUN_1000_1451,todo,,Dungeon cell read; not ported
-1000:147f,175,FUN_1000_147f,unreviewed,,
-1000:152e,32,FUN_1000_152e,unreviewed,,
+1000:115e,330,FUN_1000_115e,ported,DungeonTurn.Run,"Tower and dungeon turn: spawn, monsters, torch, food; maps 4 and 5 share it"
+1000:12ab,2,blk_12ab,ported,DungeonTurn.Run,IT'S DARK! branch
+1000:12ca,17,blk_12ca,ported,DungeonTurn.Run,TORCH BURNED OUT! branch; the redraw and status are the host's
+1000:12db,45,consume_food,ported,DungeonTurn.Run,consume_food; only the tower and dungeon amount 0x10 is used here
+1000:1308,172,FUN_1000_1308,ported,DungeonTurn.Run,Monster strike and specials; bugs row 22
+1000:13cf,11,blk_13cf,ported,DungeonTurn.Run,Torch blown out
+1000:13da,3,print_inline_text,ported,DungeonTurn.Run,Gremlin text
+1000:13f9,23,blk_13f9,ported,DungeonTurn.Run,Gremlin takes food
+1000:1410,4,print_inline_text,ported,DungeonTurn.Run,Strong magic text
+1000:142e,14,blk_142e,ported,DungeonTurn.Run,Sleep turns [26d]
+1000:143c,16,FUN_1000_143c,ported,DungeonTurn.Run,Level test before a cell read
+1000:144c,5,FUN_1000_144c,ported,DungeonMap.CellAt,Cell address for a slot's level
+1000:1451,46,FUN_1000_1451,ported,DungeonMap.CellAt,"Cell address, same rule as 68c0"
+1000:147f,175,FUN_1000_147f,ported,DungeonTurn.Run,Spawn: one try for every empty slot
+1000:152e,32,FUN_1000_152e,ported,DungeonTurn.Run,Step signs towards the player
 1000:154e,14,print_talk_string,ported,TlkText.TryGet,"TLK string n; n = 0 and strings without a terminator inside 0x100 bytes are refused (D18)"
 1000:155d,37,print_cs_string,ported,TalkTexts.Gossip and Clues,"The gossip and clue tables as arrays; SI = index + 1 is the array index"
 1000:1590,85,shop_dispatch,ported,TalkSession.Start,"Quadrant and [4a] choice"
@@ -195,24 +195,24 @@ address,size,name,status,port,note
 1000:2664,19,FUN_1000_2664,ported,StepRules.Open,Masks x and y with 0x3f (the world wraps).
 1000:2677,130,use_era_gate,ported,EraGate.Step,"Restores the tile under the gate, saves the old era, loads the new era map and monsters, moves to the new era's gate cell. The two 5fa6 tone sweeps are StepEffects.EraGateSound."
 1000:26f9,159,move_era_gate,ported,EraGate.Tick,"The gate moves every 8 turns (a fresh 0 wraps to 255), table EraGateTable."
-1000:27c0,11,FUN_1000_27c0,todo,,Tower and dungeon loop entry; not ported
-1000:27d1,8,blk_27d1,unreviewed,,
-1000:27db,26,blk_27db,unreviewed,,
-1000:27fb,97,blk_27fb,unreviewed,,
-1000:282f,3,blk_282f,unreviewed,,
-1000:286d,67,blk_286d,unreviewed,,
-1000:2881,3,blk_2881,unreviewed,,
-1000:28cd,28,blk_28cd,unreviewed,,
-1000:2903,15,blk_2903,unreviewed,,
-1000:2912,4,print_inline_text,unreviewed,,
-1000:2920,36,blk_2920,unreviewed,,
-1000:2944,4,print_inline_text,unreviewed,,
-1000:2953,36,blk_2953,unreviewed,,
-1000:2977,4,print_inline_text,unreviewed,,
-1000:2983,44,blk_2983,unreviewed,,
-1000:2997,3,blk_2997,unreviewed,,
-1000:29bc,3,print_inline_text,unreviewed,,
-1000:29c4,3,blk_29c4,unreviewed,,
+1000:27c0,11,FUN_1000_27c0,ported,DungeonMove.TakeSleepTurn,Loop entry
+1000:27d1,8,blk_27d1,ported,DungeonMove.TakeSleepTurn,Z letters
+1000:27db,26,blk_27db,ported,DungeonMove.TakeSleepTurn,Delay is the host's
+1000:27fb,97,blk_27fb,host,,Key poll and the long wait
+1000:282f,3,blk_282f,partial,DungeonMove.Pass,The wait that becomes PASS is the host's
+1000:286d,67,blk_286d,ported,DungeonMove.Forward,"Forward refusal, move and trap roll"
+1000:2881,3,blk_2881,ported,DungeonMove.Forward,Blocked exit
+1000:28cd,28,blk_28cd,ported,DungeonMove.Forward,Trap: tools or death; sounds are the host's
+1000:2903,15,blk_2903,ported,DungeonMove.Forward,One tool used
+1000:2912,4,print_inline_text,ported,DungeonMove.TurnLeft,TURN LEFT text
+1000:2920,36,blk_2920,ported,DungeonMove.TurnLeft,Rotation
+1000:2944,4,print_inline_text,ported,DungeonMove.TurnRight,TURN RIGHT text
+1000:2953,36,blk_2953,ported,DungeonMove.TurnRight,Rotation
+1000:2977,4,print_inline_text,ported,DungeonMove.Back,RETREAT text
+1000:2983,44,blk_2983,ported,DungeonMove.Back,Refusal and move
+1000:2997,3,blk_2997,ported,DungeonMove.Back,Blocked exit
+1000:29bc,3,print_inline_text,ported,DungeonMove.Pass,PASS text
+1000:29c4,3,blk_29c4,ported,DungeonMove.Pass,Jump to 0a33
 1000:29d2,400,FUN_1000_29d2,ported,HelmMap.Draw,"The map of V: 64 x 64 cells of 4 x 4 pixels; rows past the 160-entry row table are dropped (D32)."
 1000:2b65,42,FUN_1000_2b65,ported,HelmMap.Draw,"Plots one pixel of a map cell (4b76)."
 1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) are not ported (docs/exe/ULTIMAII-combat.md blockers); the Minax-kill sequence 72a0 is ported (MinaxDeath) and run by GameSession
@@ -341,7 +341,7 @@ address,size,name,status,port,note
 1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac); the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
-1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,"Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves. On key N in GameSession.Actions."
+1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,"Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves. On key N in GameSession.Actions. Port correction (PR #233): the port had set the attack block [26c] instead."
 1000:3bdd,25,blk_3bdd,unreviewed,,
 1000:3c01,3,blk_3c01,unreviewed,,
 1000:3c26,8,blk_3c26,unreviewed,,

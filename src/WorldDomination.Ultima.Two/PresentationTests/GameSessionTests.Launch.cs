@@ -129,6 +129,51 @@ public sealed partial class GameSessionTests
         session.Phase.ShouldBe(BootPhase.Title);
     }
 
+    [Theory]
+    [InlineData("545", "YOU ARE ORBITING MERCURY.")]
+    [InlineData("123", "YOU ARE IN DEEP SPACE.")]
+    public void Press_HAndThreeDigitsInFlight_Hyperwarps(string coordinates, string arrival)
+    {
+        // Arrange.
+        var session = InOrbit();
+
+        // Act.
+        Hyperwarp(session, coordinates);
+
+        // Assert: the launch used one unit of fuel and the hyperwarp another.
+        FlightWindow(session).ShouldContain(arrival);
+        Status(session).ShouldBe(["  FUEL=08", "  XENO=0" + coordinates[0], "  YAKO=0" + coordinates[1], "  ZABO=0" + coordinates[2]]);
+    }
+
+    [Fact]
+    public void Press_HToTheSun_EndsTheFlightAndAKeyReturnsToTheTitle()
+    {
+        // Arrange.
+        var session = InOrbit();
+
+        // Act.
+        Hyperwarp(session, "444");
+        var burnt = FlightWindow(session);
+        var playfield = session.Pixels.Take(320 * 160).Distinct().ToArray();
+        PressAndAdvance(session, BiosKeys.Character('x'));
+
+        // Assert.
+        burnt.ShouldContain("YOU HIT THE SUN!");
+        playfield.ShouldBe([CgaColors.Palette1[0]]);
+        session.Phase.ShouldBe(BootPhase.Title);
+    }
+
+    private static void Hyperwarp(GameSession session, string coordinates)
+    {
+        PressAndAdvance(session, BiosKeys.Character('H'));
+        foreach (char digit in coordinates)
+        {
+            PressAndAdvance(session, BiosKeys.Character(digit));
+        }
+
+        Run(session, FlightFrames);
+    }
+
     // The window is 31 wide in flight, so a row is read up to the panel's labels, which start with two spaces.
     private static string[] FlightWindow(GameSession session) =>
         [.. Enumerable.Range(20, 4).Select(row => session.TextRow(row)[..30].TrimEnd())];

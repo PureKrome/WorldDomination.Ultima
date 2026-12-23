@@ -75,12 +75,12 @@ In `GameSession.Actions`, on the maps 0-3.
 | `T` | `TRANSACT-` before the direction read; then the word and what [the talk notes](ULTIMAII-talk.md) describe. A menu waits for its key with no time-out and no idle `PASS`. Not enough gold ends at `0a30` | `4050-42f1` |
 
 A tower or dungeon has no host yet: `E` there prints nothing and does nothing, as the other unwired letters do. The port does not enter them, so that the player is
-not left on a map with no view and no commands. Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
+not left on a map with no view and no commands. The original prints `ENTER-TOWER` or `ENTER-DUNGEON` and enters; leaving that out is proposed, not accepted ([U2-G5](../decisions.md)). Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
 
 ## Waits
 
-At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates
-([difference D31](../bugs_and_differences.md)).
+At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates. The first three are
+[difference D31](../bugs_and_differences.md) (accepted); the pause after a `TLK` line is not covered by it and is proposed as [U2-G5](../decisions.md).
 
 | Wait | Count | At the start speed |
 |---|---|---|
@@ -91,7 +91,9 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 
 ## Unverified
 
-- The real lengths of the four waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
+- The pause after a `TLK` person speaks (about 0.8 s) is an instruction count, not measured (U2-G5).
+- What a player sees on `E` at a tower or dungeon until the dungeon host exists (U2-G5): the port does nothing.
+- The real lengths of the other three waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
   redraw of cells that change every pass (water, the force field), so the original is slower on a map with much water.
 - In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)), which the idle estimate leaves out; the plane cannot be boarded in the host yet.
 - Where the cursor is drawn: the recordings are cropped at the bottom. The port draws no cursor.
