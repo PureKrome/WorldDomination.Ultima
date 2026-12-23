@@ -72,6 +72,12 @@ read before their start, so there is no out-of-grid write. The port's `index < 0
 3. Record the port's handling and link the test or commit.
 4. If the port deviates from DOS, mark it `review:human`.
 
+## Port corrections
+
+Errors in the port, not in the original, and not differences: the port now does what DOS does.
+
+- `3c28` `N)egate time` (PR #233): the port set the attack block `[26c]`; the EXE sets the negate-time timer `[26a]`, which stops monster moves. Fixed.
+
 ## Deliberate port differences
 
 Not bugs in the original: places where the port intentionally differs from DOS, including host behaviour and asset validation. Each needs human

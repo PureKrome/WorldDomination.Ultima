@@ -1,8 +1,8 @@
 # ULTIMAII.EXE: the tower and dungeon first-person renderer (U2-E2, #219)
 
 Status: **ported** in `WorldDomination.Ultima.Two.Domain.Dungeon` (cell rules, sight line, flags) and `WorldDomination.Ultima.Two.Presentation.Dungeon` (`DungeonRenderer`), tested
-without the game files. The dungeon engine (move, trap, monster steps, `D`/`K`, attack, spells) is **not** ported; this page records the interface it will use. Code addresses
-are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Companion to [ULTIMAII-combat.md](ULTIMAII-combat.md#tower-and-dungeon-engine-decoded-as-far-as-read-not-ported) and
+without the game files. Movement, traps and the monster turn are ported ([engine](ULTIMAII-dungeon-engine.md)); `D`/`K`, attack and spells are not. This page records the interface the engine uses. Code addresses
+are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Companion to [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md) and
 [ULTIMAII-data.md](ULTIMAII-data.md). Read from the local Ghidra listing (`1000:6000-6998`) and the tables from the player's restored `ULTIMAII.EXE` (read only).
 The 18 routines were read in full; the 12 shape routines `6291-66cb` were turned into C# **mechanically from the listing** (each `MOV AL,CS:[DI+t]`, `MOV [479..47c],AL` pair and each
 `CALL 67b3`; 44 line calls and 100 assignments, checked against the listing counts), then reviewed. The generator skipped the two nested `CALL 6684` at `6600` (end of `6594`) and `6678` (end of `660c`; bytes `e8 81 00` and `e8 09 00`, checked in the EXE); a reviewer found them and they were added by hand, so the floor and ceiling ladders also draw the rungs (x `0x7f` and `0x80`, from the top row to the floor trapezoid).
