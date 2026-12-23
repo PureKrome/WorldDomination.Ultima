@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: monsters and combat on the world map and in towns (U2-E, #194)
 
 Status: **partly ported** in `WorldDomination.Ultima.Two.Domain.Combat` (`MonsterTurn`, `PlayerAttack`, `CombatEvent`), tested without the game files.
-The spells that act in the tower and dungeon, the tower and dungeon engine and the combat texts on screen are **not done**; see [what is not done](#not-done-and-blockers). Companion to
+The spells that act in the tower and dungeon, the dungeon attack branch and the combat texts on screen are **not done**; see [what is not done](#not-done-and-blockers). Companion to
 [ULTIMAII-overworld.md](ULTIMAII-overworld.md), [ULTIMAII-state.md](ULTIMAII-state.md) and [ULTIMAII-commands.md](ULTIMAII-commands.md). Code addresses are `1000:xxxx`,
 variables `DS:xxxx` (`[xx]`). Everything below was read from the local Ghidra listing; the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.EXE.csv).
 **Inline texts were read from the restored EXE on 2026-12-21** (see [Verified texts](#verified-texts) and [Unverified](#unverified)).

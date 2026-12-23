@@ -68,11 +68,13 @@ public sealed class EnterTests
         var fixture = new WorldFixture();
         var state = StartOnTerrain(fixture, view);
         state.DungeonLevel = 9;
+        state.StepToggle = 1;
 
         // Act.
         state.Enter();
 
-        // Assert.
+        // Assert. 09f7 clears [26], the torch light, so the player arrives in the dark.
+        state.StepToggle.ShouldBe((byte)0);
         state.DungeonLevel.ShouldBe((byte)0);
         state.FacingX.ShouldBe((byte)1);
         state.FacingY.ShouldBe((byte)0);

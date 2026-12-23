@@ -244,6 +244,24 @@ public sealed class DungeonTurnTests
         world.Record[DungeonWorld.HitPoints + 1].ShouldBe((byte)lowByte);
     }
 
+    [Theory]
+    [InlineData(false, 0x00ab, 0x03, 0xef)]
+    [InlineData(true, 0x0111, 0x02, 0x89)]
+    public void Run_HitOfAHundredOrMore_ReportsAllTheDamageTaken(bool fixedSum, int damage, int high, int low)
+    {
+        // Arrange. Level 15 adds 0x34; the draw gives 0x77. Fixed, 400 - 111 = 289; faithful, the binary sum 0xab leaves 0x03ef (SBB, then DAS).
+        var world = new DungeonWorld(level: 15).Monster(1, 6, 5, 3);
+        var bugs = new OriginalBugs { FixDungeonDamageSum = fixedSum };
+
+        // Act.
+        var result = DungeonTurn.Run(world.State, world.Random(0x40, 0x00, 0x77), bugs);
+
+        // Assert.
+        result.Events.Single(e => e.Kind == DungeonEventKind.Hit).Value.ShouldBe((ushort)damage);
+        world.Record[DungeonWorld.HitPoints].ShouldBe((byte)high);
+        world.Record[DungeonWorld.HitPoints + 1].ShouldBe((byte)low);
+    }
+
     [Fact]
     public void Run_HitPastZero_KillsThePlayerAndSkipsTheRestOfTheTurn()
     {

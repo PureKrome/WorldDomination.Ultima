@@ -250,7 +250,7 @@ public sealed class DungeonTurn
         int offset = PlayerOffsets.HitPoints;
         Record[offset + 1] = Bcd.SubtractWithBorrow(Record[offset + 1], low, borrowIn: false, out bool borrow);
         Record[offset] = Bcd.SubtractWithBorrow(Record[offset], high, borrow, out borrow);
-        _events.Add(new DungeonEvent(DungeonEventKind.Hit, slot, low));
+        _events.Add(new DungeonEvent(DungeonEventKind.Hit, slot, (ushort)((high << 8) | low)));
         if (borrow)
         {
             Die();
