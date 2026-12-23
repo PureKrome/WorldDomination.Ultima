@@ -79,6 +79,7 @@ public sealed class DungeonTurn
         {
             light = turn.BurnTorch();
             turn.EatFood();
+            turn.CountDownTimers();
         }
 
         return new DungeonTurnResult(light, turn._died, turn._events);
@@ -102,7 +103,8 @@ public sealed class DungeonTurn
             Monsters[YArray, slot] = y;
             byte level = (byte)(slot >> 1);
             Monsters[LevelArray, slot] = level;
-            if (_cells.CellAt(level, x, y) != 0)
+            bool onPlayer = level == _state.DungeonLevel && x == _state.X && y == _state.Y;
+            if (_cells.CellAt(level, x, y) != 0 || (_bugs.FixDungeonSpawnOnPlayer && onPlayer))
             {
                 continue;
             }
@@ -298,6 +300,21 @@ public sealed class DungeonTurn
             Die();
         }
     }
+
+    // Bugs row 24: the original never reaches 0c33-0c5b from this loop; the fix runs those countdowns here ([26d] already counts at 27ea).
+    private void CountDownTimers()
+    {
+        if (!_bugs.FixDungeonFrozenTimers || _died)
+        {
+            return;
+        }
+
+        _state.MovementBlockTimer = CountDown(_state.MovementBlockTimer);
+        _state.AttackBlockTimer = CountDown(_state.AttackBlockTimer);
+        _state.TimeStopTimer = CountDown(_state.TimeStopTimer);
+    }
+
+    private static byte CountDown(byte timer) => timer == 0 ? timer : (byte)(timer - 1);
 
     private void Die()
     {

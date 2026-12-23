@@ -66,6 +66,63 @@ public sealed class DungeonTurnTests
         world.State.Monsters[3, 1].ShouldBe((byte)0);
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void Run_SpawnOnThePlayersCell_HappensUnlessFixed(bool fixedSpawn, int number)
+    {
+        // Arrange. Only slot 1 (level 0) is free; x 5 and y 5 is the player's cell.
+        var world = new DungeonWorld();
+        for (int slot = 2; slot < MonsterBlock.SlotCount; slot++)
+        {
+            world.State.Monsters[3, slot] = 1;
+            world.State.Monsters[4, slot] = 9;
+        }
+
+        var bugs = new OriginalBugs { FixDungeonSpawnOnPlayer = fixedSpawn };
+
+        // Act.
+        DungeonTurn.Run(world.State, new QueueRandom(2, 2, 0), bugs);
+
+        // Assert.
+        world.State.Monsters[3, 1].ShouldBe((byte)number);
+        world.Cells.CellAt(0, 5, 5).ShouldBe((byte)number);
+    }
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 2)]
+    public void Run_ParalysisAndNegateTime_CountDownOnlyWhenFixed(bool fixedTimers, int left)
+    {
+        // Arrange.
+        var world = new DungeonWorld();
+        world.State.MovementBlockTimer = 3;
+        world.State.AttackBlockTimer = 3;
+        world.State.TimeStopTimer = 3;
+        var bugs = new OriginalBugs { FixDungeonFrozenTimers = fixedTimers };
+
+        // Act.
+        DungeonTurn.Run(world.State, world.Random(), bugs);
+
+        // Assert.
+        world.State.MovementBlockTimer.ShouldBe((byte)left);
+        world.State.AttackBlockTimer.ShouldBe((byte)left);
+        world.State.TimeStopTimer.ShouldBe((byte)left);
+    }
+
+    [Fact]
+    public void Run_FixedTimersAtZero_StayAtZero()
+    {
+        // Arrange.
+        var world = new DungeonWorld();
+
+        // Act.
+        DungeonTurn.Run(world.State, world.Random(), new OriginalBugs { FixDungeonFrozenTimers = true });
+
+        // Assert.
+        world.State.AttackBlockTimer.ShouldBe((byte)0);
+    }
+
     [Fact]
     public void Run_MonsterAway_StepsAlongXAndCarriesItsNumberInTheCells()
     {

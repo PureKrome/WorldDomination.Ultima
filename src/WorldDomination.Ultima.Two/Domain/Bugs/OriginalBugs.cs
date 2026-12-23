@@ -46,4 +46,16 @@ public sealed record OriginalBugs
     /// (<c>ADC</c> with no <c>DAA</c>), and the decimal subtraction from the hit points can then leave digits that are not 0-9.
     /// </summary>
     public bool FixDungeonDamageSum { get; init; }
+
+    /// <summary>
+    /// Bugs row 23 (<c>147f-152b</c>): when true, no monster appears on the player's cell; when false, the spawn does not look at the player's position, and a monster that appears there
+    /// never strikes while the player stays.
+    /// </summary>
+    public bool FixDungeonSpawnOnPlayer { get; init; }
+
+    /// <summary>
+    /// Bugs row 24 (<c>115e-12d8</c>): when true, the paralysis and negate-time countdowns <c>[26a]</c>-<c>[26c]</c> lose 1 after each tower or dungeon turn; when false, they stay as
+    /// they were until the player is back outside (the loop never reaches the tail at <c>0c33-0c5b</c>).
+    /// </summary>
+    public bool FixDungeonFrozenTimers { get; init; }
 }
