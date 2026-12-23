@@ -33,6 +33,12 @@ internal static class PlayerOffsets
     /// <summary>The saved y (<c>[5b]</c>), binary.</summary>
     public const int SavedY = 0x25;
 
+    /// <summary>The worn armour, 0-6 (<c>[62]</c>).</summary>
+    public const int WornArmour = 0x2c;
+
+    /// <summary>Tools (<c>[66]</c>), BCD.</summary>
+    public const int Tools = 0x30;
+
     /// <summary>The parked-rocket flag (<c>[69]</c>).</summary>
     public const int RocketFlag = 0x33;
 

@@ -147,6 +147,8 @@ public sealed class SettingsScreenTests
         // Arrange.
         var screen = new SettingsScreen(OriginalBugs.Faithful, _ => null);
         var rows = Enumerable.Range(0, 25).Select(screen.Screen.RowText).ToList();
+        screen.Press(BiosKeys.PageDown);
+        rows.AddRange(Enumerable.Range(0, 25).Select(screen.Screen.RowText));
 
         // Assert: nothing was cut at column 40.
         foreach (var row in SettingsScreen.Switches)

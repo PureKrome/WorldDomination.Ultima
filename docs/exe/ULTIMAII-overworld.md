@@ -36,7 +36,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 - **Monsters and combat** (the monster move code, `spawn_monster`, `0bd1`-`0c1a` hit part of the turn, `[19]`/`[1a]` scratch): U2-E. The monster
   block is loaded, saved and exposed by array and slot only.
 - **Start in a tower or dungeon.** At start `[4a]` of 4 or more goes to the dungeon loop (`0873-087a`, `27c0`); `TryStart` does not, so such a record would run on the world step rules.
-- **Towers and dungeons**: entered and the variables set (`[25]`, `[2]`, `[3]`), but the dungeon loop (`27c0`, `115e`) is U2-E.
+- **Towers and dungeons**: entered and the variables set (`[25]`, `[2]`, `[3]`); movement and the monster turn are [the dungeon engine](ULTIMAII-dungeon-engine.md).
 - **Drawing, sound and delays.** The tile bitmaps, the CGA output, the footstep and gate sounds (`5ec7`, `5ef2`, `5fa6`; the speaker timelines are in [ULTIMAII-sound.md](ULTIMAII-sound.md)) and the delay loops are the host's.
   The port reports them as `StepEffects`, and the texts the commands print as `StepOutcome`/`EnterOutcome`.
 - **Screen skip flags.** `5ab1` marks cells that did not change since the last frame with bit 7 so they are not redrawn; `2423` masks it
@@ -54,5 +54,5 @@ The `WRONG DISK` wait is always fixed (a returned fault, D14); the reads past th
 ## Blockers recorded
 
 1. **Resolved (owner decision 2026-12-22):** avatar `0x22` is the horse, a boardable object; the horse sprite then represents the avatar. The step rules call it `Horse`. It was known only by its rules (food twice, refuses view 2, plays the walking sound twice) and the `B` text.
-2. The meaning of `[2]`, `[3]` after entering a tower or dungeon (set to 1 and 0) belongs to the dungeon code.
+2. **Resolved (U2-E):** `[2]`, `[3]` are the facing step in x and y in a tower or dungeon (1 and 0 on entry: east), added to the position by the forward step ([dungeon engine](ULTIMAII-dungeon-engine.md#map-position-and-facing)).
 3. The gate tile `0xc0` and the entry test `0x60` agree (`0xc0 >> 1`: map byte versus view value; resolved in U2-F, [time doors](ULTIMAII-timedoors.md)); the name "gate" is the behaviour's.
