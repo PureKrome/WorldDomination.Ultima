@@ -358,7 +358,7 @@ public sealed class CombatTests
         state.Map.TileAt(21, 20).ShouldBe((byte)0x08);
         state.PlayerBytes[0x23].ShouldBe((byte)0x01);
         state.PlayerBytes[0x21].ShouldBe((byte)0x01);
-        step.Events.ShouldBe([new CombatEvent(CombatEventKind.MonsterKilled, 5, 0x30, 1)]);
+        step.Events.ShouldBe([new CombatEvent(CombatEventKind.MonsterKilled, 5, 0x30, 1, 1)]);
     }
 
     private static OverworldState KillOne(byte tile, params byte[] randoms)

@@ -199,7 +199,7 @@ public static class PlayerAttack
         byte experience = (byte)((random.Next() & ExperienceMask) + 1);
         record[ExperienceOffset + 1] = BcdSum.Add(record[ExperienceOffset + 1], experience, false, out carry);
         record[ExperienceOffset] = BcdSum.Add(record[ExperienceOffset], 0, carry, out _);
-        events.Add(new CombatEvent(CombatEventKind.MonsterKilled, slot, tile, gold));
+        events.Add(new CombatEvent(CombatEventKind.MonsterKilled, slot, tile, gold, experience));
     }
 }
 

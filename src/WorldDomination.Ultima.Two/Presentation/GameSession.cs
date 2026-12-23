@@ -16,15 +16,12 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// The game's pace is the original's: each wait round of the boot code takes <see cref="BootSession.RoundMicroseconds"/>, which <see cref="BootTiming"/> calibrates to the Steam DOSBox
 /// speed (<c>cycles=500</c>); rounds that only poll the keyboard run once per frame.
 /// </summary>
-public sealed class GameSession
+public sealed partial class GameSession
 {
     /// <summary>The most time one <see cref="Advance"/> catches up, so a stalled window does not run the intro for a minute at once.</summary>
     public const double MaximumCatchUpMicroseconds = 250_000;
 
     private const int MessageColumn = 0;
-    private const int DeathRow = 23; // draw_status_panel (50f9) ends with set_cursor_xy DI=0, SI=0x17.
-    private const string DeathLead = "\r\r\r"; // print_inline_text 0c82: 8d 8d 8d 00, three CRs (0x8d masked to 0x0d).
-    private const string IsDeadText = " IS DEAD!\r"; // print_inline_text 0c8c: 20 49 53 20 44 45 41 44 21 8d 00.
 
     private readonly IPlayerFile _playerFile;
     private readonly IGameFileStore _store;
@@ -34,6 +31,7 @@ public sealed class GameSession
     private readonly CgaVideo _video = new();
     private readonly ScreenComposer _composer = new();
     private readonly TextScreen _worldText = new();
+    private readonly CommandWindow _window;
     private readonly GameSpeed _speed = new();
     private readonly KeyReader _keys;
     private BootSession _boot;
@@ -45,9 +43,6 @@ public sealed class GameSession
     private Stage _stage = Stage.Boot;
     private OriginalBugs _bugs;
     private IRandomByte _random;
-    private bool _awaitingAttackDirection;
-    private bool _awaitingSpellDigit;
-    private bool _awaitingFireDirection;
     private MinaxDeath? _ending;
     private byte[][] _endingFrames = [];
     private int _endingFrame;
@@ -57,11 +52,6 @@ public sealed class GameSession
     // The host's frame is the smallest step of the ending: the original's per-pass time (stamping, redraw, sound 5ed7) is not modelled, only its delay_loop (EndingTiming).
     private const double EndingStepFloorMicroseconds = 1_000_000.0 / 60;
 
-    private const byte AttackKey = (byte)'A';
-    private const byte CastKey = (byte)'C';
-    private const byte MagicKey = (byte)'M';
-    private const byte FireKey = (byte)'F';
-    private const byte LastTownMap = 3;
     private const int RandomStateLength = OriginalRandom.StateLength;
 
     // 0112-012c seeds the six state bytes from the BIOS tick; the host uses the clock instead.
@@ -105,6 +95,7 @@ public sealed class GameSession
         _bugs = bugs ?? throw new ArgumentNullException(nameof(bugs));
         _saveBugs = saveBugs ?? throw new ArgumentNullException(nameof(saveBugs));
         _keys = new KeyReader(_speed);
+        _window = new CommandWindow(_worldText);
         _boot = new BootSession(playerFile, _speed, bugs);
         Render();
     }
@@ -119,6 +110,7 @@ public sealed class GameSession
         _bugs = OriginalBugs.Faithful;
         _random = SeededRandom();
         _keys = new KeyReader(_speed);
+        _window = new CommandWindow(_worldText);
         _boot = null!;
         _stage = Stage.Message;
         _message = new TextScreen();
@@ -152,6 +144,9 @@ public sealed class GameSession
 
     /// <summary>The boot code's phase while the game is at the intro, title or character screens, else <see cref="BootPhase.Playing"/>.</summary>
     public BootPhase Phase => _stage == Stage.Boot ? _boot.Phase : BootPhase.Playing;
+
+    /// <summary>One row of the text shown over the map: the command window and the status panel.</summary>
+    public string TextRow(int row) => _worldText.RowText(row);
 
     /// <summary>The world, once a character was loaded and the map read.</summary>
     public OverworldState? World => _world;
@@ -224,7 +219,7 @@ public sealed class GameSession
                     RunBoot(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
                     break;
                 case Stage.World:
-                    RunWorld();
+                    RunWorld(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
                     break;
                 case Stage.Ending:
                     RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
@@ -292,146 +287,15 @@ public sealed class GameSession
 
         _world = state;
         _stage = Stage.World;
-        _worldText.Reset();
-    }
-
-    private void RunWorld()
-    {
-        var world = _world!;
-        byte? key = _keys.Read();
-        if (key is null)
-        {
-            return;
-        }
-
-        // A)ttack waits for its direction key (2362). The original gives up after 65536 empty polls and ends the command; the port waits for a key and
-        // takes any key that is not a direction as giving up (the turn still passes, as at 0a30). Maps 4 and 5 are not ported (docs/exe/ULTIMAII-combat.md).
-        if (_awaitingAttackDirection)
-        {
-            _awaitingAttackDirection = false;
-            var target = ToDirection(key.Value);
-            if (target is not null && world.MapNumber <= LastTownMap)
-            {
-                var step = PlayerAttack.Attack(world, target.Value, _random);
-
-                // 2ccd: killing Minax calls 72a0, which never comes back to the turn (0a33); nothing else of the kill is done.
-                if (step.Events.Any(e => e.Kind == CombatEventKind.MinaxKilled))
-                {
-                    StartEnding(world);
-                    return;
-                }
-            }
-
-            FinishTurn(world);
-            return;
-        }
-
-        // F)ire needs the ship avatar (35c9-35d0; any other avatar answers WHAT? and the turn passes) and then a direction key (2362), as A)ttack does.
-        if (_awaitingFireDirection)
-        {
-            _awaitingFireDirection = false;
-            var shot = ToDirection(key.Value);
-            if (shot is not null)
-            {
-                ShipFire.Fire(world, shot.Value, _random);
-            }
-
-            FinishTurn(world);
-            return;
-        }
-
-        // M)agic waits for a digit (2028 ignores every other key); the digit becomes the readied spell. The texts are not shown yet.
-        if (_awaitingSpellDigit)
-        {
-            if (key >= (byte)'0' && key <= (byte)'9')
-            {
-                _awaitingSpellDigit = false;
-                SpellCasting.ReadySpell(world, key.Value - (byte)'0');
-                FinishTurn(world);
-            }
-
-            return;
-        }
-
-        if (key == AttackKey)
-        {
-            _awaitingAttackDirection = world.MapNumber <= LastTownMap;
-            return;
-        }
-
-        if (key == FireKey && world.MapNumber <= LastTownMap)
-        {
-            if (ShipFire.CanFire(world))
-            {
-                _awaitingFireDirection = true;
-            }
-            else
-            {
-                FinishTurn(world);
-            }
-
-            return;
-        }
-
-        if (key == MagicKey && world.MapNumber <= LastTownMap)
-        {
-            _awaitingSpellDigit = true;
-            return;
-        }
-
-        // C)ast outside the tower and the dungeon uses a charge and fails; every outcome ends the turn (the texts and tones are not shown yet).
-        if (key == CastKey && world.MapNumber <= LastTownMap)
-        {
-            SpellCasting.Cast(world);
-            FinishTurn(world);
-            return;
-        }
-
-        // The step commands, A)ttack, F)ire, M)agic and C)ast are the only commands wired so far; every other command is ignored (docs/exe/ULTIMAII-commands.md, ledger).
-        var direction = ToDirection(key.Value);
-        if (direction is null)
-        {
-            return;
-        }
-
-        var result = world.Step(direction.Value);
-        if (result.Outcome == StepOutcome.Faulted)
-        {
-            ShowFault(result.Fault!);
-            return;
-        }
-
-        if (result.Outcome == StepOutcome.Died)
-        {
-            ShowDeath(world);
-            return;
-        }
-
-        FinishTurn(world);
-    }
-
-    private static Direction? ToDirection(byte key) => key switch
-    {
-        KeyReader.North => Direction.North,
-        KeyReader.South => Direction.South,
-        KeyReader.East => Direction.East,
-        KeyReader.West => Direction.West,
-        _ => null,
-    };
-
-    // player_dies (0c62): draw_status_panel (0c7f) leaves the cursor at column 0, row 23; print_inline_text (0c82) prints three CRs, which scroll the
-    // text window three times; print_player_name (507a) then " IS DEAD!" and a CR (0c8c), a fourth scroll. The name is at most 14 characters, so the
-    // panel width of 29 ([31]=0x1d) never wraps it and the 40-column model is equivalent.
-    private void ShowDeath(OverworldState world)
-    {
-        _stage = Stage.Dead;
-        _worldText.SetCursor(MessageColumn, DeathRow);
-        _worldText.Print(DeathLead + world.ToPlayerRecord().Name + IsDeadText);
+        _sleeping = null;
+        _window.Reset();
+        _window.DrawStatus(state!.ToPlayerRecord());
+        StartCommandLine();
     }
 
     // 72a0-740a (docs/exe/ULTIMAII-finalfight.md). MinaxDeath.Run does the whole sequence at once; the host plays it back in the original's order: the death text, 64 redraws
     // (a view snapshot per pass), then YOU FEEL A STRANGE FORCE! and the closing text, then the endless scroll, which accepted decision U2-F1 ends on a key (back to the title).
-    // The text starts from row 23 (the row draw_status_panel leaves the cursor on, as for the death text): its first CR scrolls the window. MAPX30 unreadable: WRONG DISK.
+    // The text goes on from the cursor, after the hit: its first CR scrolls the window. MAPX30 unreadable: WRONG DISK.
     private void StartEnding(OverworldState world)
     {
         _endingView = SnapshotView(world);
@@ -442,8 +306,7 @@ public sealed class GameSession
         _endingScrolling = false;
         _budget = 0;
         _stage = Stage.Ending;
-        _awaitingAttackDirection = false;
-        _worldText.SetCursor(MessageColumn, DeathRow);
+        _prompt = null;
         _worldText.Print(MinaxDeath.DeathText);
         _keys.Clear();
     }
@@ -513,23 +376,6 @@ public sealed class GameSession
         }
     }
 
-    // 0a33-0c5f: the monsters act (maps 0-3), then the turn tail. The texts of the monster events are not shown yet (the wording is verified in docs/exe/ULTIMAII-combat.md; showing it is left to the host work).
-    private void FinishTurn(OverworldState world)
-    {
-        if (world.MapNumber <= LastTownMap && MonsterTurn.Run(world, _random).Died)
-        {
-            ShowDeath(world);
-            return;
-        }
-
-        var fault = world.EndTurn();
-        world.RefreshView();
-        if (fault is not null)
-        {
-            ShowFault(fault);
-        }
-    }
-
     private void ShowFault(OverworldFault fault) => ShowMessage(BootScript.WrongDisk.TrimStart('\r', ' '), fault.FileName, "PRESS ANY KEY");
 
     private void ShowMessage(string first, string second, string third)
@@ -548,6 +394,8 @@ public sealed class GameSession
     private void RestartAtTitle()
     {
         _world = null;
+        _prompt = null;
+        _sleeping = null;
         _ending = null;
         _endingView = null;
         _message = null;

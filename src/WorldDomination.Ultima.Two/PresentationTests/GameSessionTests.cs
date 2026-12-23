@@ -7,7 +7,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-public sealed class GameSessionTests
+public sealed partial class GameSessionTests
 {
     // PLAYER offsets (docs/exe/ULTIMAII-state.md): hit points 0x1b, food 0x1d, era 0x13, map 0x14, saved x 0x24, saved y 0x25.
     private const int HitPoints = 0x1b;
@@ -515,8 +515,8 @@ public sealed class GameSessionTests
     [Fact]
     public void Press_AThenADirectionAtMinaxWhoSurvives_DoesNotStartTheEnding()
     {
-        // Arrange: health 0x40 survives the 0x10 damage; Minax jumps away (2c38-2c8f) and the turn passes.
-        var session = StartedMinaxFight(health: 0x40);
+        // Arrange: health 0x40 survives the 0x10 damage; Minax jumps away (2c38-2c8f) and the turn passes. 0x0204 hit points survive his strike.
+        var session = StartedMinaxFight(health: 0x40, highHitPoints: 0x02);
 
         // Act.
         PressAndAdvance(session, BiosKeys.Character('A'));
@@ -526,10 +526,10 @@ public sealed class GameSessionTests
             session.Advance(Frame);
         }
 
-        // Assert: Minax jumped to the transposed cell and the world is still the one with its tiles; no text was printed.
+        // Assert: Minax jumped to the transposed cell and the world is still the one with its tiles.
         session.World!.Monsters[0, 4].ShouldBe((byte)20);
         session.World.Monsters[1, 4].ShouldBe((byte)21);
-        Row(session, 23).Trim().ShouldBeEmpty();
+        Window(session).ShouldBe(["CMD: ATTACK--EAST--HIT!!!", "SHE'S GONE!!!", "MINAX CRIES: DIE FOOL!", "CMD:"]);
     }
 
     [Fact]
@@ -678,7 +678,12 @@ public sealed class GameSessionTests
         }
     }
 
-    private static string Row(GameSession session, int row) => new string(Enumerable.Range(0, 40).Select(column => InkIn(session, column, row) ? '#' : ' ').ToArray());
+    // The four rows of the command window as text, without the status panel to their right.
+    private static string[] Window(GameSession session) =>
+        [.. Enumerable.Range(TextScreen.ScrollTopRow, 4).Select(row => session.TextRow(row)[..(CommandWindow.Width + 1)].TrimEnd())];
+
+    // The command window only: columns 30 to 39 hold the status panel.
+    private static string Row(GameSession session, int row) => new string(Enumerable.Range(0, CommandWindow.Width + 1).Select(column => InkIn(session, column, row) ? '#' : ' ').ToArray());
 
     private static bool InkIn(GameSession session, int column, int row)
     {
