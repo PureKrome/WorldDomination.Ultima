@@ -17,7 +17,7 @@ Prints `NEGATE TIME`. Without a STRANGE COIN (`[e3]`, BCD item 13) it prints ` H
 
 ## Host work for later (not started; U2-G)
 
-`GameSession` wires no `N` command, so `NEGATE TIME`, ` HOW?`, `YOU'RE NOT EINSTEIN` and `YOU RUB A COIN...` are not shown; the `ANOS:` sign texts of `E`nter and the era-gate step texts need the same command text window as the other commands. The gate itself ticks and steps in the domain (`EraGate`, `OverworldState.EndTurn`).
+`GameSession` runs `N` and the `ANOS:` sign texts of `E`nter in the command text window ([textwindow notes](ULTIMAII-textwindow.md#e-n-and-t)). Stepping through a gate prints no text. The gate ticks and steps in the domain (`EraGate`, `OverworldState.EndTurn`).
 
 ## Time Lords: no evidence
 

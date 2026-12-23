@@ -287,7 +287,7 @@ public sealed partial class GameSession
 
         _world = state;
         _stage = Stage.World;
-        _sleeping = null;
+        _pause = null;
         _window.Reset();
         _window.DrawStatus(state!.ToPlayerRecord());
         StartCommandLine();
@@ -396,7 +396,7 @@ public sealed partial class GameSession
     {
         _world = null;
         _prompt = null;
-        _sleeping = null;
+        _pause = null;
         _ending = null;
         _endingView = null;
         _message = null;

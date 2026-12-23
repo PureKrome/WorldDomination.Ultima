@@ -32,6 +32,12 @@ public static class CommandTiming
     /// <summary>The instructions of the wait after each <c>Z</c> (<c>08b1-08bd</c>): 255 passes of <c>DEC</c>, five <c>NOP</c>, <c>JNZ</c>.</summary>
     public const int SleepWaitInstructions = 255 * 7;
 
+    /// <summary>The instructions of each of the three rounds after a TLK line (<c>4214-4218</c>): a 0xffff count of <c>DEC</c>, <c>JNZ</c>.</summary>
+    public const int TalkPauseInstructions = 0xffff * 2;
+
+    /// <summary>The rounds after a TLK line (<c>4211</c>).</summary>
+    public const int TalkPauseRounds = 3;
+
     /// <summary>The time with no key after which the command loop prints <c>PASS</c> (<c>08ff-0933</c>), in microseconds.</summary>
     public static double IdlePassMicroseconds(GameSpeed speed)
     {
@@ -42,6 +48,14 @@ public static class CommandTiming
 
     /// <summary>The time a direction read waits before it gives up (<c>2389-2392</c>), in microseconds.</summary>
     public static double DirectionMicroseconds => (double)DirectionPollInstructions * DirectionPolls * BootTiming.InstructionMicroseconds;
+
+    /// <summary>The pause after a TLK line (<c>4211-4221</c>), each round also a <c>delay_loop</c> at byte offset 4, in microseconds.</summary>
+    public static double TalkPauseMicroseconds(GameSpeed speed)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(4));
+        return TalkPauseRounds * round * BootTiming.InstructionMicroseconds;
+    }
 
     /// <summary>The length of a sleeping turn, in microseconds.</summary>
     public static double SleepMicroseconds => (double)SleepLength * SleepWaitInstructions * BootTiming.InstructionMicroseconds;
