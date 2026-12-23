@@ -258,10 +258,10 @@ address,size,name,status,port,note
 1000:32d2,47,FUN_1000_32d2,unreviewed,,
 1000:3301,11,FUN_1000_3301,unreviewed,,
 1000:330c,65,FUN_1000_330c,todo,,Spell target search; not ported
-1000:334d,3,cmd_D_descend,unreviewed,,
-1000:3358,31,blk_3358,unreviewed,,
-1000:336d,3,blk_336d,unreviewed,,
-1000:3381,8,FUN_1000_3381,unreviewed,,
+1000:334d,3,cmd_D_descend,ported,DungeonLevels.Descend,D
+1000:3358,31,blk_3358,ported,DungeonLevels.Descend,Map and ladder test
+1000:336d,3,blk_336d,ported,DungeonLevels.Descend,Refusal exit
+1000:3381,8,FUN_1000_3381,ported,DungeonLevels,Level plus 1; past 15 refused (D33)
 1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. Not wired to a key in GameSession yet."
 1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
 1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.
@@ -305,17 +305,17 @@ address,size,name,status,port,note
 1000:376a,13,blk_376a,todo,,Dungeon half of G: one tri-lithium [e5]; not ported (U2-E)
 1000:3782,3,cmd_H_hyperspace,ported,HyperspaceCommand.Run,Prints HYPER WHAT? and ends through 0a33
 1000:3791,3,blk_3791,ported,HyperspaceCommand.Run,Jump to 0a33
-1000:3794,3,cmd_I_ignite,unreviewed,,
-1000:37a4,40,blk_37a4,unreviewed,,
-1000:37c5,3,blk_37c5,unreviewed,,
+1000:3794,3,cmd_I_ignite,ported,IgniteCommand.Run,I
+1000:37a4,40,blk_37a4,ported,IgniteCommand.Run,Map and torch test
+1000:37c5,3,blk_37c5,ported,IgniteCommand.Run,Refusal exit
 1000:37dc,3,cmd_J_jump,ported,JumpCommand.Run,Prints JUMP...WHEE... and ends through 0a33
 1000:37ee,3,blk_37ee,ported,JumpCommand.Run,Jump to 0a33
-1000:37f1,3,cmd_K_klimb,unreviewed,,
-1000:37fa,31,blk_37fa,unreviewed,,
-1000:380f,3,blk_380f,unreviewed,,
-1000:3823,10,FUN_1000_3823,unreviewed,,
-1000:3838,12,blk_3838,unreviewed,,
-1000:3844,108,FUN_1000_3844,unreviewed,,
+1000:37f1,3,cmd_K_klimb,ported,DungeonLevels.Klimb,K
+1000:37fa,31,blk_37fa,ported,DungeonLevels.Klimb,Map and ladder test
+1000:380f,3,blk_380f,ported,DungeonLevels.Klimb,"Refusal exit, no beep"
+1000:3823,10,FUN_1000_3823,ported,DungeonLevels,Level minus 1; below 0 leaves
+1000:3838,12,blk_3838,ported,DungeonLevels,TO LEVEL digits
+1000:3844,108,FUN_1000_3844,ported,StepRules.TryReturnToWorld,Leave the tower or dungeon
 1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet (#227). Not wired to a key in GameSession yet."
 1000:38cf,3,blk_38cf,unreviewed,,
 1000:38e4,13,blk_38e4,unreviewed,,
@@ -407,10 +407,10 @@ address,size,name,status,port,note
 1000:4481,3,blk_4481,ported,WearArmourCommand.Run,"NOT OWNED!, jump to 0a33 (no beep)"
 1000:44bd,3,blk_44bd,ported,WearArmourCommand.Run,"NOT STRONG ENOUGH TO WEAR!, jump to 0a33"
 1000:44cb,9,blk_44cb,ported,WearArmourCommand.Run,READY.: [62] = the armour
-1000:44d4,3,cmd_X_xit,unreviewed,,
-1000:44dc,78,blk_44dc,unreviewed,,
-1000:44ed,3,blk_44ed,unreviewed,,
-1000:4520,3,blk_4520,unreviewed,,
+1000:44d4,3,cmd_X_xit,ported,XitCommand.Run,X
+1000:44dc,78,blk_44dc,ported,XitCommand.Run,Terrain test and vehicle stamp
+1000:44ed,3,blk_44ed,ported,XitCommand.Run,Refusal exit
+1000:4520,3,blk_4520,ported,XitCommand.Run,Refusal exit
 1000:4542,3,cmd_Y_yell,ported,YellSession.Start,Prints YELL WHAT? plus a new line
 1000:4551,23,blk_4551,ported,YellSession.Answer,"Echo each key (high bit masked) until 0x0d, which prints a new line and ends through 0a33; the key poll is the host"
 1000:4568,27,cmd_Z_ztatus,unreviewed,,

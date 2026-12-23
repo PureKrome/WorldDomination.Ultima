@@ -225,7 +225,7 @@ public sealed class CombatTests
     public void MonsterTurn_StoppedTime_KeepsMonstersStill()
     {
         var state = StartWorld(new WorldFixture());
-        state.TimeStopTimer = 3;
+        state.NegateTimeTimer = 3;
         Place(state, 5, 25, 20, 0x30, 0x40);
 
         MonsterTurn.Run(state, new FixedRandom(0xff));

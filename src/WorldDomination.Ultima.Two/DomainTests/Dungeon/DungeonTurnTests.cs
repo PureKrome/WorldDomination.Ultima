@@ -98,7 +98,7 @@ public sealed class DungeonTurnTests
         var world = new DungeonWorld();
         world.State.MovementBlockTimer = 3;
         world.State.AttackBlockTimer = 3;
-        world.State.TimeStopTimer = 3;
+        world.State.NegateTimeTimer = 3;
         var bugs = new OriginalBugs { FixDungeonFrozenTimers = fixedTimers };
 
         // Act.
@@ -107,7 +107,7 @@ public sealed class DungeonTurnTests
         // Assert.
         world.State.MovementBlockTimer.ShouldBe((byte)left);
         world.State.AttackBlockTimer.ShouldBe((byte)left);
-        world.State.TimeStopTimer.ShouldBe((byte)left);
+        world.State.NegateTimeTimer.ShouldBe((byte)left);
     }
 
     [Fact]
