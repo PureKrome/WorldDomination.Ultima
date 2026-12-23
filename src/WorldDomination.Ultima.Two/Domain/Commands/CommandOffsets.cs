@@ -24,6 +24,9 @@ internal static class CommandOffsets
     /// <summary>The worn armour, 0-6 (<c>[62]</c>).</summary>
     public const int WornArmour = 0x2c;
 
+    /// <summary>Torches (<c>[64]</c>), BCD.</summary>
+    public const int Torches = 0x2e;
+
     /// <summary>Keys (<c>[65]</c>), BCD.</summary>
     public const int Keys = 0x2f;
 
