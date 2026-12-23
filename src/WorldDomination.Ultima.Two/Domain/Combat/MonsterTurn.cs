@@ -305,7 +305,7 @@ public sealed class MonsterTurn
     private bool Passable(int slot, byte x, byte y)
     {
         byte target = _state.Map.TileAt(x, y);
-        if (_state.TimeStopTimer != 0)
+        if (_state.NegateTimeTimer != 0)
         {
             return false;
         }
