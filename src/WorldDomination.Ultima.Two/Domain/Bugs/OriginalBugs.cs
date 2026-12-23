@@ -40,4 +40,22 @@ public sealed record OriginalBugs
     /// gossip index the tip path uses (<c>[25]</c>); owner decision pending.
     /// </summary>
     public bool FixPubBuyGossipRoll { get; init; }
+
+    /// <summary>
+    /// Bugs row 22 (<c>1371-1382</c>): when true, the two decimal parts of a tower or dungeon monster's hit are added as decimals; when false, they are added in binary
+    /// (<c>ADC</c> with no <c>DAA</c>), and the decimal subtraction from the hit points can then leave digits that are not 0-9.
+    /// </summary>
+    public bool FixDungeonDamageSum { get; init; }
+
+    /// <summary>
+    /// Bugs row 23 (<c>147f-152b</c>): when true, no monster appears on the player's cell; when false, the spawn does not look at the player's position, and a monster that appears there
+    /// never strikes while the player stays.
+    /// </summary>
+    public bool FixDungeonSpawnOnPlayer { get; init; }
+
+    /// <summary>
+    /// Bugs row 24 (<c>115e-12d8</c>): when true, the paralysis and negate-time countdowns <c>[26a]</c>-<c>[26c]</c> lose 1 after each tower or dungeon turn; when false, they stay as
+    /// they were until the player is back outside (the loop never reaches the tail at <c>0c33-0c5b</c>).
+    /// </summary>
+    public bool FixDungeonFrozenTimers { get; init; }
 }

@@ -31,7 +31,7 @@ public sealed class OverworldState
     private const byte PassFood = 0x10;
     private const int FoodBytes = 3;
     private const int TimerCount = 4;
-    private const int NegateTimeTimerIndex = 0;
+    private const int NegateTimeTimerIndex = 3;
     private const int MovementBlockTimerIndex = 1;
     private const int AttackBlockTimerIndex = 0;
     private const int ActionBlockTimerIndex = 2;
@@ -101,11 +101,14 @@ public sealed class OverworldState
     /// <summary>The dungeon or tower level <c>[25]</c> (not saved); set to 0 on entry.</summary>
     public byte DungeonLevel { get; internal set; }
 
-    /// <summary><c>[2]</c>, set to 1 when a tower or dungeon is entered (<c>349f</c>, <c>350f</c>); the dungeon code owns its meaning.</summary>
-    public byte DungeonVariable2 { get; internal set; }
+    /// <summary>
+    /// The facing step in x in a tower or dungeon, <c>[2]</c>: a signed byte (1, 0 or -1) that the forward step adds to the x position (<c>288c-2895</c>); set to 1 on entry
+    /// (<c>349f</c>, <c>350f</c>), so the player faces east.
+    /// </summary>
+    public byte FacingX { get; internal set; }
 
-    /// <summary><c>[3]</c>, set to 0 when a tower or dungeon is entered (<c>349a</c>, <c>350c</c>); the dungeon code owns its meaning.</summary>
-    public byte DungeonVariable3 { get; internal set; }
+    /// <summary>The facing step in y, <c>[3]</c> (<c>2899-28a2</c>); set to 0 on entry (<c>349a</c>, <c>350c</c>).</summary>
+    public byte FacingY { get; internal set; }
 
     /// <summary>The step toggle <c>[26]</c>: XOR <c>0xff</c> after every accepted step (<c>09e9</c>), cleared by any other command (<c>09f7</c>).</summary>
     public byte StepToggle { get; internal set; }

@@ -33,6 +33,9 @@ public sealed class DungeonMap
         return map is not null;
     }
 
+    /// <summary>A view over an existing buffer of <see cref="Size"/> bytes, not a copy: the loaded map of the state, which the engine writes into.</summary>
+    internal static DungeonMap Share(byte[] cells) => new(cells);
+
     /// <summary>The cell byte (<c>68c0</c>).</summary>
     /// <param name="level">The level, 0 to 15.</param>
     /// <param name="x">The x coordinate byte.</param>

@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: monsters and combat on the world map and in towns (U2-E, #194)
 
 Status: **partly ported** in `WorldDomination.Ultima.Two.Domain.Combat` (`MonsterTurn`, `PlayerAttack`, `CombatEvent`), tested without the game files.
-The spells that act in the tower and dungeon and the tower and dungeon engine are **not done**; see [what is not done](#not-done-and-blockers). Companion to
+The spells that act in the tower and dungeon and the dungeon attack branch are **not done**; see [what is not done](#not-done-and-blockers). Companion to
 [ULTIMAII-overworld.md](ULTIMAII-overworld.md), [ULTIMAII-state.md](ULTIMAII-state.md) and [ULTIMAII-commands.md](ULTIMAII-commands.md). Code addresses are `1000:xxxx`,
 variables `DS:xxxx` (`[xx]`). Everything below was read from the local Ghidra listing; the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.EXE.csv).
 **Inline texts were read from the restored EXE on 2026-12-21** (see [Verified texts](#verified-texts) and [Unverified](#unverified)).
@@ -40,12 +40,12 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 
 ## Not done and blockers
 
-1. **Tower and dungeon (`[4a]` 4 and 5)**: the main loop (`115e`, `115f`, `27c0`), the cell reader `1451`, `D`escend/`K`limb level changes (`3823`, `382a`, `3844`), the attack branch `2e16-2f6c` and the dungeon monsters are decoded only as far as the entry points. Not ported.
+1. **Tower and dungeon (`[4a]` 4 and 5)**: movement and the monster turn are ported ([engine](ULTIMAII-dungeon-engine.md)); `D`escend/`K`limb (`3823`, `382a`, `3844`) and the attack branch `2e16-2f6c` are not.
 2. **Spells (`C`, `M`)**: ported outside the tower and dungeon in `Domain/Spells/SpellCasting` (see the rules table). Everything after the map-number test at `31c9` (`31e2-3309`) acts only on maps 4 and 5: spell 1 sets the light timer `[26] = 0x96` (`321c`), 2 and 3 change the dungeon level (`382a`), 4 (`3272`) opens a wall cell, 5 leaves the dungeon (`3844`), 6 (`PRAYER`, `32a5`) is decoded only as a branch (a random byte with bit 7 set fails, otherwise it jumps to `3301`, the path spell 9 uses; its effect in play is not confirmed), 7 (`32ad`) is the magic missile (damage `[56] * 2 + 0x1e` off the target ahead, `330c`), 8 (`32d2`) teleports to a random free cell of the level, 9 kills the monster ahead (`3301`, `2ed1`). These are not ported: they need the dungeon engine (#194).
 3. **Minax kill (`72a0`)** (ported in U2-F and run by `GameSession` since U2-G part 1): killing Minax (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It prints `MINAX IS DEAD!!` and, on the next line (a CR, byte `0x8d`), `ALL HER WORKS SHALL DIE!` (`72a9`), then the "YOU FEEL A STRANGE FORCE!" and "YOU HAVE SAVED THE UNIVERSE, AND COMPLETED ULTIMA ][!" texts (`731a`, `7352`) and reads `MAPX30` through `52ca`: this is the ending, owned by U2-F (#218). Only `MinaxKilled` is reported here.
 4. Of the other commands the issue lists as related, `D`, `K`, `I` and `X` are not ported (`R` and `W` are in [commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b), `N` in [time doors](ULTIMAII-timedoors.md)).
 5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` and `F` with their direction key (the original gives up after 65536 empty polls; the port does the same, ignoring other keys), `M` with its digit and `C`. The `CombatEvent` texts are shown in the command text window ([ULTIMAII-textwindow.md](ULTIMAII-textwindow.md)). Maps 4 and 5 ignore `A`. The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
-6. The `[2]`/`[3]` dungeon facing variables (see the overworld blockers) remain open.
+6. `[2]`/`[3]` are the dungeon facing step ([engine](ULTIMAII-dungeon-engine.md#map-position-and-facing)).
 
 ## Verified texts
 
@@ -79,20 +79,9 @@ The test at `2ccd` (`CMP AL,0x40; JNZ 2cd3; CALL 72a0; JMP 0a33`) is confirmed i
 
 After a resisted special the original `RET`s with `AL` left as the print routine leaves it; the port assumes it never equals one of the compared tiles (not checked against the print routine). The pub gossip item (bugs row 15) and the shop counter (row 16) are in [bugs and differences](../bugs_and_differences.md). One host choice is not from the EXE: `F`, `M` and `C` are ignored on maps 4 and 5 (the same stance as `A`).
 
-## Tower and dungeon engine: decoded as far as read, not ported
+## Tower and dungeon engine
 
-Read from the listing for the next slice (all `1000:`; texts unread):
-
-- **Entry and loop.** `0873` sends `[4a] >= 4` to `27c0`: if `[26d]` is set it prints a text 0x14 times and ends the turn (`27c1-27ee`); else it prints the prompt, polls keys with a long delay (`27f2-2827`) and dispatches: north key `[26e]` = forward (`2861`), west key = turn (`2912`), east key = the other turn (`2944`), south key = step back (`2977`), space = pass (`29bc`), anything else `dispatch_command`. After the command `0a33` sends `[4a]` 5 to `115e` and 4 to `115f`; both run the dungeon monster loop (`1160-1291`), then redraw (`6000`), `consume_food(0x10)` (`12d2`) and `draw_status_panel`.
-- **Map and facing.** A dungeon or tower map is 16 levels of 16 x 16 cells in the `MAPX##` buffer: `1451` reads `base + level * 256 + y * 16 + x` (`[25]` = level, `[23]`, `[24]` = cell); the cell byte has the terrain in the high nibble and the monster number in the low nibble (`1263`, `1288`: `and 0xf0`, `or monster`). `[2]`, `[3]` are the facing step (`2920-2974` rotate it: `(dx, dy)` becomes `(dy, 0)` or `(0, -dx)`).
-- **Forward step (`2861-28cd`).** A cell ahead with a non-zero low nibble or the value `0x80` refuses; the move adds `[2]`, `[3]` to `[0]`, `[1]` (masked with 0x3f); then a random byte below the level `[25]` springs a trap: the screen is cleared, a sound, and the tools counter `[66]` decides (0 = `player_dies`, else one tool is used). Stepping back (`2977`) refuses when `[16] and 0x8f` is set.
-- **Monster loop (`1160-1308`).** Slots 31 to 1 with a non-zero tile; offsets by `152e` (signs); health below 0x0f flees; the monster moves along x then y when the target cell (`143c`, `144c`) is on its level and free (`and 0x7f` zero); the cell's monster number is moved with it. A monster on the player's cell (`1308`) strikes: 1 in 4 at most (random below 0x40), by monster number 2, 5 and 7 specials (`13ab`: `[26] = 0`; `13da`: food `[53]` - 1, death on a borrow; `1410`: `[26d]` = random and 7), otherwise the armour test (`and 7` against `[62]`, bit 7 misses) and damage `(random and 0x77) + (level * 4 and 0x77)` in BCD off `[52]`, death on a borrow.
-- **Spawn (`147f-152b`).** One free slot: x and y are `(random and 7) * 2 + 1`; the cell must be free; `[DI + 0x1b7]` takes `slot / 2`, the kind is `(random and 7)` limited by the level (`2 * kind <= level`); health `(kind * 2 + level) * 8 or 0x10`.
-- **Level changes (`3823`, `382a`, `3844`, `3381`).** `D` and `K` need `[14] and 0x20` and `[14] and 0x10` (cell flags); in a tower `D` and `K` swap roles (`3358-337e`, `3819-3820`); level 0 going up leaves through `3844` (saved position, map 0 reloaded, `PLAYER` written).
-- **Renderer: ported (U2-E2, #219).** `6000` and the routines `6078-68ed`, which set `[14]`, `[15]`, `[16]`, are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md) with the interface the engine uses.
-- **Not read:** the dungeon attack branch `2e16-2f6c` beyond what the table lists, `cmd_F` (`35c1`), `cmd_C` effects (`3224-3301`) and the `M`agic/`I`gnite/`X`it handlers.
-
-The renderer and the cell flags it computes are now ported (see above); the engine is the remaining work.
+Movement, traps, the monster turn, the torch and food are ported and described in [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md). Still open: `D`/`K`, `I`, `X`, the attack branch `2e16-2f6c` and the spell effects `31e2-3309`. The renderer is in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
 ## Naming: tile `0x40` is Minax
 

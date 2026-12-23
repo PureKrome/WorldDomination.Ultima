@@ -49,7 +49,7 @@ public sealed class GameSettingsService
     public DisplayAdapter Video => DisplayAdapters.TryParse(_settings.Video, out var adapter) ? adapter : DisplayAdapters.Default;
 
     /// <summary>The original-bug switches from the file: every bug stays faithful unless its fix is switched on.</summary>
-    public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true, FixShopCounterWrap = _settings.FixShopCounterWrap == true, FixClericSisterTitle = _settings.FixClericSisterTitle == true, FixPubBuyGossipRoll = _settings.FixPubBuyGossipRoll == true};
+    public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true, FixShopCounterWrap = _settings.FixShopCounterWrap == true, FixClericSisterTitle = _settings.FixClericSisterTitle == true, FixPubBuyGossipRoll = _settings.FixPubBuyGossipRoll == true, FixDungeonDamageSum = _settings.FixDungeonDamageSum == true, FixDungeonSpawnOnPlayer = _settings.FixDungeonSpawnOnPlayer == true, FixDungeonFrozenTimers = _settings.FixDungeonFrozenTimers == true };
 
     /// <summary>
     /// Saves the fix switches next to the other settings. An existing file that could not be read is never replaced (its text would be lost); any other
@@ -72,8 +72,8 @@ public sealed class GameSettingsService
 
         try
         {
-            writer.Write(path, (_settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll}).ToJson());
-            _settings = _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll};
+            writer.Write(path, (_settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers }).ToJson());
+            _settings = _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers };
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
