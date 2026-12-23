@@ -215,7 +215,7 @@ address,size,name,status,port,note
 1000:29c4,3,blk_29c4,ported,DungeonMove.Pass,Jump to 0a33
 1000:29d2,400,FUN_1000_29d2,todo,,"Map drawing used by V (clear screen, then the 64 x 64 map, table-driven); not decoded, host drawing"
 1000:2b65,42,FUN_1000_2b65,unreviewed,,
-1000:2b8f,3,cmd_A_attack,partial,PlayerAttack.Attack,World and sub-maps 1-3 ported (2b9b-2e13). Tower and dungeon branch (2e16-2f6c) are not ported (docs/exe/ULTIMAII-combat.md blockers); the Minax-kill sequence 72a0 is ported (MinaxDeath) and run by GameSession
+1000:2b8f,3,cmd_A_attack,ported,PlayerAttack.Attack,"World and sub-maps 1-3 (2b9b-2e13); the tower and dungeon branch 2e16 is DungeonAttack (not wired into GameSession). The Minax-kill sequence 72a0 is MinaxDeath, run by GameSession"
 1000:2b9b,70,blk_2b9b,ported,PlayerAttack.Attack,"After ATTACK--: the block timer, direction and target; the texts are the host's"
 1000:2bbb,3,blk_2bbb,unreviewed,,
 1000:2bf8,408,blk_2bf8,ported,PlayerAttack.Attack,"Hit: damage (2bfb-2c0e), then from 2c19 the health test, Minax's jump and the kill (PlayerAttack.Resolve, shared with ShipFire: 3619 jumps to 2c19). Texts, tone (5fa6 at 2c3b) and flashes are the host's"
@@ -224,13 +224,13 @@ address,size,name,status,port,note
 1000:2de1,40,blk_2de1,unreviewed,,
 1000:2e09,3,print_inline_text,ported,CombatTexts.Attack,"Prints --MISS and ends the turn (0a33); shown by GameSession for A and F"
 1000:2e13,3,blk_2e13,unreviewed,,
-1000:2e16,122,FUN_1000_2e16,todo,,"Tower and dungeon attack branch; needs the dungeon engine (1451, 115e)"
-1000:2e96,59,blk_2e96,unreviewed,,
-1000:2ed1,52,FUN_1000_2ed1,unreviewed,,
-1000:2f14,37,blk_2f14,unreviewed,,
-1000:2f41,35,blk_2f41,unreviewed,,
-1000:2f64,3,print_inline_text,unreviewed,,
-1000:2f6c,3,blk_2f6c,unreviewed,,
+1000:2e16,122,FUN_1000_2e16,ported,DungeonAttack.Attack,Attack the cell ahead; slot search and hit roll
+1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,Damage and kill test; the flash and sound are the host's
+1000:2ed1,52,FUN_1000_2ed1,ported,DungeonMonsters.Kill,Clear the slot and the cell; shared with the spells
+1000:2f14,37,blk_2f14,ported,DungeonMonsters.Kill,Gold reward
+1000:2f41,35,blk_2f41,ported,DungeonMonsters.Kill,Experience reward
+1000:2f64,3,print_inline_text,ported,DungeonAttack.Attack,MISS; text is the host's
+1000:2f6c,3,blk_2f6c,ported,DungeonAttack.Attack,End of command (0a33)
 1000:2f6f,3,cmd_B_board,ported,BoardCommand.Run,"Echo BOARD, then the vehicle tests below. Avatar 0x22 prints HORSE here (the blocker: owner to confirm the name)"
 1000:2f78,66,blk_2f78,ported,BoardCommand.Run,"Map 4 and up, or an avatar below 0x78, prints THINK AGAIN and the name and beeps"
 1000:2f90,6,blk_2f90,ported,BoardCommand.Run,"print_player_name (507a) after THINK AGAIN; the name read is PlayerRecord-style, 12 characters up to the first NUL"
@@ -245,19 +245,19 @@ address,size,name,status,port,note
 1000:30a9,4,print_inline_text,ported,BoardCommand.Run,Rocket (terrain 0x28): ROCKET is printed before the ankh test
 1000:30b5,33,blk_30b5,ported,BoardCommand.Run,"The rocket needs the ankh, item 7 [dd]; the cell becomes tile 8 and the avatar 0x28"
 1000:30f1,3,blk_30f1,ported,BoardCommand.Run,Without the ankh: the metallic voice text and the beep
-1000:310b,3,cmd_C_cast,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects after 31e2 act only on maps 4 and 5 and are not ported (dungeon engine, #219)"
+1000:310b,3,cmd_C_cast,ported,SpellCasting.Cast,Maps 0-3 here; maps 4 and 5 are DungeonSpells.Cast (not wired into GameSession)
 1000:3114,2,blk_3114,unreviewed,,
-1000:3153,261,FUN_1000_3153,partial,SpellCasting.Cast,"Maps 0-3 ported (3154-31df). The effects from 31e2 (maps 4 and 5) are not ported (dungeon engine, #194)"
+1000:3153,261,FUN_1000_3153,ported,SpellCasting.TakeCharge,"Tests and charge for every map; the effects from 31e2 are DungeonSpells"
 1000:317f,6,blk_317f,unreviewed,,
 1000:31aa,6,blk_31aa,unreviewed,,
 1000:31dc,6,blk_31dc,unreviewed,,
-1000:323e,6,blk_323e,unreviewed,,
-1000:32a2,3,FUN_1000_32a2,unreviewed,,
-1000:32a5,7,FUN_1000_32a5,unreviewed,,
-1000:32ad,37,FUN_1000_32ad,unreviewed,,
-1000:32d2,47,FUN_1000_32d2,unreviewed,,
-1000:3301,11,FUN_1000_3301,unreviewed,,
-1000:330c,65,FUN_1000_330c,todo,,Spell target search; not ported
+1000:323e,6,blk_323e,ported,DungeonSpells.Cast,-FAILED! tone; the host's
+1000:32a2,3,FUN_1000_32a2,ported,DungeonSpells.Cast,Spell 5: leave
+1000:32a5,7,FUN_1000_32a5,ported,DungeonSpells.Cast,Spell 6
+1000:32ad,37,FUN_1000_32ad,ported,DungeonSpells.Cast,Spell 7: missile
+1000:32d2,47,FUN_1000_32d2,ported,DungeonSpells.Cast,Spell 8: teleport
+1000:3301,11,FUN_1000_3301,ported,DungeonSpells.Cast,Spell 9: kill ahead
+1000:330c,65,FUN_1000_330c,ported,DungeonSpells.Cast,Monster ahead search
 1000:334d,3,cmd_D_descend,ported,DungeonLevels.Descend,D
 1000:3358,31,blk_3358,ported,DungeonLevels.Descend,Map and ladder test
 1000:336d,3,blk_336d,ported,DungeonLevels.Descend,Refusal exit

@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: the tower and dungeon first-person renderer (U2-E2, #219)
 
 Status: **ported** in `WorldDomination.Ultima.Two.Domain.Dungeon` (cell rules, sight line, flags) and `WorldDomination.Ultima.Two.Presentation.Dungeon` (`DungeonRenderer`), tested
-without the game files. Movement, traps, the monster turn, `D`/`K`, `I` and `X` are ported ([engine](ULTIMAII-dungeon-engine.md)); attack and spells are not. This page records the interface the engine uses. Code addresses
+without the game files. Movement, traps, the monster turn, `D`/`K`, `I`, `X`, the attack and the spells are ported ([engine](ULTIMAII-dungeon-engine.md)). This page records the interface the engine uses. Code addresses
 are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Companion to [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md) and
 [ULTIMAII-data.md](ULTIMAII-data.md). Read from the local Ghidra listing (`1000:6000-6998`) and the tables from the player's restored `ULTIMAII.EXE` (read only).
 The 18 routines were read in full; the 12 shape routines `6291-66cb` were turned into C# **mechanically from the listing** (each `MOV AL,CS:[DI+t]`, `MOV [479..47c],AL` pair and each

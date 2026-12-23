@@ -118,7 +118,7 @@ Twelve handlers are decoded and ported in `Two.Domain/Commands` (one file per co
 
 ## Open blockers
 
-1. **Behavior is decoded for the handlers listed in the status line**; D, I, K, X, Q, Z and the tower and dungeon halves of G, A and C are not (the combat and space notes cover A, C, E, F, L, M, N and T). Q needs the save wiring, Z the status text window.
+1. **Behavior is decoded for the handlers listed in the status line**; D, I, K, X, Q, Z and the tower and dungeon half of G is not (the combat and space notes cover A, C, E, F, L, M, N and T). Q needs the save wiring, Z the status text window.
 2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). Not traced: "Cast only in dungeons and towers" (see the combat note) and "Quit only on Earth outdoors" (`cmd_Q` tests `[4a]`, `[6d]` and `[13]`, but the port has no `Q` yet).
 3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `29d2`) are subroutines used by several handlers and are not named; `361c` (clears the picked-up cell), `2028` (digit key) and `2052` (pay gold) are read and ported (track B, talk). `29d2` (the map drawing of `V`) is the open one.
 4. **`cmd_Z` layout**: the labels are listed from the inline-text dump; their on-screen order and which `DS` byte feeds which label are not matched yet.
