@@ -93,6 +93,7 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 
 - The real lengths of the four waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
   redraw of cells that change every pass (water, the force field), so the original is slower on a map with much water.
+- In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)), which the idle estimate leaves out; the plane cannot be boarded in the host yet.
 - Where the cursor is drawn: the recordings are cropped at the bottom. The port draws no cursor.
 - No side-by-side DOSBox comparison of the window; the layout is from the code and agrees with the recording notes (4 rows, status at columns 30-38, magenta below 100).
 
