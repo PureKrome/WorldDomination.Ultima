@@ -48,7 +48,7 @@ public sealed class NegateTimeTests
         NegateTime.Run(fixture.State);
 
         // Assert.
-        fixture.State.TimeStopTimer.ShouldBe((byte)20);
+        fixture.State.NegateTimeTimer.ShouldBe((byte)20);
         fixture.State.AttackBlockTimer.ShouldBe((byte)0);
     }
 

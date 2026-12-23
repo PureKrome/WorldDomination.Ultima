@@ -311,7 +311,7 @@ public sealed class DungeonTurn
 
         _state.MovementBlockTimer = CountDown(_state.MovementBlockTimer);
         _state.AttackBlockTimer = CountDown(_state.AttackBlockTimer);
-        _state.TimeStopTimer = CountDown(_state.TimeStopTimer);
+        _state.NegateTimeTimer = CountDown(_state.NegateTimeTimer);
     }
 
     private static byte CountDown(byte timer) => timer == 0 ? timer : (byte)(timer - 1);

@@ -35,7 +35,6 @@ public sealed class OverworldState
     private const int MovementBlockTimerIndex = 1;
     private const int AttackBlockTimerIndex = 0;
     private const int ActionBlockTimerIndex = 2;
-    private const int TimeStopTimerIndex = 3;
 
     private readonly byte[] _player;
     private readonly byte[] _view = new byte[ViewColumns * ViewRows];
@@ -139,13 +138,6 @@ public sealed class OverworldState
     {
         get => _timers[ActionBlockTimerIndex];
         internal set => _timers[ActionBlockTimerIndex] = value;
-    }
-
-    /// <summary>The countdown <c>[26a]</c>: while it is not 0 no monster can move (<c>219c-21a3</c>); set by <c>N</c>egate, counted down by <see cref="EndTurn"/>.</summary>
-    public byte TimeStopTimer
-    {
-        get => _timers[TimeStopTimerIndex];
-        internal set => _timers[TimeStopTimerIndex] = value;
     }
 
     /// <summary>Which file family the loaders read.</summary>
