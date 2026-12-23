@@ -316,7 +316,7 @@ address,size,name,status,port,note
 1000:3823,10,FUN_1000_3823,unreviewed,,
 1000:3838,12,blk_3838,unreviewed,,
 1000:3844,108,FUN_1000_3844,unreviewed,,
-1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet (#227). Not wired to a key in GameSession yet."
+1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet (#227). The rocket half is on key L (GameSession.Space)."
 1000:38cf,3,blk_38cf,unreviewed,,
 1000:38e4,13,blk_38e4,unreviewed,,
 1000:3920,3,blk_3920,unreviewed,,
@@ -442,7 +442,7 @@ address,size,name,status,port,note
 1000:4b4e,15,clear_cga_screen,ported,CgaVideo.ClearPlayfield,"0x1900 bytes of each bank (rows 0-159); the full-screen clear stays CgaVideo.Clear."
 1000:4b5d,25,FUN_1000_4b5d,unreviewed,,
 1000:4b76,52,FUN_1000_4b76,ported,CgaVideo.OrPixel,"Colour 3 OR plot."
-1000:4baa,54,FUN_1000_4baa,unreviewed,,
+1000:4baa,54,FUN_1000_4baa,ported,CgaVideo.AndNotPixel,"Inverted mask AND: clears a pixel."
 1000:4be0,62,FUN_1000_4be0,ported,CgaVideo.FillBlock,"Four rows by one byte; a column of 80 or more is refused (D28)."
 1000:4c1e,55,FUN_1000_4c1e,unreviewed,,
 1000:4f11,37,monster_offset_x4,ported,MonsterTurn.Offsets,"Scaled offsets (each difference x4, then sign)"
@@ -555,11 +555,11 @@ address,size,name,status,port,note
 1000:6b24,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6b2d,16,blk_6b2d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6b3d,365,star_step,ported,StarField.Step,"One pass over the 64 stars (6b3e-6c8b, 6b3d is a nop before it). Pixel plots (4b76, 4baa), the end-of-pass delay and the tones are the host's; the blip draw of the game RNG is in SpaceFlight.Blip."
-1000:6cc4,122,erase_reticle,host,SpaceFlight.Centre,Erases the cross at the vanishing point (4baa pixels); the port keeps only the reset of the vanishing point.
+1000:6cc4,122,erase_reticle,ported,GameSession.DrawCross,"Erases the cross at the vanishing point (4baa pixels) when a command key is taken."
 1000:6d3e,29,init_stars,ported,StarField.Initialize,"64 stars from the star generator, x then y&0x7f, star 63 first."
 1000:6d5b,13,star_rng_reset,ported,StarField.ResetGenerator,"Seeds the star generator with 0x3b, 0x67."
 1000:6d68,27,star_rng_next,ported,StarField.NextGeneratorByte,first+9+second+carry; the old first becomes second.
-1000:6d83,122,draw_reticle,host,,Draws the cross at the vanishing point with 4b76 pixels.
+1000:6d83,122,draw_reticle,ported,GameSession.DrawCross,Draws the cross at the vanishing point with 4b76 pixels.
 1000:6dfd,3,hyperwarp_engage,ported,SpaceFlight.Engage (private),"Text, the three star-pass phases (128 frames of mode 0, 128 of mode 1, modes 2 to 0x7e), the off-course test (fuel & 3 == 3) and the location test."
 1000:6e14,130,blk_6e14,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6ea8,29,blk_6ea8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
@@ -570,7 +570,7 @@ address,size,name,status,port,note
 1000:6f29,9,blk_6f29,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6f4b,49,blk_6f4b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6f7f,36,read_coordinate_digit,ported,SpaceFlight.EnterDigit,Waits for 0-9 while the stars move (Idle); the host passes only digits.
-1000:6fa3,111,draw_flight_status,host,,"Draws FUEL, XENO, YAKO, ZABO and the cursor; the values are SpaceFlight.Fuel and Position*."
+1000:6fa3,111,draw_flight_status,ported,CommandWindow.DrawFlightStatus,"FUEL, XENO, YAKO, ZABO at column 30; window 31 wide, cursor (0,23)."
 1000:7030,79,locate_ship,ported,SpaceFlight.Locate (private),"The sun at (4,4,4), the nine destinations, deep space (6d = 0xa) and the place names; SpaceDestinations."
 1000:705d,6,blk_705d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:70a9,8,blk_70a9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).

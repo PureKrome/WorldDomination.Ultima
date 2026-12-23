@@ -77,12 +77,26 @@ State, all runtime only (never saved):
 - A `[6d]` above 9 at the start would index the three tables past their ends and fly from EXE bytes; the port refuses it (it cannot occur: a flight returns only through a landing, which stores 0-9).
 - Sound is U2-G: the port keeps the speaker flag and counters (they decide when the game random generator is drawn) and exposes `LastBlipDivisor` and `SweepDivisor`.
 
-## Host work for later (not started; U2-G)
+## Host
 
-Read from the notes above, so a later host slice starts from one list: (1) `GameSession` wires no `L` command, so the launch, the flight screens (the cockpit text, `HYPERWARP ENGAGED!`, `SHIP OFF COURSE!`, the star pixels and the cross, the end-of-pass delay `[4c7]`) and the landing screens are not shown; `SpaceFlight` reports each pass through its callback for that. (2) The explosion and sun texts and the return to the title of decision U2-F2. (3) The speaker: `SweepDivisor`, `LastBlipDivisor` and the blip and sweep tones. (4) The touchdown walk (`LandingWalk`, one step per round until a key) and its draw. (5) The plane half of `L` (not ported at all, see Unverified).
+`GameSession.Space` puts `L` on its key. `SpaceFlight` runs each hyperwarp at once and reports every star pass; the host keeps the passes and shows them one by one.
+
+| Part | Port | Addresses |
+|---|---|---|
+| Plots: a colour 3 pixel at (x + 16, y + 16); `4b76` sets, `4baa` clears | `CgaVideo.OrPixel`, `AndNotPixel` | `4b76-4bdf`, `[4bf]`, `[4c1]` |
+| Cross: three pixels each way from the vanishing point; drawn at the start of every pass, erased when a command key is taken | `GameSession.DrawCross` | `6d83`, `6cc4` |
+| Stars: mode 0 does not erase the old pixel, which leaves the streaks | `GameSession.Show` | `6bfc-6c11` |
+| Panel `FUEL=`, `XENO=`, `YAKO=`, `ZABO=` at column 30: before the first pass, after the mode 0 passes and before each `CMD: `; the window is 31 wide | `CommandWindow.DrawFlightStatus` | `69d9-6a4b`, `6e4c`, `6a7a`, `6fa3-7011` |
+| `YOU HIT THE SUN!` clears the playfield, both ends then wait for a key and go back to the title (U2-F2) | `GameSession.EndFlightForGood` | `705d`, `6a74`, `6a77` |
+| Touchdown: `(PRESS ANY KEY)`, one step, draw and `delay_loop` per round, then the key | `GameSession.RunLanding` | `3961-39f7` |
+
+Waits, estimates at `cycles=500` like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, and an idle pass also has `delay_loop` at byte offset `0x14`; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
+
+**Not done:** the speaker (the tones and blips; U2-G2) and the plane half of `L` (#227), where the key does nothing.
 
 ## Unverified
 
+- The pace of the star passes and of the touchdown walk, and the look of the flight screen, were not compared with a DOSBox run.
 - The star motion, the order of generator draws and so the off-course positions were read from the disassembly only; no DOSBox trace was compared.
 - The meaning of tile `8` (why that tile and not another is a landing place) is not named in the EXE; it is the value the original compares.
 - The plane half of `L` (`39fa-3b8f`) is read (needs the BRASS BUTTON `[e1]`, steers with the four direction keys over any terrain, lands on tile 8 with `L`, leaves a sub-map at x or y = 0 through `243e`) but not ported.

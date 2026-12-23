@@ -36,7 +36,7 @@ public sealed class SpaceFlightTests
         var modes = new List<int>();
 
         // Act.
-        var flight = SpaceFlight.Begin(fixture.State, SpaceFixture.Random(), modes.Add);
+        var flight = SpaceFlight.Begin(fixture.State, SpaceFixture.Random(), f => modes.Add(f.Mode));
 
         // Assert: 128 frames of mode 0, 128 of mode 1, then the even modes 2 to 0x7e.
         modes.Count.ShouldBe(flight.Frames);

@@ -68,6 +68,9 @@ public sealed partial class GameSession
         World,
         Dead,
         Ending,
+        Space,
+        Wreck,
+        Landing,
         Message,
     }
 
@@ -223,6 +226,12 @@ public sealed partial class GameSession
                     break;
                 case Stage.Ending:
                     RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
+                case Stage.Space:
+                    RunSpace(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
+                case Stage.Landing:
+                    RunLanding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
                     break;
                 default:
                     if (_keys.Read() is not null)
@@ -424,7 +433,12 @@ public sealed partial class GameSession
             case Stage.World:
             case Stage.Dead:
             case Stage.Ending:
+            case Stage.Landing:
                 DrawView();
+                _composer.Compose(DisplayMode.Cga, _worldText, _video);
+                break;
+            case Stage.Space:
+            case Stage.Wreck:
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
             default:

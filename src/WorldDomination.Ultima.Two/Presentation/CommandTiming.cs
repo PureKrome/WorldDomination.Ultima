@@ -38,6 +38,12 @@ public static class CommandTiming
     /// <summary>The rounds after a TLK line (<c>4211</c>).</summary>
     public const int TalkPauseRounds = 3;
 
+    /// <summary>One star pass without its waits (<c>6b3e-6c75</c>): 64 stars of about 125 instructions.</summary>
+    public const int StarPassInstructions = 64 * 125;
+
+    /// <summary>The end-of-pass wait per unit of <c>[4c7]</c> (<c>6c82-6c89</c>): 16 times <c>DEC</c>, <c>JNZ</c>.</summary>
+    public const int StarPassInstructionsPerMode = 16 * 2;
+
     /// <summary>The time with no key after which the command loop prints <c>PASS</c> (<c>08ff-0933</c>), in microseconds.</summary>
     public static double IdlePassMicroseconds(GameSpeed speed)
     {
@@ -55,6 +61,21 @@ public static class CommandTiming
         ArgumentNullException.ThrowIfNull(speed);
         long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(4));
         return TalkPauseRounds * round * BootTiming.InstructionMicroseconds;
+    }
+
+    /// <summary>One star pass in pass mode <paramref name="mode"/>; an idle pass (0x80) also has the <c>delay_loop</c> at byte offset 0x14 before the key poll (<c>6a89</c>).</summary>
+    public static double StarPassMicroseconds(GameSpeed speed, int mode)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        long wait = mode >= 0x80 ? BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(0x14) : 0;
+        return (StarPassInstructions + (StarPassInstructionsPerMode * (long)mode) + wait) * BootTiming.InstructionMicroseconds;
+    }
+
+    /// <summary>One step of the touchdown walk (<c>3994-39bd</c>): the map draw and the <c>delay_loop</c> at byte offset 0x1c.</summary>
+    public static double LandingStepMicroseconds(GameSpeed speed)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        return (MapPassInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(0x1c))) * BootTiming.InstructionMicroseconds;
     }
 
     /// <summary>The length of a sleeping turn, in microseconds.</summary>
