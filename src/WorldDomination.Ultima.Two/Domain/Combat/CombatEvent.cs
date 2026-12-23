@@ -18,7 +18,7 @@ public enum CombatEventKind
     /// <summary>Minax (tile 0x40) within three cells struck the player for 100 hit points (<c>0f8e-0fc9</c>).</summary>
     MinaxStrike,
 
-    /// <summary>The player killed a monster (<c>2ca4-2e03</c>); <see cref="CombatEvent.Tile"/> is its tile, <see cref="CombatEvent.Value"/> the gold gained.</summary>
+    /// <summary>The player killed a monster (<c>2ca4-2e03</c>); <see cref="CombatEvent.Tile"/> is its tile, <see cref="CombatEvent.Value"/> the gold and <see cref="CombatEvent.Experience"/> the experience gained.</summary>
     MonsterKilled,
 
     /// <summary>The player hit a monster that survived (<c>2c26</c>).</summary>
@@ -37,5 +37,7 @@ public enum CombatEventKind
     MinaxKilled
 }
 
-/// <summary>One thing that happened; <see cref="Slot"/> is the monster slot (0 when none).</summary>
-public readonly record struct CombatEvent(CombatEventKind Kind, int Slot = 0, byte Tile = 0, byte Value = 0);
+/// <summary>
+/// One thing that happened; <see cref="Slot"/> is the monster slot (0 when none). <see cref="Experience"/> is the experience a kill gave, a BCD byte like the gold in <see cref="Value"/>.
+/// </summary>
+public readonly record struct CombatEvent(CombatEventKind Kind, int Slot = 0, byte Tile = 0, byte Value = 0, byte Experience = 0);

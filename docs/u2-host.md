@@ -71,16 +71,16 @@ Rejected alternatives, for the record: NAudio with WASAPI (a new package, Window
 
 ## What is not done (stated, not hidden)
 
-- The four step commands, `A`ttack and `F`ire (with their direction key), `M`agic (with its digit) and `C`ast work in the world, villages, towns and castles, and monsters act after every command (`GameSession`, U2-E). Every other command is ignored: `E`nter, `T`ransact, `N`egate time, `L`aunch and the twelve Domain commands of track B are ported but have no key yet; `Z`tatus (#229) and `Q`uit and save (#230) are not ported, so the world is not saved. The `CMD:` text, the status text, the combat texts and the step sounds are later host work (U2-G).
+- The four step commands, the space bar, `A`ttack and `F`ire (with their direction key), `M`agic (with its digit) and `C`ast work in the world, villages, towns and castles, with the command text window, the status panel and the texts of the monsters' turn ([exe/ULTIMAII-textwindow.md](exe/ULTIMAII-textwindow.md)). Every other letter is ignored: `E`nter, `T`ransact, `N`egate time, `L`aunch and the twelve Domain commands of track B are ported but have no key yet; `Z`tatus (#229) and `Q`uit and save (#230) are not ported, so the world is not saved. The sounds and the flashes are later host work (U2-G).
 - The animated tiles 0 and 23 (`4afc`) do not rotate yet. `4ae6` (four calls) and `4af1` are called at `0887-0893` and `08ea-08f6` in the overworld idle loop, around `delay_loop` `0711` and the `get_key` poll `08c8-08d4`; the animation is ported with that loop (#228).
-- The text under the map view (rows 20-24) is empty except for the ending's texts and the death text ` IS DEAD!`, printed as the original does (`0c82`-`0c8c`): from column 0, row 23, three CRs scroll the text window, then the name and the text on row 23, then a CR scrolls once more, so it ends on row 22 (D20).
+- Row 24 stays empty. The death text ` IS DEAD!` is printed as the original does (`0c82`-`0c8c`): from column 0, row 23, three CRs scroll the text window, then the name and the text on row 23, then a CR scrolls once more, so it ends on row 22 (D20).
 - Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.
 
 ## Checked by tests (asset-free) and checked by eye
 
 Tests (`Two/PresentationTests`, `Two/DomainTests`, `Launcher/DomainTests`): CGA memory layout and tile placement, the frame composer (colours, ink over a picture, BEL bullet,
 descenders), `TileSet` against a synthetic image laid out like the EXE, `get_key` rules, the settings screen and the one-switch-per-bug guard, the save-folder files,
-the session flow (intro, ESC, title, `C`, `P`, `NO CHARACTER`, `WRONG DISK`, the world start and a step, the death text, settings pause and save, the cannot-start screen),
+the session flow (intro, ESC, title, `C`, `P`, `NO CHARACTER`, `WRONG DISK`, the world start and a step, the death text, settings pause and save, the cannot-start screen), the command window and status panel texts,
 settings persistence, and the launcher check and start.
 
 By eye only (a frame was rendered to a PNG by a throwaway harness against the installed files, never the original EXE; the real window was not driven): the look of the intro

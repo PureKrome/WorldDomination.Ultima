@@ -12,7 +12,7 @@ public enum LevelChangeOutcome
     /// <summary>The player left through the first level and is back on the world map.</summary>
     Left,
 
-    /// <summary>The level would pass 15. The original reads past the map; the port refuses (D31).</summary>
+    /// <summary>The level would pass 15. The original reads past the map; the port refuses (D32).</summary>
     Refused,
 
     /// <summary>The world map could not be read or <c>PLAYER</c> could not be written; nothing changed.</summary>
