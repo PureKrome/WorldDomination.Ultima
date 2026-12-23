@@ -40,4 +40,10 @@ public sealed record OriginalBugs
     /// gossip index the tip path uses (<c>[25]</c>); owner decision pending.
     /// </summary>
     public bool FixPubBuyGossipRoll { get; init; }
+
+    /// <summary>
+    /// Bugs row 22 (<c>1371-1382</c>): when true, the two decimal parts of a tower or dungeon monster's hit are added as decimals; when false, they are added in binary
+    /// (<c>ADC</c> with no <c>DAA</c>), and the decimal subtraction from the hit points can then leave digits that are not 0-9.
+    /// </summary>
+    public bool FixDungeonDamageSum { get; init; }
 }

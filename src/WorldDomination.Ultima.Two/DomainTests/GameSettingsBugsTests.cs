@@ -82,7 +82,7 @@ public sealed class GameSettingsBugsTests : IDisposable
         // Arrange.
         var store = new Store(null);
         var service = new GameSettingsService(store, "settings.json");
-        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true };
+        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixDungeonDamageSum = true };
 
         // Act.
         string? problem = service.TrySaveBugs(store, "settings.json", chosen);

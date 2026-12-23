@@ -37,6 +37,10 @@ public sealed record GameSettings
     [JsonPropertyName("fixPubBuyGossipRoll")]
     public bool? FixPubBuyGossipRoll { get; init; }
 
+    /// <summary>The fix switch for bugs row 22 (the tower and dungeon hit damage); off when absent.</summary>
+    [JsonPropertyName("fixDungeonDamageSum")]
+    public bool? FixDungeonDamageSum { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

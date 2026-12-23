@@ -74,8 +74,8 @@ public sealed class EnterTests
 
         // Assert.
         state.DungeonLevel.ShouldBe((byte)0);
-        state.DungeonVariable2.ShouldBe((byte)1);
-        state.DungeonVariable3.ShouldBe((byte)0);
+        state.FacingX.ShouldBe((byte)1);
+        state.FacingY.ShouldBe((byte)0);
         state.ViewMode.ShouldBe(OverworldState.WrapViewMode);
     }
 
