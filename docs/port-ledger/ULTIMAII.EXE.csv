@@ -261,7 +261,7 @@ address,size,name,status,port,note
 1000:334d,3,cmd_D_descend,ported,DungeonLevels.Descend,D
 1000:3358,31,blk_3358,ported,DungeonLevels.Descend,Map and ladder test
 1000:336d,3,blk_336d,ported,DungeonLevels.Descend,Refusal exit
-1000:3381,8,FUN_1000_3381,ported,DungeonLevels,Level plus 1; past 15 refused (D32)
+1000:3381,8,FUN_1000_3381,ported,DungeonLevels,Level plus 1; past 15 refused (D33)
 1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. Not wired to a key in GameSession yet."
 1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
 1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.

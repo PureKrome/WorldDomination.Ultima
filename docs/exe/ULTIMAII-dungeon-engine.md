@@ -64,7 +64,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
 | `X` | `44d4-4541` | `X-IT`; on foot ` WHAT?`. `[14]` must be 4, or 0 with the frigate `0x24`, else `-NOT HERE!`; the cell takes `[13] * 2` and `[13]` becomes `0x78 + 2 * class` | `XitCommand` |
 
 `X` leaves a vehicle, so inside a village, town, castle, tower or dungeon it always says `WHAT?`. The level has no upper bound in the original: `D` in a dungeon or `K` in a
-tower on level 15 would read past the map. The port refuses it ([D32](../bugs_and_differences.md)); in the shipped `MAP??4` and `MAP??5` files (read only) no level-15 cell
+tower on level 15 would read past the map. The port refuses it ([D33](../bugs_and_differences.md)); in the shipped `MAP??4` and `MAP??5` files (read only) no level-15 cell
 leads further up.
 
 ## Supporting observations
