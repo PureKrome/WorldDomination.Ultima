@@ -41,6 +41,14 @@ public sealed record GameSettings
     [JsonPropertyName("fixDungeonDamageSum")]
     public bool? FixDungeonDamageSum { get; init; }
 
+    /// <summary>The fix switch for bugs row 23 (a monster appearing on the player's cell); off when absent.</summary>
+    [JsonPropertyName("fixDungeonSpawnOnPlayer")]
+    public bool? FixDungeonSpawnOnPlayer { get; init; }
+
+    /// <summary>The fix switch for bugs row 24 (the countdowns frozen in a tower or dungeon); off when absent.</summary>
+    [JsonPropertyName("fixDungeonFrozenTimers")]
+    public bool? FixDungeonFrozenTimers { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

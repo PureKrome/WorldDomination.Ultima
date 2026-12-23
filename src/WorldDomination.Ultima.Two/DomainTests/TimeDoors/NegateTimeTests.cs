@@ -38,6 +38,21 @@ public sealed class NegateTimeTests
     }
 
     [Fact]
+    public void Run_WithACoin_StopsMonstersAndLeavesTheAttackFree()
+    {
+        // Arrange: 3c28 writes [26a], the countdown monster movement tests, not the attack block [26c].
+        var fixture = new SpaceFixture();
+        fixture.Record[SpaceFixture.StrangeCoin] = 0x01;
+
+        // Act.
+        NegateTime.Run(fixture.State);
+
+        // Assert.
+        fixture.State.TimeStopTimer.ShouldBe((byte)20);
+        fixture.State.AttackBlockTimer.ShouldBe((byte)0);
+    }
+
+    [Fact]
     public void EndTurn_CountsTheTimerDownToZero()
     {
         // Arrange.

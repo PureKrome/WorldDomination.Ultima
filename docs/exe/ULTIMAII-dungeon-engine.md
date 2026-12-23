@@ -34,11 +34,11 @@ them when the command runs.
 ## The turn (`0a33` to `115e`/`115f`)
 
 `0a33` sends `[4a]` 4 to `115f` and 5 to `115e`; both fall into the same code, which ends at `086f` and so never reaches the world and town tail `0c1c`. In a tower or dungeon the
-countdowns `[26a]`, `[26b]`, `[26c]` therefore do not move (`[26d]` moves only at `27ea`), and the movement block `[26b]` is not tested. `DungeonTurn.Run` does, in order:
+countdowns `[26a]`, `[26b]`, `[26c]` therefore do not move (`[26d]` moves only at `27ea`; bugs row 24), and the movement block `[26b]` is not tested. `DungeonTurn.Run` does, in order:
 
 1. **Spawn (`147f-152b`).** Every empty slot, 31 down to 1, gets one try (`152b` jumps back to the slot loop, so this is not one monster per turn). x and y are each
    `(random and 7) * 2 + 1`; the level is `slot / 2` (x, y and level are stored even when the try fails). The cell must be 0. `random and 7` = 7, or twice it above the level, ends the
-   try; otherwise the monster number is it plus 1 (1 to 7), the health `((number * 2 + level) * 8) or 0x10`, and the number is written into the cell.
+   try (the player's position is not looked at, bugs row 23); otherwise the monster number is it plus 1 (1 to 7), the health `((number * 2 + level) * 8) or 0x10`, and the number is written into the cell.
 2. **Monsters (`1164-128e`).** Slots 31 down to 1 with a number. The step is the sign of (player - monster) on each axis, reversed when health is below 0x0f. x first, then y:
    a target on the player is a strike; a monster on another level does not move; a cell of 0, or of any value but 0x80 and 0xff with no bits 0-2, is entered (doors, ladders, `0x90`);
    a cell with bits 0-2 ends the monster's turn; 0x80 (and 0xff) lets the other axis be tried. Moving clears the low nibble of the old cell and ORs the number into the new one.
@@ -84,5 +84,3 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 - No DOSBox run of the port. Trap, monster movement and the special strikes have not been seen in a recording.
 - A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that
   start (`TryStart` leaves the facing at 0 too). Whether such a record can be written is not established.
-- Possible original bugs ported as they are, with no switch until the owner decides: a monster can appear on the player's own cell (the spawn does not look at the position) and
-  then never strikes while the player stands there; the paralysis and negate-time countdowns do not move in a tower or dungeon.

@@ -29,7 +29,7 @@ public sealed class OverworldState
     private const int PlayerRow = 5;
     private const byte RocketStamp = 0x50;
     private const int TimerCount = 4;
-    private const int NegateTimeTimerIndex = 0;
+    private const int NegateTimeTimerIndex = 3;
     private const int MovementBlockTimerIndex = 1;
     private const int AttackBlockTimerIndex = 0;
     private const int ActionBlockTimerIndex = 2;

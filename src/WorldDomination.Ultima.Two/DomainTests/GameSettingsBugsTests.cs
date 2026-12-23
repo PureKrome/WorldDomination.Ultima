@@ -76,13 +76,30 @@ public sealed class GameSettingsBugsTests : IDisposable
         bugs.FixNameFirstByte.ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("fixDungeonDamageSum", nameof(OriginalBugs.FixDungeonDamageSum))]
+    [InlineData("fixDungeonSpawnOnPlayer", nameof(OriginalBugs.FixDungeonSpawnOnPlayer))]
+    [InlineData("fixDungeonFrozenTimers", nameof(OriginalBugs.FixDungeonFrozenTimers))]
+    public void Bugs_DungeonKey_TurnsOnItsOwnSwitchOnly(string key, string property)
+    {
+        // Arrange.
+        var service = new GameSettingsService(new Store($"{{ \"{key}\": true }}"), "settings.json");
+
+        // Act.
+        var bugs = service.Bugs;
+
+        // Assert.
+        var on = typeof(OriginalBugs).GetProperties().Where(p => p.PropertyType == typeof(bool) && (bool)p.GetValue(bugs)!);
+        on.Select(p => p.Name).ShouldBe([property]);
+    }
+
     [Fact]
     public void TrySaveBugs_EverySwitch_RoundTripsThroughTheFile()
     {
         // Arrange.
         var store = new Store(null);
         var service = new GameSettingsService(store, "settings.json");
-        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixDungeonDamageSum = true };
+        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixDungeonDamageSum = true, FixDungeonSpawnOnPlayer = true, FixDungeonFrozenTimers = true };
 
         // Act.
         string? problem = service.TrySaveBugs(store, "settings.json", chosen);
