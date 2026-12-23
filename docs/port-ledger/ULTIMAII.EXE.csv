@@ -312,7 +312,7 @@ address,size,name,status,port,note
 1000:37ee,3,blk_37ee,ported,JumpCommand.Run,Jump to 0a33
 1000:37f1,3,cmd_K_klimb,ported,DungeonLevels.Klimb,K
 1000:37fa,31,blk_37fa,ported,DungeonLevels.Klimb,Map and ladder test
-1000:,,,ported,DungeonLevels.Klimb,"Refusal exit, no beep"
+1000:380f,3,blk_380f,ported,DungeonLevels.Klimb,"Refusal exit, no beep"
 1000:3823,10,FUN_1000_3823,ported,DungeonLevels,Level minus 1; below 0 leaves
 1000:3838,12,blk_3838,ported,DungeonLevels,TO LEVEL digits
 1000:3844,108,FUN_1000_3844,ported,StepRules.TryReturnToWorld,Leave the tower or dungeon
