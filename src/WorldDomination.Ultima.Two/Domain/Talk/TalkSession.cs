@@ -57,6 +57,9 @@ public sealed partial class TalkSession
     /// <summary>How the command ended; <see cref="TalkEnd.None"/> while it runs.</summary>
     public TalkEnd End { get; private set; }
 
+    /// <summary>True after a <c>TLK</c> person spoke: the original pauses before the command ends (<c>4211-4221</c>).</summary>
+    public bool PausesBeforeEnd { get; private set; }
+
     private byte[] Record => _state.PlayerBytes;
 
     /// <summary>Starts the command towards <paramref name="direction"/> (the key <c>2362</c> read).</summary>
@@ -250,6 +253,7 @@ public sealed partial class TalkSession
             }
 
             Append(text);
+            PausesBeforeEnd = true;
             if (_state.Destination == QuestDestination && _state.MapNumber == QuestMap && objectByte == QuestObject)
             {
                 Record[TalkOffsets.QuestFlag] = 1;
