@@ -84,13 +84,13 @@ and similar words name the branch the call is in, read from the bytes around it.
 | `31b0` | `5fc3` | `C`ast: a charge is about to be used |
 | `31dc`, `323e` | `5e83` | `-FAILED!`: outside a tower or dungeon; the dungeon spell that fails |
 | `35ed`, `360e` | `5eac`, `5ed7` | `F`ire: after the direction; the shot hits |
-| `3a5f` | `5ec7` | the plane's flight loop, once per cell flown; the rules are ported (`PlaneFlight`), the key is not wired ([wiring](ULTIMAII-space.md#wiring-the-plane)) |
+| `3a5f` | `5ec7` | the plane's flight loop, once a round (one cell flown), each its own action ([the plane on the host](ULTIMAII-space.md#the-plane-on-the-host)) |
 | `72df` | `5ed7` | the ending, once per stamping pass (64) |
 | `7335`, `734c` | `5fa6` | the ending: after `YOU FEEL A STRANGE FORCE!`; after `MAPX30` is loaded |
 
 The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly and have no timeline; wiring them needs its own model first.
 
-**Not wired:** `08e3` (the idle loop with the plane) and `3a5f` (the plane) belong with the plane and the idle loop, and the space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly, have no timeline and need a model of their own.
+**Not wired:** `08e3` (the idle loop with the plane) belongs with the idle loop, and the space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly, have no timeline and need a model of their own.
 
 ### The walking sound
 

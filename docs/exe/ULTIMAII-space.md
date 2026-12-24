@@ -72,7 +72,7 @@ State, all runtime only (never saved):
 
 ## The plane (`39fa-3b8f`)
 
-Ported as `PlaneFlight` (Domain) and `PlaneFlightTiming` (Presentation); **not on its key yet**, see [the wiring](#wiring-the-plane). The original jumps here from `38b7` when `[13]` = `0x26`.
+Ported as `PlaneFlight` (Domain) and `PlaneFlightTiming` (Presentation); on its key as [described below](#the-plane-on-the-host). The original jumps here from `38b7` when `[13]` = `0x26`.
 
 | Step | Evidence | Port |
 |---|---|---|
@@ -93,20 +93,16 @@ What follows from the code:
 - Inside a map a plane that passes 63 wraps to 0 and so leaves; column 63 and row 63 themselves are inside.
 - `[54e]` has one reader, the map scan (`5b3d`, `5c15`): `0xff` makes it skip unchanged water cells, which it otherwise draws every pass for the water animation. The flight does not rotate the tiles, but the prompt before it did, after its last redraw (`08ea-08f6`, or `0887-0893`): water drawn new in flight is 4 rows or more on from the water that is skipped, so the flag changes the speed and slightly the picture ([idle loop](ULTIMAII-idle.md#which-cells-are-drawn-5b33-5b4d-5c0b-5c25-4aad)). `PlaneFlight.DrawnCells` counts the cells drawn.
 
-### Wiring the plane
+### The plane on the host
 
-For the later change to `GameSession` (no key does this yet; `GameSession.Launch` returns early when the avatar is `0x26`):
+`GameSession.Plane` puts the plane on `L` (avatar `0x26`, `38b7`).
 
-1. **Key `L`** (`38b0`), avatar `0x26`: replace the early return by `PlaneFlight.Launch(world)` and `_window.Print(result.Text)`. `result.Flight` null (`3a42`): `Refuse()` (`0a30`: beep, then the turn). Otherwise keep the flight, start its stage with an empty time budget, and do not clear the screen: the map view, the text window and the status panel stay.
-2. **Each round** (`3a5f-3ad9`), in this order:
-   1. play `5ec7` (`3a5f`): `SpeakerSoundPlayer.Play(SpeakerRoutines.Play(SpeakerSound.Sequence5ec7, SpeakerConditions.From(_speed, _keys.SoundOff)))`, one action a round;
-   2. wait `PlaneFlightTiming.RoundMicroseconds(_speed, _keys.SoundOff, drawnCells)`, with `flight.DrawnCells` of the round before (0 before the first): the sound, `delay_loop` at offset 2 (`3a62`) and the draw;
-   3. `_keys.Read()` **once** (`3a68`), then `world.RecordSpeed(_speed.Value)` as `RunWorld` does;
-   4. map the key: `KeyReader.North`, `South`, `East`, `West` and `L` to their `PlaneKey`; null and everything else to `PlaneKey.None`. Do not call `RecordKey`;
-   5. `flight.Step(key)` and `_window.Print(step.Text)`.
-3. **The outcome:** `Flying`: draw the map view, next round. `Landed` (`3b6e`) and `LeftSubMap` (`2471`, `2488`): back to the world stage and `EndCommand()` (`0a33`, no beep), which runs the turn and redraws. `Faulted`: `ShowFault(step.Fault!)`.
-4. There is no idle `PASS` and no time-out in flight.
-5. Outside the flight, the main loop also plays `5ec7` on each of the 64 animation passes of the idle wait (256 polls each) while the avatar is `0x26` (`08dc-08e3`), not once per `PASS`.
+- **Start.** `PlaneFlight.Launch` prints its text. Without the button the command ends through `0a30` (beep, then the turn). Otherwise the flight starts; the screen is not cleared, so the map view, the text window and the status panel stay.
+- **Each round** (`3a5f-3ad9`): `5ec7` is played as an action of its own, then the host waits `PlaneFlightTiming.RoundMicroseconds` with the cells the round before drew (0 before the first), reads **one** key without storing `[5d]`, records the speed, and calls `PlaneFlight.Step`. The arrows turn, `L` lands, every other key does nothing.
+- **The end.** A landing (`3b6e`) and leaving a map (`2471`, `2488`) end through `0a33`: the turn runs, without a beep. A file that cannot be read is `WRONG DISK`.
+- There is no idle `PASS` and no time-out in flight.
+
+Outside the flight, the main loop also plays `5ec7` on each of the 64 animation passes of the idle wait (256 polls each) while the avatar is `0x26` (`08dc-08e3`), not once per `PASS`; that belongs to the idle loop and is not wired yet.
 
 **The length of a round** is an estimate at `cycles=500` (proposed, U2-F3 in [decisions](../decisions.md)): about 11,500 instructions for the scan, the draw loop and the view copy, 180 for each cell drawn (`4a74`: 16 rows of 10), 6,463 for the sound (3 when it is off) and `delay_loop` at offset 2 (0 rounds at the start speed). That is 36 ms over even terrain and 108 ms when all 200 cells change. Drawn cells are counted here, unlike in the other waits, because flying changes many cells every round.
 
@@ -132,7 +128,7 @@ For the later change to `GameSession` (no key does this yet; `GameSession.Launch
 
 Waits, estimates at `cycles=500` (accepted, U2-G5 in [decisions](../decisions.md)) like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, plus the `delay_loop` of its loop, by table byte offset: `0x16` after the passes of modes 0 and 1 (`6e36`, `6e5c`), `0x18` after modes 2 to `0x7e` (`6e76`), `0x1a` in both hyperwarp loops (`6f51`, `6f6d`) and `0x14` before each key poll (`6a89`, `6f82`). These are 0 rounds at the start speed and grow after Ctrl+Left; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
 
-**Not done:** the speaker (the tones and blips; U2-G2) and the plane on its key ([wiring](#wiring-the-plane)), where `L` does nothing yet.
+**Not done:** the speaker (the tones and blips; U2-G2).
 
 ## Unverified
 

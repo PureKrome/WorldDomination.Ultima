@@ -35,9 +35,9 @@ public sealed partial class GameSession
     // 38b0-395e. The refusals end at 0a33 (38cf, 3920).
     private void Launch(OverworldState world)
     {
-        // The plane half (39fa) is not ported: the key does nothing, like the other commands without a host.
         if (world.AvatarTile == PlaneAvatar)
         {
+            LaunchPlane(world); // 39fa.
             return;
         }
 

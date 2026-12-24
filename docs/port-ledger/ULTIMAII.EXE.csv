@@ -51,7 +51,7 @@ address,size,name,status,port,note
 1000:09af,18,blk_09af,ported,GameSession.Step,"West step; word, texts and 0a30 on a refusal"
 1000:09d5,18,blk_09d5,ported,GameSession.Step,"East step; word, texts and 0a30 on a refusal"
 1000:09e9,10,FUN_1000_09e9,ported,StepRules.Step,XOR 0xff of [26] after an accepted step (StepRules.Step).
-1000:09fb,31,dispatch_command,partial,GameSession.Dispatch,"Letter table and illegal key. Every letter is on its key on maps 0-5 (GameSession.Dispatch and DispatchDungeon); the plane half of L is not wired"
+1000:09fb,31,dispatch_command,partial,GameSession.Dispatch,"Letter table and illegal key. Every letter is on its key on maps 0-5 (GameSession.Dispatch and DispatchDungeon)"
 1000:0a02,3,print_inline_text,ported,GameSession.Step,--INVALID MOVE! text
 1000:0a15,2,blk_0a15,ported,GameSession.Refuse,Jump to 0a30
 1000:0a30,119,FUN_1000_0a30,partial,GameSession.EndCommand,"0a30 and 0a33: new line, monsters (maps 0-3), status panel, turn tail; the beep is not ported; maps 4 and 5 go to GameSession.EndDungeonTurn"
@@ -316,7 +316,7 @@ address,size,name,status,port,note
 1000:3823,10,FUN_1000_3823,ported,DungeonLevels,Level minus 1; below 0 leaves
 1000:3838,12,blk_3838,ported,DungeonLevels,TO LEVEL digits
 1000:3844,108,FUN_1000_3844,ported,StepRules.TryReturnToWorld,Leave the tower or dungeon
-1000:38b0,21,cmd_L_launch,partial,"RocketLaunch.Launch, PlaneFlight.Launch","Both halves are ported: the rocket (38b0-3961) with the landing walk (3961-39f7) and the plane (39fa-3b8f). The rocket is on key L (GameSession.Space); the plane is not on its key yet (wiring in docs/exe/ULTIMAII-space.md)."
+1000:38b0,21,cmd_L_launch,ported,"RocketLaunch.Launch, PlaneFlight.Launch","Both halves are ported: the rocket (38b0-3961) with the landing walk (3961-39f7) and the plane (39fa-3b8f). Both are on key L (GameSession.Space, GameSession.Plane)."
 1000:38cf,3,blk_38cf,ported,RocketLaunch.Launch,"LAUNCH WHAT? ends through 0a33"
 1000:38e4,13,blk_38e4,ported,RocketLaunch.Launch,"Fuel test [e5]"
 1000:3920,3,blk_3920,ported,RocketLaunch.Launch,"No fuel ends through 0a33"
