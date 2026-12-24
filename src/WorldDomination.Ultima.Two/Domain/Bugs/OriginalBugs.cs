@@ -64,4 +64,10 @@ public sealed record OriginalBugs
     /// level, so the player can arrive inside a wall or be refused for no visible reason.
     /// </summary>
     public bool FixDungeonLadderSpell { get; init; }
+
+    /// <summary>
+    /// Bugs row 26 (<c>23e6</c>, called at <c>3c47</c>): when true, <c>O</c>ffer in a tower or dungeon finds only a monster on the player's level; when false, a monster at that x and y on any
+    /// level takes the gold.
+    /// </summary>
+    public bool FixDungeonOfferLevel { get; init; }
 }

@@ -158,8 +158,8 @@ and then does the same. The loop has two differences from the world loop that ev
 | `K` | Ladder, else `-WHAT?`; turn in both cases | Ported: `DungeonLevels.Klimb` |
 | `L` | `LAUNCH WHAT?` (`38bf-38cf`: on foot); turn | Ported: `RocketLaunch.Launch` gives `NotAVehicle` |
 | `M` | `MAGIC SPELL READY #`, a digit, the name; turn | Ported: `SpellCasting.ReadySpell` |
-| `N` | With a coin: one used, `[26a]` = 20; turn. The dungeon turn neither tests nor counts `[26a]`, so nothing happens until the player is outside (bugs row 24) | Ported: `NegateTime.Run` |
-| `O` | Direction read, slot search `23e6`. Nobody: `OFFER TO WHOM?`. A monster beside the player: `HOW MUCH (*100) ? `, the gold is paid, `THANK YOU VERY MUCH!` (`3ca5-3caa`: gifts need map 2). `23e6` does not compare the level, so a monster at that x and y on **any** level takes the gold; turn, or beep when the gold is short | Ported: `OfferCommand.Start` |
+| `N` | With a coin: one used, `[26a]` = 20; turn. By default the dungeon turn neither tests nor counts `[26a]`, so nothing happens until the player is outside; with `FixDungeonFrozenTimers` on it counts `[26a]` down (bugs row 24). Without a coin: ` HOW?`, `YOU'RE NOT EINSTEIN` (`3be4-3c01`); turn | Ported: `NegateTime.Run` |
+| `O` | Direction read, slot search `23e6`. Nobody: `OFFER TO WHOM?`. A monster beside the player: `HOW MUCH (*100) ? `, the gold is paid, `THANK YOU VERY MUCH!` (`3ca5-3caa`: gifts need map 2). `23e6` does not compare the level, so a monster at that x and y on **any** level takes the gold (bugs row 26, fix setting `FixDungeonOfferLevel`); turn, or beep when the gold is short | Ported: `OfferCommand.Start` |
 | `P` | `PASS`; turn. The same as the space bar here (`29bc`) | Ported: `PassCommand.Run` |
 | `Q` | `QUIT OR SAVE GAME.`, `ONLY OUTDOORS!` (`3ddd-3df7`); beep, nothing is written ([saving](#saving)) | Ported: `QuitSaveCommand.Run` |
 | `R` | Menu and digit, as on the other maps; turn, or beep when not owned | Ported: `ReadyWeaponCommand.Run` |
@@ -188,7 +188,10 @@ monster changes only the low nibble of a cell, no cell has a high nibble of 6 or
 | `38a2` | Leaving a tower or dungeon, after `[4a]` = 0 (`3866`) | 0 |
 | `59ff` | Character creation, before any game | the blank record's |
 
-A death writes nothing. So quitting the program inside a tower or dungeon loses what happened there: the file still holds the save that `E` made outside, which agrees with the owner's recordings (a game left inside a tower
+The first three write only on Earth: `22fd` returns at once while the planet `[6d]` is not 0 (`22fd-2304`), and the writes at `247d` and `38a2` are skipped then (`2453-2458`, `3878-387d`).
+
+A death writes nothing. So quitting the program inside a tower or dungeon loses what happened there. On Earth the file still holds the save that `E` made outside; on another planet `E` saves nothing and `Q` refuses (`3dfa`),
+so the file still holds the last save made on Earth. The Earth case agrees with the owner's recordings (a game left inside a tower
 came back beside it with the hit points and food of the moment of entry). The test at `0873-087a` that sends `[4a]` of 4 or more to this loop is there for the turns, which all return to `086f`; from a start it could only be
 reached with an edited file. The port writes at the same points (`DungeonSavingTests`) and does not model such a start.
 
@@ -212,4 +215,4 @@ loop's 2.1 s, which agrees with the 4.2 s counted under [host](#host) but does n
 - No DOSBox run of the port. Trap, monster movement, the special strikes, the attack and the spells have not been seen in a recording.
 - That spells 2 and 3 test the cell behind the player comes from the listing alone; it has not been tried in DOSBox.
 - Of the letters without a branch of their own here only `OFFER TO WHOM?` was seen in a recording; the rest of the [table](#every-letter-on-maps-4-and-5) is from the listing.
-- Whether `O` was meant to take gold for a monster on another level is not known. The port does what the original does; it has no switch.
+- That `O` takes gold for a monster on another level comes from the listing alone; it has not been tried in DOSBox. Treating it as a bug with a switch (row 26) is **Proposed**.

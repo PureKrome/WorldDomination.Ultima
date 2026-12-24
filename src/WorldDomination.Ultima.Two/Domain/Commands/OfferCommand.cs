@@ -1,4 +1,5 @@
 using System.Text;
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Talk;
@@ -13,6 +14,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// (<c>[7f]</c> = 1, <c>ENILNO IS YOURS!</c>); object <c>0x82</c> with a digit of 5 or more says <c>EARN THE RING!</c> until the quest flag <c>[6c]</c> is set and then gives the ring (<c>[d6]</c> = 1, <c>THE RING IS YOURS!</c>);
 /// object <c>0x83</c> gives one weapon 1 to 8 whatever the digit (<c>HERE TAKE THIS!</c>); any other object rolls <c>random and 7</c> and, below 6, raises attribute <c>[4b + roll]</c> by four times the digit
 /// (<c>ALAKAZAM!</c>), else says <c>THANK YOU VERY MUCH!</c>. A weapon count stops at 99 (bugs row 20, owner decision). The attribute gift is plain decimal math: the stat plus four times the digit, never above 99 (bugs row 21, owner port decision, no faithful option; the original adds with four carry-chained <c>ADC; DAA</c> steps).
+/// In a tower or dungeon the search does not compare the level, so a monster on any level takes the gold (bugs row 26, <see cref="OriginalBugs.FixDungeonOfferLevel"/>).
 /// The direction key and the digit key are the host's. Evidence: docs/exe/ULTIMAII-commands.md.
 /// </summary>
 public sealed class OfferCommand
@@ -75,13 +77,13 @@ public sealed class OfferCommand
     /// <summary>How the command ended; <see cref="CommandEnd.Completed"/> until it ends in a beep.</summary>
     public CommandEnd End { get; private set; }
 
-    /// <summary>Starts the command towards <paramref name="direction"/> (the key <c>2362</c> read).</summary>
-    public static OfferCommand Start(OverworldState state, Direction direction, IRandomByte random)
+    /// <summary>Starts the command towards <paramref name="direction"/> (the key <c>2362</c> read). <paramref name="bugs"/> are the fix switches; null is faithful.</summary>
+    public static OfferCommand Start(OverworldState state, Direction direction, IRandomByte random, OriginalBugs? bugs = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         var command = new OfferCommand(state, random);
-        command.Run(direction);
+        command.Run(direction, (bugs ?? OriginalBugs.Faithful).FixDungeonOfferLevel);
         return command;
     }
 
@@ -106,11 +108,14 @@ public sealed class OfferCommand
         Pay((byte)(key - '0'));
     }
 
-    private void Run(Direction direction)
+    private void Run(Direction direction, bool fixLevel)
     {
         (int dx, int dy) = DirectionStep.Of(direction);
         _text.Append(Prompt).Append(DirectionStep.Word(direction)).Append('\n');
-        _slot = PlayerAttack.FindSlot(_state.Monsters, (byte)(_state.X + dx), (byte)(_state.Y + dy));
+
+        // Array 4 is the level only in a tower or dungeon; elsewhere it is the tile under the person.
+        byte? level = fixLevel && _state.MapNumber >= MapLimits.FirstTowerMap ? _state.DungeonLevel : null;
+        _slot = PlayerAttack.FindSlot(_state.Monsters, (byte)(_state.X + dx), (byte)(_state.Y + dy), level);
         if (_slot == 0)
         {
             _text.Append(ToWhom);

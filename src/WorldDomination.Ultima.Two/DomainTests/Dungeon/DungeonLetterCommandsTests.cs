@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
@@ -143,6 +144,41 @@ public sealed class DungeonLetterCommandsTests
 
         // Act.
         var offer = OfferCommand.Start(world.State, Direction.East, new QueueRandom());
+        offer.Answer((byte)'3');
+
+        // Assert.
+        offer.TakeText().ShouldBe("OFFER GOLD DIRECT-EAST\nHOW MUCH (*100) ? 3\nTHANK YOU VERY MUCH!");
+        world.Record[GoldHigh].ShouldBe((byte)0x06);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void Offer_FixedAndTheMonsterIsOnAnotherLevel_AsksToWhomAndKeepsTheGold(byte map)
+    {
+        // Arrange: bugs row 26.
+        var world = new DungeonWorld(map: map).Monster(7, 6, 5, kind: 1, level: 3);
+        world.Record[GoldHigh] = 0x09;
+
+        // Act.
+        var offer = OfferCommand.Start(world.State, Direction.East, new QueueRandom(), new OriginalBugs { FixDungeonOfferLevel = true });
+        offer.Answer((byte)'3');
+
+        // Assert.
+        offer.TakeText().ShouldBe("OFFER GOLD DIRECT-EAST\nOFFER TO WHOM?");
+        offer.Prompting.ShouldBe(OfferPrompt.None);
+        world.Record[GoldHigh].ShouldBe((byte)0x09);
+    }
+
+    [Fact]
+    public void Offer_FixedAndAMonsterIsOnThisLevelToo_FindsItBehindTheHigherSlot()
+    {
+        // Arrange: the search runs from slot 31 down, so it meets the monster on level 3 first.
+        var world = new DungeonWorld().Monster(9, 6, 5, kind: 2, level: 3).Monster(7, 6, 5, kind: 1, level: 0);
+        world.Record[GoldHigh] = 0x09;
+
+        // Act.
+        var offer = OfferCommand.Start(world.State, Direction.East, new QueueRandom(), new OriginalBugs { FixDungeonOfferLevel = true });
         offer.Answer((byte)'3');
 
         // Assert.
