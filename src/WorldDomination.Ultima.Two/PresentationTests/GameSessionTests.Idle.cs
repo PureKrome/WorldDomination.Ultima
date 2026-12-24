@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Idle;
+using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
@@ -82,6 +83,29 @@ public sealed partial class GameSessionTests
         // Assert.
         Window(session).ShouldContain("A IS DEAD!");
         ViewArea(session).ShouldBe(map);
+    }
+
+    [Fact]
+    public void Press_KOutOfADungeon_WhenTheTurnKills_ShowsTheWorldMap()
+    {
+        // Arrange: one hit point, a ladder up under the player on level 0, and a monster waiting on the world map beside the entrance. The E turn takes 62 bytes;
+        // then no special (0xff), a hit (0x00).
+        byte[] script = [.. Enumerable.Repeat((byte)0xff, 62 + 1), 0x00, 0xff];
+        var session = InTheDungeon(random: new RandomScript(script), edit: bytes =>
+        {
+            bytes[HitPoints] = 0x00;
+            bytes[HitPoints + 1] = 0x01;
+        });
+        SetCell(session, 5, 5, LadderUp);
+        var monsters = _store.Files[MapFileNames.ForLoad(MapFileFamily.Era, 2, 0).Monsters];
+        (monsters[4], monsters[32 + 4], monsters[64 + 4], monsters[96 + 4]) = (21, 20, 0x10, 0x30);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('K'));
+
+        // Assert.
+        Window(session).ShouldContain("A IS DEAD!");
+        ViewHasInk(session).ShouldBeTrue();
     }
 
     [Fact]
