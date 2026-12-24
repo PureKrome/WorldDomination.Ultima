@@ -12,7 +12,8 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// Every other case prints <c>NO LUCK!</c>, then a random byte and 7 of 0 provokes the guards (<c>113a</c>, villages and towns only): array 5 of slots 0-7 and the slot in <c>[20]</c> become 1. In the original <c>[20]</c>
 /// is whatever the direction poll <c>2362</c> left in it: the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes that byte from the host
 /// (<c>pollCountHigh</c>) and writes the hostile flag only inside the 0x100-byte monster block (D30; a higher slot would write into other variables of the program). Every added count stops at 99 where the original wraps to 00
-/// (bugs row 20, owner decision). Evidence: docs/exe/ULTIMAII-commands.md.
+/// (bugs row 20, owner decision). The handler has no map test: a tower or dungeon runs the same tile checks with the 64 x 64 addressing of <c>50b3</c>, and no shipped tower or dungeon map holds a <c>0x68</c> byte, so the
+/// answer there is always <c>NO LUCK!</c>; array 5, which <c>113a</c> writes, is not used by the tower and dungeon engine. Evidence: docs/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class StealCommand
 {
@@ -51,7 +52,6 @@ public static class StealCommand
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(state.MapNumber, (byte)3);
         string echo = Prompt + DirectionStep.Word(direction) + "\n";
         (int dx, int dy) = DirectionStep.Of(direction);
         byte frontX = (byte)(state.X + dx);

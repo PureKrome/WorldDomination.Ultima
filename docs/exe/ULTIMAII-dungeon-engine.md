@@ -137,21 +137,79 @@ unless the cell **behind** the player is empty on the new level, and the player 
 - Otherwise an item, picked up as on the world map ([commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b)): on an even level `A ` and `3665` (` WEAPON`, so
   the screen reads `A  WEAPON`), on an odd level `369b` (` ARMOUR`, no `A `). `361c` does nothing on these maps (`361c-3621`).
 
+## Every letter on maps 4 and 5
+
+The loop hands every key it does not know to `dispatch_command` (`285e` to `09fb`), so all 26 handlers run here. "Turn" is `0a33` (a new line, then the tower or dungeon turn); "beep" is `0a30`, which beeps
+and then does the same. The loop has two differences from the world loop that every letter shares: the key is **not** stored in `[5d]` (only `0936` does that) and the torch `[26]` is **not** cleared
+(only `0942`, `0901` and `09f7` do that). The port entry points are Domain code; which keys the host has wired is under [host](#host).
+
+| Key | Maps 4/5 behaviour | Port status |
+|---|---|---|
+| `A` | `ATTACK--` at the cell ahead, no direction read ([attack](#attack)); turn | Ported: `DungeonAttack.Attack` (`PlayerAttack` refuses these maps) |
+| `B` | `BOARD`, new line, `THINK AGAIN ` and the name (`2f78-2f93`); beep | Ported: `BoardCommand.Run` |
+| `C` | The tests and the charge, then the spell ([spells](#spells)) | Ported: `DungeonSpells.Cast` (`SpellCasting.Cast` refuses these maps) |
+| `D` | Ladder or hidden door, else `-WHAT?` ([levels](#level-changes-i-and-x)); turn, or beep when refused | Ported: `DungeonLevels.Descend` |
+| `E` | `ENTER WHAT?` (`3392-33a3`); turn | Ported: `OverworldState.Enter` gives `AlreadyInside` |
+| `F` | `FIRE WHAT?` (`35c9-35da`: the player is always on foot here); beep | Ported: `ShipFire.CanFire` is false; `Fire` is not reached |
+| `G` | A chest, else ` WHAT?` ([get](#get)); turn | Ported: `DungeonGet.Run` (`GetCommand.Run` refuses these maps) |
+| `H` | `HYPER WHAT?`; turn | Ported: `HyperspaceCommand.Run` |
+| `I` | `IGNITE TORCH`; turn, or `NONE OWNED!` and beep | Ported: `IgniteCommand.Run` |
+| `J` | `JUMP...WHEE...`; turn | Ported: `JumpCommand.Run` |
+| `K` | Ladder, else `-WHAT?`; turn in both cases | Ported: `DungeonLevels.Klimb` |
+| `L` | `LAUNCH WHAT?` (`38bf-38cf`: on foot); turn | Ported: `RocketLaunch.Launch` gives `NotAVehicle` |
+| `M` | `MAGIC SPELL READY #`, a digit, the name; turn | Ported: `SpellCasting.ReadySpell` |
+| `N` | With a coin: one used, `[26a]` = 20; turn. The dungeon turn neither tests nor counts `[26a]`, so nothing happens until the player is outside (bugs row 24) | Ported: `NegateTime.Run` |
+| `O` | Direction read, slot search `23e6`. Nobody: `OFFER TO WHOM?`. A monster beside the player: `HOW MUCH (*100) ? `, the gold is paid, `THANK YOU VERY MUCH!` (`3ca5-3caa`: gifts need map 2). `23e6` does not compare the level, so a monster at that x and y on **any** level takes the gold; turn, or beep when the gold is short | Ported: `OfferCommand.Start` |
+| `P` | `PASS`; turn. The same as the space bar here (`29bc`) | Ported: `PassCommand.Run` |
+| `Q` | `QUIT OR SAVE GAME.`, `ONLY OUTDOORS!` (`3ddd-3df7`); beep, nothing is written ([saving](#saving)) | Ported: `QuitSaveCommand.Run` |
+| `R` | Menu and digit, as on the other maps; turn, or beep when not owned | Ported: `ReadyWeaponCommand.Run` |
+| `S` | Direction read, then always `NO LUCK!`, one random byte, and one time in eight `113a`, which marks array 5 of the monster block; the dungeon does not use that array; turn | Ported: `StealCommand.Run` (it threw here before) |
+| `T` | Direction read, then always `FUNNY, NO RESPONSE!`: a monster number (1 to 7) is none of the people at `40cc-41d5`; turn | Ported: `TalkSession.Start` |
+| `U` | Direction read, then always `NO DOOR THERE!`; beep, no key used | Ported: `UnlockCommand.Run` (it threw here before) |
+| `V` | `VIEW WHAT?` with or without a helm (`4396-439b`); turn, no helm used | Ported: `ViewCommand.Run` |
+| `W` | Menu and digit, as on the other maps; turn | Ported: `WearArmourCommand.Run` |
+| `X` | `X-IT WHAT?` (on foot); see [above](#level-changes-i-and-x) | Ported: `XitCommand.Run` |
+| `Y` | `YELL WHAT?`, keys echoed until return; turn | Ported: `YellSession` |
+| `Z` | The status screen until a key; turn. Going back to graphics (`48c4`, a mode set) leaves the view **blank**, so if the torch burns out in that turn there is no last view to keep | Ported: `ZtatusCommand` |
+
+**Why `S`, `T` and `U` never find anything.** Their tile tests use `50b3`, which addresses the map as 64 x 64 (`y * 64 + x`) and not as levels, so they do not look at the cell beside the player: from (5, 5) of
+level 0, east is byte `0x146`, a cell of level 1. The address stays inside the map for every position a player can reach. It makes no difference in play: `U` needs a byte `0xa0` and `S` and the shops of `T` a
+`0x68`, and none of the installed tower and dungeon maps (`MAPX15`, `MAPX24`, `MAPX25`, `MAPX34`, `MAPX35`, `MAPX45`, `MAPG15`, `mapg44`, `MAPG45`, `mapg85`, counted read only) has either. Play cannot make one: a
+monster changes only the low nibble of a cell, no cell has a high nibble of 6 or A, and the other writes empty the cell. The port keeps the same addressing.
+
+## Saving
+
+**No `PLAYER` file can say that the player is inside a tower or dungeon**, so a game never starts in one. Only four places write `PLAYER` (every `MOV AH,0x28` with the record at `DS:0036`):
+
+| Writer | When | `[4a]` in the file |
+|---|---|---|
+| `22fd` (`2356`) | Called by `Q` (`3e4a`, only with `[4a]` 0, `3ddd`), by `E` (`3427`, `345c`, `3492`, `34cc`, `3504`, each **before** `[4a]` is set), by the launch (`395a`, only with `[4a]` 0, `3942`) and by the era gate (`26b4`, in the world's step code, which the dungeon loop never runs) | 0 |
+| `247d` | Leaving a village, town or castle, after `[4a]` = 0 (`244d`) | 0 |
+| `38a2` | Leaving a tower or dungeon, after `[4a]` = 0 (`3866`) | 0 |
+| `59ff` | Character creation, before any game | the blank record's |
+
+A death writes nothing. So quitting the program inside a tower or dungeon loses what happened there: the file still holds the save that `E` made outside, which agrees with the owner's recordings (a game left inside a tower
+came back beside it with the hit points and food of the moment of entry). The test at `0873-087a` that sends `[4a]` of 4 or more to this loop is there for the turns, which all return to `086f`; from a start it could only be
+reached with an edited file. The port writes at the same points (`DungeonSavingTests`) and does not model such a start.
+
 ## Supporting observations
 
 The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNED OUT!` with that step's view still drawn and `IT'S DARK!` on a black view after the next command,
 which agrees with step 4; monster hits show no text, which agrees with step 3. It is support only; nothing here rests on it.
 
+In the recording of a dark tower the prompt waits about 3.0 s between two commands (`TURN LEFT` and `IGNITE TORCH`) without printing `PASS`. The idle wait here is therefore longer than the world
+loop's 2.1 s, which agrees with the 4.2 s counted under [host](#host) but does not measure it. No idle `PASS` in a tower or dungeon was recorded.
+
 ## Not done
 
-- On their keys: `A`, `C`, `G` and the other letters (`X` included), and what each does on maps 4 and 5.
+- On their keys: `A`, `C`, `G` and the other letters (`X` included); the [table](#every-letter-on-maps-4-and-5) says what each does and which port code to call.
 - Sounds and flashes.
 
 ## Unverified
 
 - The owner's recording shows `KLIMB-WHAT?`, `IGNITE TORCH` and `NONE OWNED!`; no level change, exit or `X` was seen.
-- The two dungeon waits are counted from the listing, not timed.
+- The two dungeon waits are counted from the listing (twice, independently, with the same result for the idle wait), not timed; the recordings give only the lower bound of about 3 s above.
 - No DOSBox run of the port. Trap, monster movement, the special strikes, the attack and the spells have not been seen in a recording.
 - That spells 2 and 3 test the cell behind the player comes from the listing alone; it has not been tried in DOSBox.
-- A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that
-  start (`TryStart` leaves the facing at 0 too). Whether such a record can be written is not established.
+- Of the letters without a branch of their own here only `OFFER TO WHOM?` was seen in a recording; the rest of the [table](#every-letter-on-maps-4-and-5) is from the listing.
+- Whether `O` was meant to take gold for a monster on another level is not known. The port does what the original does; it has no switch.

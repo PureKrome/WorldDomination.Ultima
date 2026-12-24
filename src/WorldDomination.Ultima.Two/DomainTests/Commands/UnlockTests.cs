@@ -88,15 +88,4 @@ public sealed class UnlockTests
         // Assert.
         result.ShouldBe(new CommandResult("UNLOCK DIRECTION-EAST", CommandEnd.OutsideMap));
     }
-
-    [Fact]
-    public void Run_InATower_IsNotPorted()
-    {
-        // Arrange.
-        var world = new CommandWorld();
-        world.State.MapNumber = 4;
-
-        // Act and assert.
-        Should.Throw<ArgumentOutOfRangeException>(() => UnlockCommand.Run(world.State, Direction.East));
-    }
 }
