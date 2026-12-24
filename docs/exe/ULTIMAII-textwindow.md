@@ -81,7 +81,7 @@ In `GameSession.Actions`, on the maps 0-3.
 ## Waits
 
 At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates. The direction read and the sleeping turn are
-[difference D31](../bugs_and_differences.md) (accepted), the idle `PASS` is D35 (proposed, U2-G9); the pause after a `TLK` line is covered by [U2-G5](../decisions.md) (accepted).
+[difference D31](../bugs_and_differences.md) (accepted), the idle `PASS` is D35 (accepted, U2-G9); the pause after a `TLK` line is covered by [U2-G5](../decisions.md) (accepted).
 
 | Wait | Count | At the start speed |
 |---|---|---|

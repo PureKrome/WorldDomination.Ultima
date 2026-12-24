@@ -18,7 +18,7 @@ issue comment.
 
 ## Checklist
 
-1. **Assets and secrets.** No original game file, EXE-derived export (`analysis/ghidra-out/`, analysis
+1. **Assets and secrets.** No original game file, EXE-derived export (`analysis/ghidra-out/`, `analysis/ultima2/ghidra-out/`, analysis
    copies), live save, key, token or cached token is committed, bundled, logged, uploaded or
    written into the repository. Original data stays user-supplied ([U1-03](../decisions.md)).
 2. **Install and save safety.** Nothing writes into the game install. Saves follow

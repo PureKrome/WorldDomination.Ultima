@@ -31,7 +31,8 @@ function has been ported, so nothing in the original EXE is missed.
 ./scripts/Update-PortLedger.ps1 -Exe OUT.EXE -Review work/port-ledger/OUT.EXE.review-1.csv
 ```
 
-The script needs the local Ghidra export (`analysis/ghidra-out/`, never committed). It adds new
+The script needs the local Ghidra export (`analysis/ghidra-out/`; for `ULTIMAII.EXE`,
+`analysis/ultima2/ghidra-out/`; never committed). It adds new
 functions as `unreviewed`, keeps the reviewed columns, and warns about rows whose address is no
 longer a function. It also writes `work/port-ledger/<EXE>.evidence.csv` (gitignored): the code
 and docs lines that cite an address inside each function. Treat these as leads, not proof.

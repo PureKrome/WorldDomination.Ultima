@@ -5,6 +5,7 @@ ghidra/
 work/
 /.temp/
 /analysis/ghidra-out/
+/analysis/*/ghidra-out/
 *.rep/
 *.gpr
 /output/

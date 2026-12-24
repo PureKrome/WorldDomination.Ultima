@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 - **You write**: the docs, and the names file `docs/symbols/<EXE>.csv`.
-- **Ghidra generates**: everything in `analysis/ghidra-out/<EXE>/`. Never edit those. They're overwritten on every export.
+- **Ghidra generates**: everything in `analysis/ghidra-out/<EXE>/`. Never edit those. They're overwritten on every export. (For `ULTIMAII.EXE` the folder is `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`.)
 - **The address is the key** that ties them all together. Every function has one, like `1000:0af7`.
 
 ## The worked example
@@ -152,7 +152,7 @@ The `MzInfo` tool shows the same string at file offset `0x08560`
 ## Workflow: from a question to a documented answer
 
 1. **Pick something to explain** (a string you saw on screen, a file name, a function from `functions.csv`).
-2. **Find it**: Ctrl+Shift+F in `analysis/ghidra-out/<EXE>/`. For a string, search its address (e.g. `0x4490`).
+2. **Find it**: Ctrl+Shift+F in `analysis/ghidra-out/<EXE>/` (`ULTIMAII.EXE`: `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`). For a string, search its address (e.g. `0x4490`).
 3. **Read** the decompiled C. Check the listing when it looks odd.
 4. **Name it**: add `address,name,comment` to `docs/symbols/<EXE>.csv`.
 5. **Re-export**: `./tools/ghidra-export.ps1 -Exe <EXE>`. The name now appears in every caller.
