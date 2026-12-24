@@ -91,7 +91,7 @@ What follows from the code:
 - `[13]` stays `0x26` after a landing: the player is still in the plane and leaves it with `X`.
 - The landing test compares the whole tile byte (`3b56`); the rocket's (`39ce`) drops bit 7 first. A tile `0x88` lands a rocket and not a plane.
 - Inside a map a plane that passes 63 wraps to 0 and so leaves; column 63 and row 63 themselves are inside.
-- `[54e]` has one reader, the map scan (`5b3d`, `5c15`): `0xff` makes it skip unchanged water cells, which it otherwise draws every pass for the water animation. The flight does not rotate the tiles, so this changes the speed and not the picture. `PlaneFlight.DrawnCells` counts the cells drawn.
+- `[54e]` has one reader, the map scan (`5b3d`, `5c15`): `0xff` makes it skip unchanged water cells, which it otherwise draws every pass for the water animation. The flight does not rotate the tiles, but the prompt before it did, after its last redraw (`08ea-08f6`, or `0887-0893`): water drawn new in flight is 4 rows or more on from the water that is skipped, so the flag changes the speed and slightly the picture ([idle loop](ULTIMAII-idle.md#which-cells-are-drawn-5b33-5b4d-5c0b-5c25-4aad)). `PlaneFlight.DrawnCells` counts the cells drawn.
 
 ### Wiring the plane
 

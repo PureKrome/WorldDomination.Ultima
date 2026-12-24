@@ -124,6 +124,7 @@ and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the k
 | [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md) | The tower and dungeon first-person renderer (`6000-68ed`), the cell flags `[14]`-`[16]` and the interface for the engine |
 | [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md) | Tower and dungeon movement, traps, monster turn, torch and food, `D`/`K`, `G`, `I`, `X`, attack and spells |
 | [ULTIMAII-finalfight.md](ULTIMAII-finalfight.md) | The ending after Minax's death, Minax's strike (monster turn), the death triggers (U2-F) |
+| [ULTIMAII-idle.md](ULTIMAII-idle.md) | The idle loop of the prompt, the animated water and force field, which cells a redraw draws, its timing (#228) |
 
 ## Next
 
