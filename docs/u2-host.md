@@ -20,7 +20,7 @@ reused, what is new and how it was checked.
 | Other games' rules and code | **Not used.** Ultima II references no other game. |
 | `ConsolasGlyphSource` (the 8 x 14 glyph masks of the project-wide Consolas look, accepted decision U1-19) | **Own copy in Two** (`Presentation/ConsolasGlyphSource.Masks.cs`, namespace `WorldDomination.Ultima.Two.Presentation`). Owner rule (PR #215, 2026-12-20): Ultima II references nothing from another game, and the same holds for Ultima III and IV. The masks are generated once from Consolas (recipe in the file header); no font file or font library ships. |
 | Frame canvas, pixel buffer, glyph interface and frame layout of other games | **Not reused.** The Ultima II frame is a single 320 x 200 buffer; rewritten small (`ScreenComposer`, 110 lines). |
-| Speaker timelines and sink port | **Model and port built; backend decided (PCM through MonoGame), not built.** `Two.Domain/Sound` turns each speaker routine into a timeline and defines `ISpeakerSink` ([exe/ULTIMAII-sound.md](exe/ULTIMAII-sound.md)); nothing implements it or calls it from `GameSession`, so the game is silent. `KeyReader.SoundOff` keeps `[54d]` for the later wiring. Accepted U2-G2. |
+| Speaker timelines and sink port | **Model, renderer, queue and MonoGame device built; not called from `GameSession` yet.** `Two.Domain/Sound` turns each speaker routine into a timeline and defines `ISpeakerSink` ([exe/ULTIMAII-sound.md](exe/ULTIMAII-sound.md)); `Two.Presentation/Sound` renders, queues and plays the timelines ([below](#speaker-sink-accepted-u2-g2)). Nothing calls it from `GameSession`, so the game is silent. `KeyReader.SoundOff` keeps `[54d]` for the later wiring. Accepted U2-G2. |
 | Clock, native dialogs and key mapping of other games | **Not reused.** Ultima II uses BIOS keys, an in-window message screen and a frame time. |
 | `GameCatalog` (launcher) | **Reused**: Ultima II flips `IsPlayable`. |
 | MonoGame package, the `Application` project shape, `--check` and `AttachConsole` handling | Written for Two on its own. |
@@ -63,10 +63,20 @@ Policy (a recorded difference from the original, which freezes for the length of
 
 - Sounds play in the **background**; the game is not frozen.
 - Each sound plays to its end before the next starts.
-- At most **2 sounds wait** behind the playing one; when the queue is full the oldest waiting sound is dropped.
+- The sounds of one action always play whole: they are one entry of the queue (proposed, [U2-G8](decisions.md)).
+- At most **2 entries wait** behind the playing one; when the queue is full the oldest waiting entry is dropped.
 - Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`), which makes every routine silent.
 
-**Not built yet:** the sample renderer, the queue and the MonoGame sink, and the calls from `GameSession`; they are a later host milestone. Open there: the sample rate and the volume.
+**Built** (`Two.Presentation/Sound`, tested with a fake device; the device in `Two.Application`):
+
+- `SpeakerSampleRenderer` (an `ISpeakerSink`) turns notes into 16-bit mono samples at 44,100 a second. Sample `n` is the level at time `n / 44,100`; the note boundaries are exact integers from the start of the
+  sound, so 3,584 notes of 70 µs do not drift. The phase carries over a change of divisor and starts high again after a silence. A divisor of 0 is 65,536.
+- `SpeakerSoundQueue` is the policy above. The first entry starts at once and does not count as waiting.
+- `SpeakerSoundPlayer` renders the `SpeakerTimeline`s of one action into one queue entry and tops the device up with 10 ms chunks (40 ms ahead, silence included).
+- `MonoGameSpeakerDevice` is one running `DynamicSoundEffectInstance`. Without audio hardware the game is silent and goes on. `UltimaTwoGame` creates it at load (about 0.9 s on the test machine) and feeds it on every update.
+
+**Not built yet:** the calls from `GameSession`, so the game is still silent; [the call sites are listed in the sound notes](exe/ULTIMAII-sound.md#call-sites-to-wire). Ctrl+S stops new sounds only: a sound already queued plays to its end.
+Proposed in [U2-G8](decisions.md), and the owner may change them later: the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
 

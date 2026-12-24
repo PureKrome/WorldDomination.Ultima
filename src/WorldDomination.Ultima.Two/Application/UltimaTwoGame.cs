@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using WorldDomination.Ultima.Two.Presentation;
+using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.Application;
 
@@ -21,6 +22,8 @@ internal sealed class UltimaTwoGame : Game
     private readonly int[] _upload = new int[ScreenComposer.Width * ScreenComposer.Height];
     private SpriteBatch? _batch;
     private Texture2D? _frame;
+    private MonoGameSpeakerDevice? _speakerDevice;
+    private SpeakerSoundPlayer? _speaker;
 
     public UltimaTwoGame(GameStart start)
     {
@@ -46,12 +49,15 @@ internal sealed class UltimaTwoGame : Game
         base.LoadContent();
         _batch = new SpriteBatch(GraphicsDevice);
         _frame = new Texture2D(GraphicsDevice, ScreenComposer.Width, ScreenComposer.Height, false, SurfaceFormat.Color);
+        _speakerDevice = new MonoGameSpeakerDevice();
+        _speaker = new SpeakerSoundPlayer(_speakerDevice);
     }
 
     protected override void Update(GameTime gameTime)
     {
         base.Update(gameTime);
         _session.Advance(gameTime.ElapsedGameTime);
+        _speaker?.Feed(); // Silent for now: the session does not ask for sounds yet (docs/exe/ULTIMAII-sound.md, "Call sites to wire").
         if (_session.ExitRequested)
         {
             Exit();
@@ -83,6 +89,16 @@ internal sealed class UltimaTwoGame : Game
         _batch.Begin(samplerState: SamplerState.PointClamp);
         _batch.Draw(_frame, new Rectangle((width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight), Color.White);
         _batch.End();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _speakerDevice?.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     // Named keys come from KeyDown; printable characters come from TextInput, which knows the keyboard layout and Shift.
