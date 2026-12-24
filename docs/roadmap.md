@@ -151,7 +151,7 @@ Each needs an owner answer before the code it affects is written; record the ans
 3. **The disk copy-protection check** in the `18ac` segment (dead code in the Steam build): keep any form of it? It is not run by the program ([data notes](exe/ULTIMAII-data.md)). Answered 2026-12-25 ([U2-P2](decisions/u2.md)): dropped, not ported.
 4. **The dead `PICCAS` demo scene**: the port assumes the five scenes that run; confirm with DOSBox before the demo is ported (boot notes). Answered 2026-12-25 ([U2-P3](decisions/u2.md)): confirmed dead in a DOSBox recording; five scenes.
 5. **Save model**: decided by the owner (recorded on the [tracker, #189](https://github.com/PureKrome/WorldDomination.Ultima/issues/189)): saves stay faithful to U2, a single `PLAYER` record (no extra slots). Recorded as [U2-P4](decisions/u2.md).
-6. **Review gates for U2**: whether the [Security and Performance review roles](agents/README.md#agent-roles) become mandatory for U2 or stay conditional (they run only when a change touches their area, see [workflow](workflow.md#final-checks)). Answered 2026-12-25 ([U2-P5](decisions/u2.md)): mandatory for U2 code.
+6. **Review gates for U2**: whether the [Security and Performance review roles](agents/README.md#agent-roles) become mandatory for U2 or stay conditional (they run only when a change touches their area, see [workflow](workflow.md#final-checks)). Answered 2026-12-25 ([U2-P5](decisions/u2.md)): they run when the change touches their section (files and paths; graphics, UX and UI).
 
 ## Ultima III
 
