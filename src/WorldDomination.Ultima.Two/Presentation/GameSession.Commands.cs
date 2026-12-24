@@ -105,6 +105,19 @@ public sealed partial class GameSession
             };
         });
 
+    // 3dc7-3e4d: the game goes on after a save.
+    private void QuitSave(OverworldState world)
+    {
+        var result = QuitSaveCommand.Run(world);
+        if (result.Fault is { } fault)
+        {
+            ShowFault(fault);
+            return;
+        }
+
+        Finish(result);
+    }
+
     private void Yell()
     {
         var yell = YellSession.Start();

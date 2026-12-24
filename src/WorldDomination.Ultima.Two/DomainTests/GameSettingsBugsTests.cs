@@ -80,6 +80,7 @@ public sealed class GameSettingsBugsTests : IDisposable
     [InlineData("fixDungeonDamageSum", nameof(OriginalBugs.FixDungeonDamageSum))]
     [InlineData("fixDungeonSpawnOnPlayer", nameof(OriginalBugs.FixDungeonSpawnOnPlayer))]
     [InlineData("fixDungeonFrozenTimers", nameof(OriginalBugs.FixDungeonFrozenTimers))]
+    [InlineData("fixDungeonLadderSpell", nameof(OriginalBugs.FixDungeonLadderSpell))]
     public void Bugs_DungeonKey_TurnsOnItsOwnSwitchOnly(string key, string property)
     {
         // Arrange.
@@ -99,7 +100,7 @@ public sealed class GameSettingsBugsTests : IDisposable
         // Arrange.
         var store = new Store(null);
         var service = new GameSettingsService(store, "settings.json");
-        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixDungeonDamageSum = true, FixDungeonSpawnOnPlayer = true, FixDungeonFrozenTimers = true };
+        var chosen = new OriginalBugs { FixRaceShift = true, FixNameFirstByte = true, FixShopCounterWrap = true, FixClericSisterTitle = true, FixPubBuyGossipRoll = true, FixDungeonDamageSum = true, FixDungeonSpawnOnPlayer = true, FixDungeonFrozenTimers = true, FixDungeonLadderSpell = true };
 
         // Act.
         string? problem = service.TrySaveBugs(store, "settings.json", chosen);

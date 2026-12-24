@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the command handlers
 
-Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); Z is ported and on its key ([status screen](#status-screen-4568)); D, I, K, X, Q and the dungeon half of G are not ported. Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
+Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K and X are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is ported and on its key ([status screen](#status-screen-4568)); the dungeon half of G is not ported. Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
 [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) (the `cmd_` block). Addresses are `1000:xxxx` (the code segment); variables are `DS:xxxx`.
 
 ## How the names were found
@@ -136,12 +136,22 @@ The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are 
 
 The names are one table at `CS:4c60`, printed by number (`508c`): the record byte plus `0x13` (weapon), `0x1d` (armour), `0x24` (spell), `0x44` (race) or `0x48` (class), as a byte. A number outside `01`-`4b` prints nothing (bugs row 11). `48b8-48c2` waits for a key, then `cga_graphics_mode` (`4a3e`) and `draw_status_panel` (`50f9`) run and the command ends through `0a33`, so the earlier lines of the command window are gone.
 
+### Quit and save (`3dc7`)
+
+`QuitSaveCommand`, on key `Q`. After `QUIT OR SAVE GAME.` it tests, in this order: `[4a]` not 0 (`3ddd`) prints `ONLY OUTDOORS!`; `[6d]` not 0 (`3dfa`) prints `ONLY ON EARTH!`; `[13]` below `0x78` (`3e17`) prints `ONLY ON FOOT!`. Each refusal ends through `0a30`. Otherwise it prints `ONE MOMENT PLEASE!`, calls `22fd` (map, monsters and `PLAYER`, with the position in `[5a]`/`[5b]`) and ends through `0a33`: the game does not quit. The main loop stored the key in `[5d]` (`0936`), so the saved record holds `Q` there. The host stores every command key there and copies the game speed `[74]` into the record (`get_key` changes it in place, `4f8e-4fb0`), so every save keeps both.
+
+The port writes only into the save folder (`SaveOverlayStore`; D19). A file that cannot be written shows the host's fault screen.
+
 ### Handling of the original's quirks
 
 - **Reads outside the map** (`50b3` with x or y above 63): refused, `CommandEnd.OutsideMap` (D16). **Tower and dungeon maps** (`[4a]` 4 and 5): `U`, `G` and `S` read the map buffer, whose content on those maps belongs to the dungeon engine, so they throw `ArgumentOutOfRangeException` for them, as `PlayerAttack` does.
 - **Counts that wrap**: found, stolen or given weapon, armour and food counts add 1 with `CLC; ADC; DAA`, so 99 wraps to 00 in the original; the port stops at 99 (bugs row 20, owner port decision, no faithful option).
 - **`S` hostility slot** (`3f91` calls `113a`): `113a` flags `[20]` as hostile, and in `S` `[20]` is what the direction poll `2362` left in it, the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes it as a host input (`pollCountHigh`, default 0) and writes the flag only inside the 0x100-byte monster block (array 5 plus the byte, so arrays 5 to 7); a higher value would write other program variables and is refused (D30). `A)ttack` is not affected (it flags the real slot).
 - **Weights**: `R` and `W` compare `digit * 8` with agility or strength as plain bytes (the stat is BCD), like the attack's agility test (combat note).
+
+## Unverified (quit and save)
+
+- The saved files were not compared with a save made by the original in DOSBox (state note, blocker 1: the only real save is one early-game snapshot). The `QUIT OR SAVE GAME.` and `ONE MOMENT PLEASE!` lines were seen in the owner's recording.
 
 ## Unverified (status screen)
 
@@ -162,8 +172,8 @@ The names are one table at `CS:4c60`, printed by number (`508c`): the record byt
 
 ## Open blockers
 
-1. **Behavior is decoded for the handlers listed in the status line**; D, I, K, X, Q and the tower and dungeon halves of G, A and C are not (the combat and space notes cover A, C, E, F, L, M, N and T). Q needs the save wiring.
-2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). Not traced: "Cast only in dungeons and towers" (see the combat note) and "Quit only on Earth outdoors" (`cmd_Q` tests `[4a]`, `[6d]` and `[13]`, but the port has no `Q` yet).
+1. **Behavior is decoded for the handlers listed in the status line**; the tower and dungeon half of G is not (the combat and space notes cover A, C, E, F, L, M, N and T; the dungeon engine covers D, I, K and X).
+2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). So is "Quit only on Earth outdoors" (ported; `cmd_Q` also demands that the player is on foot). Not traced: "Cast only in dungeons and towers" (see the combat note).
 3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `29d2`) are subroutines used by several handlers and are not named; `361c` (clears the picked-up cell), `2028` (digit key), `2052` (pay gold) and `29d2` (the map drawing of `V`) are read and ported (track B, talk, host).
 4. **`cmd_Z` layout**: closed (#229), see [status screen](#status-screen-4568).
 5. The `Extras` PDFs have no extractable text for the two maps (images only); the manual text alone was used.

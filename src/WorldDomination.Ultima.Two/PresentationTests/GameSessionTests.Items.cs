@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
@@ -94,6 +95,72 @@ public sealed partial class GameSessionTests
         monsters[6, 20].ShouldBe((byte)1);
         monsters[6, 19].ShouldBe((byte)0);
         monsters[6, 21].ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void Press_Q_SavesThePlaceAndTheNextPlayStartsThere()
+    {
+        // Arrange: one step south.
+        var session = StartedWorld();
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('Q'));
+        var window = Window(session);
+        var again = NewSession();
+        _file.Current = SavedPlayer();
+        ToTitle(again);
+        Type(again, 'p');
+
+        // Assert.
+        window[1..].ShouldBe(["CMD: QUIT OR SAVE GAME.", "ONE MOMENT PLEASE!", "CMD:"]);
+        (again.World!.X, again.World.Y).ShouldBe(((byte)20, (byte)21));
+    }
+
+    [Fact]
+    public void Press_Q_SavesTheGameSpeedAndTheKey()
+    {
+        // Arrange: two steps slower.
+        var session = StartedWorld();
+        PressAndAdvance(session, BiosKeys.CtrlLeft);
+        PressAndAdvance(session, BiosKeys.CtrlLeft);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('Q'));
+
+        // Assert: reset_timer leaves 0x00ff (06ac) and each Ctrl+Left adds 0x0200 (4fa0), so the word at 0x3e is 0x04ff, low byte first; 0x27 holds the last key.
+        var saved = _store.Files["PLAYER"];
+        saved[0x3e..0x40].ShouldBe([0xff, 0x04]);
+        saved[0x27].ShouldBe((byte)'Q');
+    }
+
+    [Fact]
+    public void Press_E_SavesItsOwnKeyInTheRecord()
+    {
+        // Arrange and act: entering a village saves the world first (22fd).
+        InTheVillage();
+
+        // Assert.
+        _store.Files["PLAYER"][0x27].ShouldBe((byte)'E');
+    }
+
+    [Fact]
+    public void Press_QInAVillage_IsRefused()
+    {
+        // Arrange.
+        var session = InTheVillage();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('Q'));
+
+        // Assert.
+        Window(session)[1..].ShouldBe(["CMD: QUIT OR SAVE GAME.", "ONLY OUTDOORS!", "CMD:"]);
+    }
+
+    private PlayerRecord SavedPlayer()
+    {
+        PlayerRecord.TryRead(_store.Files["PLAYER"], out var record);
+        return record!;
     }
 
     [Fact]

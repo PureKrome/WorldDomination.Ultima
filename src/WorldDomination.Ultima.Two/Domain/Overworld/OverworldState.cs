@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using WorldDomination.Ultima.Two.Domain.Saves;
 
 namespace WorldDomination.Ultima.Two.Domain.Overworld;
@@ -335,6 +336,12 @@ public sealed class OverworldState
 
     /// <summary>Every command but a step clears the step toggle <c>[26]</c> first (<c>0942</c>, <c>0901</c>, <c>09f7</c>).</summary>
     public void ClearStepToggle() => StepToggle = 0;
+
+    /// <summary>The main loop stores every key it reads in <c>[5d]</c> (<c>0936</c>); the byte is saved with the record.</summary>
+    public void RecordKey(byte key) => _player[PlayerOffsets.LastKey] = key;
+
+    /// <summary>The game speed <c>[74]</c> is part of the record (<c>get_key</c> changes it there, <c>4f8e-4fb0</c>), so every save keeps it.</summary>
+    public void RecordSpeed(ushort speed) => BinaryPrimitives.WriteUInt16LittleEndian(_player.AsSpan(PlayerOffsets.Speed), speed);
 
     /// <summary>
     /// The food a pass costs when it comes from the space bar or from the idle time-out (<c>090c-0933</c>): <c>SBB AL,0x0a</c> with <c>DAS</c> on the low byte, which takes BCD
