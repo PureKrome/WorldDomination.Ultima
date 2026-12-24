@@ -8,7 +8,7 @@ reused, what is new and how it was checked.
 
 | Project | What |
 |---|---|
-| `Two/Domain` (existing) | Rules and data. Gains the four fix switches in `settings.json` (`GameSettings.FixRaceShift`, `FixNameFirstByte`, `FixShopCounterWrap`, `FixClericSisterTitle`), `GameSettingsService.Bugs`/`TrySaveBugs`, `ISettingsWriter`, and a settable `BootSession.Bugs`. |
+| `Two/Domain` (existing) | Rules and data. Gains the fix switches in `settings.json` (ten bug switches, from `GameSettings.FixRaceShift`, `FixNameFirstByte`, `FixShopCounterWrap` and `FixClericSisterTitle` to the dungeon ones, plus the `scrollHelmMap` extra; four at first), `GameSettingsService.Bugs`/`TrySaveBugs`, `ISettingsWriter`, and a settable `BootSession.Bugs`. |
 | `Two/Presentation` (new, portable, tested) | Everything the window needs that is not a window: `CgaVideo` (mode 4 memory), `TileSet`, `ScreenComposer` (40 x 25 text and CGA frame), `KeyReader` (`get_key`), `GameSession` (flow, pace, overworld), `SettingsScreen`, `SaveFolderPlayerFile`, `SaveOverlayStore`. |
 | `Two/Application` (now a MonoGame `WinExe`) | `Program` (arguments, `--check` unchanged), `GameStart`, `UltimaTwoGame` (window, key mapping, 4:3 letterbox). Only this project references MonoGame. |
 | `Launcher` | `UltimaTwoGame` (check and start), the catalog entry is playable, `UltimaTwoRow` shows it. |
