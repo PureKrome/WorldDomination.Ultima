@@ -316,28 +316,28 @@ address,size,name,status,port,note
 1000:3823,10,FUN_1000_3823,ported,DungeonLevels,Level minus 1; below 0 leaves
 1000:3838,12,blk_3838,ported,DungeonLevels,TO LEVEL digits
 1000:3844,108,FUN_1000_3844,ported,StepRules.TryReturnToWorld,Leave the tower or dungeon
-1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet (#227). The rocket half is on key L (GameSession.Space)."
-1000:38cf,3,blk_38cf,unreviewed,,
-1000:38e4,13,blk_38e4,unreviewed,,
-1000:3920,3,blk_3920,unreviewed,,
-1000:393b,73,blk_393b,unreviewed,,
-1000:3994,102,blk_3994,unreviewed,,
-1000:39fa,3,print_inline_text,unreviewed,,
-1000:3a0b,24,blk_3a0b,unreviewed,,
-1000:3a42,3,blk_3a42,unreviewed,,
-1000:3a5a,63,blk_3a5a,unreviewed,,
-1000:3a9b,63,FUN_1000_3a9b,unreviewed,,
-1000:3adb,13,FUN_1000_3adb,unreviewed,,
-1000:3af4,2,blk_3af4,unreviewed,,
-1000:3af6,13,FUN_1000_3af6,unreviewed,,
-1000:3b0f,2,blk_3b0f,unreviewed,,
-1000:3b11,13,FUN_1000_3b11,unreviewed,,
-1000:3b29,3,blk_3b29,unreviewed,,
-1000:3b2c,13,FUN_1000_3b2c,unreviewed,,
-1000:3b44,3,blk_3b44,unreviewed,,
-1000:3b47,26,FUN_1000_3b47,unreviewed,,
-1000:3b69,8,blk_3b69,unreviewed,,
-1000:3b8f,3,blk_3b8f,unreviewed,,
+1000:38b0,21,cmd_L_launch,partial,"RocketLaunch.Launch, PlaneFlight.Launch","Both halves are ported: the rocket (38b0-3961) with the landing walk (3961-39f7) and the plane (39fa-3b8f). The rocket is on key L (GameSession.Space); the plane is not on its key yet (wiring in docs/exe/ULTIMAII-space.md)."
+1000:38cf,3,blk_38cf,ported,RocketLaunch.Launch,"LAUNCH WHAT? ends through 0a33"
+1000:38e4,13,blk_38e4,ported,RocketLaunch.Launch,"Fuel test [e5]"
+1000:3920,3,blk_3920,ported,RocketLaunch.Launch,"No fuel ends through 0a33"
+1000:393b,73,blk_393b,ported,"RocketLaunch.Launch, LandingWalk.Begin","Parks the rocket and saves the world on Earth; the flight; then the destination map from (0 0)"
+1000:3994,102,blk_3994,ported,"LandingWalk.Tick, LandingWalk.Touchdown","The drift until a key and the tile 8 test (bit 7 dropped)"
+1000:39fa,3,cmd_L_plane,ported,PlaneFlight.Launch,"LAUNCH--PLANE"
+1000:3a0b,24,blk_3a0b,ported,PlaneFlight.Launch,"The BRASS BUTTON test [e1] and the heading north"
+1000:3a42,3,blk_3a42,ported,PlaneFlight.Launch,"No button: a null flight; the host ends through 0a30"
+1000:3a5a,63,blk_3a5a,ported,PlaneFlight.Step,"One round: the key dispatch. The sound 5ec7 and the wait and the key read are the host's (PlaneFlightTiming)"
+1000:3a9b,63,plane_move,ported,PlaneFlight.Step,"Move one cell and wrap; inside a map x = 0 or y = 0 leaves (StepRules.TryReturnToWorld)"
+1000:3adb,13,plane_north,ported,PlaneFlight.Step,"NORTH"
+1000:3af4,2,blk_3af4,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3af6,13,plane_south,ported,PlaneFlight.Step,"SOUTH"
+1000:3b0f,2,blk_3b0f,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b11,13,plane_east,ported,PlaneFlight.Step,"EAST"
+1000:3b29,3,blk_3b29,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b2c,13,plane_west,ported,PlaneFlight.Step,"WEST"
+1000:3b44,3,blk_3b44,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b47,26,plane_land,ported,PlaneFlight.Step,"L: lands when the whole tile byte is 8"
+1000:3b69,8,blk_3b69,ported,PlaneFlight.Step,"Landed: ends through 0a33"
+1000:3b8f,3,blk_3b8f,ported,PlaneFlight.Step,"LAND--NOT HERE!!!!!: jump to 3a9b"
 1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac) on every map, no map test; the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
@@ -601,4 +601,3 @@ address,size,name,status,port,note
 1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:73cf,60,blk_73cf,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 18ac:0000,32,entry_stub,unreviewed,,
-

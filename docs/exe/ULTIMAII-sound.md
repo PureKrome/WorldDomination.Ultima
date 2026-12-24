@@ -85,7 +85,7 @@ and similar words name the branch the call is in, read from the bytes around it.
 | `31b0` | `5fc3` | `C`ast: a charge is about to be used |
 | `31dc`, `323e` | `5e83` | `-FAILED!`: outside a tower or dungeon; the dungeon spell that fails |
 | `35ed`, `360e` | `5eac`, `5ed7` | `F`ire: after the direction; the shot hits |
-| `3a5f` | `5ec7` | the plane's flight loop (`3a45`), once per `CMD:` pass; the plane is not ported (#227) |
+| `3a5f` | `5ec7` | the plane's flight loop, once per cell flown; the rules are ported (`PlaneFlight`), the key is not wired ([wiring](ULTIMAII-space.md#wiring-the-plane)) |
 | `72df` | `5ed7` | the ending, once per stamping pass (64) |
 | `7335`, `734c` | `5fa6` | the ending: after `YOU FEEL A STRANGE FORCE!`; after `MAPX30` is loaded |
 
