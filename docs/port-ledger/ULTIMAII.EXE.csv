@@ -360,7 +360,7 @@ address,size,name,status,port,note
 1000:3db9,3,blk_3db9,ported,OfferCommand.Answer,Jump to 0a33
 1000:3dbc,3,cmd_P_pass,ported,PassCommand.Run,Prints PASS and ends through 0a33
 1000:3dc4,3,blk_3dc4,ported,PassCommand.Run,Jump to 0a33
-1000:3dc7,3,cmd_Q_quit_save,ported,QuitSaveCommand.Run,Q
+1000:3dc7,3,cmd_Q_quit_save,ported,QuitSaveCommand.Run,Prints QUIT OR SAVE GAME.
 1000:3ddd,33,blk_3ddd,ported,QuitSaveCommand.Run,"Outdoors, Earth and on-foot tests"
 1000:3df7,3,blk_3df7,ported,QuitSaveCommand.Run,Refusal exit
 1000:3e14,3,blk_3e14,ported,QuitSaveCommand.Run,Refusal exit

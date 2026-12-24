@@ -24,9 +24,6 @@ public static class QuitSaveCommand
     /// <summary>The text at <c>3e36</c>.</summary>
     public const string OneMoment = "\nONE MOMENT PLEASE!";
 
-    // The key the main loop stored in [5d] before it dispatched here (0936); it is saved with the record.
-    private const byte CommandKey = (byte)'Q';
-
     /// <summary>Runs the command.</summary>
     public static QuitSaveResult Run(OverworldState state)
     {
@@ -46,7 +43,6 @@ public static class QuitSaveCommand
             return Refused(OnlyOnFoot);
         }
 
-        state.PlayerBytes[CommandOffsets.LastKey] = CommandKey;
         var fault = state.SaveWorld();
         return new QuitSaveResult(Prompt + OneMoment, CommandEnd.Completed, fault);
     }

@@ -118,6 +118,35 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
+    public void Press_Q_SavesTheGameSpeedAndTheKey()
+    {
+        // Arrange: two steps slower.
+        var session = StartedWorld();
+        PressAndAdvance(session, BiosKeys.CtrlLeft);
+        PressAndAdvance(session, BiosKeys.CtrlLeft);
+        ushort speed = session.Speed.Value;
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('Q'));
+
+        // Assert: the speed word is little-endian at 0x3e, the last key at 0x27.
+        speed.ShouldBeGreaterThan((ushort)0x400);
+        var saved = _store.Files["PLAYER"];
+        ((ushort)(saved[0x3e] | (saved[0x3f] << 8))).ShouldBe(speed);
+        saved[0x27].ShouldBe((byte)'Q');
+    }
+
+    [Fact]
+    public void Press_E_SavesItsOwnKeyInTheRecord()
+    {
+        // Arrange and act: entering a village saves the world first (22fd).
+        InTheVillage();
+
+        // Assert.
+        _store.Files["PLAYER"][0x27].ShouldBe((byte)'E');
+    }
+
+    [Fact]
     public void Press_QInAVillage_IsRefused()
     {
         // Arrange.

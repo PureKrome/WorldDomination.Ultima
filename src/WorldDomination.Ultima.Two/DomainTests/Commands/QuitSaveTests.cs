@@ -6,10 +6,9 @@ namespace WorldDomination.Ultima.Two.DomainTests.Commands;
 
 public sealed class QuitSaveTests
 {
-    // PLAYER offsets: [5a], [5b] the saved position and [5d] the last key.
+    // PLAYER offsets: [5a] and [5b], the saved position.
     private const int SavedX = 0x24;
     private const int SavedY = 0x25;
-    private const int LastKey = 0x27;
 
     [Fact]
     public void Run_OnFootOnEarth_WritesTheMapMonstersAndPlayerAndGoesOn()
@@ -30,7 +29,6 @@ public sealed class QuitSaveTests
         fixture.Store.Files["MONX20"][4].ShouldBe((byte)9);
         fixture.Store.Files["PLAYER"][SavedX].ShouldBe((byte)12);
         fixture.Store.Files["PLAYER"][SavedY].ShouldBe((byte)13);
-        fixture.Store.Files["PLAYER"][LastKey].ShouldBe((byte)'Q');
     }
 
     // The order of the tests: the map first, then the planet, then the avatar.

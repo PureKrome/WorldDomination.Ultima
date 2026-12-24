@@ -116,7 +116,7 @@ The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are 
 
 ### Quit and save (`3dc7`)
 
-`QuitSaveCommand`, on key `Q`. After `QUIT OR SAVE GAME.` it tests, in this order: `[4a]` not 0 (`3ddd`) prints `ONLY OUTDOORS!`; `[6d]` not 0 (`3dfa`) prints `ONLY ON EARTH!`; `[13]` below `0x78` (`3e17`) prints `ONLY ON FOOT!`. Each refusal ends through `0a30`. Otherwise it prints `ONE MOMENT PLEASE!`, calls `22fd` (map, monsters and `PLAYER`, with the position in `[5a]`/`[5b]`) and ends through `0a33`: the game does not quit. The main loop stored the key in `[5d]` (`0936`), so the saved record holds `Q` there.
+`QuitSaveCommand`, on key `Q`. After `QUIT OR SAVE GAME.` it tests, in this order: `[4a]` not 0 (`3ddd`) prints `ONLY OUTDOORS!`; `[6d]` not 0 (`3dfa`) prints `ONLY ON EARTH!`; `[13]` below `0x78` (`3e17`) prints `ONLY ON FOOT!`. Each refusal ends through `0a30`. Otherwise it prints `ONE MOMENT PLEASE!`, calls `22fd` (map, monsters and `PLAYER`, with the position in `[5a]`/`[5b]`) and ends through `0a33`: the game does not quit. The main loop stored the key in `[5d]` (`0936`), so the saved record holds `Q` there. The host stores every command key there and copies the game speed `[74]` into the record (`get_key` changes it in place, `4f8e-4fb0`), so every save keeps both.
 
 The port writes only into the save folder (`SaveOverlayStore`; D19). A file that cannot be written shows the host's fault screen.
 
@@ -145,7 +145,7 @@ The port writes only into the save folder (`SaveOverlayStore`; D19). A file that
 ## Open blockers
 
 1. **Behavior is decoded for the handlers listed in the status line**; Z and the tower and dungeon halves of G, A and C are not (the combat and space notes cover A, C, E, F, L, M, N and T; the dungeon engine note covers D, I, K and X). Z needs the status text window.
-2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). Not traced: "Cast only in dungeons and towers" (see the combat note) and "Quit only on Earth outdoors" is confirmed and ported (`cmd_Q` also demands that the player is on foot).
+2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). So is "Quit only on Earth outdoors" (ported; `cmd_Q` also demands that the player is on foot). Not traced: "Cast only in dungeons and towers" (see the combat note).
 3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `29d2`) are subroutines used by several handlers and are not named; `361c` (clears the picked-up cell), `2028` (digit key), `2052` (pay gold) and `29d2` (the map drawing of `V`) are read and ported (track B, talk, host).
 4. **`cmd_Z` layout**: the labels are listed from the inline-text dump; their on-screen order and which `DS` byte feeds which label are not matched yet.
 5. The `Extras` PDFs have no extractable text for the two maps (images only); the manual text alone was used.
