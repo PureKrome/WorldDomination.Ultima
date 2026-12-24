@@ -1,0 +1,74 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Enhancements;
+using WorldDomination.Ultima.Two.Domain.Launcher;
+
+namespace WorldDomination.Ultima.Two.DomainTests;
+
+public sealed class GameSettingsEnhancementsTests
+{
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("{ \"video\": \"cga\" }", false)]
+    [InlineData("{ \"scrollHelmMap\": false }", false)]
+    [InlineData("{ \"scrollHelmMap\": true }", true)]
+    public void Enhancements_AreOffUnlessTheFileTurnsThemOn(string? json, bool expected)
+    {
+        // Arrange.
+        var service = new GameSettingsService(new Store(json), "settings.json");
+
+        // Act and assert.
+        service.Enhancements.ScrollHelmMap.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void TrySaveEnhancements_KeepsTheFixSwitches_AndTrySaveBugsKeepsTheExtras()
+    {
+        // Arrange.
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        // Act.
+        service.TrySaveBugs(store, "settings.json", new OriginalBugs { FixRaceShift = true }).ShouldBeNull();
+        service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ScrollHelmMap = true }).ShouldBeNull();
+        service.TrySaveBugs(store, "settings.json", new OriginalBugs { FixNameFirstByte = true }).ShouldBeNull();
+        var reread = new GameSettingsService(new Store(store.Written), "settings.json");
+
+        // Assert.
+        reread.Enhancements.ScrollHelmMap.ShouldBeTrue();
+        reread.Bugs.ShouldBe(new OriginalBugs { FixNameFirstByte = true });
+    }
+
+    [Fact]
+    public void TrySaveEnhancements_WriteFails_ReportsItAndKeepsTheOldChoice()
+    {
+        // Arrange.
+        var store = new Store(null) { Failure = new IOException("disk full") };
+        var service = new GameSettingsService(store, "settings.json");
+
+        // Act.
+        string? problem = service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ScrollHelmMap = true });
+
+        // Assert.
+        problem.ShouldNotBeNull().ShouldContain("disk full");
+        service.Enhancements.ScrollHelmMap.ShouldBeFalse();
+    }
+
+    private sealed class Store(string? text) : ISettingsStore, ISettingsWriter
+    {
+        public string? Written { get; private set; }
+
+        public Exception? Failure { get; init; }
+
+        public string? Read(string path) => text;
+
+        public void Write(string path, string content)
+        {
+            if (Failure is not null)
+            {
+                throw Failure;
+            }
+
+            Written = content;
+        }
+    }
+}

@@ -66,4 +66,53 @@ public sealed class HelmMapTests
             .SelectMany(y => Enumerable.Range(0, CgaVideo.Width).Select(x => video.PixelAt(x, y)))
             .ShouldAllBe(colour => colour == 0);
     }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(HelmMap.LastFirstRow)]
+    public void Draw_Scrolled_PutsTheFirstRowAtTheTopAndTheLastVisibleRowAtTheBottom(int firstRow)
+    {
+        // Arrange: one dense cell in each of the rows just above, at the top, at the bottom and (when there is one) just below the view.
+        var map = WorldMap.Empty;
+        map.SetTile(0, (byte)(firstRow - 1), 0x10);
+        map.SetTile(1, (byte)firstRow, 0x10);
+        map.SetTile(2, (byte)(firstRow + 35), 0x10);
+        if (firstRow + 36 < WorldMap.Side)
+        {
+            map.SetTile(3, (byte)(firstRow + 36), 0x10);
+        }
+
+        var video = new CgaVideo();
+
+        // Act.
+        HelmMap.Draw(video, map, firstRow);
+
+        // Assert: cell (1, top) is at (20, 16), cell (2, bottom) at (24, 156), and nothing else is lit.
+        var lit = from y in Enumerable.Range(0, CgaVideo.Height)
+                  from x in Enumerable.Range(0, CgaVideo.Width)
+                  where video.PixelAt(x, y) != 0
+                  select (x, y);
+        var expected = from cell in new[] { (X: 20, Y: 16), (X: 24, Y: 156) }
+                       from dy in Enumerable.Range(0, 2)
+                       from dx in Enumerable.Range(0, 4)
+                       select (cell.X + dx, cell.Y + dy);
+        lit.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void LastFirstRow_IsTheViewThatEndsAtMapRow63()
+    {
+        // Assert: 36 rows fit, so the last view starts at row 28.
+        HelmMap.VisibleRows.ShouldBe(36);
+        HelmMap.LastFirstRow.ShouldBe(28);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(HelmMap.LastFirstRow + 1)]
+    public void Draw_FirstRowOutsideTheMap_Throws(int firstRow)
+    {
+        // Act and assert.
+        Should.Throw<ArgumentOutOfRangeException>(() => HelmMap.Draw(new CgaVideo(), WorldMap.Empty, firstRow));
+    }
 }

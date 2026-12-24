@@ -53,6 +53,10 @@ public sealed record GameSettings
     [JsonPropertyName("fixDungeonLadderSpell")]
     public bool? FixDungeonLadderSpell { get; init; }
 
+    /// <summary>The optional extra that lets the up and down arrows scroll the helm's map; off when absent.</summary>
+    [JsonPropertyName("scrollHelmMap")]
+    public bool? ScrollHelmMap { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

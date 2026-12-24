@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Enhancements;
 
 namespace WorldDomination.Ultima.Two.Domain.Launcher;
 
@@ -51,6 +52,9 @@ public sealed class GameSettingsService
     /// <summary>The original-bug switches from the file: every bug stays faithful unless its fix is switched on.</summary>
     public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true, FixShopCounterWrap = _settings.FixShopCounterWrap == true, FixClericSisterTitle = _settings.FixClericSisterTitle == true, FixPubBuyGossipRoll = _settings.FixPubBuyGossipRoll == true, FixDungeonDamageSum = _settings.FixDungeonDamageSum == true, FixDungeonSpawnOnPlayer = _settings.FixDungeonSpawnOnPlayer == true, FixDungeonFrozenTimers = _settings.FixDungeonFrozenTimers == true, FixDungeonLadderSpell = _settings.FixDungeonLadderSpell == true };
 
+    /// <summary>The optional extras from the file: each is off unless switched on.</summary>
+    public GameEnhancements Enhancements => new() { ScrollHelmMap = _settings.ScrollHelmMap == true };
+
     /// <summary>
     /// Saves the fix switches next to the other settings. An existing file that could not be read is never replaced (its text would be lost); any other
     /// failure is reported as the message to show. Comments in a hand-edited file are not kept.
@@ -58,8 +62,21 @@ public sealed class GameSettingsService
     /// <returns>Null when saved, else why it was not.</returns>
     public string? TrySaveBugs(ISettingsWriter writer, string? path, OriginalBugs bugs)
     {
-        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(bugs);
+        return TrySave(writer, path, _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers, FixDungeonLadderSpell = bugs.FixDungeonLadderSpell });
+    }
+
+    /// <summary>Saves the optional extras next to the other settings, with the same rules as <see cref="TrySaveBugs"/>.</summary>
+    /// <returns>Null when saved, else why it was not.</returns>
+    public string? TrySaveEnhancements(ISettingsWriter writer, string? path, GameEnhancements enhancements)
+    {
+        ArgumentNullException.ThrowIfNull(enhancements);
+        return TrySave(writer, path, _settings with { ScrollHelmMap = enhancements.ScrollHelmMap });
+    }
+
+    private string? TrySave(ISettingsWriter writer, string? path, GameSettings changed)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
         if (path is null)
         {
             return "There is no per-user settings folder on this system, so the choice cannot be kept.";
@@ -72,8 +89,8 @@ public sealed class GameSettingsService
 
         try
         {
-            writer.Write(path, (_settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers, FixDungeonLadderSpell = bugs.FixDungeonLadderSpell }).ToJson());
-            _settings = _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers, FixDungeonLadderSpell = bugs.FixDungeonLadderSpell };
+            writer.Write(path, changed.ToJson());
+            _settings = changed;
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
