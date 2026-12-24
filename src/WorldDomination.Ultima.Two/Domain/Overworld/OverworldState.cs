@@ -177,7 +177,7 @@ public sealed class OverworldState
 
     /// <summary>
     /// Starts the world from a saved record, as the boot code does (<c>0807-086c</c>): loads the map and monsters, sets the avatar from the class,
-    /// clears the four timers, moves to the saved position, stamps the parked rocket and builds the first view (with the view mode still 0). The view mode starts at 0 because the data segment bytes DS:0000-0035 are all zero in the file (docs/exe/ULTIMAII-data.md, "Data segment map"). A record with a map of 4 or more would go to the dungeon loop (<c>0873-087a</c>); that loop is not ported, so such a record starts on the world step rules.
+    /// clears the four timers, moves to the saved position, stamps the parked rocket and builds the first view (with the view mode still 0). The view mode starts at 0 because the data segment bytes DS:0000-0035 are all zero in the file (docs/exe/ULTIMAII-data.md, "Data segment map"). The game never writes a record with a map of 4 or more (docs/exe/ULTIMAII-dungeon-engine.md, "Saving"), so the jump to the dungeon loop at <c>0873-087a</c> is not reached from a start.
     /// </summary>
     public static OverworldFault? TryStart(PlayerRecord record, IGameFileStore store, out OverworldState? state)
     {

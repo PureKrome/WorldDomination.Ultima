@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the command handlers
 
-Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X and the dungeon half of G are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x) (`D`, `K` and `I` are on their keys in a tower or dungeon); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is ported and on its key ([status screen](#status-screen-4568)). Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
+Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X and the dungeon half of G are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x) (`A`, `C`, `D`, `G`, `I`, `K` and `M` are on their keys in a tower or dungeon); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is ported and on its key ([status screen](#status-screen-4568)). Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
 [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) (the `cmd_` block). Addresses are `1000:xxxx` (the code segment); variables are `DS:xxxx`.
 
 ## How the names were found
@@ -144,7 +144,7 @@ The port writes only into the save folder (`SaveOverlayStore`; D19). A file that
 
 ### Handling of the original's quirks
 
-- **Reads outside the map** (`50b3` with x or y above 63): refused, `CommandEnd.OutsideMap` (D16). **Tower and dungeon maps** (`[4a]` 4 and 5): `U`, `G` and `S` read the map buffer, whose content on those maps belongs to the dungeon engine, so they throw `ArgumentOutOfRangeException` for them, as `PlayerAttack` does.
+- **Reads outside the map** (`50b3` with x or y above 63): refused, `CommandEnd.OutsideMap` (D16). **Tower and dungeon maps** (`[4a]` 4 and 5): `S` and `U` run the same rule there; `G` and `A` have their own code (`DungeonGet`, `DungeonAttack`), so `GetCommand` and `PlayerAttack` throw `ArgumentOutOfRangeException` for those maps. What every letter does there is in the [engine notes](ULTIMAII-dungeon-engine.md#every-letter-on-maps-4-and-5).
 - **Counts that wrap**: found, stolen or given weapon, armour and food counts add 1 with `CLC; ADC; DAA`, so 99 wraps to 00 in the original; the port stops at 99 (bugs row 20, owner port decision, no faithful option).
 - **`S` hostility slot** (`3f91` calls `113a`): `113a` flags `[20]` as hostile, and in `S` `[20]` is what the direction poll `2362` left in it, the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes it as a host input (`pollCountHigh`, default 0) and writes the flag only inside the 0x100-byte monster block (array 5 plus the byte, so arrays 5 to 7); a higher value would write other program variables and is refused (D30). `A)ttack` is not affected (it flags the real slot).
 - **Weights**: `R` and `W` compare `digit * 8` with agility or strength as plain bytes (the stat is BCD), like the attack's agility test (combat note).

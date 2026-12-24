@@ -39,6 +39,22 @@ public sealed class GameSettingsEnhancementsTests
     }
 
     [Fact]
+    public void TrySaveEnhancements_AnExistingFileThatCannotBeRead_IsNeverReplaced()
+    {
+        // Arrange.
+        var store = new Store("{ nope");
+        var service = new GameSettingsService(store, "settings.json");
+
+        // Act.
+        string? problem = service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ScrollHelmMap = true });
+
+        // Assert.
+        problem.ShouldNotBeNull();
+        store.Written.ShouldBeNull();
+        service.Enhancements.ScrollHelmMap.ShouldBeFalse();
+    }
+
+    [Fact]
     public void TrySaveEnhancements_WriteFails_ReportsItAndKeepsTheOldChoice()
     {
         // Arrange.

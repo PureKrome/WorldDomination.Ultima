@@ -34,6 +34,8 @@ public sealed class QuitSaveTests
     // The order of the tests: the map first, then the planet, then the avatar.
     [Theory]
     [InlineData(1, 3, 0x22, "ONLY OUTDOORS!")]
+    [InlineData(4, 0, 0x78, "ONLY OUTDOORS!")]
+    [InlineData(5, 0, 0x78, "ONLY OUTDOORS!")]
     [InlineData(0, 3, 0x22, "ONLY ON EARTH!")]
     [InlineData(0, 0, 0x22, "ONLY ON FOOT!")]
     [InlineData(0, 0, 0x77, "ONLY ON FOOT!")]

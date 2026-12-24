@@ -91,7 +91,7 @@ public sealed partial class GameSession
     private void Offer(OverworldState world) =>
         WithDirection(OfferCommand.Prompt, (direction, printed) =>
         {
-            var offer = OfferCommand.Start(world, direction, _random);
+            var offer = OfferCommand.Start(world, direction, _random, _bugs);
             _window.Print(offer.TakeText()[printed..]);
             if (offer.Prompting != OfferPrompt.Digit)
             {
