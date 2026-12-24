@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.DomainTests.Talk;
@@ -39,6 +40,23 @@ public sealed class OfferTests
         command.TakeText().ShouldBe("OFFER GOLD DIRECT-EAST\nOFFER TO WHOM?");
         command.Prompting.ShouldBe(OfferPrompt.None);
         command.End.ShouldBe(CommandEnd.Completed);
+    }
+
+    [Fact]
+    public void Start_InATownWithTheDungeonLevelFix_StillFindsThePerson()
+    {
+        // Arrange: outside towers and dungeons array 4 is the tile under the person, not a level.
+        var fixture = Town(0x01);
+        for (int slot = 1; slot < 32; slot++)
+        {
+            fixture.State.Monsters[4, slot] = 0x5a;
+        }
+
+        // Act.
+        var command = OfferCommand.Start(fixture.State, Direction.East, new FixedRandom(), new OriginalBugs { FixDungeonOfferLevel = true });
+
+        // Assert.
+        command.Prompting.ShouldBe(OfferPrompt.Digit);
     }
 
     [Fact]

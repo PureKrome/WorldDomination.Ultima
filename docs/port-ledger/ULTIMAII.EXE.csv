@@ -346,7 +346,7 @@ address,size,name,status,port,note
 1000:3c01,3,blk_3c01,unreviewed,,
 1000:3c26,8,blk_3c26,unreviewed,,
 1000:3c2e,3,cmd_O_offer,ported,OfferCommand.Start,"Echo OFFER GOLD DIRECT-, the direction word, a new line"
-1000:3c44,30,blk_3c44,ported,OfferCommand.Start,"Direction (2362, the host reads the key), slot search 23e6, nobody there: OFFER TO WHOM?"
+1000:3c44,30,blk_3c44,ported,OfferCommand.Start,"Direction (2362, the host reads the key), slot search 23e6, nobody there: OFFER TO WHOM?; on maps 4 and 5 a monster on any level answers (bugs row 26, FixDungeonOfferLevel)"
 1000:3c6e,3,blk_3c6e,ported,OfferCommand.Start,Jump to 0a33
 1000:3c87,46,blk_3c87,ported,OfferCommand.Answer,Digit (2028) times 100 from the gold (2052); not enough: YOU DONT HAVE THAT MUCH! and the beep; then the object byte decides
 1000:3cb6,4,print_inline_text,ported,OfferCommand.Answer,THANK YOU VERY MUCH!
@@ -360,7 +360,7 @@ address,size,name,status,port,note
 1000:3db9,3,blk_3db9,ported,OfferCommand.Answer,Jump to 0a33
 1000:3dbc,3,cmd_P_pass,ported,PassCommand.Run,Prints PASS and ends through 0a33
 1000:3dc4,3,blk_3dc4,ported,PassCommand.Run,Jump to 0a33
-1000:3dc7,3,cmd_Q_quit_save,ported,QuitSaveCommand.Run,Prints QUIT OR SAVE GAME.
+1000:3dc7,3,cmd_Q_quit_save,ported,QuitSaveCommand.Run,Prints QUIT OR SAVE GAME.; refused with ONLY OUTDOORS! on maps 1-5
 1000:3ddd,33,blk_3ddd,ported,QuitSaveCommand.Run,"Outdoors, Earth and on-foot tests"
 1000:3df7,3,blk_3df7,ported,QuitSaveCommand.Run,Refusal exit
 1000:3e14,3,blk_3e14,ported,QuitSaveCommand.Run,Refusal exit
@@ -372,7 +372,7 @@ address,size,name,status,port,note
 1000:3f0e,3,blk_3f0e,ported,ReadyWeaponCommand.Run,"NOT AGILE ENOUGH TO WIELD!, no beep"
 1000:3f1c,9,blk_3f1c,ported,ReadyWeaponCommand.Run,READY.: [61] = the weapon
 1000:3f25,3,cmd_S_steal,ported,StealCommand.Run,"Echo STEAL DIRECT-, then the direction"
-1000:3f36,74,blk_3f36,ported,StealCommand.Run,"Direction, front tile sign bit or 0x7c, shopkeeper 0x68 behind it; else NO LUCK!"
+1000:3f36,74,blk_3f36,ported,StealCommand.Run,"Direction, front tile sign bit or 0x7c, shopkeeper 0x68 behind it; else NO LUCK!, always so on maps 4 and 5"
 1000:3f8a,14,blk_3f8a,ported,StealCommand.Run,"NO LUCK! then random and 7 = 0 calls 113a; [20] is the poll counter byte 2362 left (host input, D30)"
 1000:3f98,75,FUN_1000_3f98,ported,StealCommand.Run,"Class and two rolls, slot 0 hostile, village and town quadrants"
 1000:3fec,13,blk_3fec,ported,StealCommand.Run,STEAL FOOD!: [53] + 1 (bugs row 20)
@@ -396,7 +396,7 @@ address,size,name,status,port,note
 1000:4281,16,blk_4281,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:42aa,71,blk_42aa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:42f1,3,cmd_U_unlock,ported,UnlockCommand.Run,Echo UNLOCK DIRECTION- and the direction word
-1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Target is the cell in the chosen direction (both steps, bugs row 19), the tile 0xa0, a key; the door cell becomes [14] * 2"
+1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Target is the cell in the chosen direction (both steps, bugs row 19), the tile 0xa0, a key; the door cell becomes [14] * 2; on maps 4 and 5 always NO DOOR THERE!"
 1000:4323,3,blk_4323,ported,UnlockCommand.Run,NO DOOR THERE! and the beep
 1000:435b,3,blk_435b,ported,UnlockCommand.Run,NO KEYS THAT FIT! and the beep
 1000:437e,20,cmd_V_view,ported,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. On key V; the map is HelmMap.Draw."

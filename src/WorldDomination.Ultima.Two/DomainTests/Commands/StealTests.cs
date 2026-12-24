@@ -254,15 +254,4 @@ public sealed class StealTests
         // Assert.
         result.ShouldBe(new CommandResult(Echo, CommandEnd.OutsideMap));
     }
-
-    [Fact]
-    public void Run_InATower_IsNotPorted()
-    {
-        // Arrange.
-        var world = new CommandWorld();
-        world.State.MapNumber = 5;
-
-        // Act and assert.
-        Should.Throw<ArgumentOutOfRangeException>(() => StealCommand.Run(world.State, Direction.East, new FixedRandom()));
-    }
 }
