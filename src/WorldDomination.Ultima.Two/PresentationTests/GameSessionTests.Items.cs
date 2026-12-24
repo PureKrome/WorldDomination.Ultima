@@ -78,6 +78,25 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
+    public void Press_S_FlagsTheSlotNamedByTheTimeTheDirectionTook()
+    {
+        // Arrange: 0x08 and 7 is 0, so NO LUCK! calls the guards (113a); they are only called in a village or town.
+        var session = InTheVillage(random: new RandomScript(0x08));
+        PressAndAdvance(session, BiosKeys.Character('S'));
+        Run(session, 30);
+
+        // Act: 32 frames of 16 ms passed in the read, 512000 microseconds, so [20] is 52.
+        PressAndAdvance(session, BiosKeys.Right);
+
+        // Assert: slots 0-7 of array 5, and slot 52 counted from its start, which is slot 20 of array 6.
+        var monsters = session.World!.Monsters;
+        monsters[5, 7].ShouldBe((byte)1);
+        monsters[6, 20].ShouldBe((byte)1);
+        monsters[6, 19].ShouldBe((byte)0);
+        monsters[6, 21].ShouldBe((byte)0);
+    }
+
+    [Fact]
     public void Press_Y_EchoesWhatIsTypedUntilReturn()
     {
         // Arrange.

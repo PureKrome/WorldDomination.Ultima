@@ -80,8 +80,7 @@ public sealed partial class GameSession
         WithDirection(StealCommand.Prompt, (direction, printed) =>
         {
             // 3f91: the slot 113a flags is [20], the high byte of the empty polls the direction read counted.
-            byte pollCountHigh = (byte)(_waited / (CommandTiming.DirectionPollInstructions * Domain.Boot.BootTiming.InstructionMicroseconds) / 256);
-            Finish(StealCommand.Run(world, direction, _random, pollCountHigh), printed);
+            Finish(StealCommand.Run(world, direction, _random, CommandTiming.DirectionPollCountHigh(_waited)), printed);
         });
 
     private void Offer(OverworldState world) =>

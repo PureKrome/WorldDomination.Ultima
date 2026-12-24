@@ -401,7 +401,7 @@ address,size,name,status,port,note
 1000:435b,3,blk_435b,ported,UnlockCommand.Run,NO KEYS THAT FIT! and the beep
 1000:437e,20,cmd_V_view,ported,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. On key V; the map is HelmMap.Draw."
 1000:4393,3,blk_4393,ported,ViewCommand.Run,Jump to 0a33
-1000:43b8,59,blk_43b8,partial,ViewCommand.Run,"One helm used; 29d2 draws the map (not decoded; host), a key wait, then both screen caches reset to 0xff (host)"
+1000:43b8,59,blk_43b8,ported,ViewCommand.Run,"One helm used; then HelmMap.Draw (29d2), a key wait and the screen redraw in GameSession.Commands"
 1000:43f3,3,cmd_W_wear_armour,ported,WearArmourCommand.Run,Echo and the menu; the digit key (2028) is the host
 1000:4445,69,blk_4445,ported,WearArmourCommand.Run,A digit of 7 or more is 0; name entry digit + 0x1d; count [96 + n]; digit * 8 below strength [4b] as plain bytes
 1000:4481,3,blk_4481,ported,WearArmourCommand.Run,"NOT OWNED!, jump to 0a33 (no beep)"
