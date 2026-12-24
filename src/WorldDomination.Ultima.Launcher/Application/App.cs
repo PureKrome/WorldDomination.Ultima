@@ -23,7 +23,9 @@ internal sealed class App : Avalonia.Application
                 new ProcessStarter());
             var two = new UltimaTwoGame(
                 UltimaTwoGame.LocateExecutable(AppContext.BaseDirectory, OperatingSystem.IsWindows()),
+                SettingsFile.ForUltimaTwo(),
                 LauncherSettingsFile.ForCurrentUser(),
+                new RegistryInstallSources(),
                 new ProcessCommandRunner(),
                 new ProcessStarter());
             desktop.MainWindow = new MainWindow(game, two);
