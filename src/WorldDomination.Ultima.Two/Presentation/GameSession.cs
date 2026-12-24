@@ -454,7 +454,12 @@ public sealed partial class GameSession
             case Stage.Dead:
             case Stage.Ending:
             case Stage.Landing:
-                DrawView();
+                // In a tower or dungeon the renderer drew into video memory during the turn (6000); the picture stays until the next one.
+                if (!InDungeon)
+                {
+                    DrawView();
+                }
+
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
             case Stage.Space:

@@ -7,10 +7,6 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// <summary>The <c>E</c>nter, <c>N</c>egate time and <c>T</c>ransact commands. Evidence: docs/exe/ULTIMAII-textwindow.md, "E, N and T".</summary>
 public sealed partial class GameSession
 {
-    // cmd_E_enter (3389): [14] >> 1 is 7 on a tower and 9 on a dungeon.
-    private const int TowerTerrain = 7;
-    private const int DungeonTerrain = 9;
-
     // 3552-35ae, picked by min([49], 4) (353a-354f).
     private static readonly string[] SignTexts =
         ["ANOS: LEGENDS!", "ANOS: 9,000,000 B.C.", "ANOS: 1423 B.C.", "ANOS: 1990 A.D.", "ANOS: 2112 A.D."];
@@ -18,14 +14,6 @@ public sealed partial class GameSession
     // 3389-35be. Only the refusal in a vehicle beeps (33c0); every other end is 0a33.
     private void Enter(OverworldState world)
     {
-        // Towers and dungeons (maps 4 and 5) have no host yet: the key does nothing, like the other commands without one.
-        if (world.MapNumber == 0
-            && world.AvatarTile >= OverworldState.OnFootAvatarBase
-            && world.TerrainUnderPlayer >> 1 is TowerTerrain or DungeonTerrain)
-        {
-            return;
-        }
-
         _window.Print("ENTER");
         var result = world.Enter();
         switch (result.Outcome)
@@ -45,6 +33,8 @@ public sealed partial class GameSession
                 {
                     SubMapKind.Village => "-VILLAGE",
                     SubMapKind.Town => "-TOWN",
+                    SubMapKind.Tower => "-TOWER",
+                    SubMapKind.Dungeon => "-DUNGEON",
                     _ => "-CASTLE"
                 });
                 break;

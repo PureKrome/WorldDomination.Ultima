@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the command handlers
 
-Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X and the dungeon half of G are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is ported and on its key ([status screen](#status-screen-4568)). Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
+Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X and the dungeon half of G are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x) (`D`, `K` and `I` are on their keys in a tower or dungeon); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is ported and on its key ([status screen](#status-screen-4568)). Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
 [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) (the `cmd_` block). Addresses are `1000:xxxx` (the code segment); variables are `DS:xxxx`.
 
 ## How the names were found
@@ -156,7 +156,6 @@ The port writes only into the save folder (`SaveOverlayStore`; D19). A file that
 ## Unverified (status screen)
 
 - The layout was read from the listing; the owner's DOSBox recordings show the same lines but crop the bottom rows, and no frame was compared cell by cell.
-- That `get_key` returns `AH` = `0xff` when a key was read (`48bf`) was taken from the wait itself.
 - The name is cut at its 12-byte field; `507a` prints up to the first NUL.
 
 ## Unverified (track B)

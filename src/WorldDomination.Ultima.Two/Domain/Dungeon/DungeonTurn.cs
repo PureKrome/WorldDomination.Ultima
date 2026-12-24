@@ -75,14 +75,15 @@ public sealed class DungeonTurn
         turn.Spawn();
         turn.MonsterLoop();
         var light = DungeonLight.Lit;
-        if (!turn._died)
+        bool reachedTorch = !turn._died;
+        if (reachedTorch)
         {
             light = turn.BurnTorch();
             turn.EatFood();
             turn.CountDownTimers();
         }
 
-        return new DungeonTurnResult(light, turn._died, turn._events);
+        return new DungeonTurnResult(light, turn._died, turn._events) { ReachedTorch = reachedTorch };
     }
 
     private static byte Sign(byte difference) => difference == 0 ? (byte)0 : difference < SignBit ? (byte)1 : (byte)0xff;

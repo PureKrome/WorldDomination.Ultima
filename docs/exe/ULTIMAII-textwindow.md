@@ -74,8 +74,7 @@ In `GameSession.Actions`, on the maps 0-3.
 | `N` | `NEGATE TIME`, then ` HOW?` with `YOU'RE NOT EINSTEIN`, or `YOU RUB A COIN...`; both end at `0a33` | `3bce-3c2b` |
 | `T` | `TRANSACT-` before the direction read; then the word and what [the talk notes](ULTIMAII-talk.md) describe. A menu waits for its key with no time-out and no idle `PASS`. Not enough gold ends at `0a30` | `4050-42f1` |
 
-A tower or dungeon has no host yet: `E` there prints nothing and does nothing, as the other unwired letters do. The port does not enter them, so that the player is
-not left on a map with no view and no commands. The original prints `ENTER-TOWER` or `ENTER-DUNGEON` and enters; leaving that out is accepted until the dungeon host exists ([U2-G5](../decisions.md)). Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
+`E` on a tower or dungeon prints `ENTER-TOWER` or `ENTER-DUNGEON`, enters and runs a dungeon turn ([host](ULTIMAII-dungeon-engine.md#host)). Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
 
 ## Waits
 
@@ -92,7 +91,6 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 ## Unverified
 
 - The pause after a `TLK` person speaks (about 0.8 s) is an instruction count, not measured (U2-G5).
-- What a player sees on `E` at a tower or dungeon until the dungeon host exists (U2-G5): the port does nothing.
 - The real lengths of the other three waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
   redraw of cells that change every pass (water, the force field), so the original is slower on a map with much water.
 - In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)), which the idle estimate leaves out; the plane cannot be boarded in the host yet.

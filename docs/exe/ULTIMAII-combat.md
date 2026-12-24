@@ -40,7 +40,7 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 
 ## Not done and blockers
 
-1. **Tower and dungeon (`[4a]` 4 and 5)**: movement, the monster turn, `D`/`K`, the attack and the spells are ported ([engine](ULTIMAII-dungeon-engine.md)) but not wired into the host.
+1. **Tower and dungeon (`[4a]` 4 and 5)**: movement, the monster turn, `D`/`K`, the attack and the spells are ported ([engine](ULTIMAII-dungeon-engine.md)); the host runs movement, the turn and `D`/`K`, but not the attack or the spells.
 2. **Spells (`C`, `M`)**: ported: the tests and the charge in `Domain/Spells/SpellCasting` (see the rules table), the effects on maps 4 and 5 (`31e2-3309`) in `Domain/Dungeon/DungeonSpells` ([engine](ULTIMAII-dungeon-engine.md#spells)). What `PRAYER` does in play is not confirmed.
 3. **Minax kill (`72a0`)** (ported in U2-F and run by `GameSession` since U2-G part 1): killing Minax (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It prints `MINAX IS DEAD!!` and, on the next line (a CR, byte `0x8d`), `ALL HER WORKS SHALL DIE!` (`72a9`), then the "YOU FEEL A STRANGE FORCE!" and "YOU HAVE SAVED THE UNIVERSE, AND COMPLETED ULTIMA ][!" texts (`731a`, `7352`) and reads `MAPX30` through `52ca`: this is the ending, owned by U2-F (#218). Only `MinaxKilled` is reported here.
 4. Of the other commands the issue lists as related, `D`, `K`, `I` and `X` are in the [engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x) (`R` and `W` are in [commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b), `N` in [time doors](ULTIMAII-timedoors.md)).
