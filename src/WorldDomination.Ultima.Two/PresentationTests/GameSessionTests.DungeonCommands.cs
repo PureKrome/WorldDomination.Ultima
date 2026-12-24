@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Presentation;
 
@@ -11,6 +12,9 @@ public sealed partial class GameSessionTests
     private const int ReadiedSpell = 0x2d;
     private const int Charges = 0x80;
     private const int Wands = 0xa1;
+
+    // [5d], where the world loop stores the key it read.
+    private const int LastKey = 0x27;
 
     private const byte Chest = 0x40;
 
@@ -105,6 +109,50 @@ public sealed partial class GameSessionTests
         // Assert.
         session.World!.DungeonLevel.ShouldBe(level);
         Window(session).ShouldBe([first, second, "IT'S DARK!", "CMD:"]);
+    }
+
+    [Fact]
+    public void Press_CDownLadder_WithTheFix_TestsThePlayersOwnCell()
+    {
+        // Arrange.
+        _bugs = OriginalBugs.Faithful with { FixDungeonLadderSpell = true };
+        var session = InTheDungeon(edit: bytes => Ready(bytes, 2, 1));
+        SetCell(session, 4, 5 + 16, Wall);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('C'));
+
+        // Assert.
+        session.World!.DungeonLevel.ShouldBe((byte)1);
+    }
+
+    [Theory]
+    [InlineData("A")]
+    [InlineData("C")]
+    [InlineData("G")]
+    [InlineData("M1")]
+    public void Press_ALetterInADungeon_KeepsTheTorchAndTheStoredKey(string keys)
+    {
+        // Arrange: a spell that fails, so C stays inside.
+        var session = InTheDungeon(edit: bytes =>
+        {
+            Ready(bytes, 4, 1);
+            bytes[Torches] = 1;
+        });
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        byte light = session.World!.StepToggle;
+        byte stored = session.World.ToPlayerRecord().ToBytes()[LastKey];
+
+        // Act.
+        foreach (char key in keys)
+        {
+            PressAndAdvance(session, BiosKeys.Character(key));
+        }
+
+        // Assert: the turn burns one, and [5d] still holds the E of the world loop.
+        session.World.StepToggle.ShouldBe((byte)(light - 1));
+        stored.ShouldBe((byte)'E');
+        session.World.ToPlayerRecord().ToBytes()[LastKey].ShouldBe(stored);
     }
 
     [Theory]

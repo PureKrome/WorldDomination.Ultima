@@ -74,14 +74,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
   `-FAILED!` (`3235`). A ladder spell that works prints `TO LEVEL nn` like `D` and `K` (`382a`), a kill prints the line of `A` without `HIT!` (`2ed1`), and the other spells print
   nothing. A spell that leaves goes on with the world's turn.
 - **`G`** prints the texts [below](#get). The chest is gone from the view that the same turn draws.
-- No sounds or flashes yet. The calls these keys need, by address (`GameSession.AttackAhead`, `GameSession.CastInDungeon`; `G` and `M` have none):
-
-  | Key | Call | When |
-  |---|---|---|
-  | `A` | `5fe0` (`2e17`) | after `ATTACK--`, before the swing |
-  | `A` | flash `523e` (`2e96`), `5ed7` (`2e99`), flash `523e` (`2e9c`) | after `HIT!`, before the damage; a miss has none |
-  | `C` | `5fc3` (`31b0`) | when a charge is taken |
-  | `C` | `5e83` (`317f`, `31aa`, `323e`) | after `NEED WAND OR STAFF!`, `NO SPELL!` and `-FAILED!` |
+- No sounds or flashes yet. The [call sites](ULTIMAII-sound.md#call-sites-to-wire) of `A` belong in `GameSession.AttackAhead` and those of `C` in `GameSession.CastInDungeon`; `G` and `M` have none.
 
 ## Level changes, `I` and `X`
 
