@@ -20,7 +20,7 @@ issue comment.
 
 1. **Assets and secrets.** No original game file, EXE-derived export (`analysis/ghidra-out/`, `analysis/ultima2/ghidra-out/`, analysis
    copies), live save, key, token or cached token is committed, bundled, logged, uploaded or
-   written into the repository. Original data stays user-supplied ([U1-03](../decisions.md)).
+   written into the repository. Original data stays user-supplied ([U1-03](../decisions/epics.md#rules-for-every-epic)).
 2. **Install and save safety.** Nothing writes into the game install. Saves follow
    [U1-07](../decisions/u1.md#u1-07-m1-save-storage): safe write (temporary file then replace), backups,
    refusal rather than fallback on an unsafe path. Copied or foreign records are validated before they

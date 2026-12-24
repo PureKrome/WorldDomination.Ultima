@@ -8,6 +8,7 @@ To change tools or model, edit the wrappers (keep both tools in step).
 | Role | Doc | Tier | Tools needed |
 |---|---|---|---|
 | Delivery Orchestrator | [delivery-orchestrator.md](delivery-orchestrator.md) | standard | read, search |
+| Epic Orchestrator (main chat, `/orchestrate`) | [epic-orchestrator.md](epic-orchestrator.md) | standard | read, search, execute, agents; GitHub only through the bot wrapper |
 | Port Engineer | [port-engineer.md](port-engineer.md) | standard | read, search, edit, execute |
 | QA and Parity | [qa.md](qa.md) | standard | read, search, edit, execute |
 | Documentation | [documentation.md](documentation.md) | light | read, search, edit |

@@ -1,16 +1,16 @@
-# GitHub App identity for agent writes
+# GitHub App identity for agent access
 
 For `PureKrome/WorldDomination.Ultima`, agents must make GitHub API writes as the
-`purekrome-agent` GitHub App, not as the human's `gh` login. Use PowerShell 7
-and GitHub CLI:
+`purekrome-agent` GitHub App. The human's `gh` login is for the human only: agents, bots and
+subagents never use it, for reads or writes. Use PowerShell 7 and GitHub CLI through the wrapper:
 
 ```powershell
 pwsh -NoProfile -File .\scripts\gh_bot.ps1 issue create --repo PureKrome/WorldDomination.Ultima --title "Title" --body "Description"
 ```
 
-Use the wrapper for all GitHub writes, including `gh api`, issue and PR changes,
-comments, reviews, labels, Actions operations, and merges. Normal `gh` reads
-may use the human login. Git commits and pushes retain the human's Git identity.
+Use the wrapper for all GitHub access, reads and writes, including `gh api`, issue and PR changes,
+comments, reviews, labels, Actions operations, and merges. A bare `gh` command is the human's;
+agents never run one. Git commits and pushes retain the human's Git identity.
 If the wrapper or app permissions fail, stop and report the failure; never
 retry a write as the human or use another tool with human credentials.
 
