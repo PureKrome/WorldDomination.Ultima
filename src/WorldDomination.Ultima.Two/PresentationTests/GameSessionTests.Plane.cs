@@ -111,6 +111,21 @@ public sealed partial class GameSessionTests
         session.World.Y.ShouldBeLessThan(before);
     }
 
+    [Fact]
+    public void Press_XAboardThePlane_LeavesItOnTheCell()
+    {
+        // Arrange.
+        var session = InThePlane();
+        session.World!.RefreshView(); // As the end of B's turn does.
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('X'));
+
+        // Assert.
+        session.World!.AvatarTile.ShouldNotBe((byte)0x26);
+        session.World.Map.TileAt(20, 20).ShouldBe(ParkedPlaneTile);
+    }
+
     private GameSession InThePlane(bool button = true)
     {
         var session = StartedWorld(edit: bytes =>
