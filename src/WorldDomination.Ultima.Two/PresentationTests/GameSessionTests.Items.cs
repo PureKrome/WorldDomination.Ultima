@@ -124,15 +124,13 @@ public sealed partial class GameSessionTests
         var session = StartedWorld();
         PressAndAdvance(session, BiosKeys.CtrlLeft);
         PressAndAdvance(session, BiosKeys.CtrlLeft);
-        ushort speed = session.Speed.Value;
 
         // Act.
         PressAndAdvance(session, BiosKeys.Character('Q'));
 
-        // Assert: the speed word is little-endian at 0x3e, the last key at 0x27.
-        speed.ShouldBeGreaterThan((ushort)0x400);
+        // Assert: reset_timer leaves 0x00ff (06ac) and each Ctrl+Left adds 0x0200 (4fa0), so the word at 0x3e is 0x04ff, low byte first; 0x27 holds the last key.
         var saved = _store.Files["PLAYER"];
-        ((ushort)(saved[0x3e] | (saved[0x3f] << 8))).ShouldBe(speed);
+        saved[0x3e..0x40].ShouldBe([0xff, 0x04]);
         saved[0x27].ShouldBe((byte)'Q');
     }
 
