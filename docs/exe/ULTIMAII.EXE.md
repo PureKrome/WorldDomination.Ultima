@@ -36,7 +36,8 @@ call's relative offset (for example the `N` before `ORIGIN`), not part of the te
 #### Reproducing the Ghidra export (PowerShell only, no scripts changed)
 
 Ghidra treats `4fdf` as non-returning and decodes the text as instructions, which loses the code behind it. The export therefore runs on
-a throwaway **analysis copy** of the EXE, and the code after each text is declared in the symbols file:
+a throwaway **analysis copy** of the EXE, and the code after each text is declared in the symbols file. The export is written to
+`analysis/ultima2/ghidra-out/ULTIMAII.EXE/` (local only, never committed):
 
 ```powershell
 ./tools/Find-U2InlineStrings.ps1 -AnalysisCopy "$env:TEMP\u2-analysis"   # NOPs over every inline string; copy stays outside the repo and the install
