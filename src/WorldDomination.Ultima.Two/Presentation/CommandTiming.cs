@@ -9,16 +9,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// </summary>
 public static class CommandTiming
 {
-    /// <summary>One empty poll of the main loop (<c>08c8-08da</c>) with an empty delay table: the same 20 instructions as a boot wait round.</summary>
-    public const int IdlePollInstructions = 20;
-
-    /// <summary>The polls before <c>[21]</c> wraps (<c>08d6</c>).</summary>
-    public const int PollsPerPass = 0x100;
-
-    /// <summary>The passes before <c>[22]</c>, which starts at <c>0xc0</c>, wraps (<c>089b</c>, <c>08f9</c>).</summary>
-    public const int IdlePasses = 0x40;
-
-    /// <summary>The map scan and tile rotation between passes (<c>5ab1</c>, <c>4aad</c>, eight tile rotations), with no changed cell to draw.</summary>
+    /// <summary>The map scan and draw of one step (<c>5ab1</c>, <c>4aad</c>), with no changed cell to draw. The idle loop's own times are <c>Domain.Idle.IdleTiming</c>.</summary>
     public const int MapPassInstructions = 11_000;
 
     /// <summary>One empty poll of the direction read (<c>2370-2387</c>): <c>get_key</c> and its test, five <c>NOP</c>, the counter.</summary>
@@ -80,14 +71,6 @@ public static class CommandTiming
 
     /// <summary>After each step of the touchdown walk.</summary>
     public const int LandingDelayOffset = 0x1c;
-
-    /// <summary>The time with no key after which the command loop prints <c>PASS</c> (<c>08ff-0933</c>), in microseconds.</summary>
-    public static double IdlePassMicroseconds(GameSpeed speed)
-    {
-        ArgumentNullException.ThrowIfNull(speed);
-        long poll = IdlePollInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(0));
-        return IdlePasses * ((PollsPerPass * poll) + MapPassInstructions) * BootTiming.InstructionMicroseconds;
-    }
 
     /// <summary>The time with no key after which the tower and dungeon loop prints <c>PASS</c>, in microseconds.</summary>
     public static double DungeonIdlePassMicroseconds(GameSpeed speed)

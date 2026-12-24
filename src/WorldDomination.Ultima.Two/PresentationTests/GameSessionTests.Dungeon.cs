@@ -184,10 +184,10 @@ public sealed partial class GameSessionTests
         var session = InTheDungeon();
         string[] before = Window(session);
         double wait = CommandTiming.DungeonIdlePassMicroseconds(session.Speed);
-        wait.ShouldBeGreaterThan(CommandTiming.IdlePassMicroseconds(session.Speed));
+        wait.ShouldBeGreaterThan(LandIdlePassMicroseconds(session.Speed));
 
         // Act and assert: not yet after the overworld's wait.
-        Wait(session, CommandTiming.IdlePassMicroseconds(session.Speed) + 100_000);
+        Wait(session, LandIdlePassMicroseconds(session.Speed) + 100_000);
         Window(session).ShouldBe(before);
 
         // Act and assert.

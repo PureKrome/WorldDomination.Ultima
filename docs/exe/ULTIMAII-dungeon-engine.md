@@ -208,7 +208,7 @@ The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNE
 which agrees with step 4; monster hits show no text, which agrees with step 3. It is support only; nothing here rests on it.
 
 In the recording of a dark tower the prompt waits about 3.0 s between two commands (`TURN LEFT` and `IGNITE TORCH`) without printing `PASS`. The idle wait here is therefore longer than the world
-loop's 2.1 s, which agrees with the 4.2 s counted under [host](#host) but does not measure it. No idle `PASS` in a tower or dungeon was recorded.
+loop's 2.2 s over land, which agrees with the 4.2 s counted under [host](#host) but does not measure it. No idle `PASS` in a tower or dungeon was recorded.
 
 ## Not done
 

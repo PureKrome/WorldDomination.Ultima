@@ -25,7 +25,7 @@ public sealed class MapViewCells
 
     /// <summary>
     /// Fills the cache with <c>0xff</c>, so the next <see cref="Redraw(OverworldState, TileAnimation, bool)"/> draws every cell. The original does it at the world start
-    /// (<c>0850-0862</c>), on each change to graphics mode (<c>4a5e-4a6f</c>), around the rocket flight (<c>3851-3862</c>, <c>3964-3972</c>) and after the helm's map (<c>43d7-43ed</c>).
+    /// (<c>0850-0862</c>), on each change to graphics mode (<c>4a5e-4a6f</c>), on leaving a tower or dungeon (<c>3851-3862</c>), at the touchdown (<c>3964-3972</c>) and after the helm's map (<c>43d7-43ed</c>).
     /// </summary>
     public void Reset()
     {

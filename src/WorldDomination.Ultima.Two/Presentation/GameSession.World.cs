@@ -76,23 +76,22 @@ public sealed partial class GameSession
         }
     }
 
-    // The two waits that end by themselves: the main loop's idle PASS (08ff-0933) and the direction read's (2389-2392).
+    // The waits that end by themselves: the main loop's idle PASS (08ff-0933), the dungeon's and the direction read's (2389-2392).
     private void Wait(double microseconds)
     {
+        if (_prompt is null && !InDungeon)
+        {
+            WaitAtPrompt(microseconds);
+            return;
+        }
+
         _waited += microseconds;
         if (_prompt is null)
         {
-            if (InDungeon)
+            // 27fb-282f: the dungeon's own wait; its PASS costs no extra food.
+            if (_waited >= CommandTiming.DungeonIdlePassMicroseconds(_speed))
             {
-                // 27fb-282f: the dungeon's own wait; its PASS costs no extra food.
-                if (_waited >= CommandTiming.DungeonIdlePassMicroseconds(_speed))
-                {
-                    Move(_world!, DungeonMove.Pass(_world!));
-                }
-            }
-            else if (_waited >= CommandTiming.IdlePassMicroseconds(_speed))
-            {
-                PassWithFood();
+                Move(_world!, DungeonMove.Pass(_world!));
             }
         }
         else if (_promptTimesOut && _waited >= CommandTiming.DirectionMicroseconds)
@@ -117,10 +116,14 @@ public sealed partial class GameSession
                 Pause(CommandTiming.DungeonSleepMicroseconds);
             }
         }
-        else if (_world!.ActionBlockTimer != 0)
+        else
         {
-            _window.Print(new string('Z', CommandTiming.SleepLength));
-            Pause(CommandTiming.SleepMicroseconds);
+            IdleLoop.Start(); // 0887-089d, before the sleeping turn's test.
+            if (_world!.ActionBlockTimer != 0)
+            {
+                _window.Print(new string('Z', CommandTiming.SleepLength));
+                Pause(CommandTiming.SleepMicroseconds);
+            }
         }
     }
 
@@ -386,6 +389,7 @@ public sealed partial class GameSession
         _window.NewLine();
         if (InDungeon)
         {
+            _cells.Reset(); // The first-person view takes the screen; the map is drawn whole again on the way out.
             EndDungeonTurn(world);
             return;
         }
@@ -399,12 +403,20 @@ public sealed partial class GameSession
 
         if (turn.Died)
         {
+            // A death by the turn's damage comes after the view is drawn (0baf, then 0c00 and 0c1a to 0c62); one in the monster loop does not.
+            if (turn.ReachedTail)
+            {
+                world.RefreshView();
+                RedrawView();
+            }
+
             ShowDeath(world);
             return;
         }
 
         var fault = world.EndTurn();
         world.RefreshView();
+        RedrawView(); // 0baf, before the next prompt rotates the tiles.
         if (fault is not null)
         {
             ShowFault(fault);

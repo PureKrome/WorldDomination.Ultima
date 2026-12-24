@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 
 namespace WorldDomination.Ultima.Two.Domain.Idle;
 
@@ -12,6 +13,8 @@ namespace WorldDomination.Ultima.Two.Domain.Idle;
 /// <param name="animation">The rotation of the animated tiles.</param>
 public sealed class OverworldIdleLoop(MapViewCells cells, TileAnimation animation)
 {
+    private const byte PlaneAvatar = 0x26;
+
     private readonly MapViewCells _cells = cells ?? throw new ArgumentNullException(nameof(cells));
     private readonly TileAnimation _animation = animation ?? throw new ArgumentNullException(nameof(animation));
     private double _budget;
@@ -39,8 +42,9 @@ public sealed class OverworldIdleLoop(MapViewCells cells, TileAnimation animatio
     /// <param name="microseconds">The time since the last call.</param>
     /// <param name="world">The world on screen.</param>
     /// <param name="speed">The game speed; a change counts from the pass that is running.</param>
+    /// <param name="soundOff">The flag <c>[54d]</c>: in the plane each pass waits for the engine sound <c>5ec7</c> (<c>08dc-08e3</c>), which is over at once when it is set.</param>
     /// <returns>True when the last pass is over: print <c>PASS</c> and take its food (<c>08ff-0933</c>). The time left over is dropped.</returns>
-    public bool Advance(double microseconds, OverworldState world, GameSpeed speed)
+    public bool Advance(double microseconds, OverworldState world, GameSpeed speed, bool soundOff = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(microseconds);
         ArgumentNullException.ThrowIfNull(world);
@@ -59,6 +63,11 @@ public sealed class OverworldIdleLoop(MapViewCells cells, TileAnimation animatio
             }
 
             double polls = IdleTiming.PollMicroseconds(speed);
+            if (world.AvatarTile == PlaneAvatar)
+            {
+                polls += SpeakerRoutines.Sequence5ec7(SpeakerConditions.From(speed, soundOff)).TotalInstructions * BootTiming.InstructionMicroseconds;
+            }
+
             if (_budget < _redrawLeft + polls)
             {
                 return false;

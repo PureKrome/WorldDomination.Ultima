@@ -641,6 +641,9 @@ public sealed partial class GameSessionTests
             Array.Fill(tiles, (byte)n, n * TileSet.PixelBytes, TileSet.PixelBytes);
         }
 
+        // Water has one row of its own, so that its rotation can be seen.
+        Array.Fill(tiles, (byte)0x55, 0, TileSet.RowBytes);
+
         return new GameSession(
             _file,
             _store,

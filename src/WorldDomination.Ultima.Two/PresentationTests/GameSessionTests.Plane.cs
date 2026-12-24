@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Commands;
+using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Space;
 using WorldDomination.Ultima.Two.Presentation;
 
@@ -82,9 +83,10 @@ public sealed partial class GameSessionTests
         byte y = session.World!.Y;
         Run(session, RoundFrames * 3);
 
-        // Assert: it stays where it came down, and the arrows walk the plane one step again.
-        Window(session).ShouldContain("CMD: LAND PLANE.");
-        session.World.Y.ShouldBe(y);
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Assert: it stayed where it came down, and an arrow walks it one step again.
+        session.World.Y.ShouldBe((byte)(y + 1));
         session.World.AvatarTile.ShouldBe((byte)0x26);
     }
 
@@ -124,6 +126,153 @@ public sealed partial class GameSessionTests
         // Assert.
         session.World!.AvatarTile.ShouldNotBe((byte)0x26);
         session.World.Map.TileAt(20, 20).ShouldBe(ParkedPlaneTile);
+    }
+
+    [Fact]
+    public void Press_LInFlightOverGrass_EndsTheFlightWithoutABeep()
+    {
+        // Arrange.
+        var session = InThePlane();
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        var heard = Listen(session);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        Run(session, RoundFrames * 2);
+
+        // Assert: the key went to the flight, so [5d] still holds the L that started it.
+        heard.SelectMany(action => action).ShouldNotContain("Beep");
+        Window(session).ShouldContain("CMD: LAND PLANE.");
+        session.World!.ToPlayerRecord().ToBytes()[LastKey].ShouldBe((byte)'L');
+    }
+
+    [Theory]
+    [InlineData("West", -1, 0)]
+    [InlineData("South", 0, 1)]
+    public void Press_AnArrowInFlight_FliesThatWay(string arrow, int stepX, int stepY)
+    {
+        // Arrange.
+        var session = InThePlane();
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        PressAndAdvance(session, arrow == "West" ? BiosKeys.Left : BiosKeys.Down);
+        Run(session, RoundFrames);
+        (int x, int y) = (session.World!.X, session.World.Y);
+
+        // Act.
+        Run(session, RoundFrames);
+
+        // Assert.
+        Math.Sign(session.World.X - x).ShouldBe(stepX);
+        Math.Sign(session.World.Y - y).ShouldBe(stepY);
+    }
+
+    [Fact]
+    public void Press_LInAVillage_FliesOutAndStopsOnTheWorldMap()
+    {
+        // Arrange: a plane under the player inside the village.
+        var session = InTheVillage(edit: bytes =>
+        {
+            bytes[BrassButton] = 1;
+            bytes[PlaneItem] = 1;
+        });
+        var world = session.World!;
+        world.Map.SetTile(world.X, world.Y, ParkedPlaneTile);
+        world.RefreshView();
+        BoardCommand.Run(world);
+
+        // Act: more rounds than the village is high.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        Run(session, RoundFrames * 70);
+        (byte x, byte y) = (world.X, world.Y);
+        Run(session, RoundFrames * 3);
+
+        // Assert: back where the village was entered, and no longer flying.
+        world.MapNumber.ShouldBe((byte)0);
+        (world.X, world.Y).ShouldBe((x, y));
+        (x, y).ShouldBe(((byte)20, (byte)20));
+    }
+
+    [Fact]
+    public void Press_CtrlLeftInFlight_RecordsTheSlowerSpeed()
+    {
+        // Arrange.
+        var session = InThePlane();
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        byte[] before = session.World!.ToPlayerRecord().ToBytes();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.CtrlLeft);
+        Run(session, RoundFrames * 2);
+
+        // Assert: [74] is at PLAYER offset 0x3e.
+        session.World.ToPlayerRecord().ToBytes()[0x3e..0x40].ShouldNotBe(before[0x3e..0x40]);
+    }
+
+    [Fact]
+    public void Press_LOverGroundThatChanges_FliesSlowerThanOverOneTile()
+    {
+        // Arrange: every other row differs, so each cell flown redraws the whole view.
+        var session = InThePlane();
+        var map = session.World!.Map;
+        for (byte y = 0; y < 64; y += 2)
+        {
+            for (byte x = 0; x < 64; x++)
+            {
+                map.SetTile(x, y, 0x0c);
+            }
+        }
+
+        session.World.RefreshView();
+        var heard = Listen(session);
+
+        // Act: 96 frames are 1.6 s, about 44 rounds over one tile and 15 over changing ground.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        Run(session, 96);
+
+        // Assert.
+        heard.Count.ShouldBeInRange(5, 25);
+    }
+
+    [Fact]
+    public void Press_LInAVillage_WithTheWorldMapUnreadable_StopsAtWrongDisk()
+    {
+        // Arrange.
+        var session = InTheVillage(edit: bytes =>
+        {
+            bytes[BrassButton] = 1;
+            bytes[PlaneItem] = 1;
+        });
+        var world = session.World!;
+        world.Map.SetTile(world.X, world.Y, ParkedPlaneTile);
+        world.RefreshView();
+        BoardCommand.Run(world);
+        _store.Files.Remove(MapFileNames.ForLoad(MapFileFamily.Era, 2, 0).Map);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        Run(session, RoundFrames * 70);
+        var heard = Listen(session);
+        Run(session, RoundFrames * 3);
+
+        // Assert: the message screen is up and the flight no longer sounds.
+        heard.ShouldBeEmpty();
+        session.TextRow(0).ShouldNotContain("CMD:");
+        world.MapNumber.ShouldNotBe((byte)0);
+    }
+
+    [Fact]
+    public void Press_AnArrowInFlight_IsNotStoredAsTheLastKey()
+    {
+        // Arrange.
+        var session = InThePlane();
+        PressAndAdvance(session, BiosKeys.Character('L'));
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Right);
+        Run(session, RoundFrames * 2);
+
+        // Assert: [5d] still holds the L that started the flight.
+        session.World!.ToPlayerRecord().ToBytes()[LastKey].ShouldBe((byte)'L');
     }
 
     private GameSession InThePlane(bool button = true)

@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: the idle loop of the prompt and the animated tiles (#228)
 
 Status: **ported** as `Two.Domain/Idle` (`TileAnimation`, `MapViewCells`, `IdleTiming`, `OverworldIdleLoop`) and `Two.Presentation/Idle` (`MapViewDrawer`), tested without the
-game files. **Not wired into `GameSession` yet**: see [Wiring](#wiring-for-the-host). Addresses are `1000:`; variables are `DS:` (`[xx]`). The rest of the command loop is in
+game files. `GameSession` runs it on the maps 0-3 ([in the host](#in-the-host)). Addresses are `1000:`; variables are `DS:` (`[xx]`). The rest of the command loop is in
 [ULTIMAII-textwindow.md](ULTIMAII-textwindow.md#command-loop-086f-0a2f).
 
 ## The loop (`0873-08fd`, maps 0-3)
@@ -65,26 +65,21 @@ pictures, each 4 rows on.
 Both measurements are 3.0 ms (about 5 %) longer than the count. The cause is not known; a fixed extra in every poll, such as an `INT 16h` that costs more than one instruction,
 would fit, but nothing proves it. The port keeps the plain count, as everywhere else, and is not fitted to the recordings.
 
-So an idle `PASS` comes after 64 passes: about 2.2 s with no water in view, 3.7 s with 63 water cells and 6.9 s with nothing but water. The host's present value, 2.1 s
-([D31](../bugs_and_differences.md)), left the drawn cells out, so it is too short with water in view. See [D35](../bugs_and_differences.md) and decision [U2-G9](../decisions.md#ultima-ii-decision-register).
+So an idle `PASS` comes after 64 passes: about 2.2 s with no water in view, 3.7 s with 63 water cells and 6.9 s with nothing but water. The host's first value, a fixed 2.1 s
+([D31](../bugs_and_differences.md)), left the drawn cells out, so it was too short with water in view. See [D35](../bugs_and_differences.md) and decision [U2-G9](../decisions.md#ultima-ii-decision-register).
 
-## Wiring for the host
+## In the host
 
-For a later small PR; nothing here needs a key or a text that the host does not have.
+`GameSession.Idle` holds one `TileAnimation`, `MapViewCells` and `OverworldIdleLoop` for the life of the session; the rotation is never reset.
 
-1. **Fields**, one of each for the life of the session (the rotation is never reset): `TileAnimation`, `MapViewCells`, `OverworldIdleLoop`.
-2. **World start** (`EnterWorld`): `cells.Reset()` (`0850`), `cells.Redraw(world, animation)` (`0864`), then `StartCommandLine`.
-3. **Prompt** (`StartCommandLine`, maps 0-3 only): print `CMD: ` (`087e`), then `idle.Start()` (`0887-089d`), then the sleeping turn's test (`08a0`).
-4. **No key at the prompt** (`Wait`, no `_prompt`, not in a dungeon): `if (idle.Advance(microseconds, world, speed)) PassWithFood();` (`08c8-0933`). It replaces
-   `CommandTiming.IdlePassMicroseconds`, `IdlePollInstructions`, `PollsPerPass` and `IdlePasses`, which can then go. `MapPassInstructions` stays for `LandingStepMicroseconds`.
-5. **End of a turn** (`EndCommand`, maps 0-3): after `world.RefreshView()` call `cells.Redraw(world, animation)` (`0baf`), **before** `StartCommandLine` rotates.
-6. **Drawing**: `DrawView` becomes `MapViewDrawer.Draw(video, tiles, cells)`. It may run on every frame.
-7. **Other redraws** (`5ab1`): each step of the touchdown walk (`39ae`), and the ending's 64 stamping passes and its scroll (`7308`, `7400`), call `cells.Redraw` once per step;
-   the ending passes its stored view to the overload that takes the 200 values. None of them rotates.
-8. **`cells.Reset()`** when the world's view comes back after another picture: the rocket flight (`3851`, `3964`), the helm's map (`43d7`) and a change to graphics mode
-   (`4a5e`, after `Z`). Leaving a tower or dungeon needs it too, because the host draws the dungeon into the same video memory.
-9. **Plane**: after each `PlaneFlight.Step` that returns `Flying`, `cells.Redraw(world, animation, freezeWater: true)` (`3ad6`); the landing's turn redraws as in 5. See [the plane on the host](ULTIMAII-space.md#the-plane-on-the-host). At the prompt in the plane `5ec7` plays before each redraw (`08e3`): play it when
-   `idle.Passes` goes up and `[13]` is `0x26`.
+- **World start:** the cells are reset and drawn (`0850`, `0864`), then the prompt.
+- **Prompt** (maps 0-3): `CMD: `, the rotation and both counters (`087e-089d`), then the sleeping turn's test.
+- **No key at the prompt:** `OverworldIdleLoop.Advance`; after the 64th pass the idle `PASS` and its food. In the plane `5ec7` plays once a pass (`08e3`). A question (a direction, a digit, a menu) and the pauses have no redraw and no rotation.
+- **End of a turn:** the view is redrawn before the next prompt rotates the tiles (`0baf`).
+- **Drawing:** the frame shows `MapViewDrawer.Draw`, that is, the cells as last drawn.
+- **Other redraws:** each step of the touchdown walk (`39ae`), the ending's 64 passes and its scroll (`7308`, `7400`), and each round of the plane's flight with the water frozen (`3ad6`). None of them rotates.
+- **Reset** when the view comes back after another picture: the rocket flight (the mode set of `699a`, `4a5e`; the touchdown, `3964`), the helm's map (`43d7`), graphics mode after `Z` (`4a5e`), and a tower or dungeon (`3851`).
+- **Not shown:** the two short redraws of the era gate (`269c`, `26ef`).
 
 ## Unverified
 

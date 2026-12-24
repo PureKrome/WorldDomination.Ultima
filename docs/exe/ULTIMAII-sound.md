@@ -90,7 +90,7 @@ and similar words name the branch the call is in, read from the bytes around it.
 
 The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly and have no timeline; wiring them needs its own model first.
 
-**Not wired:** `08e3` (the idle loop with the plane) belongs with the idle loop, and the space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly, have no timeline and need a model of their own.
+**Not wired:** the space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly, have no timeline and need a model of their own.
 
 ### The walking sound
 
