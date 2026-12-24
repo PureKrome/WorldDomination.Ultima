@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: the tower and dungeon engine (U2-E, #194)
 
-Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `I` and `X` are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
-`DungeonState`, `DungeonLevels`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into `GameSession`. The attack and the spells
+Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `G`, `I` and `X` are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
+`DungeonState`, `DungeonLevels`, `DungeonGet`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into `GameSession`. The attack and the spells
 are not ported; see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
@@ -73,6 +73,17 @@ so `D` there goes past the level data: the original reads the talk buffer at `DS
 `X` says `WHAT?` only on foot. In a tower or dungeon that is always the case (`E` needs the player on foot, `33a7`, and `B` refuses there). `B` does work in a village, town or
 castle, and shipped maps hold vehicle tiles there (for example `MAPX03` and `MAPX32`), so after boarding one `X` works.
 
+## Get
+
+`G` on maps 4 and 5 (`363b` to `36c3-3774`, `DungeonGet`) needs `[14] = 0x40`, a bare chest: a chest with a monster on it, or any other cell, is ` WHAT?` with no beep. It prints
+` CHEST!`, a new line and `IT CONTAINS `, and empties the cell before the contents are decided.
+
+- Level 15: `TRI-LITHIUM!`, `[e5]` + 1 in BCD. No random byte. The count stops at 99 like other found counts (bugs row 20).
+- A random byte of `0x40` or more: `GOLD!`. A second byte gives `((random and 0x1f) + 2 * level) and 0x77`, added to `[58]`, `[59]` in BCD; it wraps past 9999 like the kill
+  rewards (bugs row 18). No amount is shown.
+- Otherwise an item, picked up as on the world map ([commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b)): on an even level `A ` and `3665` (` WEAPON`, so
+  the screen reads `A  WEAPON`), on an odd level `369b` (` ARMOUR`, no `A `). `361c` does nothing on these maps (`361c-3621`).
+
 ## Supporting observations
 
 The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNED OUT!` with that step's view still drawn and `IT'S DARK!` on a black view after the next command,
@@ -81,7 +92,6 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 ## Not done
 
 - The attack branch `2e16-2f6c` and the spells `31e2-3309`.
-- `G`et in a tower or dungeon (`36c3-3781`) and `29d2`.
 - Host wiring: keys, the long wait that becomes `PASS`, texts, sounds, the screen clear of the trap, `MONSTERS` for the renderer.
 
 ## Unverified
