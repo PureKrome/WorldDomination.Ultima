@@ -4,7 +4,8 @@
 Refreshes the port ledger for one executable from the local Ghidra export.
 
 .DESCRIPTION
-Reads analysis/ghidra-out/<Exe>/functions.csv (local only, never committed) and the names in
+Reads analysis/ghidra-out/<Exe>/functions.csv (ULTIMAII.EXE: analysis/ultima2/ghidra-out/<Exe>/functions.csv;
+local only, never committed) and the names in
 docs/symbols/<Exe>.csv, then rewrites docs/port-ledger/<Exe>.csv with one row per function.
 Reviewed columns (status, port, note) are kept for addresses already in the ledger; new
 functions are added as 'unreviewed'. Rows whose address is no longer a function are kept
@@ -30,7 +31,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $prefix = $Exe -replace '\.EXE$', ''
 $statuses = 'unreviewed', 'ported', 'partial', 'host', 'runtime', 'unused', 'todo', 'blocked'
 
-$functionsPath = Join-Path $root "analysis/ghidra-out/$Exe/functions.csv"
+$exportRoot = if ($Exe -eq 'ULTIMAII.EXE') { 'analysis/ultima2/ghidra-out' } else { 'analysis/ghidra-out' }
+$functionsPath = Join-Path $root "$exportRoot/$Exe/functions.csv"
 if (-not (Test-Path -LiteralPath $functionsPath)) {
     throw "Missing $functionsPath. Run tools/ghidra-export.ps1 first (see docs/ghidra-setup.md)."
 }

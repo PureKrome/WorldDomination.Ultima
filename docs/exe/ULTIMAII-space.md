@@ -104,7 +104,7 @@ What follows from the code:
 
 Outside the flight, the main loop also plays `5ec7` on each of the 64 animation passes of the idle wait (256 polls each) while the avatar is `0x26` (`08dc-08e3`), not once per `PASS`; the host's idle loop does this ([in the host](ULTIMAII-idle.md#in-the-host)).
 
-**The length of a round** is an estimate at `cycles=500` (proposed, U2-F3 in [decisions](../decisions.md)): about 11,500 instructions for the scan, the draw loop and the view copy, 180 for each cell drawn (`4a74`: 16 rows of 10), 6,463 for the sound (3 when it is off) and `delay_loop` at offset 2 (0 rounds at the start speed). That is 36 ms over even terrain and 108 ms when all 200 cells change. Drawn cells are counted here, unlike in the other waits, because flying changes many cells every round.
+**The length of a round** is an estimate at `cycles=500` (accepted, U2-F3 in [decisions](../decisions.md)): about 11,500 instructions for the scan, the draw loop and the view copy, 180 for each cell drawn (`4a74`: 16 rows of 10), 6,463 for the sound (3 when it is off) and `delay_loop` at offset 2 (0 rounds at the start speed). That is 36 ms over even terrain and 108 ms when all 200 cells change. Drawn cells are counted here, unlike in the other waits, because flying changes many cells every round.
 
 ## Port notes
 

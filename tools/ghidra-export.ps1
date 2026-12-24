@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
   Run headless Ghidra in Docker and export analysis of the Ultima I executables to analysis/ghidra-out.
+  ULTIMAII.EXE is exported on its own (-Exe ULTIMAII.EXE) to analysis/ultima2/ghidra-out.
 .EXAMPLE
   ./tools/ghidra-export.ps1                    # all five EXEs
   ./tools/ghidra-export.ps1 -Exe OUT.EXE       # just one
@@ -15,6 +16,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $image = 'u1-ghidra:12.1.4'
 $out = Join-Path $root 'analysis\ghidra-out'
+if ($Exe -contains 'ULTIMAII.EXE') {
+    if ($Exe.Count -gt 1) { throw 'Export ULTIMAII.EXE on its own: it has its own output folder.' }
+    $out = Join-Path $root 'analysis\ultima2\ghidra-out'
+}
 $symbols = Join-Path $root 'docs\symbols'
 New-Item -ItemType Directory -Force $out, $symbols | Out-Null
 

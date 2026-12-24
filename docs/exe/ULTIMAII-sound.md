@@ -98,11 +98,11 @@ The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and th
 
 ### One action, one entry
 
-The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions.md), proposed), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
+The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions.md), accepted), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
 
 ### The ending
 
-`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (proposed, [U2-G10](../decisions.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
+`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (accepted, [U2-G10](../decisions.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
 
 ## The model (`Two.Domain/Sound`)
 
