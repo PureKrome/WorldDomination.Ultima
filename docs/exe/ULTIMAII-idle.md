@@ -46,12 +46,12 @@ Counted at `cycles=500` (2 µs an instruction, an `INT` as one), on the path for
 | Part | Instructions |
 |---|---|
 | 256 empty polls | 256 x 20 = 5,120 (more with a delay table) |
-| `5ab1`: call and setup 25, 239 unchanged cells x 41, the player's cell 36, row ends 69, tail 13, cache copy 1,684 | 11,626 |
-| `4aad` with every cell skipped | 1,733 |
+| `5ab1`: call and setup 25, 199 unchanged cells x 41, the player's cell 36, row ends 69, tail 13, cache copy (240 bytes) 1,684 | 9,986 |
+| `4aad` with all 200 cells skipped | 1,453 |
 | Player's cell drawn (`4a74` and its call) | 184 |
 | Rotations: 5 x 125 | 625 |
 | Plane test and `[22]` | 6 |
-| **Redraw with no water** | **14,174** |
+| **Redraw with no water** | **12,254** |
 | Each cell of unchanged water or force field | + 183 |
 
 **Measured.** In the owner's recordings of the original (DOSBox, `cycles=500`, 30 frames a second) one water cell was followed frame by frame. It steps through exactly four
@@ -59,11 +59,14 @@ pictures, each 4 rows on.
 
 | Screen | Water cells | Steps | Measured | Counted |
 |---|---|---|---|---|
-| First prompt after the start (recording 1, 26.7 s) | 63 | 40 in 73 frames | 60.8 ms a pass | 61.6 ms |
-| Idle on land (recording 3, 128.6 s) | 58 | 35 in 62 frames | 59.0 ms a pass | 59.8 ms |
+| First prompt after the start (recording 1, 26.7 s) | 63 | 40 in 73 frames | 60.8 ms a pass | 57.8 ms |
+| Idle on land (recording 3, 128.6 s) | 58 | 35 in 62 frames | 59.0 ms a pass | 56.0 ms |
 
-So an idle `PASS` comes after 64 passes: about 2.5 s with no water in view, 3.9 s with 63 water cells and 7.1 s with nothing but water. The host's present value, 2.1 s
-([D31](../bugs_and_differences.md)), left the drawn cells out and is too short. See [D35](../bugs_and_differences.md) and decision [U2-G9](../decisions.md#ultima-ii-decision-register).
+Both measurements are 3.0 ms (about 5 %) longer than the count. The cause is not known; a fixed extra in every poll, such as an `INT 16h` that costs more than one instruction,
+would fit, but nothing proves it. The port keeps the plain count, as everywhere else, and is not fitted to the recordings.
+
+So an idle `PASS` comes after 64 passes: about 2.2 s with no water in view, 3.7 s with 63 water cells and 6.9 s with nothing but water. The host's present value, 2.1 s
+([D31](../bugs_and_differences.md)), left the drawn cells out, so it is too short with water in view. See [D35](../bugs_and_differences.md) and decision [U2-G9](../decisions.md#ultima-ii-decision-register).
 
 ## Wiring for the host
 
@@ -85,8 +88,9 @@ For a later small PR; nothing here needs a key or a text that the host does not 
 
 ## Unverified
 
+- Why the measured passes are 3.0 ms longer than counted ([timing](#timing)).
 - That `PASS` comes after exactly 64 passes was read from the code, not timed: no recording shows an idle wait that is certain to have had no key.
-- The time inside villages, towns and castles uses the world map's count. By the listing a cell inside the map costs 2 instructions more (about 2.5 % a pass) and one outside it
-  16 to 21 fewer (at most about 13 % a pass, in a corner of the map).
+- The time inside villages, towns and castles uses the world map's count. By the listing a cell inside the map costs 2 instructions more and one outside it
+  16 to 21 fewer. With no water the port's pass is about 2 % short in the middle of such a map and 18 % long in its corner (0, 0).
 - The rotation of the force field was not seen in a recording.
 - A speed key (Ctrl+Left, Ctrl+Right) changes the original's very next poll; the port uses the new speed for the whole pass that is running.

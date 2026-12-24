@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Idle;
 
 /// <summary>
 /// The length of the idle loop's parts from instruction counts at <c>cycles=500</c>, the rule of <see cref="BootTiming"/> (an <c>INT</c> counts as one). The tally is in
-/// docs/exe/ULTIMAII-idle.md, with two measurements from recordings of the original that agree within 2 %.
+/// docs/exe/ULTIMAII-idle.md, with two measurements from recordings of the original, which are about 5 % longer.
 /// </summary>
 public static class IdleTiming
 {
@@ -18,7 +18,7 @@ public static class IdleTiming
     public const int PassesPerIdle = 0x40;
 
     /// <summary>The redraw and rotation of one pass (<c>08dc-08fd</c>, <c>5ab1</c>, <c>4aad</c>, five times <c>4afc</c>) without its drawn cells, on the world map.</summary>
-    public const int RedrawInstructions = 13_991;
+    public const int RedrawInstructions = 12_071;
 
     /// <summary>What one drawn cell adds (<c>4ac3-4acb</c> and <c>4a74</c>, less the skip bit it does not set).</summary>
     public const int DrawnCellInstructions = 183;

@@ -6,20 +6,20 @@ using WorldDomination.Ultima.Two.DomainTests.Overworld;
 namespace WorldDomination.Ultima.Two.DomainTests.Idle;
 
 /// <summary>
-/// The times are worked out by hand: 256 polls of 20 instructions are 10,240 microseconds, and a redraw is 13,991 instructions plus 183 for each drawn cell, 2 microseconds each.
+/// The times are worked out by hand: 256 polls of 20 instructions are 10,240 microseconds, and a redraw is 12,071 instructions plus 183 for each drawn cell, 2 microseconds each.
 /// </summary>
 public sealed class OverworldIdleLoopTests
 {
     private const double Polls = 10_240;
-    private const double DryRedraw = 28_348;
-    private const double SeaRedraw = 101_182;
+    private const double DryRedraw = 24_508;
+    private const double SeaRedraw = 97_342;
 
-    // The two screens measured in the recordings (docs/exe/ULTIMAII-idle.md): 63 water cells took 60.8 ms a pass and 58 took 59.0 ms.
+    // The two screens measured in the recordings (docs/exe/ULTIMAII-idle.md): 63 water cells took 60.8 ms a pass and 58 took 59.0 ms, both 3.0 ms more than counted.
     [Theory]
-    [InlineData(0, 38_588)]
-    [InlineData(58, 59_816)]
-    [InlineData(63, 61_646)]
-    [InlineData(199, 111_422)]
+    [InlineData(0, 34_748)]
+    [InlineData(58, 55_976)]
+    [InlineData(63, 57_806)]
+    [InlineData(199, 107_582)]
     public void PassTime_ByWaterCells_IsThePollsAndTheRedraw(int water, double expected)
     {
         // Arrange.
