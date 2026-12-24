@@ -423,10 +423,7 @@ public sealed partial class GameSessionTests
         }
 
         bool midway = Row(session, 23).Trim().Length == 0;
-        for (int i = 0; i < 70; i++)
-        {
-            session.Advance(Frame);
-        }
+        FinishEnding(session);
 
         // Assert: the closing text is up (rows 20-23) and the map of the ending (all tile 0x30) replaced the world.
         midway.ShouldBeTrue();
@@ -444,10 +441,7 @@ public sealed partial class GameSessionTests
         var world = session.World!;
         PressAndAdvance(session, BiosKeys.Character('A'));
         PressAndAdvance(session, BiosKeys.Right);
-        for (int i = 0; i < 80; i++)
-        {
-            session.Advance(Frame);
-        }
+        FinishEnding(session);
 
         // Act: a frame is at most one scroll step (73e1-7409): y moves on by 1 and x by 1 whenever the new y is a multiple of 4.
         int steps = 0;
@@ -485,10 +479,7 @@ public sealed partial class GameSessionTests
         // Act: a key in the middle of the fight is dropped when the closing text appears.
         session.Advance(Frame);
         session.Press(BiosKeys.Character(' '));
-        for (int i = 0; i < 80; i++)
-        {
-            session.Advance(Frame);
-        }
+        FinishEnding(session);
 
         // Assert: still showing the ending, not the title.
         session.World.ShouldNotBeNull();
@@ -504,10 +495,7 @@ public sealed partial class GameSessionTests
         PressAndAdvance(session, BiosKeys.Right);
 
         // Act.
-        for (int i = 0; i < 80; i++)
-        {
-            session.Advance(Frame);
-        }
+        FinishEnding(session);
 
         bool messageShown = InkIn(session, 0, 11);
         Type(session, ' ');
@@ -565,6 +553,9 @@ public sealed partial class GameSessionTests
         // Assert: the high byte went 2 -> 1 and the character lives on.
         session.World!.ToPlayerRecord().ToBytes()[HitPoints].ShouldBe((byte)0x01);
     }
+
+    // The ending waits for its tones (64 of 5ed7 and two of 5fa6) besides its delays: well under half a minute in all.
+    private static void FinishEnding(GameSession session) => Wait(session, 30_000_000);
 
     private GameSession StartedMinaxFight(byte health, byte minaxX = 21, bool withEndingMap = true, byte highHitPoints = 0)
     {

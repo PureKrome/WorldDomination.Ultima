@@ -51,13 +51,14 @@ internal sealed class UltimaTwoGame : Game
         _frame = new Texture2D(GraphicsDevice, ScreenComposer.Width, ScreenComposer.Height, false, SurfaceFormat.Color);
         _speakerDevice = new MonoGameSpeakerDevice();
         _speaker = new SpeakerSoundPlayer(_speakerDevice);
+        _session.Speaker = _speaker;
     }
 
     protected override void Update(GameTime gameTime)
     {
         base.Update(gameTime);
         _session.Advance(gameTime.ElapsedGameTime);
-        _speaker?.Feed(); // Silent for now: the session does not ask for sounds yet (docs/exe/ULTIMAII-sound.md, "Call sites to wire").
+        _speaker?.Feed();
         if (_session.ExitRequested)
         {
             Exit();

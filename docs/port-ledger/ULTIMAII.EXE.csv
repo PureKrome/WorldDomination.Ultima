@@ -189,9 +189,9 @@ address,size,name,status,port,note
 1000:25fb,4,FUN_1000_25fb,ported,StepRules.ResolvePassage,The rocket avatar 0x28 never moves.
 1000:25ff,5,FUN_1000_25ff,ported,StepRules.ResolvePassage,Refusal result (AL = 0xff).
 1000:2604,2,FUN_1000_2604,ported,StepRules.Open,Accept: see 2664.
-1000:2607,18,FUN_1000_2607,partial,StepRules.PlanePassage,Plane 0x26: the 2626 result plus a refusal on view 6. The sound is the FootstepSound flag.
+1000:2607,18,FUN_1000_2607,partial,StepRules.PlanePassage,Plane 0x26: the 2626 result plus a refusal on view 6. The sound is the FootstepSound flag (played by GameSession.Sound).
 1000:2619,13,FUN_1000_2619,ported,StepRules.ResolvePassage,"Ship 0x24: only water (view 0 or 0x80) is open, no food."
-1000:2626,62,FUN_1000_2626,partial,StepRules.VehiclePassage,"Food 0x19, then the foot rules (2575), then a refusal on view 2. The sounds are only the FootstepSound flag."
+1000:2626,62,FUN_1000_2626,partial,StepRules.VehiclePassage,"Food 0x19, then the foot rules (2575), then a refusal on view 2. The sounds are only the FootstepSound flag, played by SpeakerRoutines.Footsteps."
 1000:2664,19,FUN_1000_2664,ported,StepRules.Open,Masks x and y with 0x3f (the world wraps).
 1000:2677,130,use_era_gate,ported,EraGate.Step,"Restores the tile under the gate, saves the old era, loads the new era map and monsters, moves to the new era's gate cell. The two 5fa6 tone sweeps are StepEffects.EraGateSound."
 1000:26f9,159,move_era_gate,ported,EraGate.Tick,"The gate moves every 8 turns (a fresh 0 wraps to 255), table EraGateTable."
@@ -502,7 +502,7 @@ address,size,name,status,port,note
 1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
 1000:5a9d,4,blk_5a9d,ported,CharacterGeneration.Step,"POP AX and JMP 5498: a refused stat restarts the form"
 1000:5ab1,469,FUN_1000_5ab1,ported,OverworldState.RefreshView; MapViewCells.Redraw,"RefreshView: the 20 x 10 view values and the five cells [14]-[18] (wrap path and the outside-cell path). MapViewCells: the cells it draws or skips ([372], bit 7, [54e]); not wired yet (docs/exe/ULTIMAII-idle.md)"
-1000:5c95,29,beep,ported,SpeakerRoutines.Beep,"Divisor 0x500 for 0x4000 length passes after the [54d] test. Model only: the timeline is the Domain's, the audio is the host's (SpeakerSampleRenderer, SpeakerSoundPlayer), not called from GameSession yet. See docs/exe/ULTIMAII-sound.md."
+1000:5c95,29,beep,ported,SpeakerRoutines.Beep,"Divisor 0x500 for 0x4000 length passes after the [54d] test. The timeline is the Domain's, the audio is the host's (SpeakerSampleRenderer, SpeakerSoundPlayer); GameSession.Refuse and the dungeon turn call it. See docs/exe/ULTIMAII-sound.md."
 1000:5cb2,32,speaker_start,ported,SpeakerRoutines (private Start),"PIT mode 3, the divisor, the port 61h save and the gate on, 16 instructions (model; the 61h save is assumed to hold the speaker off)."
 1000:5cd2,18,speaker_set_divisor,ported,SpeakerRoutines (private SetDivisor),New divisor then the length loop: 3 + 2 x ([58c] + 1) instructions per count (model).
 1000:5ce4,9,speaker_stop,ported,SpeakerRoutines (private Stop),"Port 61h back to the saved value, the gate off (model)."
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw) and silence; only the draw and the counters are kept, the tone is the host's."
 1000:7276,19,speaker_on_if_off,partial,SpaceFlight.SpeakerOff,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
 1000:7289,19,speaker_off_if_on,partial,SpaceFlight.Finish,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
-1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). Open: the tones (5ed7 per pass, 5fa6 at 7335 and 734c) and the real pass time (sound is later host work)."
+1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). The tones (5ed7 per pass, 5fa6 at 7335 and 734c) play (GameSession.Sound). Open: the real pass time and the flashes."
 1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).

@@ -1,3 +1,5 @@
+using WorldDomination.Ultima.Two.Domain.Boot;
+
 namespace WorldDomination.Ultima.Two.Domain.Sound;
 
 /// <summary>
@@ -25,6 +27,55 @@ public static class SpeakerRoutines
     private const int FourRegisterExit = 5;
     private const int FiveRegisterEntry = 11;
     private const int FiveRegisterExit = 6;
+
+    // 255 passes of the wait after a footstep (255a-2572, 2578-258e): per pass MOV BH, MOV BL, MOV SI, 32 x (DEC SI, JNZ), MOV BX, CALL, delay_loop(0x10), DEC DI, JNZ.
+    private const int FootstepWaitPasses = 0xff;
+    private const int FootstepWaitPrelude = 3;
+    private const int FootstepWaitPassBase = 71;
+    private const int FootstepWaitDelayIndex = 0x10;
+
+    // 2593-2599: MOV BX, CALL and delay_loop(0x12).
+    private const int FootstepTailBase = 2;
+    private const int FootstepTailDelayIndex = 0x12;
+
+    // delay_loop (0711): MOV BX,[BX+580], then per round 28 instructions, then DEC BX, JS and RET.
+    private const int DelayLoopBase = 4;
+
+    /// <summary>
+    /// The walking sounds of one step (<c>2557-2599</c>): <c>5ec7</c>, a wait, <c>5ec7</c> and a short <c>delay_loop</c>. A horse (<paramref name="horse"/>) plays <c>5ec7</c> and the wait once
+    /// more first (<c>2557-2572</c>), then the walk (<c>264e</c> calls <c>2575</c>). Empty when the sound is off.
+    /// </summary>
+    public static SpeakerTimeline Footsteps(GameSpeed speed, bool soundOff, bool horse)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        SpeakerConditions conditions = SpeakerConditions.From(speed, soundOff);
+        if (soundOff)
+        {
+            return Sequence5ec7(conditions);
+        }
+
+        long wait = FootstepWaitPrelude + (FootstepWaitPasses * (long)(FootstepWaitPassBase + DelayLoop(speed, FootstepWaitDelayIndex)));
+        long tail = FootstepTailBase + DelayLoop(speed, FootstepTailDelayIndex);
+        SpeakerTimeline step = Sequence5ec7(conditions);
+        var parts = new List<(SpeakerTimeline Sound, long Silence)> { (step, wait), (step, tail) };
+        if (horse)
+        {
+            parts.Insert(0, (step, wait));
+        }
+
+        var notes = new List<SpeakerNote>();
+        long total = 0;
+        foreach (var (sound, silence) in parts)
+        {
+            notes.AddRange(sound.Notes);
+            notes.Add(new SpeakerNote(false, 0, silence));
+            total += sound.TotalInstructions + silence;
+        }
+
+        return new SpeakerTimeline(notes, total);
+    }
+
+    private static int DelayLoop(GameSpeed speed, int index) => DelayLoopBase + (BootTiming.DelayLoopInstructionsPerCount * speed.DelayRounds(index));
 
     /// <summary>Plays one of the named sounds with the given flag and speed word.</summary>
     public static SpeakerTimeline Play(SpeakerSound sound, SpeakerConditions conditions) => sound switch

@@ -12,6 +12,37 @@ public sealed class SpeakerRoutinesTests
     private static readonly SpeakerConditions StartSpeed = new(false, 0);
 
     [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void Footsteps_AtTheStartSpeed_AreTonesAndTheWaitsBetweenThem(bool horse, int tones)
+    {
+        // Arrange: each 5ec7 is 6,463 instructions. The wait is 3 + 255 passes of 71 + delay_loop(0x10); the last one 2 + delay_loop(0x12); delay_loop is 4 + 28 a round.
+        var speed = new GameSpeed();
+        long wait = 3 + (255 * (71 + 4 + (28 * speed.DelayRounds(0x10))));
+        long tail = 2 + 4 + (28 * speed.DelayRounds(0x12));
+
+        // Act.
+        SpeakerTimeline walk = SpeakerRoutines.Footsteps(speed, soundOff: false, horse);
+
+        // Assert.
+        walk.TotalInstructions.ShouldBe((tones * 6_463L) + ((tones - 1) * wait) + tail);
+        walk.Notes.Count(note => note.Audible).ShouldBe(tones);
+    }
+
+    [Fact]
+    public void Footsteps_WithTheSoundOff_HaveNoNotes()
+    {
+        // Arrange.
+        var speed = new GameSpeed();
+
+        // Act.
+        SpeakerTimeline walk = SpeakerRoutines.Footsteps(speed, soundOff: true, horse: false);
+
+        // Assert.
+        walk.Notes.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData(0, 1)]
     [InlineData(3, 4)]
     [InlineData(0x7fff, 0x8000)]

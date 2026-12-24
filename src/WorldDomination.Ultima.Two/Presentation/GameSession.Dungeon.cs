@@ -1,6 +1,7 @@
 using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Presentation.Dungeon;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -71,20 +72,40 @@ public sealed partial class GameSession
         }
 
         _window.Print(result.Text);
+        if (result.Outcome is DungeonMoveOutcome.TrapEscaped or DungeonMoveOutcome.Died)
+        {
+            SoundTrap();
+        }
+
         if (result.Outcome == DungeonMoveOutcome.Died)
         {
             ShowDeath(world);
             return;
         }
 
-        EndCommand();
+        End(result.End);
     }
 
-    // 2b9b to 2e16-2f61: the cell ahead, so no direction read, and no paralysis test. Sounds for later: 5fe0 (2e17), 5ed7 (2e99) between two flashes 523e.
+    // A blocked step and a D)escend without a way down leave through 0a30, so they beep (2881, 2997, 336d).
+    private void End(CommandEnd end)
+    {
+        if (end == CommandEnd.Beeped)
+        {
+            Refuse();
+        }
+        else
+        {
+            EndCommand();
+        }
+    }
+
+    // 2b9b to 2e16-2f61: the cell ahead, so no direction read, and no paralysis test.
     private void AttackAhead(OverworldState world)
     {
         _window.Print(AttackText);
-        foreach (var e in DungeonAttack.Attack(world, _random).Events)
+        var events = DungeonAttack.Attack(world, _random).Events;
+        SoundCombat(SpeakerSound.Sweep5fe0, SpeakerSound.Sweep5ed7, events);
+        foreach (var e in events)
         {
             _window.Print(CombatTexts.DungeonAttack(e));
         }
@@ -92,12 +113,13 @@ public sealed partial class GameSession
         EndCommand();
     }
 
-    // 310b-3309. A spell that works prints nothing of its own, but for a new level (382a) and a kill (2f02). Sounds for later: 5fc3 when a charge is taken (31b0) and
-    // 5e83 after each of the three refusals (317f, 31aa, 323e).
+    // 310b-3309. A spell that works prints nothing of its own, but for a new level (382a) and a kill (2f02). 5fc3 sounds when a charge is taken (31b0) and 5e83 after each of
+    // the refusals (317f, 31aa, 323e).
     private void CastInDungeon(OverworldState world)
     {
         PrintCast(world);
         var result = DungeonSpells.Cast(world, _random, _bugs);
+        SoundDungeonCast(result.Outcome);
         if (result.Fault is { } fault)
         {
             ShowFault(fault);
@@ -116,6 +138,26 @@ public sealed partial class GameSession
         EndCommand();
     }
 
+    private void SoundDungeonCast(DungeonSpellOutcome outcome)
+    {
+        if (outcome is DungeonSpellOutcome.NeedWandOrStaff or DungeonSpellOutcome.NoCharge)
+        {
+            Sound(SpeakerSound.Sweep5e83);
+            return;
+        }
+
+        if (outcome == DungeonSpellOutcome.NothingReady)
+        {
+            return;
+        }
+
+        Sound(SpeakerSound.Sweep5fc3);
+        if (outcome == DungeonSpellOutcome.Failed)
+        {
+            Sound(SpeakerSound.Sweep5e83);
+        }
+    }
+
     private void ChangeLevel(LevelChangeResult result)
     {
         _window.Print(result.Text);
@@ -125,7 +167,7 @@ public sealed partial class GameSession
             return;
         }
 
-        EndCommand();
+        End(result.End);
     }
 
     // 115e-12d8: the monsters, the torch, the view, the food and the status panel. A dark turn clears the view (1299) before IT'S DARK!; the turn in which the torch
@@ -133,6 +175,7 @@ public sealed partial class GameSession
     private void EndDungeonTurn(OverworldState world)
     {
         var turn = DungeonTurn.Run(world, _random, _bugs);
+        SoundDungeonTurn(turn);
         foreach (var e in turn.Events)
         {
             string? text = e.Kind switch

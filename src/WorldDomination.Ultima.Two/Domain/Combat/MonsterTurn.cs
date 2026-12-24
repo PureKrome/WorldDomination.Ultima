@@ -53,6 +53,7 @@ public sealed class MonsterTurn
     private int _hits;
     private byte _damage;
     private bool _died;
+    private bool _reachedTail;
 
     private MonsterTurn(OverworldState state, IRandomByte random)
     {
@@ -72,7 +73,7 @@ public sealed class MonsterTurn
         ArgumentOutOfRangeException.ThrowIfGreaterThan(state.MapNumber, (byte)3);
         var turn = new MonsterTurn(state, random);
         turn.Execute();
-        return new MonsterTurnResult(turn._attacks, turn._hits, turn._damage, turn._died, turn._events);
+        return new MonsterTurnResult(turn._attacks, turn._hits, turn._damage, turn._died, turn._events) { ReachedTail = turn._reachedTail };
     }
 
     private static byte Sign(byte value) => value == 0 ? (byte)0 : value < SignBit ? (byte)1 : (byte)0xff;
@@ -93,6 +94,7 @@ public sealed class MonsterTurn
 
         if (!_died)
         {
+            _reachedTail = true;
             Tail();
         }
     }
