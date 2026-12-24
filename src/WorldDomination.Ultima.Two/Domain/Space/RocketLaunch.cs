@@ -13,7 +13,7 @@ public static class RocketLaunch
     private const byte RocketAvatar = 0x28;
 
     /// <summary>Runs the command up to the start of the flight.</summary>
-    public static LaunchResult Launch(OverworldState state, IRandomByte random, Action<int>? onFrame = null)
+    public static LaunchResult Launch(OverworldState state, IRandomByte random, Action<SpaceFlight>? onFrame = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);

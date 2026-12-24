@@ -9,11 +9,12 @@ public sealed partial class GameSession
 {
     private const string PromptText = "CMD: ";
     private const string PassText = "PASS";
-    private const byte SpaceKey = (byte)' ';
+    private const byte SpaceBarKey = (byte)' ';
     private const byte FirstLetter = (byte)'A';
     private const byte LastLetter = (byte)'Z';
     private const byte AttackKey = (byte)'A';
     private const byte EnterKey = (byte)'E';
+    private const byte LaunchKey = (byte)'L';
     private const byte NegateKey = (byte)'N';
     private const byte TransactKey = (byte)'T';
     private const byte CastKey = (byte)'C';
@@ -110,7 +111,7 @@ public sealed partial class GameSession
             return;
         }
 
-        if (key == SpaceKey)
+        if (key == SpaceBarKey)
         {
             PassWithFood();
             return;
@@ -137,6 +138,7 @@ public sealed partial class GameSession
             MagicKey => Magic,
             CastKey => Cast,
             EnterKey => Enter,
+            LaunchKey => Launch,
             NegateKey => Negate,
             TransactKey => Transact,
             _ => null

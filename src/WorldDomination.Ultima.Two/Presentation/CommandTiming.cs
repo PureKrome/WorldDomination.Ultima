@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Space;
 
 namespace WorldDomination.Ultima.Two.Presentation;
 
@@ -41,6 +42,27 @@ public static class CommandTiming
     /// <summary>The <c>delay_loop</c> table byte offset of each of those rounds (<c>421a</c>).</summary>
     public const int TalkPauseDelayOffset = 4;
 
+    /// <summary>One star pass without its waits (<c>6b3e-6c75</c>): 64 stars of about 125 instructions.</summary>
+    public const int StarPassInstructions = 64 * 125;
+
+    /// <summary>The end-of-pass wait per unit of <c>[4c7]</c> (<c>6c82-6c89</c>): 16 times <c>DEC</c>, <c>JNZ</c>.</summary>
+    public const int StarPassInstructionsPerMode = 16 * 2;
+
+    /// <summary>The <c>delay_loop</c> table byte offsets of the flight's loops (<c>6e36</c>, <c>6e5c</c>; <c>6e76</c>; <c>6f51</c>, <c>6f6d</c>; <c>6a89</c>, <c>6f82</c>) and of the touchdown walk (<c>39b1</c>).</summary>
+    public const int EngageDelayOffset = 0x16;
+
+    /// <summary>After each pass of modes 2 to 0x7e.</summary>
+    public const int AccelerateDelayOffset = 0x18;
+
+    /// <summary>After each pass of a hyperwarp.</summary>
+    public const int WarpDelayOffset = 0x1a;
+
+    /// <summary>Before each key poll in flight.</summary>
+    public const int FlightWaitDelayOffset = 0x14;
+
+    /// <summary>After each step of the touchdown walk.</summary>
+    public const int LandingDelayOffset = 0x1c;
+
     /// <summary>The time with no key after which the command loop prints <c>PASS</c> (<c>08ff-0933</c>), in microseconds.</summary>
     public static double IdlePassMicroseconds(GameSpeed speed)
     {
@@ -58,6 +80,28 @@ public static class CommandTiming
         ArgumentNullException.ThrowIfNull(speed);
         long round = TalkPauseInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(TalkPauseDelayOffset));
         return TalkPauseRounds * round * BootTiming.InstructionMicroseconds;
+    }
+
+    /// <summary>One star pass in pass mode <paramref name="mode"/> and the <c>delay_loop</c> its loop runs after it.</summary>
+    public static double StarPassMicroseconds(GameSpeed speed, FlightLoop loop, int mode)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        int offset = loop switch
+        {
+            FlightLoop.Engage => EngageDelayOffset,
+            FlightLoop.Accelerate => AccelerateDelayOffset,
+            FlightLoop.Warp => WarpDelayOffset,
+            _ => FlightWaitDelayOffset
+        };
+        long wait = BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(offset);
+        return (StarPassInstructions + (StarPassInstructionsPerMode * (long)mode) + wait) * BootTiming.InstructionMicroseconds;
+    }
+
+    /// <summary>One step of the touchdown walk (<c>3994-39bd</c>): the map draw and the <c>delay_loop</c> at byte offset 0x1c.</summary>
+    public static double LandingStepMicroseconds(GameSpeed speed)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        return (MapPassInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(LandingDelayOffset))) * BootTiming.InstructionMicroseconds;
     }
 
     /// <summary>The length of a sleeping turn, in microseconds.</summary>

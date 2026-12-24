@@ -17,6 +17,7 @@ public sealed class CommandWindow(TextScreen screen)
     /// <summary>The row the cursor is left on after the status panel (<c>519b-51a1</c>): the next command line.</summary>
     public const int PromptRow = TextScreen.ScrollBottomRow;
 
+    private const int FlightWidth = 0x1f;
     private const int StatusColumn = 0x1e;
     private const int HitPointsRow = 0x14;
     private const int FoodRow = 0x15;
@@ -62,6 +63,28 @@ public sealed class CommandWindow(TextScreen screen)
         DrawValue(GoldRow, "GOLD=", player, GoldOffset, warnWhenLow: false);
         _screen.Width = Width;
         _screen.SetCursor(0, PromptRow);
+    }
+
+    /// <summary>
+    /// The flight's panel (<c>69d9-6a4b</c>, <c>6fa3-7011</c>): <c>FUEL=</c>, <c>XENO=</c>, <c>YAKO=</c> and <c>ZABO=</c> at column 30, rows 20 to 23, with the values at column 37.
+    /// Leaves the window 31 wide with the cursor at column 0, row 23.
+    /// </summary>
+    public void DrawFlightStatus(byte fuel, byte x, byte y, byte z)
+    {
+        _screen.Width = TextScreen.Columns;
+        DrawReading(HitPointsRow, "  FUEL=", fuel);
+        DrawReading(FoodRow, "  XENO=", x);
+        DrawReading(ExperienceRow, "  YAKO=", y);
+        DrawReading(GoldRow, "  ZABO=", z);
+        _screen.Width = FlightWidth;
+        _screen.SetCursor(0, PromptRow);
+    }
+
+    private void DrawReading(int row, string label, byte value)
+    {
+        _screen.SetCursor(StatusColumn, row);
+        _screen.Print(label);
+        _screen.PrintBcd(value);
     }
 
     private void DrawValue(int row, string label, byte[] player, int offset, bool warnWhenLow)

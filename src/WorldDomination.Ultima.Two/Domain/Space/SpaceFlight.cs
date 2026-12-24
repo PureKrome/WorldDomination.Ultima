@@ -35,13 +35,13 @@ public sealed class SpaceFlight
     private readonly System.Text.StringBuilder _text = new();
     private readonly OverworldState _state;
     private readonly IRandomByte _random;
-    private readonly Action<int>? _onFrame;
+    private readonly Action<SpaceFlight>? _onFrame;
     private byte _mode;
     private ushort _sweep;
     private ushort _sweepStep;
     private ushort _blipCounter;
 
-    private SpaceFlight(OverworldState state, IRandomByte random, Action<int>? onFrame)
+    private SpaceFlight(OverworldState state, IRandomByte random, Action<SpaceFlight>? onFrame)
     {
         _state = state;
         _random = random;
@@ -72,6 +72,12 @@ public sealed class SpaceFlight
     /// <summary>The destination landed on (0-9) when <see cref="End"/> is <see cref="SpaceEnd.Landed"/>.</summary>
     public byte? Landing { get; private set; }
 
+    /// <summary>The pass mode <c>[4c7]</c> of the frame being reported: 0 and 1, then 2 to 0x7e even, and 0x80 while idle.</summary>
+    public byte Mode => _mode;
+
+    /// <summary>The loop the frame being reported belongs to; each has its own <c>delay_loop</c> after the pass.</summary>
+    public FlightLoop Loop { get; private set; }
+
     /// <summary>The number of star passes run so far (every frame the host would draw).</summary>
     public int Frames { get; private set; }
 
@@ -88,7 +94,7 @@ public sealed class SpaceFlight
     /// Starts the flight (<c>699a-6a86</c>): the ship takes the coordinates of the current destination (<c>[6d]</c>), one unit of fuel is used up, the stars are placed and
     /// the hyperwarp-in runs. The armour must be REFLECT or better (<c>[62] &gt;= 5</c>) or the ship explodes (<c>6a54-6a77</c>).
     /// </summary>
-    public static SpaceFlight Begin(OverworldState state, IRandomByte random, Action<int>? onFrame = null)
+    public static SpaceFlight Begin(OverworldState state, IRandomByte random, Action<SpaceFlight>? onFrame = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
@@ -135,6 +141,7 @@ public sealed class SpaceFlight
     {
         if (Prompt != SpacePrompt.None)
         {
+            Loop = FlightLoop.Waiting;
             Frame();
         }
     }
@@ -209,7 +216,7 @@ public sealed class SpaceFlight
     {
         Stars.Step(AfterStar);
         Frames++;
-        _onFrame?.Invoke(_mode);
+        _onFrame?.Invoke(this);
     }
 
     // 6c33-6c59: the first two modes sweep the tone, the rest count down to the next blip.
@@ -287,6 +294,7 @@ public sealed class SpaceFlight
         Append(SpaceTexts.PrepareForHyperwarp);
         Prompt = SpacePrompt.None;
         Stars.ResetGenerator();
+        Loop = FlightLoop.Warp;
         do
         {
             Frame();
@@ -312,6 +320,7 @@ public sealed class SpaceFlight
     {
         Append(SpaceTexts.HyperwarpEngaged);
         _mode = 0;
+        Loop = FlightLoop.Engage;
         Stars.ResetGenerator();
         _sweep = SweepStart;
         _sweepStep = ushort.MaxValue;
@@ -331,6 +340,7 @@ public sealed class SpaceFlight
 
         _mode++;
         _blipCounter = 1;
+        Loop = FlightLoop.Accelerate;
         do
         {
             Frame();

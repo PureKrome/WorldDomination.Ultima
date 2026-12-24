@@ -90,6 +90,16 @@ public sealed class CgaVideo
         Array.Clear(_memory, OddBank, PlayfieldBankBytes);
     }
 
+    /// <summary>Clears one pixel (<c>4baa</c>: the same mask, inverted and ANDed), with the same refusal as <see cref="OrPixel"/>.</summary>
+    internal void AndNotPixel(int column, int row)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(column);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(column, Width);
+        ArgumentOutOfRangeException.ThrowIfNegative(row);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row, Height);
+        _memory[RowOffset(row) + (column / PixelsPerByte)] &= (byte)~PixelMasks[column % PixelsPerByte];
+    }
+
     /// <summary>
     /// ORs colour 3 into one pixel (<c>4b76</c>: mask <c>CS:48d0 + (column and 3)</c> into the byte at column shr 2). The caller adds the viewport origin. A position outside the
     /// 320 x 200 screen is refused because the original would index past its row table.
