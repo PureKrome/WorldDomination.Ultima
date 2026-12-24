@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the command handlers
 
-Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X, Q, Z and the dungeon half of G are not ported. Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
+Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K and X are Domain code without keys (U2-E, [dungeon engine](ULTIMAII-dungeon-engine.md)); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z and the dungeon half of G are not ported. Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
 [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) (the `cmd_` block). Addresses are `1000:xxxx` (the code segment); variables are `DS:xxxx`.
 
 ## How the names were found
@@ -144,8 +144,8 @@ The port writes only into the save folder (`SaveOverlayStore`; D19). A file that
 
 ## Open blockers
 
-1. **Behavior is decoded for the handlers listed in the status line**; D, I, K, X, Q, Z and the tower and dungeon halves of G, A and C are not (the combat and space notes cover A, C, E, F, L, M, N and T). Q needs the save wiring, Z the status text window.
-2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). Not traced: "Cast only in dungeons and towers" (see the combat note) and "Quit only on Earth outdoors" (`cmd_Q` tests `[4a]`, `[6d]` and `[13]`, but the port has no `Q` yet).
+1. **Behavior is decoded for the handlers listed in the status line**; Z and the tower and dungeon halves of G, A and C are not (the combat and space notes cover A, C, E, F, L, M, N and T; the dungeon engine note covers D, I, K and X). Z needs the status text window.
+2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). Not traced: "Cast only in dungeons and towers" (see the combat note) and "Quit only on Earth outdoors" is confirmed and ported (`cmd_Q` also demands that the player is on foot).
 3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `29d2`) are subroutines used by several handlers and are not named; `361c` (clears the picked-up cell), `2028` (digit key), `2052` (pay gold) and `29d2` (the map drawing of `V`) are read and ported (track B, talk, host).
 4. **`cmd_Z` layout**: the labels are listed from the inline-text dump; their on-screen order and which `DS` byte feeds which label are not matched yet.
 5. The `Extras` PDFs have no extractable text for the two maps (images only); the manual text alone was used.
