@@ -59,7 +59,7 @@ address,size,name,status,port,note
 1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. Flash and sound loop 0bb2-0bcf is the host's
 1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text is the host's (GameSession.ShowDeath). The self-jump at 0c9a is replaced by a key that returns to the title (U2-F2, U2-P6; GameSession.RestartAtTitle); nothing is saved. The combat triggers are U2-E."
 1000:0c89,6,blk_0c89,ported,GameSession.ShowDeath,"print_player_name and "" IS DEAD!"" after player_dies (GameSession.World.cs ShowDeath)."
-1000:0c9a,2,blk_0c9a,host,GameSession.ShowDeath,"The self-jump after IS DEAD! (the original hangs until reset). The port sets Stage.Dead and keeps the death screen; no key handling for it was found (owner question, see U2 planning)."
+1000:0c9a,2,blk_0c9a,host,GameSession.ShowDeath,"The self-jump after IS DEAD! (the original hangs until reset). The port prints the text and any key returns to the title (GameSession.RestartAtTitle; U2-F2, U2-P6); nothing is saved."
 1000:0c9c,457,spawn_monster,ported,MonsterTurn.Spawn,"Spawn on the world map, eight kinds by the lowest set bit of the counter [60] (0c9c-0e6d)"
 1000:0e70,3,print_inline_text,ported,"MonsterTurn.Special; CombatTexts.MonsterTurn","Special 0x34 (boots resist, sets [26b]). Text LEGS PARALIZED! (0e70) and SAVED BY MAGICAL BOOTS! (0e9b) verified and printed. The flashes around the sound (4b26) are not drawn."
 1000:0e84,36,blk_0e84,ported,MonsterTurn.Special,"Boots special (flashes at 4b26 are the host's, not drawn): [d9] test and random 0-15 into [26b]; continues row 0e70."
