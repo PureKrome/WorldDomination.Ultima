@@ -1,0 +1,32 @@
+name: Launcher bug
+description: Something in the launcher (game list, settings, banner, starting a game) is wrong
+labels: ["bug", "launcher"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw and what you expected. One problem per issue.
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: What the original DOS game does
+      description: If you know, say how the original behaves (a screenshot or a DOSBox recording helps). If you do not know, write "unknown". Do not attach original game files.
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The release, or the commit of the build you ran.
+    validations:
+      required: false
