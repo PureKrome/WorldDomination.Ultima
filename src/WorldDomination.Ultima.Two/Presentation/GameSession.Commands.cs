@@ -155,10 +155,11 @@ public sealed partial class GameSession
         _keys.Clear();
     }
 
-    // 48c4-48ca: back in graphics mode the command window is empty; the status panel is drawn again and the turn runs.
+    // 48c4-48ca: back in graphics mode (a mode set, so the picture is blank) the command window is empty; the status panel is drawn again and the turn runs.
     private void CloseZtatus()
     {
         _stage = Stage.World;
+        _video.Clear();
         _window.Reset();
         _window.DrawStatus(_world!.ToPlayerRecord());
         EndCommand();
