@@ -78,9 +78,10 @@ castle, and shipped maps hold vehicle tiles there (for example `MAPX03` and `MAP
 `G` on maps 4 and 5 (`363b` to `36c3-3774`, `DungeonGet`) needs `[14] = 0x40`, a bare chest: a chest with a monster on it, or any other cell, is ` WHAT?` with no beep. It prints
 ` CHEST!`, a new line and `IT CONTAINS `, and empties the cell before the contents are decided.
 
-- Level 15: `TRI-LITHIUM!`, `[e5]` + 1 in BCD. No random byte. The count stops at 99 like other found counts (bugs row 20).
+- Level 15: `TRI-LITHIUM!`, `[e5]` + 1 in BCD. No random byte. The original wraps 99 to 00 (`376a-3771` `CLC; ADC; DAA`); the port stops
+  at 99 like other found counts. Proposed, owner to confirm (bugs row 20).
 - A random byte of `0x40` or more: `GOLD!`. A second byte gives `((random and 0x1f) + 2 * level) and 0x77`, added to `[58]`, `[59]` in BCD; it wraps past 9999 like the kill
-  rewards (bugs row 18). No amount is shown.
+  rewards; keeping that wrap here is Proposed, owner to confirm (bugs row 18). No amount is shown.
 - Otherwise an item, picked up as on the world map ([commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b)): on an even level `A ` and `3665` (` WEAPON`, so
   the screen reads `A  WEAPON`), on an odd level `369b` (` ARMOUR`, no `A `). `361c` does nothing on these maps (`361c-3621`).
 
