@@ -64,20 +64,36 @@ command through `0a30` (`2392`); that pass costs no food. The direction's word i
 Monster-turn texts are in [ULTIMAII-combat.md](ULTIMAII-combat.md#verified-texts). A special attack prints its own line before the protective item is tested, so a resisted
 attack shows two lines (`0e70` then `0e9b`, and the three siblings). The ending (`72a0`) goes on from the cursor after `--HIT!!!`; its text starts with two carriage returns.
 
+## E, N and T
+
+In `GameSession.Actions`, on the maps 0-3.
+
+| Command | Flow | Addresses |
+|---|---|---|
+| `E` | `ENTER`; inside a map or on nothing enterable ` WHAT?` (`0a33`); in a vehicle `-ONLY ON FOOT!` (`0a30`); on a sign `-THE SIGN READS:`, new line and `ANOS:` with `LEGENDS!`, `9,000,000 B.C.`, `1423 B.C.`, `1990 A.D.` (`[49]` 0-3) or `2112 A.D.`; else `-VILLAGE`, `-TOWN` or `-CASTLE` | `3389-35be` |
+| `N` | `NEGATE TIME`, then ` HOW?` with `YOU'RE NOT EINSTEIN`, or `YOU RUB A COIN...`; both end at `0a33` | `3bce-3c2b` |
+| `T` | `TRANSACT-` before the direction read; then the word and what [the talk notes](ULTIMAII-talk.md) describe. A menu waits for its key with no time-out and no idle `PASS`. Not enough gold ends at `0a30` | `4050-42f1` |
+
+A tower or dungeon has no host yet: `E` there prints nothing and does nothing, as the other unwired letters do. The port does not enter them, so that the player is
+not left on a map with no view and no commands. The original prints `ENTER-TOWER` or `ENTER-DUNGEON` and enters; leaving that out is proposed, not accepted ([U2-G5](../decisions.md)). Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
+
 ## Waits
 
-At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates
-([difference D31](../bugs_and_differences.md)).
+At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates. The first three are
+[difference D31](../bugs_and_differences.md) (accepted); the pause after a `TLK` line is not covered by it and is proposed as [U2-G5](../decisions.md).
 
 | Wait | Count | At the start speed |
 |---|---|---|
 | Idle `PASS` | 64 passes (`[22]` from `0xc0`) of 256 polls (20 instructions each) plus about 11,000 instructions of map scan and tile rotation per pass | about 2.1 s |
 | Direction read | 65,536 polls of 19 instructions | about 2.5 s |
 | Sleeping turn | 20 waits of 255 x 7 instructions | about 71 ms |
+| After a `TLK` person speaks (`4211-4221`) | 3 rounds of a 0xffff count and `delay_loop` at byte offset 4 | about 0.8 s |
 
 ## Unverified
 
-- The real lengths of the three waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
+- The pause after a `TLK` person speaks (about 0.8 s) is an instruction count, not measured (U2-G5).
+- What a player sees on `E` at a tower or dungeon until the dungeon host exists (U2-G5): the port does nothing.
+- The real lengths of the other three waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
   redraw of cells that change every pass (water, the force field), so the original is slower on a map with much water.
 - In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)), which the idle estimate leaves out; the plane cannot be boarded in the host yet.
 - Where the cursor is drawn: the recordings are cropped at the bottom. The port draws no cursor.

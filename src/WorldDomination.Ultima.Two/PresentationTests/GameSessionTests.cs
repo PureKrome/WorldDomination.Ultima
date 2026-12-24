@@ -229,7 +229,7 @@ public sealed partial class GameSessionTests
         byte x = session.World!.X, y = session.World.Y;
 
         // Act.
-        PressAndAdvance(session, BiosKeys.Character('B'));
+        PressAndAdvance(session, BiosKeys.Character('D'));
 
         // Assert.
         (session.World.X, session.World.Y).ShouldBe((x, y));
@@ -595,9 +595,12 @@ public sealed partial class GameSessionTests
         return session;
     }
 
-    private GameSession StartedWorld(byte neighbourTile = 0x08, Domain.Talk.IRandomByte? random = null)
+    private GameSession StartedWorld(byte neighbourTile = 0x08, Domain.Talk.IRandomByte? random = null, Action<byte[]>? edit = null)
     {
-        _file.Current = Character(era: 2, map: 0, x: 20, y: 20);
+        var bytes = Character(era: 2, map: 0, x: 20, y: 20).ToBytes();
+        edit?.Invoke(bytes);
+        PlayerRecord.TryRead(bytes, out var record);
+        _file.Current = record!;
         AddWorld(neighbourTile);
         var session = NewSession(random);
         ToTitle(session);

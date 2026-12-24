@@ -191,6 +191,6 @@ If the owner later points to a screen or NPC in the DOS game that this misses, i
 ## Not settled
 
 1. **Direction input** (`2362`) and the direction words it prints are shared with the other commands; the port takes a `Direction` and leaves the keyboard poll and the time-out to the host.
-2. **Delays** (`4214-4221`) and the screen refresh of `0a30` are the host's.
+2. **Delays** (`4214-4221`, `TalkSession.PausesBeforeEnd`) and the screen refresh of `0a30` are the host's; `GameSession` does the pause.
 3. The `[26e]`-`[271]` direction codes and the keyboard mapping are in the [overworld doc](ULTIMAII-overworld.md); not changed here.
 4. The hit-point priest's tile `0x6c` and the guard, jester, merchant, fighter, cleric, wizard and thief tiles `0x60`-`0xfc` are named after their texts; the evidence has no other names for them.

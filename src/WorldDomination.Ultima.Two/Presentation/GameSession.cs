@@ -68,6 +68,10 @@ public sealed partial class GameSession
         World,
         Dead,
         Ending,
+        Space,
+        Wreck,
+        Landing,
+        Viewing,
         Message,
     }
 
@@ -224,6 +228,21 @@ public sealed partial class GameSession
                 case Stage.Ending:
                     RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
                     break;
+                case Stage.Viewing:
+                    // 43cf-43d5: any key closes the helm's map.
+                    if (_keys.Read() is not null)
+                    {
+                        _stage = Stage.World;
+                        EndCommand();
+                    }
+
+                    break;
+                case Stage.Space:
+                    RunSpace(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
+                case Stage.Landing:
+                    RunLanding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
                 default:
                     if (_keys.Read() is not null)
                     {
@@ -287,7 +306,7 @@ public sealed partial class GameSession
 
         _world = state;
         _stage = Stage.World;
-        _sleeping = null;
+        _pause = null;
         _window.Reset();
         _window.DrawStatus(state!.ToPlayerRecord());
         StartCommandLine();
@@ -396,7 +415,7 @@ public sealed partial class GameSession
     {
         _world = null;
         _prompt = null;
-        _sleeping = null;
+        _pause = null;
         _ending = null;
         _endingView = null;
         _message = null;
@@ -424,7 +443,13 @@ public sealed partial class GameSession
             case Stage.World:
             case Stage.Dead:
             case Stage.Ending:
+            case Stage.Landing:
                 DrawView();
+                _composer.Compose(DisplayMode.Cga, _worldText, _video);
+                break;
+            case Stage.Space:
+            case Stage.Wreck:
+            case Stage.Viewing:
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
             default:

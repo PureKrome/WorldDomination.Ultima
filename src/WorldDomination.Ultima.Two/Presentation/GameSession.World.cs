@@ -9,10 +9,14 @@ public sealed partial class GameSession
 {
     private const string PromptText = "CMD: ";
     private const string PassText = "PASS";
-    private const byte SpaceKey = (byte)' ';
+    private const byte SpaceBarKey = (byte)' ';
     private const byte FirstLetter = (byte)'A';
     private const byte LastLetter = (byte)'Z';
     private const byte AttackKey = (byte)'A';
+    private const byte EnterKey = (byte)'E';
+    private const byte LaunchKey = (byte)'L';
+    private const byte NegateKey = (byte)'N';
+    private const byte TransactKey = (byte)'T';
     private const byte CastKey = (byte)'C';
     private const byte MagicKey = (byte)'M';
     private const byte FireKey = (byte)'F';
@@ -28,17 +32,17 @@ public sealed partial class GameSession
     private Action<byte>? _prompt;
     private bool _promptTimesOut;
     private double _waited;
-    private double? _sleeping;
+    private double? _pause;
 
     private void RunWorld(double microseconds)
     {
-        if (_sleeping is double left)
+        if (_pause is double left)
         {
-            // 08a0-08c5: no key is read while the player sleeps.
-            _sleeping = left - microseconds;
-            if (_sleeping <= 0)
+            // A wait that reads no key: a sleeping turn (08a0-08c5) or the pause after a TLK line (4211-4221). The command ends after it.
+            _pause = left - microseconds;
+            if (_pause <= 0)
             {
-                _sleeping = null;
+                _pause = null;
                 EndCommand();
             }
 
@@ -87,8 +91,14 @@ public sealed partial class GameSession
         if (_world!.ActionBlockTimer != 0)
         {
             _window.Print(new string('Z', CommandTiming.SleepLength));
-            _sleeping = CommandTiming.SleepMicroseconds;
+            Pause(CommandTiming.SleepMicroseconds);
         }
+    }
+
+    private void Pause(double microseconds)
+    {
+        _prompt = null;
+        _pause = microseconds;
     }
 
     // 0939-0a2e: the directions, the space bar, then the letters' table; any other key is illegal.
@@ -101,7 +111,7 @@ public sealed partial class GameSession
             return;
         }
 
-        if (key == SpaceKey)
+        if (key == SpaceBarKey)
         {
             PassWithFood();
             return;
@@ -115,7 +125,7 @@ public sealed partial class GameSession
             return;
         }
 
-        // The tower and dungeon halves of these commands are not ported, and the letters not listed have no key yet (docs/port-ledger).
+        // The tower and dungeon halves of these commands are not ported; D, I, K, Q, X and Z are not ported or not wired (docs/port-ledger).
         if (world.MapNumber > LastTownMap)
         {
             return;
@@ -127,7 +137,11 @@ public sealed partial class GameSession
             FireKey => Fire,
             MagicKey => Magic,
             CastKey => Cast,
-            _ => null
+            EnterKey => Enter,
+            LaunchKey => Launch,
+            NegateKey => Negate,
+            TransactKey => Transact,
+            _ => TrackB(key)
         };
         if (command is not null)
         {
