@@ -135,3 +135,9 @@ WorldDomination.Ultima.Two.Application.exe --check --game-dir "<Ultima II folder
 
 Any other code is a crash. A single-file publish extracts SDL2 and OpenAL outside the exe's folder, so the host loads them itself before MonoGame starts (`NativeLibraries`); without that the published exe cannot open its window.
 Checked on Windows: the published `win-x64` exe opens its window and `--check` answers. The other three runtimes are checked by the publish script for file set and header only.
+
+**Manual check after a packaging or host change** (`--check` never loads MonoGame, and `dotnet run` or a folder publish does not extract natives, so neither catches a single-file crash):
+
+1. Publish `win-x64` with the command above.
+2. Run the published exe with `--game-dir` pointing at an empty folder. The window must open and list the missing files; close it (exit 1).
+3. Run it with `--game-dir` pointing at the Ultima II install. The title must appear; close it (exit 0).
