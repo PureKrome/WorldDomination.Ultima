@@ -94,7 +94,6 @@ Rejected alternatives, for the record: NAudio with WASAPI (a new package, Window
 
 - The four step commands, the space bar, `A`ttack, `F`ire and `T`ransact (with their direction key and, for `T`, the shop and pub questions), `E`nter, `L`aunch (the rocket, with the flight and touchdown screens, and the [plane](exe/ULTIMAII-space.md#the-plane-on-the-host)), `N`egate time, `M`agic (with its digit) and `C`ast work in the world, villages, towns and castles, with the command text window, the status panel and the texts of the monsters' turn ([exe/ULTIMAII-textwindow.md](exe/ULTIMAII-textwindow.md)). The twelve track B commands (`B`, `G`, `H`, `J`, `O`, `P`, `R`, `S`, `U`, `V`, `W`, `Y`; [exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md)) are on their keys on the maps 0-3; `Q`uit and save works on the world map of Earth on foot ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#quit-and-save-3dc7)) and the game goes on; `Z`tatus shows the status screen until a key ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#status-screen-4568)). In a tower or dungeon the arrows move and turn, space passes, every letter works and the first-person view is drawn; `D`, `I`, `K` and `X` work on the maps 0-3 too ([exe/ULTIMAII-dungeon-engine.md](exe/ULTIMAII-dungeon-engine.md#level-changes-i-and-x)). The sounds play; the flashes and the space flight's sounds are later host work (U2-G).
 - Row 24 stays empty. The death text ` IS DEAD!` is printed as the original does (`0c82`-`0c8c`): from column 0, row 23, three CRs scroll the text window, then the name and the text on row 23, then a CR scrolls once more, so it ends on row 22 (D20).
-- Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.
 
 ## Checked by tests (asset-free) and checked by eye
 
@@ -118,3 +117,37 @@ Keys: Esc skips the intro; D, P, C at the title; arrows move; F1 settings; Ctrl+
 The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`. The row also has "Edit character..." ([U2-L1](decisions.md), [formats.md](formats.md#editable-fields-ultima-ii-port-only)).
 
 **Unverified:** the Linux and macOS save and settings paths follow .NET and the settings rule but have not been run on those systems.
+
+## Published exe (#259)
+
+```powershell
+./scripts/publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory .\work\ultima-two
+```
+
+The folder holds `WorldDomination.Ultima.Two.Application.exe` (self-contained single file, no game assets) with `LICENSE` and `NOTICE`. `linux-x64`, `osx-arm64` and `osx-x64` publish
+`WorldDomination.Ultima.Two.Application`. The [Release workflow](pr-automation.md#release-workflow) publishes all four. A launcher starts it with the game folder as an argument:
+
+```text
+WorldDomination.Ultima.Two.Application.exe --game-dir "<Ultima II folder>" [--save-dir "<save folder>"]
+WorldDomination.Ultima.Two.Application.exe --check --game-dir "<Ultima II folder>" [--save-dir "<save folder>"]
+```
+
+- The folder is the value of `--game-dir`; a bare path is a bad argument. Do not end a quoted Windows path with `\`, which would escape the closing quote. A relative path is taken from the working directory.
+- The game folder is only read. Saves go where [the host policies](#host-policies) say, never into the game folder.
+- `--check` opens no window and prints one JSON object ([game-files.md](game-files.md)). Redirect or pipe its output to read it: the exe is a Windows GUI program, so a shell does not wait for it by itself.
+- `--check` does not judge `--save-dir`: a save folder inside the game folder still reports ready, and a normal start then refuses it.
+
+| Exit code | Normal start | `--check` |
+|---|---|---|
+| 0 | The window was closed after a normal run | Ready |
+| 1 | The window showed why the game cannot start (missing or unreadable files, or a save folder inside the game folder) and was closed; or a file error printed to stderr | Not ready, or a file error |
+| 2 | Bad arguments (message and usage on stderr) | Bad arguments |
+
+Any other code is a crash. A single-file publish extracts SDL2 and OpenAL outside the exe's folder, so the host loads them itself before MonoGame starts (`NativeLibraries`); without that the published exe cannot open its window.
+Checked on Windows: the published `win-x64` exe opens its window and `--check` answers. The other three runtimes are checked by the publish script for file set and header only.
+
+**Manual check after a packaging or host change** (`--check` never loads MonoGame, and `dotnet run` or a folder publish does not extract natives, so neither catches a single-file crash):
+
+1. Publish `win-x64` with the command above.
+2. Run the published exe with `--game-dir` pointing at an empty folder. The window must open and list the missing files; close it (exit 1).
+3. Run it with `--game-dir` pointing at the Ultima II install. The title must appear; close it (exit 0).

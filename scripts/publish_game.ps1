@@ -2,16 +2,20 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('win-x64', 'linux-x64', 'osx-arm64', 'osx-x64')][string]$Runtime,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [ValidateSet('One', 'Two')][string]$Game = 'One'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
-$baseName = 'WorldDomination.Ultima.One.Application'
+$baseName = "WorldDomination.Ultima.$Game.Application"
 $exeName = if ($Runtime -eq 'win-x64') { "$baseName.exe" } else { $baseName }
-# GPL-3.0: LICENSE and NOTICE ship beside the exe, and so does the options descriptor (see the project file).
-$published = @($exeName, 'LICENSE', 'NOTICE', 'ultima1.options.json')
+# GPL-3.0: LICENSE and NOTICE ship beside the exe; Ultima I also ships its options descriptor (see the project files).
+$published = @($exeName, 'LICENSE', 'NOTICE')
+if ($Game -eq 'One') {
+    $published += 'ultima1.options.json'
+}
 if (Test-Path -LiteralPath $output) {
     # A previous publish of this script (an empty folder, or one holding only files it publishes) is replaced. Anything else is refused, never deleted.
     $item = Get-Item -LiteralPath $output -Force
@@ -24,7 +28,7 @@ if (Test-Path -LiteralPath $output) {
     Remove-Item -LiteralPath $output -Recurse -Force
 }
 
-$project = Join-Path (Split-Path $PSScriptRoot -Parent) 'src/WorldDomination.Ultima.One/Application/WorldDomination.Ultima.One.Application.csproj'
+$project = Join-Path (Split-Path $PSScriptRoot -Parent) "src/WorldDomination.Ultima.$Game/Application/$baseName.csproj"
 dotnet publish $project --configuration Release --runtime $Runtime --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=None -p:DebugSymbols=false --output $output
@@ -85,4 +89,4 @@ if ($Runtime -like 'osx-*') {
         Write-Output "Skipping ad-hoc codesign: not running on macOS. Run 'codesign --force --sign - $exeName' on a Mac before use."
     }
 }
-Write-Output "Verified $Runtime publish: $exeName ($($exe.Length) bytes, $header, $signed) with LICENSE, NOTICE and the options descriptor."
+Write-Output "Verified $Runtime publish: $exeName ($($exe.Length) bytes, $header, $signed) with $($published[1..($published.Count - 1)] -join ', ')."

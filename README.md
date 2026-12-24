@@ -93,7 +93,7 @@ dotnet test
 dotnet run --project .\src\WorldDomination.Ultima.Launcher\Application
 ```
 
-To run and play Ultima I, see [Playing the Ultima I port](docs/playing-ultima-1.md). Ultima II is not in the releases yet; to run it from source, see [Running it](docs/u2-host.md#running-it).
+To run and play Ultima I, see [Playing the Ultima I port](docs/playing-ultima-1.md). To run Ultima II from source, see [Running it](docs/u2-host.md#running-it); for its single-file exe, see [Published exe](docs/u2-host.md#published-exe-259).
 
 ### Publish your own builds
 
@@ -102,6 +102,9 @@ These scripts (PowerShell 7) build the same single-file executables as the Relea
 ```powershell
 # Ultima I: -Runtime win-x64, linux-x64, osx-arm64 or osx-x64
 .\scripts\publish_game.ps1 -Runtime win-x64 -OutputDirectory .\work\publish
+
+# Ultima II: the same runtimes (docs/u2-host.md)
+.\scripts\publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory .\work\ultima-two
 
 # The launcher (Windows only)
 .\scripts\publish_launcher_win_x64.ps1 -OutputDirectory .\work\launcher
