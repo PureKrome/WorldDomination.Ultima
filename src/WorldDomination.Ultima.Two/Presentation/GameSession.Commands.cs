@@ -160,6 +160,7 @@ public sealed partial class GameSession
     {
         _stage = Stage.World;
         _video.Clear();
+        _cells.Reset(); // 4a5e.
         _window.Reset();
         _window.DrawStatus(_world!.ToPlayerRecord());
         EndCommand();
@@ -201,6 +202,7 @@ public sealed partial class GameSession
         }
 
         _stage = Stage.World;
+        _cells.Reset(); // 43d7.
         EndCommand();
     }
 }

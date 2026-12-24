@@ -64,6 +64,7 @@ public sealed partial class GameSession
         _budget = 0;
         _loadedPicture = null;
         _video.Clear();
+        _cells.Reset(); // 3851.
         _window.Reset();
     }
 
@@ -246,6 +247,7 @@ public sealed partial class GameSession
 
         _window.Print("(PRESS ANY KEY)");
         _video.ClearPlayfield();
+        _cells.Reset(); // 3964.
         _stage = Stage.Landing;
         _budget = 0;
         _keys.Clear();
@@ -260,6 +262,7 @@ public sealed partial class GameSession
         {
             _budget -= step;
             _landing!.Tick();
+            RedrawView(); // 39ae.
             if (_keys.Read() is not null)
             {
                 _stage = Stage.World;

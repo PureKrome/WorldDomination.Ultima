@@ -80,12 +80,12 @@ In `GameSession.Actions`, on the maps 0-3.
 
 ## Waits
 
-At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates. The first three are
-[difference D31](../bugs_and_differences.md) (accepted); the pause after a `TLK` line is covered by [U2-G5](../decisions.md) (accepted).
+At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates. The direction read and the sleeping turn are
+[difference D31](../bugs_and_differences.md) (accepted), the idle `PASS` is D35 (proposed, U2-G9); the pause after a `TLK` line is covered by [U2-G5](../decisions.md) (accepted).
 
 | Wait | Count | At the start speed |
 |---|---|---|
-| Idle `PASS` | 64 passes (`[22]` from `0xc0`) of 256 polls (20 instructions each) plus about 11,000 instructions of map scan and tile rotation per pass | about 2.1 s |
+| Idle `PASS` | 64 passes (`[22]` from `0xc0`) of 256 polls (20 instructions each), a redraw and a tile rotation ([timing](ULTIMAII-idle.md#timing)) | 2.2 s with no water in view, up to 6.9 s |
 | Direction read | 65,536 polls of 19 instructions | about 2.5 s |
 | Sleeping turn | 20 waits of 255 x 7 instructions | about 71 ms |
 | After a `TLK` person speaks (`4211-4221`) | 3 rounds of a 0xffff count and `delay_loop` at byte offset 4 | about 0.8 s |
@@ -93,13 +93,12 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 ## Unverified
 
 - The pause after a `TLK` person speaks (about 0.8 s) is an instruction count, not measured (U2-G5).
-- The real lengths of the direction read and the sleeping turn (no DOSBox measurement). The idle `PASS` was measured since: its passes last longer than the table says
-  because the water and the force field are redrawn every time ([timing](ULTIMAII-idle.md#timing)); the host still uses the table until it is wired.
-- In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)), which the idle estimate leaves out; the plane cannot be boarded in the host yet.
+- The real lengths of the direction read and the sleeping turn (no DOSBox measurement). The idle `PASS` was measured: its passes last about 5 % longer than counted
+  ([timing](ULTIMAII-idle.md#timing)).
+- In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)); the host plays it but the idle estimate leaves its length out.
 - Where the cursor is drawn: the recordings are cropped at the bottom. The port draws no cursor.
 - No side-by-side DOSBox comparison of the window; the layout is from the code and agrees with the recording notes (4 rows, status at columns 30-38, magenta below 100).
 
 ## Not done
 
-The flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`), the
-animated tiles in the host (`4ae6-4afc`; ported and waiting for their [wiring](ULTIMAII-idle.md#wiring-for-the-host)), the cursor, and the texts of the commands that have no key yet.
+The flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`), the cursor, and the texts of the commands that have no key yet.

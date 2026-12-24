@@ -9,6 +9,7 @@ using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Spells;
 using WorldDomination.Ultima.Two.Domain.Talk;
 using WorldDomination.Ultima.Two.Domain.Text;
+using WorldDomination.Ultima.Two.Presentation.Idle;
 
 namespace WorldDomination.Ultima.Two.Presentation;
 
@@ -51,7 +52,6 @@ public sealed partial class GameSession
     private MinaxDeath? _ending;
     private byte[][] _endingFrames = [];
     private int _endingFrame;
-    private byte[]? _endingView;
     private bool _endingScrolling;
     private bool _endingAnnounced;
     private double? _endingToneWait; // What the tones the ending is waiting for still take, set when they were asked for.
@@ -335,6 +335,12 @@ public sealed partial class GameSession
         _pause = null;
         _window.Reset();
         _window.DrawStatus(state!.ToPlayerRecord());
+        _cells.Reset(); // 0850.
+        if (!InDungeon)
+        {
+            RedrawView(); // 0864.
+        }
+
         StartCommandLine();
     }
 
@@ -343,7 +349,6 @@ public sealed partial class GameSession
     // The text goes on from the cursor, after the hit: its first CR scrolls the window. MAPX30 unreadable: WRONG DISK.
     private void StartEnding(OverworldState world)
     {
-        _endingView = SnapshotView(world);
         var frames = new List<byte[]>();
         _ending = MinaxDeath.Run(world, _random, () => frames.Add(SnapshotView(world)));
         _endingFrames = [.. frames];
@@ -393,7 +398,7 @@ public sealed partial class GameSession
             }
 
             _budget -= pass;
-            _endingView = _endingFrames[_endingFrame++];
+            _cells.Redraw(_endingFrames[_endingFrame++], _animation); // 7308.
             _endingToneWait = null;
         }
 
@@ -442,7 +447,7 @@ public sealed partial class GameSession
 
             _budget -= step;
             ending.ScrollStep();
-            _endingView = null;
+            RedrawView(); // 7400.
         }
     }
 
@@ -478,7 +483,6 @@ public sealed partial class GameSession
         _prompt = null;
         _pause = null;
         _ending = null;
-        _endingView = null;
         _message = null;
         _stage = Stage.Boot;
         _budget = 0;
@@ -545,23 +549,10 @@ public sealed partial class GameSession
         }
     }
 
-    // 4aad-4ae5: each of the 20 x 10 cells is a 16 x 16 tile; a view value of 0x80 or more is skipped. The bitmap number is the value halved (the word table at DS:05b0).
+    // 4aad-4ae5: the cells as they were last drawn.
     private void DrawView()
     {
         _loadedPicture = null;
-        var world = _world!;
-        for (int row = 0; row < OverworldState.ViewRows; row++)
-        {
-            for (int column = 0; column < OverworldState.ViewColumns; column++)
-            {
-                byte value = _stage == Stage.Ending && _endingView is { } shown ? shown[(row * OverworldState.ViewColumns) + column] : world.ViewCell(column, row);
-                if (value < 0x80)
-                {
-                    // 4ac7 uses the byte as an offset into a table of words, so only even values are whole pointers. RefreshView yields (tile >> 1) and 0xfe, the avatar 0x78 + 2 * class and the view modes 0 and 4, all even; value >> 1 is then the table index.
-                    System.Diagnostics.Debug.Assert((value & 1) == 0, "A view value is an even word-table offset.");
-                    _video.DrawTile(column * TileSet.Side, row * TileSet.Side, _tiles.Bitmap(value >> 1));
-                }
-            }
-        }
+        MapViewDrawer.Draw(_video, _tiles, _cells);
     }
 }

@@ -64,6 +64,7 @@ public sealed partial class GameSession
             _window.Print(step.Text);
             if (step.Outcome == PlaneOutcome.Flying)
             {
+                RedrawView(freezeWater: true); // 3ad6.
                 StartPlaneRound();
                 continue;
             }
