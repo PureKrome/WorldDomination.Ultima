@@ -73,7 +73,7 @@ dotnet test --coverage --coverage-output-format cobertura
 
 Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
 `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
-launcher test project's report; PR CI gates all three on Linux). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
+launcher test project's report; PR CI gates all five Cobertura reports on Linux, including the two Ultima II ones). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
 and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura`
 (its `coverage.settings.xml` leaves Domain out of that report). When the change
 touches packaging or the host project, also run
@@ -84,7 +84,7 @@ A change that has no EXE behavior (docs only, tooling) skips the faithful-port a
 and says so in the issue comment. The security and performance checks are conditional (see their rows): a change that
 does not trigger one says so in the issue comment too, and a `blocker` from either needs `review:human` before landing.
 
-The local gate runs on Windows only. If pull requests return ([U1-17](decisions/epics.md#rules-for-every-epic)), each gets one hosted Linux CI job. The [Release workflow](pr-automation.md#release-workflow) runs the Windows, Linux and macOS build, test and single-file publish when a `v*` tag is pushed ([#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)). Until a tag is pushed, Linux and macOS are not checked on hosted runners.
+The local gate runs on Windows only. After you push `main`, [PR CI](pr-automation.md) runs one hosted Linux job on that push (it runs after landing, not before, so it never blocks a landing), and it gives each pull request the same job if pull requests return ([U1-17](decisions/epics.md#rules-for-every-epic)). The [Release workflow](pr-automation.md#release-workflow) runs the Windows, Linux and macOS build, test and single-file publish when a `v*` tag is pushed ([#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)). Until a tag is pushed, macOS is not checked on hosted runners and Linux is checked only by PR CI.
 
 ## Pushing
 

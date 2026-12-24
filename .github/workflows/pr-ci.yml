@@ -1,19 +1,22 @@
 name: PR CI
 
-# Unprivileged build and test of PR code on Linux only (owner decision, #6): the game is cross-platform, so
-# one Linux job checks every PR, and the release workflow runs the Windows, Linux and macOS matrix.
-# It tests the PR head commit itself, so a successful run is bound to that exact SHA. Its completion
-# starts the trusted follow-up workflows.
+# Unprivileged build and test on Linux only (owner decision, #6): the game is cross-platform, so
+# one Linux job checks every PR and every push to main, and the release workflow runs the Windows, Linux and macOS matrix.
+# On a PR it tests the PR head commit itself, so a successful run is bound to that exact SHA; on a push or manual run it tests that commit. Its completion
+# starts the trusted follow-up workflows (they ignore non-PR runs).
 on:
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-ci-${{ github.event.pull_request.number }}
+  group: pr-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
@@ -61,11 +64,29 @@ jobs:
           dotnet test --no-build --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --results-directory $results --coverage --coverage-output presentation.cobertura.xml --coverage-output-format cobertura
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.One.Presentation
+      - name: Test Ultima II Domain and enforce line coverage
+        id: u2-domain-coverage
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP 'u2-domain-coverage'
+          dotnet test --no-build --project src/WorldDomination.Ultima.Two/DomainTests/WorldDomination.Ultima.Two.DomainTests.csproj --results-directory $results --coverage --coverage-output u2-domain.cobertura.xml --coverage-output-format cobertura
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'u2-domain.cobertura.xml') -AssemblyName WorldDomination.Ultima.Two.Domain
+      - name: Test Ultima II Presentation and enforce line coverage
+        id: u2-presentation-coverage
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP 'u2-presentation-coverage'
+          dotnet test --no-build --project src/WorldDomination.Ultima.Two/PresentationTests/WorldDomination.Ultima.Two.PresentationTests.csproj --results-directory $results --coverage --coverage-output u2-presentation.cobertura.xml --coverage-output-format cobertura
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'u2-presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.Two.Presentation
       # Paused: Actions storage allowance used up; re-enable after the reset around 2027-01-01 (#210).
       # To re-enable, delete `if: false` and restore the commented condition below it.
       # The test and coverage steps above still run and fail normally; only this upload is skipped.
       - name: Upload Cobertura reports
-        # if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped') }}
+        # if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped' || steps.u2-domain-coverage.outcome != 'skipped' || steps.u2-presentation-coverage.outcome != 'skipped') }}
         if: false
         uses: actions/upload-artifact@v7
         with:
@@ -74,5 +95,7 @@ jobs:
             ${{ runner.temp }}/ultima-domain-coverage/domain.cobertura.xml
             ${{ runner.temp }}/launcher-domain-coverage/launcher-domain.cobertura.xml
             ${{ runner.temp }}/presentation-coverage/presentation.cobertura.xml
+            ${{ runner.temp }}/u2-domain-coverage/u2-domain.cobertura.xml
+            ${{ runner.temp }}/u2-presentation-coverage/u2-presentation.cobertura.xml
           if-no-files-found: warn
           retention-days: 7

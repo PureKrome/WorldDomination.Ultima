@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Measure Presentation alone: PresentationTests reference Domain and Application, which are gated or measured elsewhere. -->
+<Configuration>
+  <CodeCoverage>
+    <ModulePaths>
+      <Exclude>
+        <ModulePath>.*WorldDomination\.Ultima\.Two\.Domain\.dll$</ModulePath>
+        <ModulePath>.*WorldDomination\.Ultima\.Two\.Application\.dll$</ModulePath>
+      </Exclude>
+    </ModulePaths>
+  </CodeCoverage>
+</Configuration>

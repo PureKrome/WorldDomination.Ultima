@@ -1,8 +1,10 @@
 # PR automation
 
-**Dormant:** work currently lands directly on `main` ([U1-17](decisions/epics.md#rules-for-every-epic)), so these workflows
-do not run. They apply again if pull requests return. The [Release](#release-workflow) workflow is
-not PR automation: it runs when a `v*` tag is pushed or is started manually.
+**Mostly dormant:** work currently lands directly on `main` ([U1-17](decisions/epics.md#rules-for-every-epic)), so no pull
+requests are open and the PR gate and gate signal take no action (a run of the gate starts after each
+PR CI run and is skipped). They apply again if pull requests return. Only [PR CI](#asset-free-delivery-checks)
+runs today: on each push to `main` (the owner pushes every 5 to 10 commits) and on demand. The
+[Release](#release-workflow) workflow is not PR automation: it runs when a `v*` tag is pushed or is started manually.
 
 How PRs to `main` are checked, classified and gated. The review rules themselves are in
 [workflow](workflow.md); this page covers the automation that applies them. It is a
@@ -12,31 +14,32 @@ How PRs to `main` are checked, classified and gated. The review rules themselves
 
 | Workflow | Trigger | Runs | Privilege |
 |---|---|---|---|
-| [PR CI](../.github/workflows/pr-ci.yml) | PR to `main` | One `Linux` job on the exact PR head | Read-only, PR code |
+| [PR CI](../.github/workflows/pr-ci.yml) | PR to `main`; push to `main`; manual run | One `Linux` job on the exact PR head, or on the pushed or dispatched commit | Read-only, PR code |
 | [Release](../.github/workflows/release.yml) | Push of a `v*` tag; manual run | `Windows`, `Linux` and `macOS` jobs: build, test, publish | Read-only, except the tag-only `GitHub Release` job (`contents: write`, `GITHUB_TOKEN`); no secrets; not part of the PR gate |
 | [PR gate signal](../.github/workflows/pr-gate-signal.yml) | Review submitted, edited or dismissed; `review:*` label added or removed | A no-op whose completion wakes the gate | No token permissions |
-| [Technical PR gate](../.github/workflows/technical-pr-gate.yml) | Successful PR CI or gate signal; optional hourly sweep; manual run | Classification and merge-gate preview | Read-only, default-branch code only |
+| [Technical PR gate](../.github/workflows/technical-pr-gate.yml) | A completed PR CI or gate signal run; optional hourly sweep; manual run | Classification and merge-gate preview | Read-only, default-branch code only |
 
 The gate uses `workflow_run`, so GitHub runs it from `main`. It checks out `main`, reads the PR
 only through the API, and never executes PR code or consumes PR artifacts.
 [`resolve_pr_run.ps1`](../scripts/resolve_pr_run.ps1) binds each event to exactly one
 same-repository PR to `main` and the head SHA that CI tested. Failed, cancelled, fork, ambiguous,
 stale or unrecognized runs are skipped. The gate then re-reads the PR and skips it if the head has
-moved.
+moved. A push or manual PR CI run is not a PR, so the gate skips it at job level without starting a runner.
 
 ## Asset-free delivery checks
 
 PR CI runs on Linux only (owner decision, [#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)):
-the game is cross-platform MonoGame, so one runner checks every PR and the other operating systems are
-checked at release.
+the game is cross-platform MonoGame, so one runner checks every PR and every push to `main`, and the other
+operating systems are checked at release. Runs share one concurrency group per PR (or per ref for pushes and
+manual runs) and a newer run cancels the older one, to save free-plan minutes.
 
 - The `Linux` job builds the solution, then runs the Ultima I `DomainTests`, the launcher `DomainTests` and
-  the Ultima I `PresentationTests` with synthetic fixtures. Tests tagged `RequiresAssets` skip themselves
+  the Ultima I `PresentationTests`, then the Ultima II `DomainTests` and `PresentationTests`, with synthetic fixtures. Tests tagged `RequiresAssets` skip themselves
   because no original files are present. Each project writes its own Cobertura report, and
   [`check_domain_coverage.ps1`](../scripts/check_domain_coverage.ps1) reports the line coverage in the job
   summary for `WorldDomination.Ultima.One.Domain`, `WorldDomination.Ultima.Launcher.Domain` and
-  `WorldDomination.Ultima.One.Presentation`. A missing or invalid report or coverage below **90%** fails the
-  job. The three reports upload as `domain-coverage-Linux`, kept for 7 days (`retention-days`, so artifact
+  `WorldDomination.Ultima.One.Presentation`, `WorldDomination.Ultima.Two.Domain` and `WorldDomination.Ultima.Two.Presentation`. A missing or invalid report or coverage below **90%** fails the
+  job. The five reports upload as `domain-coverage-Linux`, kept for 7 days (`retention-days`, so artifact
   storage does not fill up; [#203](https://github.com/PureKrome/WorldDomination.Ultima/issues/203)). **The upload
   is paused** (`if: false`, [#209](https://github.com/PureKrome/WorldDomination.Ultima/issues/209)) because the
   included Actions storage is used up; re-enable it after the reset around 2027-01-01

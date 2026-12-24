@@ -5,6 +5,7 @@ name: Technical PR gate
 on:
   workflow_run:
     workflows: [PR CI, PR gate signal]
+    # Push and manual PR CI runs are not PRs; skip them at job level (below) so no runner starts.
     types: [completed]
   schedule:
     - cron: '17 * * * *'
@@ -19,7 +20,7 @@ concurrency:
 jobs:
   preview:
     name: Preview classification and merge gate
-    if: github.event_name != 'schedule' || vars.ENABLE_TECHNICAL_PR_SWEEP == 'true'
+    if: ${{ (github.event_name != 'schedule' || vars.ENABLE_TECHNICAL_PR_SWEEP == 'true') && (github.event_name != 'workflow_run' || (github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_dispatch')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
