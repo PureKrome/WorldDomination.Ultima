@@ -82,14 +82,37 @@ public sealed class ZtatusTests
         blocks[15].Text.ShouldBe("ITEMS: RINGS-01 BOOTS-02 TRI-LITHIUMS-99 ");
     }
 
-    [Fact]
-    public void Run_IndexesOutsideTheirTables_PrintNothing()
+    // 508c prints by an 8-bit sum: the record byte plus 0x44 for the race. One wrong key at TYPE takes 0x31 off the race byte (bugs row 8), six take 0x126 off.
+    [Theory]
+    [InlineData(0xcf, "HANDS")]
+    [InlineData(0xd0, "DAGGER")]
+    [InlineData(0xd1, "MACE")]
+    [InlineData(0xd2, "AXE")]
+    [InlineData(0xda, "CLOTH")]
+    [InlineData(0xbd, "IN THE WATER.")]
+    [InlineData(0x07, "THIEF")]
+    [InlineData(0x08, "")]
+    [InlineData(0xbc, "")]
+    [InlineData(0x9e, "")]
+    public void Run_ARaceByteOutsideTheRaces_PrintsTheNameTheSumNames(int race, string name)
     {
-        // Arrange: the original would print EXE bytes (bugs row 11).
+        // Arrange.
+        var character = Character(record => record[0x12] = (byte)race);
+
+        // Act.
+        var blocks = ZtatusCommand.Run(character);
+
+        // Assert: a sum outside 01-4b prints nothing.
+        blocks[0].Text.ShouldStartWith($"ABC\nA LEVEL 00 FEMALE {name} FIGHTER\n");
+    }
+
+    [Fact]
+    public void Run_OtherBytesOutsideTheirRanges_PrintTheNamesTheSumsName()
+    {
+        // Arrange: class 4 + 0x48 = 4c, weapon 10 + 0x13 = 1d, armour 7 + 0x1d = 24, spell 10 + 0x24 = 2e.
         var character = Character(record =>
         {
             record[0x11] = 4;
-            record[0x12] = 0xff;
             record[0x2b] = 10;
             record[0x2c] = 7;
             record[0x2d] = 10;
@@ -99,9 +122,9 @@ public sealed class ZtatusTests
         var blocks = ZtatusCommand.Run(character);
 
         // Assert.
-        blocks[0].Text.ShouldBe("ABC\nA LEVEL 00 FEMALE  \n\n  WEAPON-");
-        blocks[2].Text.ShouldBe("  ARMOUR-");
-        blocks[4].Text.ShouldBe("SPELL-");
+        blocks[0].Text.ShouldBe("ABC\nA LEVEL 00 FEMALE HUMAN \n\n  WEAPON-SKIN");
+        blocks[2].Text.ShouldBe("  ARMOUR-NONE");
+        blocks[4].Text.ShouldBe("SPELL-RING");
     }
 
     private static PlayerRecord Character(Action<byte[]> edit)

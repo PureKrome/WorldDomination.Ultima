@@ -454,7 +454,7 @@ address,size,name,status,port,note
 1000:506e,1,blk_506e,ported,ZtatusCommand.Run,"Return of 505f"
 1000:5079,1,blk_5079,ported,ZtatusCommand.Run,"Return of 505f"
 1000:507a,18,print_player_name,ported,ZtatusCommand.Run,"Name up to NUL, cut at the 12-byte field"
-1000:508c,39,print_table_string,partial,TalkTexts.SpellNames,"Only the entries the shops print are ported (weapons 20-27, armour 30-35, spells 37-45 as TalkTexts arrays). The status screen entries, with the out-of-range refusal (bugs row 11), are in ZtatusCommand"
+1000:508c,39,print_table_string,ported,ZtatusCommand.Run,"Entries 01-4b in NameTable, numbered by an 8-bit sum; outside them refused (bugs row 11). The shop texts keep their own arrays in TalkTexts"
 1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
 1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
 1000:50ef,10,FUN_1000_50ef,ported,MonsterTurn.Abs,Absolute value of a signed byte

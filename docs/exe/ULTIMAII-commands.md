@@ -134,7 +134,7 @@ The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are 
 | 1, 14 | `SPELLS: ` then `NAMES-nn ` for spells 1-9 | `[b6+n]` |
 | 1, 18 | `ITEMS: ` then `NAMES-nn ` for items 0-15 (`BOOTS` takes no `S`, `487a`) | `[d6+n]` |
 
-The names are the table at `CS:4c60` (`508c`); an index outside its table prints nothing (bugs row 11). `48b8-48c2` waits for a key, then `cga_graphics_mode` (`4a3e`) and `draw_status_panel` (`50f9`) run and the command ends through `0a33`, so the earlier lines of the command window are gone.
+The names are one table at `CS:4c60`, printed by number (`508c`): the record byte plus `0x13` (weapon), `0x1d` (armour), `0x24` (spell), `0x44` (race) or `0x48` (class), as a byte. A number outside `01`-`4b` prints nothing (bugs row 11). `48b8-48c2` waits for a key, then `cga_graphics_mode` (`4a3e`) and `draw_status_panel` (`50f9`) run and the command ends through `0a33`, so the earlier lines of the command window are gone.
 
 ### Handling of the original's quirks
 
