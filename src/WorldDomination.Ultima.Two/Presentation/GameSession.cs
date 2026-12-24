@@ -331,6 +331,7 @@ public sealed partial class GameSession
         }
 
         _world = state;
+        LoadPeriods(state!);
         _stage = Stage.World;
         _pause = null;
         _window.Reset();
@@ -516,11 +517,13 @@ public sealed partial class GameSession
                     DrawView();
                 }
 
+                ShowPeriod();
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
             case Stage.Space:
             case Stage.Wreck:
             case Stage.Viewing:
+                ShowPeriod();
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
             case Stage.Status:

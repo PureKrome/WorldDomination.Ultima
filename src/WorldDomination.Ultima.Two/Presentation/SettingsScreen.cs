@@ -29,6 +29,7 @@ public sealed class SettingsScreen
     public static IReadOnlyList<EnhancementSwitch> Extras { get; } =
     [
         new("EXTRA: SCROLL HELM MAP", "UP AND DOWN SCROLL THE V)IEW MAP", extras => extras.ScrollHelmMap, (extras, on) => extras with { ScrollHelmMap = on }),
+        new("EXTRA: SHOW TIME PERIOD", "ROW 24 SHOWS THE TIME PERIOD", extras => extras.ShowTimePeriod, (extras, on) => extras with { ShowTimePeriod = on }),
     ];
 
     private const int FirstRow = 7;

@@ -20,6 +20,26 @@ public sealed class GameSettingsEnhancementsTests
         service.Enhancements.ScrollHelmMap.ShouldBe(expected);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("{ \"showTimePeriod\": true }", true)]
+    [InlineData("{ \"showTimePeriod\": false }", false)]
+    public void Enhancements_ShowTimePeriod_IsOffUnlessTheFileTurnsItOn(string? json, bool expected)
+    {
+        new GameSettingsService(new Store(json), "settings.json").Enhancements.ShowTimePeriod.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void TrySaveEnhancements_KeepsShowTimePeriod()
+    {
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ShowTimePeriod = true }).ShouldBeNull();
+
+        new GameSettingsService(new Store(store.Written), "settings.json").Enhancements.ShowTimePeriod.ShouldBeTrue();
+    }
+
     [Fact]
     public void TrySaveEnhancements_KeepsTheFixSwitches_AndTrySaveBugsKeepsTheExtras()
     {

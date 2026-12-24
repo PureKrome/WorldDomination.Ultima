@@ -46,7 +46,7 @@ These apply to every enhancement below.
 | 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
 | 10 | [Ultima II EGA](#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
 | 11 | [Ultima II scrolling helm map](#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
-| 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Planned (U2-H2) |
+| 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Built (U2-H2) |
 | 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Planned (U2-H3) |
 | 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Planned (U2-H4) |
 
@@ -276,7 +276,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
   `executablePath` must be a full path. A stored path that is not (or is blank) is not used: the default applies and the tooltip says so.
 - Port program precedence: the path chosen in Settings, else the game exe beside the launcher (`.exe` on Windows).
-- Ultima II has a cog too (U2-L3). Its dialog has only the port program (file picker, "Use the default"), saved to the launcher's `settings.json` under `ultima2`; the game folder is not set here, because the Ultima II port reads its own `settings.json` and the Steam default and the launcher passes it no folder.
+- Ultima II has a cog too (U2-L3, U2-L4). Its dialog has the same two blocks as Ultima I: "Game folder" (Choose game folder..., Use automatic detection) and "Port program" (Choose port program..., Use the default). The folder is saved in the Ultima II port's own `settings.json` (`<Documents>\Games\world-domination.ultima\ultima2\settings.json`, key `gameDirectory`; other keys are kept and an unreadable file is never overwritten, as for Ultima I), the port program in the launcher's `settings.json` under `ultima2`; both files are read and checked before either is written. The folder precedence is the same (chosen, then Steam, then GOG): Steam reads `appmanifest_3067490.acf` (the app id of "Ultima II: The Revenge of the Enchantress"), GOG matches the registered name ("Ultima 2" or "Ultima II"). `--check` and Start pass `--game-dir <folder>` when a folder is known and no argument when none is, and the status tooltip shows the folder and where it came from. The Ultima II port accepts only `--game-dir <folder>`, so a folder is never passed bare.
 - Folder precedence (U1-10): the folder chosen in Settings, then Steam, then GOG. Steam: registry `SteamPath` (falling back to the machine-wide `InstallPath` when it is missing or blank), `libraryfolders.vdf`, then
   `appmanifest_3067480.acf` (the app id of "Ultima I: The First Age of Darkness", read from a local Steam install) and its `installdir`. GOG:
   the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
@@ -558,7 +558,7 @@ Built (owner, 2026-12-24, [U2-G4](decisions/u2.md)): the `scrollHelmMap` option,
 
 ## 12. Ultima II time period indicator
 
-Planned (owner, 2026-12-25, [U2-H2](decisions/u2.md)). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions/u2.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte.
+Built (owner, 2026-12-25, [U2-H2](decisions/u2.md), #267). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions/u2.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte. The five flags are recorded while the switch is off too; the symbols are in `Presentation/TimePeriodSymbols.txt`.
 
 ## 13. Ultima II world and dungeon maps
 
