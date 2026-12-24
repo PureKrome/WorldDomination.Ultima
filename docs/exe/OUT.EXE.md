@@ -363,7 +363,7 @@ X/Y, then copies them to object zero at `071b–0725`. When objects are removed,
 the table by copying full 16-byte entries and does **not** clear the now-unused tail entry. Q writes
 before its turn's spawn, actor action and food update. A Q that causes starvation can still
 write the living pre-command state; no command is dispatched once the death sequence has started. Writes follow
-[U1-07](../decisions.md#u1-07-m1-save-storage); there is no save on movement or host close.
+[U1-07](../decisions/u1.md#u1-07-m1-save-storage); there is no save on movement or host close.
 
 ### Boarding: `cmd_board` (`1000:118d`)
 

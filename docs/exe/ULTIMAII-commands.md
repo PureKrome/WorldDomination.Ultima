@@ -112,7 +112,7 @@ Twelve handlers are decoded and ported in `Two.Domain/Commands` (one file per co
 | `70` | (0,0) (0,1) (2,0) (2,1) |
 | any other | (1,0) (2,0) (2,1) (1,1) |
 
-The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are overwritten by the loop. Only map rows 0-35 fit the screen ([difference D32](../bugs_and_differences.md), `HelmMap`). That is the default; the port's optional extra `scrollHelmMap` (off by default, [U2-G4](../decisions.md#ultima-ii-decision-register)) scrolls to the others.
+The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are overwritten by the loop. Only map rows 0-35 fit the screen ([difference D32](../bugs_and_differences.md), `HelmMap`). That is the default; the port's optional extra `scrollHelmMap` (off by default, [U2-G4](../decisions/u2.md)) scrolls to the others.
 
 ### Status screen (`4568`)
 

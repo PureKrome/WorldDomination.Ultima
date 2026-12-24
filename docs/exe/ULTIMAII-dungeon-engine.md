@@ -66,7 +66,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
   starving comes after the view is drawn (`12cd`, then `12d0`).
 - **`MONSTERS`.** The first 0x800 bytes are read from the player's files at the first lit view (the original reads them at start, `07f3-07fc`); a file that cannot be read shows the
   disk message.
-- **Waits** (decision [U2-G7](../decisions.md#ultima-ii-decision-register), estimates from instruction counts at `cycles=500`). The idle `PASS` comes after 65,791 empty polls of 32
+- **Waits** (decision [U2-G7](../decisions/u2.md), estimates from instruction counts at `cycles=500`). The idle `PASS` comes after 65,791 empty polls of 32
   instructions (`27fb-2825`: `DI` starts at `0xff`, `SI` at 2), about 4.2 s with an empty delay table; it costs only the turn's food. A sleeping turn waits 255 `DEC`, `JNZ` after each
   of its 20 `Z` (`27db-27e2`), about 20 ms.
 - **`A`** prints `ATTACK--` and at once `HIT!` or `MISS`; a kill adds a line `KILLED--GOLD+nn--EXP.+nn` (`2e91`, `2f67`, `2f05`, `2f39`).

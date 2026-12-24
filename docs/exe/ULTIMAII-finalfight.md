@@ -21,7 +21,7 @@ Minax is a monster whose **kind byte `[di + 0x197]` is `0x40`**. The attack comm
 
 **Nothing is saved**: no `PLAYER`, `MAP*` or `MON*` write is on this path, so the files stay as the last save left them and there is **no "won" flag**. The record is not touched.
 
-`MinaxDeath` ends with `Finished`; the host calls `ScrollStep` and waits. Because the original loop never ends, stopping it is a design question (accepted decision U2-F1, [decisions](../decisions.md)): the host stops the scroll on a key and returns to the title.
+`MinaxDeath` ends with `Finished`; the host calls `ScrollStep` and waits. Because the original loop never ends, stopping it is a design question (accepted decision U2-F1, [decisions](../decisions/u2.md)): the host stops the scroll on a key and returns to the title.
 
 ## Death triggers
 

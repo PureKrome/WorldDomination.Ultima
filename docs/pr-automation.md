@@ -1,6 +1,6 @@
 # PR automation
 
-**Dormant:** work currently lands directly on `main` ([U1-17](decisions.md)), so these workflows
+**Dormant:** work currently lands directly on `main` ([U1-17](decisions/epics.md#rules-for-every-epic)), so these workflows
 do not run. They apply again if pull requests return. The [Release](#release-workflow) workflow is
 not PR automation: it runs when a `v*` tag is pushed or is started manually.
 

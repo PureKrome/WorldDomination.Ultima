@@ -31,7 +31,7 @@ suite's run time. A change to a table, text or docs skips it and says so in the 
 4. **Startup and loading.** Reading the game files, inspecting them (`GameFileInspection`) and starting the
    window should not repeat work or read a file twice. Large files are read once, in one place.
 5. **Audio.** Sample generation must not underrun or stutter, and queue handling stays as approved
-   ([U1-13](../decisions.md#decisions-for-m2-and-m3)).
+   ([U1-13](../decisions/epics.md#rules-for-every-epic)).
 6. **Memory and size.** Retained memory does not grow with play time (leaks through event handlers, caches
    without a bound, sidecar history). The single-file publish does not grow noticeably without a reason.
 7. **Faithful timing untouched.** No change replaces an original delay or pacing with a faster or slower

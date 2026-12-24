@@ -161,7 +161,7 @@ monster HP. Generation and the RNG: [exe/OUT-dungeons.md](exe/OUT-dungeons.md).
 ### Slot sidecar (`PLAYERn.U1.json`, port only)
 
 Not a DOS file. It sits beside a slot record and holds what the 820-byte record has no room for
-([U1-15](decisions.md#decisions-for-m2-and-m3), [enhancements.md](enhancements.md#slot-sidecar-files)). The record stays
+([U1-15](decisions/u1.md), [enhancements.md](enhancements.md#slot-sidecar-files)). The record stays
 byte-identical. UTF-8 JSON, one object:
 
 ```json
@@ -186,7 +186,7 @@ byte-identical. UTF-8 JSON, one object:
 
 ### Editable fields and their bounds (port only)
 
-The in-game overlay and the launcher may change only these words of the record ([U1-18](decisions.md#decisions-for-m2-and-m3), [CharacterFields](../src/WorldDomination.Ultima.One/Domain/Saves/CharacterFields.cs)), each with a bound the EXEs enforce. Addresses are listing addresses in segment `1000`. Out-of-range values are refused, never clamped. The full table, the reasoning and what is not offered are in [auto-decisions.md](auto-decisions.md#165-character-editing-the-traced-bounds-and-the-page).
+The in-game overlay and the launcher may change only these words of the record ([U1-18](decisions/launcher.md), [CharacterFields](../src/WorldDomination.Ultima.One/Domain/Saves/CharacterFields.cs)), each with a bound the EXEs enforce. Addresses are listing addresses in segment `1000`. Out-of-range values are refused, never clamped. The full table, the reasoning and what is not offered are in [auto-decisions.md](auto-decisions.md#165-character-editing-the-traced-bounds-and-the-page).
 
 | Offset | Field | Bounds | Enforced at |
 |---|---|---|---|

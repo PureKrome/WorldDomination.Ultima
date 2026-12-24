@@ -119,7 +119,7 @@ offers Esc rather than claiming the roster is empty. Continue never writes a sav
   `1913` and loops to `18ab`; the empty-roster call at `17b5` returns through
   `184e` to the Continue caller at `191b`. `1843` (occupied-slot selection)
   is the only call to `launch_out`. Creation does not launch OUT. Per
-  [U1-07](../decisions.md#u1-07-m1-save-storage), the port stages writes
+  [U1-07](../decisions/u1.md#u1-07-m1-save-storage), the port stages writes
   in the active directory, keeps the previous slot as one `.bak` on success,
   and reports failure without trying another location. If the final rename
   fails after backup publication, the active slot stays intact but the

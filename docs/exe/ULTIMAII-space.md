@@ -109,7 +109,7 @@ Outside the flight, the main loop also plays `5ec7` on each of the 64 animation 
 ## Port notes
 
 - `SpaceFlight` runs each phase to its end and reports the passes through a callback (`Frames`, mode), so a host can draw and wait in step; without a callback the flight is instant.
-- **Explosion and sun**: the original waits in `6a77` / `6a74` for ever. The port ends the flight (`SpaceEnd.Exploded`, `SpaceEnd.HitTheSun`) and does not touch the record: the file holds what the launch saved. The host returns to the title (accepted decision U2-F2, [decisions](../decisions.md)). It is a hang, so it is always fixed ([bugs](../bugs_and_differences.md)).
+- **Explosion and sun**: the original waits in `6a77` / `6a74` for ever. The port ends the flight (`SpaceEnd.Exploded`, `SpaceEnd.HitTheSun`) and does not touch the record: the file holds what the launch saved. The host returns to the title (accepted decision U2-F2, [decisions](../decisions/u2.md)). It is a hang, so it is always fixed ([bugs](../bugs_and_differences.md)).
 - A `[6d]` above 9 at the start would index the three tables past their ends and fly from EXE bytes; the port refuses it (it cannot occur: a flight returns only through a landing, which stores 0-9).
 - Sound is U2-G: the port keeps the speaker flag and counters (they decide when the game random generator is drawn) and exposes `LastBlipDivisor` and `SweepDivisor`.
 

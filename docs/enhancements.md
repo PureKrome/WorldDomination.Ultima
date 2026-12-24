@@ -18,18 +18,18 @@ These apply to every enhancement below.
 3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
    goes in a per-slot sidecar file next to the slot in the game's data folder
    ([data layout](#data-folder-layout), [sidecar files](#slot-sidecar-files)). The sidecar follows the
-   same copy, replace and overwrite rules as its slot ([U1-07](decisions.md#u1-07-m1-save-storage)).
+   same copy, replace and overwrite rules as its slot ([U1-07](decisions/u1.md#u1-07-m1-save-storage)).
    A slot without a sidecar still loads.
 4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
    EXE behaviour ([docs/exe/](exe/)). Where the evidence is missing, the text is missing too.
 5. **No shipped assets.** Higher-resolution art, sound packs and similar are user-supplied or
-   generated at runtime from the user's own install ([U1-03](decisions.md)).
+   generated at runtime from the user's own install ([U1-03](decisions/epics.md#rules-for-every-epic)).
 
 ## Deviations already in the port
 
 | Area | DOS behaviour | Port behaviour |
 |---|---|---|
-| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves` rather than the home directory itself ([U1-07](decisions.md#u1-07-m1-save-storage)). |
+| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves` rather than the home directory itself ([U1-07](decisions/u1.md#u1-07-m1-save-storage)). |
 
 ## Summary
 
@@ -58,8 +58,8 @@ single-file publish: [m2-spike.md](m2-spike.md).
 320×200 frame that the portable `Presentation` library composes (#151) to a texture and draws it at 4:3 (`FrameLayout`) with
 point sampling (no save path strip since #182). Keyboard input is routed by the portable `InputRouter` (#152); each MonoGame update only
 calls `GameRunner.Advance()` (#153), which runs the launcher, OUT, SPACE and MONDAIN clocks on an injected `TimeProvider`
-(with `Pause()`/`Resume()` for [U1-11](decisions.md)) and feeds the portable `PcSpeakerQueue`; errors go through
-`IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host was replaced ([U1-08](decisions.md), implemented in #155).
+(with `Pause()`/`Resume()` for [U1-11](decisions/launcher.md)) and feeds the portable `PcSpeakerQueue`; errors go through
+`IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host was replaced ([U1-08](decisions/epics.md#rules-for-every-epic), implemented in #155).
 The scaling rule is `FrameLayout`: the largest whole-pixel 4:3 rectangle that fits the window, centred, point-sampled, not forced to integer multiples (the rule the WinForms host used).
 
 **What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
@@ -115,7 +115,7 @@ Application      the exe, whose name stays stable for the launcher and `executab
 
 ### Decided (owner, 2026-11-22)
 
-Recorded as [U1-08](decisions.md), which supersedes [U1-02](decisions.md); the host is implemented in #155 (win-x64; the other RIDs are #157):
+Recorded as [U1-08](decisions/epics.md#rules-for-every-epic), which supersedes [U1-02](decisions/epics.md#rules-for-every-epic); the host is implemented in #155 (win-x64; the other RIDs are #157):
 
 - **MonoGame replaces WinForms.** MonoGame supplies the window, input, rendering and audio, so the
   WinForms host is removed rather than kept alongside. The swap touches only the host; Domain does
@@ -129,7 +129,7 @@ Recorded as [U1-08](decisions.md), which supersedes [U1-02](decisions.md); the h
 
 **Goal:** one place to configure and start the game.
 
-**Today:** the DOS intro runs inside the game ([U1-05](decisions.md)). The game reads an optional
+**Today:** the DOS intro runs inside the game ([U1-05](decisions/launcher.md)). The game reads an optional
 `settings.json` ([game-files.md](game-files.md#game-settings-settingsjson)), which the
 [launcher](#launcher-finding-games) edits (the game folder and every option of the descriptor, #159) and the in-game `~` overlay edits and saves live (#161, [built](#overlay-key)).
 `--save-dir` stays CLI-only; `--game-dir` and `--video cga|ega|tandy` override the file for one run.
@@ -178,7 +178,7 @@ running game. Options considered:
 **Chosen: A** (owner, 2026-11-22). The launcher passes the chosen game's location on the command
 line (`--game-dir`), which the game already accepts.
 
-**How the launcher learns a game's options** (owner, 2026-11-22; [U1-14](decisions.md#decisions-for-m2-and-m3)):
+**How the launcher learns a game's options** (owner, 2026-11-22; [U1-14](decisions/launcher.md)):
 two JSON files with different jobs.
 
 | File | Holds | Where | Written by |
@@ -262,7 +262,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
   launcher's own `settings.json` (temp file, then replace; folders are created), then refreshes the status. Both files are read and the port path
   checked before either is written. A `settings.json` that exists but cannot be read is never overwritten: the dialog says so instead and stays open,
   as it does for any write failure. The launcher never writes into a game install.
-- The launcher's own `settings.json` is `<data root>/world-domination.ultima/settings.json` (same root as the game's, [U1-09](decisions.md#decisions-for-m2-and-m3);
+- The launcher's own `settings.json` is `<data root>/world-domination.ultima/settings.json` (same root as the game's, [U1-09](decisions/launcher.md);
   the launcher reuses `SettingsLocation.ResolveRoot`). The game never reads it. Per game, keyed by game id; unknown keys are kept on save, property names are
   not case-sensitive but game ids are (lowercase, e.g. `ultima1`), comments and trailing commas are accepted:
 
@@ -283,7 +283,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
   The art is the game's Steam Library artwork; the owner chose to ship it as an exception to the asset rule (2026-11-28, credited in `NOTICE`), which settles the copyright point on #22.
 - Not built yet: Linux and macOS detection.
 
-**Options menu and "Skip this menu" (#159, [U1-10](decisions.md#decisions-for-m2-and-m3)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the
+**Options menu and "Skip this menu" (#159, [U1-10](decisions/launcher.md)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the
 game; when "Skip this menu" is on for it the game starts straight away (with `--game-dir`), otherwise its options menu opens first, and Start in that menu starts
 the game. An **Options** button on the game's row always opens the menu, skipped or not (it works even when the game is not ready, so the folder can be fixed).
 
@@ -348,14 +348,14 @@ and a folder per game:
 - **One settings file per game** keeps each game folder self-contained when copied.
 - `--save-dir` overrides the game's folder for that run.
 
-This replaces [U1-04](decisions.md)'s proposal of a JSON file next to the app, and changes
-[U1-07](decisions.md#u1-07-m1-save-storage)'s default save directory
+This replaces [U1-04](decisions/u1.md)'s proposal of a JSON file next to the app, and changes
+[U1-07](decisions/u1.md#u1-07-m1-save-storage)'s default save directory
 (`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`).
 
 ### Slot sidecar files
 
 The original save is a fixed 820-byte record with no spare room, so new per-character data (the
-dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions.md#decisions-for-m2-and-m3)):
+dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions/u1.md)):
 
 - **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
 - **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
@@ -365,7 +365,7 @@ dungeon map in #6, quest history in #8) goes in a companion file beside each slo
   the seed after creation (traced in OUT, GEN, SPACE and MONDAIN: [formats.md](formats.md#the-seed-word-is-written-only-at-creation-trace)). If the identity does not match the slot, the sidecar is ignored when
   read, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map; the next Q
   overwrites it.
-- **Lifecycle:** follows [U1-07](decisions.md#u1-07-m1-save-storage). Written with the same
+- **Lifecycle:** follows [U1-07](decisions/u1.md#u1-07-m1-save-storage). Written with the same
   temporary-file-then-replace method, alongside the record on OUT `Q`. Creating a character (in an
   empty slot or as a replacement) writes an empty sidecar with the record, overwriting any existing file and keeping
   it as the `.bak` (#160). Manual copy means copying both files.
@@ -484,8 +484,8 @@ correct across visits.
   with no map.
 - Show as a toggled overlay, or a side panel if #3 provides extra screen space.
 - **Availability is a game setting** in `settings.json`, off by default like every enhancement
-  (owner, 2026-11-22; [U1-12](decisions.md#decisions-for-m2-and-m3)). **Seen cells are recorded even while
-  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions.md#decisions-for-m2-and-m3)).
+  (owner, 2026-11-22; [U1-12](decisions/epics.md#rules-for-every-epic)). **Seen cells are recorded even while
+  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions/u1.md)).
 
 **Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; the side panel (setting `dungeonMap`, off by default) draws the current level with the player's arrow while the player is in a dungeon (the overlay page of #164 was removed in #186). A secret door stays a wall until found (and is hidden again when the level is left, #183); force fields are stored and drawn as a red `=` (#187, #188), and when a level is generated again its seen cells are reset to the new level. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
 
@@ -501,7 +501,7 @@ Tandy machines may also use their three-voice sound chip; this is unverified.
 
 **Stages:**
 
-1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions.md#decisions-for-m2-and-m3)): the same audio
+1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions/epics.md#rules-for-every-epic)): the same audio
    as the original. Reverse-engineer the sound routines and synthesise the same tones (square waves
    at the programmed frequencies and durations) through the host's audio stream. `cmd_noise` keeps its
    original toggle.
@@ -523,7 +523,7 @@ from the record.
 **What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
 the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
 when the reward is given. **History is recorded even while the quest log setting is off**, so turning
-it on later shows every quest already completed ([U1-15](decisions.md#decisions-for-m2-and-m3)). Recording is done (#160): each reward appends a `questHistory` entry (castle, strength or gem, amount or gem index, turn) to the slot sidecar on the next Q; **Status (#164): built.** The side panel's quest log (setting `questLog`, off by default; the overlay page of #164 was removed in #186) lists the record's in-progress and done quests, then the rewards already given, worded only with ported strings (see [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages)).
+it on later shows every quest already completed ([U1-15](decisions/u1.md)). Recording is done (#160): each reward appends a `questHistory` entry (castle, strength or gem, amount or gem index, turn) to the slot sidecar on the next Q; **Status (#164): built.** The side panel's quest log (setting `questLog`, off by default; the overlay page of #164 was removed in #186) lists the record's in-progress and done quests, then the rewards already given, worded only with ported strings (see [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages)).
 
 **Content:** the quest wording must come from the game's own strings (which king, what was asked).
 Other long-term goals (gems, the princess, space) could be added only where the save tracks them.
@@ -533,7 +533,7 @@ Other long-term goals (gems, the princess, space) could be added only where the 
 ## 9. Multiplayer
 
 **Out of scope for this codebase.** Multiplayer will be a separate project built from what this port
-learns, and needs its own plan and decisions. [U1-06](decisions.md) already defers it. The plan and the
+learns, and needs its own plan and decisions. [U1-06](decisions/u1.md) already defers it. The plan and the
 decisions so far live in that project's repository, `WorldDomination.Ultima.Multiplayer`, in `docs/multiplayer.md`.
 
 What this port can do now to help later: keep Domain free of host and I/O concerns, and keep the
@@ -549,13 +549,13 @@ Open: the EGA asset source. A community patch exists ("Ultima2 Upgrade", which p
 
 ## 11. Ultima II scrolling helm map
 
-Built (owner, 2026-12-24, [U2-G4](decisions.md#ultima-ii-decision-register)): the `scrollHelmMap` option, off by default, on the F1 settings screen. The map of the `V` command shows 36 of the 64 map rows; with the option on, the up and down arrows scroll to the rest. Players see more of the world than in the original, which never shows map rows 36-63.
+Built (owner, 2026-12-24, [U2-G4](decisions/u2.md)): the `scrollHelmMap` option, off by default, on the F1 settings screen. The map of the `V` command shows 36 of the 64 map rows; with the option on, the up and down arrows scroll to the rest. Players see more of the world than in the original, which never shows map rows 36-63.
 
 ---
 
 ## Decisions
 
-Recorded in [decisions.md](decisions.md#decisions-for-m2-and-m3). U1-08 is M2; the rest are M3.
+Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U1-13), [launcher.md](decisions/launcher.md) (U1-09, U1-10, U1-11, U1-14, U1-18) and [u1.md](decisions/u1.md) (U1-15). U1-08 is M2; the rest are M3.
 
 | ID | Topic |
 |---|---|

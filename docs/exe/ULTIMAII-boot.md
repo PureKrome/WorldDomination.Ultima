@@ -200,7 +200,7 @@ The speaker is driven **directly through the PIT and port 0x61**, not through an
 
 | # | Question | Why it matters / what is needed |
 |---|---|---|
-| 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | **Decided 2026-12-19 ([U2-01](../decisions.md#ultima-ii-decision-register)):** a hang is always fixed. The check (`544f`: first byte of `PLAYER`, the name, is non-zero) is the floppy original asking for a blank player disk; the port shows the text, returns to the title on a key and never writes the file. Same for `NO CHARACTER ON DISK` and `WRONG DISK` ([bugs 12](../bugs_and_differences.md)). |
+| 1 | `5a64` hangs on `NOT A BLANK PLAYER DISK` | **Decided 2026-12-19 ([U2-01](../decisions/u2.md)):** a hang is always fixed. The check (`544f`: first byte of `PLAYER`, the name, is non-zero) is the floppy original asking for a blank player disk; the port shows the text, returns to the title on a key and never writes the file. Same for `NO CHARACTER ON DISK` and `WRONG DISK` ([bugs 12](../bugs_and_differences.md)). |
 | 2 | `PICCAS` / "PLEAD WITH MEDIEVAL KINGS" scene is dead code | Confirmed dead by the missing file and the unconditional `JMP 0519`; confirm with DOSBox before the demo is ported (the port assumes five scenes). |
 | 3 | Real speed curve and tone length in time | **Wait rounds decided 2026-12-19:** calibrated to the Steam DOSBox `cycles=500` like U1 ([difference D13](../bugs_and_differences.md), `BootTiming`). The tone lengths are now modelled as instruction counts at `cycles=500` ([ULTIMAII-sound.md](ULTIMAII-sound.md), difference D29, accepted U2-G2); the audio output remains for U2-G. |
 | 4 | Why a new character starts with HP `04xx`, food `04xx` and gold `0400`, and in era 2 | The fields are decoded ([ULTIMAII-state.md](ULTIMAII-state.md)); the choice of starting values is the game's own data, so port them as they are. `[13]` is the avatar or vehicle tile (see the state note). |
@@ -238,5 +238,5 @@ Other facts the port relies on, read from the bytes in U2-C:
 - Reading `PLAYER` (`P` or `C`) overwrites the speed `[74]` with the record's bytes `0x3e`-`0x3f`; `P` then resets it to `0xff` when it is 0 and rebuilds the delay
   table (`07e6-07f0`), while `C` does not rebuild it. The saved record carries the live `[74]` back (`59ff` writes the whole buffer).
 - The first Ctrl+Right at the start speed divides with overflow in `06ed` (the original hangs or crashes, confirmed in DOSBox by the owner); the port always fixes it ([bugs 10](../bugs_and_differences.md)).
-- Original bugs are ported faithfully by default with one `OriginalBugs` switch each (type-key race shift, name byte 0); crash and hang bugs are always fixed ([U2-01](../decisions.md#ultima-ii-decision-register)).
+- Original bugs are ported faithfully by default with one `OriginalBugs` switch each (type-key race shift, name byte 0); crash and hang bugs are always fixed ([U2-01](../decisions/u2.md)).
 - Timing: one wait round is 20 instructions plus 28 per delay-loop count (at 2 µs each, `BootTiming`), so at the start speed a text page waits about 0.98 s, a demo scene about 1.6 s and each of the 5 hold rounds about 45.1 ms.

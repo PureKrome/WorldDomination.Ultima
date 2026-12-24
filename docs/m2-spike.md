@@ -2,7 +2,7 @@
 
 Findings from a throwaway project kept outside the solution (never committed). It was built and run on
 Windows 11 x64 with SDK 11.0.100 and runtime 11.0.0 (2026-11-26). Decision it informs:
-[U1-08](decisions.md); background: [enhancements.md section 1](enhancements.md#1-cross-platform).
+[U1-08](decisions/epics.md#rules-for-every-epic); background: [enhancements.md section 1](enhancements.md#1-cross-platform).
 
 ## Verdict
 
@@ -86,7 +86,7 @@ key events (`keybd_event`) into the running exe.
   (`KeyboardUtil.ToXna(Sym)`), not the scancode. On a US/AU layout that key gives keycode 96 and
   `Keys.OemTilde` (verified). On DE, FR and similar layouts the same physical key gives another keycode (for
   example `^`), which is not in MonoGame's map and becomes `Keys.None` (from the source, not run on those
-  layouts). So `OemTilde` is **not** layout-independent, which matters for [U1-11](decisions.md).
+  layouts). So `OemTilde` is **not** layout-independent, which matters for [U1-11](decisions/launcher.md).
 - **Reachable anyway:** P/Invoke `SDL_GetKeyboardState` from the bundled SDL2 and read byte 53. Verified: it
   went down and up with the physical key (injected scancode `0x29`). Poll it each `Update`. A press and
   release inside one event pump would be missed, which at a 15 ms tick is not a realistic tap;

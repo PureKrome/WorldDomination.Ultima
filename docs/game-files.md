@@ -23,7 +23,7 @@ How they hand off to each other: [program-flow.md](program-flow.md).
 ### Original DOS assets
 
 The port never reads the executables: their text and data are ported into
-source ([U1-16](decisions.md#ultima-i-mvp-decision-register)), and startup only checks that all five
+source ([U1-16](decisions/epics.md#rules-for-every-epic)), and startup only checks that all five
 are present. The rest of this section applies to the data files below.
 
 Startup also inspects the 20 data files that CGA, EGA and Tandy need, whatever `--video` selects: the `.BIN`
@@ -54,7 +54,7 @@ Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later v
 | `ready` | bool | True when no executable and no data file is missing or too short. |
 | `gameDirectory` | string | The full path that was checked. |
 | `gameDirectorySource` | string | `commandLine`, `settings` or `default`. |
-| `saveDirectory` | string | The full save path (`--save-dir` or the [U1-07](decisions.md#u1-07-m1-save-storage) default). Not checked or created. |
+| `saveDirectory` | string | The full save path (`--save-dir` or the [U1-07](decisions/u1.md#u1-07-m1-save-storage) default). Not checked or created. |
 | `settingsPath` | string or null | Where `settings.json` is looked for (U1-09), or null when the OS gives no per-user folder. |
 | `missingExecutables` | string list | The proof-of-purchase EXEs not found. |
 | `files` | list | One entry per data file that is not ok: `name`, `state` (`missing` or `tooShort`), `size` (0 when missing) and `minimumSize`. |
@@ -79,8 +79,8 @@ Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later v
 ### Game settings (`settings.json`)
 
 The game reads one optional file, `settings.json`, from the per-user data root
-([U1-09](decisions.md#decisions-for-m2-and-m3)). The game may write it only through `SettingsWriter` (U1-11 auto-save; an auto-decision pending owner review, see
-[decisions.md](decisions.md#decisions-for-m2-and-m3)): a temporary file in the same folder, then a replace; properties it does not know are kept (comments are not); a file that
+([U1-09](decisions/launcher.md)). The game may write it only through `SettingsWriter` (U1-11 auto-save; an auto-decision pending owner review, see
+[decisions/launcher.md](decisions/launcher.md)): a temporary file in the same folder, then a replace; properties it does not know are kept (comments are not); a file that
 exists but cannot be read or is not a JSON object is never overwritten. The in-game `~` overlay (#161) calls the writer on every change, writing a default as a missing value; the launcher writes the same file. The player can still create or edit it by hand.
 
 | OS | Full path of the file |
@@ -124,11 +124,11 @@ The launcher uses the same Steam roots when there is no registry. The chosen fol
 defaults, silently, and the file is left as it is. `--game-dir` never changes the file; only the player (by hand), the [launcher](enhancements.md#launcher-finding-games) or the game's `SettingsWriter` (auto-save) writes it. The launcher
 compiles the game's `SettingsLocation`, `GameSettings` and `GameSettingsJsonContext` source files instead of re-declaring the path and schema, so they cannot drift.
 The game never reads the launcher's own `settings.json` (which port program to run); see the [launcher section](enhancements.md#launcher-finding-games).
-Saves are not affected: they stay at the [U1-07](decisions.md#u1-07-m1-save-storage) default or `--save-dir`.
+Saves are not affected: they stay at the [U1-07](decisions/u1.md#u1-07-m1-save-storage) default or `--save-dir`.
 
 #### Options descriptor (`ultima1.options.json`)
 
-[U1-14](decisions.md#decisions-for-m2-and-m3): a read-only file beside the game exe (published with it, outside the single-file bundle) that says which options exist. The launcher
+[U1-14](decisions/launcher.md): a read-only file beside the game exe (published with it, outside the single-file bundle) that says which options exist. The launcher
 reads it before the game has ever run. Source: `src\WorldDomination.Ultima.One\Domain\Options\`, compiled into the launcher like `GameSettings`. UTF-8 JSON, camelCase, comments and trailing commas
 accepted, unknown properties ignored.
 
@@ -175,7 +175,7 @@ So all five share a runtime, and runtime functions identified in one apply to al
 | `*MOND.BIN` | 1,216 / 2,432 / 2,432 | MONDAIN | Arena tile bank: all 19 tiles fill slots 1–19, over the first 11 `*TILES.BIN` tiles read into slots 10–20 | ✅ [read order](exe/MONDAIN.EXE.md#entry-and-arena) |
 | `PLAYER1.U1`–`PLAYER4.U1` | 820 each | GEN, OUT | GEN reads roster names (`1000:13b2`) and writes the initialized record (`1000:12d2`); OUT loads the selected slot from GEN (`1000:03e9`) and Q writes it outdoors (`1000:5b0e`). Layout: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes); tool: `U1Save` | ✅ |
 | `inuse.u1` | 820 (runtime) | OUT, SPACE, MONDAIN | DOS transfer record, not a roster slot. OUT writes it before launching SPACE or MONDAIN (`1000:1135`) and reads it on an alternate load (`1000:03e9`). SPACE reads it on entry and writes it on landing or death; MONDAIN reads it on entry and writes it on death, not victory. See [handoff call sites](program-flow.md#call-sites-evidence). The port carries this payload in memory. | ✅ |
-| `PLAYER1.U1.json`-`PLAYER4.U1.json` (and `.bak`) | port only | OUT Q, GEN create and replace | Slot sidecar beside the record ([U1-15](decisions.md#decisions-for-m2-and-m3)): schema version, identity (name and seed word `0x32`) and feature sections: quest history and the dungeon maps (#164). Optional; a missing, foreign or unreadable one loads as empty. Written with the record on Q and at character creation (empty), always overwriting an existing one (#160), same staging and `.bak` rules. Not a DOS file: [format](formats.md#slot-sidecar-playernu1json-port-only) | ✅ |
+| `PLAYER1.U1.json`-`PLAYER4.U1.json` (and `.bak`) | port only | OUT Q, GEN create and replace | Slot sidecar beside the record ([U1-15](decisions/u1.md)): schema version, identity (name and seed word `0x32`) and feature sections: quest history and the dungeon maps (#164). Optional; a missing, foreign or unreadable one loads as empty. Written with the record on Q and at character creation (empty), always overwriting an existing one (#160), same staging and `.bak` rules. Not a DOS file: [format](formats.md#slot-sidecar-playernu1json-port-only) | ✅ |
 
 The launcher's "Edit character..." action (U1-18, #165) rewrites a slot record in place through the same staged write and `.bak` rules as OUT `Q`, keeping the slot sidecar; it never writes the name or seed word, and only the fields in [formats.md](formats.md#editable-fields-and-their-bounds-port-only). The save and game folders come from the port's `--check` report.
 
@@ -219,4 +219,4 @@ every name and size below is in [exe/ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md#files-
   [formats.md](formats.md#map-files-mapx-monx-tlkx-and-the-g-planet-family)) and the game loads them as needed, but the evidence does not list which names must exist, so no list is guessed.
 - **`--check`** prints the same JSON shape as Ultima I with `"game": "ultima2"` (exit 0 ready, 1 not ready, 2 bad arguments).
 - **Settings:** `<root>/world-domination.ultima/ultima2/settings.json` with `gameDirectory` and `video` (only `cga` is accepted; see the open adapter question in the U2 tracker).
-- **Saves:** the per-user local data folder under `WorldDomination.Ultima/Two/Saves` (`SaveLocation`; a future sidecar is `PLAYER.json` beside `PLAYER`; U2-02). The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched. The previous version is `PLAYER.bak`, and every saved file is replaced through a temporary file ([U2-G11](decisions.md#ultima-ii-decision-register), proposed).
+- **Saves:** the per-user local data folder under `WorldDomination.Ultima/Two/Saves` (`SaveLocation`; a future sidecar is `PLAYER.json` beside `PLAYER`; U2-02). The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched. The previous version is `PLAYER.bak`, and every saved file is replaced through a temporary file ([U2-G11](decisions/u2.md), proposed).

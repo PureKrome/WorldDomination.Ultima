@@ -101,7 +101,7 @@ EGA is the default. Use `--video cga|ega|tandy` to choose the graphics mode, or
 pass the original `C` argument to force CGA. At startup the app checks that the
 five original EXEs are in `--game-dir`, as proof of purchase, but never reads them:
 their text, tables, artwork and palettes are ported into the source
-([U1-16](decisions.md#ultima-i-mvp-decision-register)). It reads the data files from the
+([U1-16](decisions/epics.md#rules-for-every-epic)). It reads the data files from the
 same directory: `CASTLE.4` for CGA or `CASTLE.16` for EGA/Tandy, and the `.BIN` map, layout, tile,
 sprite and picture files ([game files](game-files.md)). The app does not execute DOS code or write to the install. The active save directory is shown
 in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.
@@ -111,6 +111,6 @@ Use a writable local directory outside the game install, without symlink or
 junction traversal. There is no fallback to another directory.
 Successful replacement or OUT save keeps the previous slot as one `.bak`. If the final
 rename fails after publishing the backup, the active slot remains intact but
-its `.bak` may already have been refreshed. See [U1-07](decisions.md#u1-07-m1-save-storage).
+its `.bak` may already have been refreshed. See [U1-07](decisions/u1.md#u1-07-m1-save-storage).
 
 To download or publish the game and the launcher, see the [README](../README.md#download).

@@ -66,7 +66,7 @@ Both measurements are 3.0 ms (about 5 %) longer than the count. The cause is not
 would fit, but nothing proves it. The port keeps the plain count, as everywhere else, and is not fitted to the recordings.
 
 So an idle `PASS` comes after 64 passes: about 2.2 s with no water in view, 3.7 s with 63 water cells and 6.9 s with nothing but water. The host's first value, a fixed 2.1 s
-([D31](../bugs_and_differences.md)), left the drawn cells out, so it was too short with water in view. See [D35](../bugs_and_differences.md) and decision [U2-G9](../decisions.md#ultima-ii-decision-register).
+([D31](../bugs_and_differences.md)), left the drawn cells out, so it was too short with water in view. See [D35](../bugs_and_differences.md) and decision [U2-G9](../decisions/u2.md).
 
 ## In the host
 

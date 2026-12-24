@@ -162,7 +162,7 @@ The M2/M3 plan was filed as #150 to #165. These picks unblock it.
 
 **Why a:** Consolas cannot be shipped and is not on Linux or macOS. a keeps the look you accepted in U1-19 and gives identical pixels on every OS.
 
-**Owner, 2026-11-27: overruled.** Cascadia looked ugly. Game text is now a fixed table of bitmaps rendered once from Consolas (no font file, no OS code); see [U1-19](decisions.md#ultima-i-mvp-decision-register).
+**Owner, 2026-11-27: overruled.** Cascadia looked ugly. Game text is now a fixed table of bitmaps rendered once from Consolas (no font file, no OS code); see [U1-19](decisions/u1.md).
 
 - [x] Overruled
 

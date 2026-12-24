@@ -84,7 +84,7 @@ A change that has no EXE behavior (docs only, tooling) skips the faithful-port a
 and says so in the issue comment. The security and performance checks are conditional (see their rows): a change that
 does not trigger one says so in the issue comment too, and a `blocker` from either needs `review:human` before landing.
 
-The local gate runs on Windows only. If pull requests return ([U1-17](decisions.md)), each gets one hosted Linux CI job. The [Release workflow](pr-automation.md#release-workflow) runs the Windows, Linux and macOS build, test and single-file publish when a `v*` tag is pushed ([#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)). Until a tag is pushed, Linux and macOS are not checked on hosted runners.
+The local gate runs on Windows only. If pull requests return ([U1-17](decisions/epics.md#rules-for-every-epic)), each gets one hosted Linux CI job. The [Release workflow](pr-automation.md#release-workflow) runs the Windows, Linux and macOS build, test and single-file publish when a `v*` tag is pushed ([#6](https://github.com/PureKrome/WorldDomination.Ultima/issues/6)). Until a tag is pushed, Linux and macOS are not checked on hosted runners.
 
 ## Pushing
 

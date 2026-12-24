@@ -12,7 +12,7 @@ only); the portable packaging rules still describe future work. See the [decisio
 - Workspace / solution: `WorldDomination.Ultima`.
 - Each game is a port with its own namespace root: `WorldDomination.Ultima.One`, later `.Two`, `.Three`, ...
 - When a second consumer needs shared code (engine, rendering, asset readers, launcher contracts), it belongs in `WorldDomination.Ultima.Shared`. Game assemblies may depend on Shared; **Shared never depends on a game**; games never depend on each other.
-- The launcher (`WorldDomination.Ultima.Launcher`) lists games from a plain `GameCatalog` and starts each game as a separate exe ([U1-10](decisions.md#decisions-for-m2-and-m3)). It has no game assembly reference and there is no `IGame` contract.
+- The launcher (`WorldDomination.Ultima.Launcher`) lists games from a plain `GameCatalog` and starts each game as a separate exe ([U1-10](decisions/launcher.md)). It has no game assembly reference and there is no `IGame` contract.
 
 ## 2. Folder structure
 
@@ -36,7 +36,7 @@ src\
     DomainTests\       WorldDomination.Ultima.Launcher.DomainTests.csproj
 ```
 
-The launcher never references a game assembly. Where it must share one fact with a game (the `settings.json` path and schema, the slot storage and character editor of [U1-18](decisions.md#decisions-for-m2-and-m3), and the `PLAYER` editor and writer of [U2-L1](decisions.md)), it compiles that
+The launcher never references a game assembly. Where it must share one fact with a game (the `settings.json` path and schema, the slot storage and character editor of [U1-18](decisions/launcher.md), and the `PLAYER` editor and writer of [U2-L1](decisions.md)), it compiles that
 game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see [game files](game-files.md#game-settings-settingsjson).
 
 - Application is the host and the exe (its name is stable); Domain is the portable core and does not reference Application or
@@ -135,7 +135,7 @@ if (problem is not null)
 - Every test body has `// Arrange.`, `// Act.` and `// Assert.` comments marking the three sections.
 - Assert with **Shouldly** (`actual.ShouldBe(expected)`, `Should.Throw<T>(...)`), not `Xunit.Assert`. Use `Record.Exception` when the Act step must capture an exception.
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.
-- Tests must **not** need the copyrighted original game files. EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)), so tests use those values directly. For the `.BIN` data files, use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
+- Tests must **not** need the copyrighted original game files. EXE text and data are ported into source ([U1-16](decisions/epics.md#rules-for-every-epic)), so tests use those values directly. For the `.BIN` data files, use tiny synthetic fixtures; anything needing real assets is tagged `[Trait("Category","RequiresAssets")]` and skipped when absent.
 - Domain line coverage is measured with `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output)
   and gated locally before landing; see [final checks](workflow.md#final-checks) for the threshold
   and packaging check.
@@ -150,7 +150,7 @@ if (problem is not null)
   reflection bindings.
 - Games and the launcher are separate exes published into one folder; by default the launcher finds a game's exe beside itself (the player can choose another in its settings). Any game can be dropped from the folder later.
 - The project is GPL-3.0, so every published app ships `LICENSE` and `NOTICE` as loose files beside its exe. Each app project copies them on publish, outside the single-file bundle, and the publish scripts check for them.
-- **Original game assets are never committed or bundled** (copyright). Users supply their own game files; the `.BIN` data is read from them, while EXE text and data are ported into source ([U1-16](decisions.md#ultima-i-mvp-decision-register)); the launcher configures the location per game (see `docs\game-files.md`). The launcher's banner art (`src/WorldDomination.Ultima.Launcher/Application/Media/<Game>`) is the one exception: it is the game's Steam Library artwork, which the owner chose to commit and bundle (2026-11-28), credited in `NOTICE` as not GPL-licensed ([launcher](enhancements.md#launcher-finding-games)).
+- **Original game assets are never committed or bundled** (copyright). Users supply their own game files; the `.BIN` data is read from them, while EXE text and data are ported into source ([U1-16](decisions/epics.md#rules-for-every-epic)); the launcher configures the location per game (see `docs\game-files.md`). The launcher's banner art (`src/WorldDomination.Ultima.Launcher/Application/Media/<Game>`) is the one exception: it is the game's Steam Library artwork, which the owner chose to commit and bundle (2026-11-28), credited in `NOTICE` as not GPL-licensed ([launcher](enhancements.md#launcher-finding-games)).
 
 ## 7. Process
 
