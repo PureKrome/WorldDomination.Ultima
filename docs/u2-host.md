@@ -63,7 +63,7 @@ Policy (a recorded difference from the original, which freezes for the length of
 
 - Sounds play in the **background**; the game is not frozen.
 - Each sound plays to its end before the next starts.
-- The sounds of one action always play whole: they are one entry of the queue (accepted, [U2-G8](decisions.md)).
+- The sounds of one action always play whole: they are one entry of the queue (proposed, [U2-G8](decisions.md)).
 - At most **2 entries wait** behind the playing one; when the queue is full the oldest waiting entry is dropped.
 - Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`), which makes every routine silent.
 
@@ -75,8 +75,8 @@ Policy (a recorded difference from the original, which freezes for the length of
 - `SpeakerSoundPlayer` renders the `SpeakerTimeline`s of one action into one queue entry and tops the device up with 10 ms chunks (40 ms ahead, silence included).
 - `MonoGameSpeakerDevice` is one running `DynamicSoundEffectInstance`. Without audio hardware the game is silent and goes on. `UltimaTwoGame` creates it at load (about 0.9 s on the test machine) and feeds it on every update.
 
-**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane and the idle loop sound too. The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) are not wired ([sound](exe/ULTIMAII-sound.md#call-sites)). Ctrl+S stops new sounds only: a sound already queued plays to its end.
-Accepted in [U2-G8](decisions.md): the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
+**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane, the idle loop and space flight are still silent. Ctrl+S stops new sounds only: a sound already queued plays to its end.
+Proposed in [U2-G8](decisions.md), and the owner may change them later: the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
 
@@ -84,7 +84,6 @@ Rejected alternatives, for the record: NAudio with WASAPI (a new package, Window
 
 - The four step commands, the space bar, `A`ttack, `F`ire and `T`ransact (with their direction key and, for `T`, the shop and pub questions), `E`nter, `L`aunch (the rocket, with the flight and touchdown screens, and the [plane](exe/ULTIMAII-space.md#the-plane-on-the-host)), `N`egate time, `M`agic (with its digit) and `C`ast work in the world, villages, towns and castles, with the command text window, the status panel and the texts of the monsters' turn ([exe/ULTIMAII-textwindow.md](exe/ULTIMAII-textwindow.md)). The twelve track B commands (`B`, `G`, `H`, `J`, `O`, `P`, `R`, `S`, `U`, `V`, `W`, `Y`; [exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md)) are on their keys on the maps 0-3; `Q`uit and save works on the world map of Earth on foot ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#quit-and-save-3dc7)) and the game goes on; `Z`tatus shows the status screen until a key ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#status-screen-4568)). In a tower or dungeon the arrows move and turn, space passes, every letter works and the first-person view is drawn; `D`, `I`, `K` and `X` work on the maps 0-3 too ([exe/ULTIMAII-dungeon-engine.md](exe/ULTIMAII-dungeon-engine.md#level-changes-i-and-x)). The sounds play; the flashes and the space flight's sounds are later host work (U2-G).
 - Row 24 stays empty. The death text ` IS DEAD!` is printed as the original does (`0c82`-`0c8c`): from column 0, row 23, three CRs scroll the text window, then the name and the text on row 23, then a CR scrolls once more, so it ends on row 22 (D20).
-- Release packaging (`publish_game.ps1`, `release.yml`) does not yet include the Ultima II exe.
 
 ## Checked by tests (asset-free) and checked by eye
 
@@ -108,3 +107,31 @@ Keys: Esc skips the intro; D, P, C at the title; arrows move; F1 settings; Ctrl+
 The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`.
 
 **Unverified:** the Linux and macOS save and settings paths follow .NET and the settings rule but have not been run on those systems.
+
+## Published exe (#259)
+
+```powershell
+./scripts/publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory .\work\ultima-two
+```
+
+The folder holds `WorldDomination.Ultima.Two.Application.exe` (self-contained single file, no game assets) with `LICENSE` and `NOTICE`. `linux-x64`, `osx-arm64` and `osx-x64` publish
+`WorldDomination.Ultima.Two.Application`. The [Release workflow](pr-automation.md#release-workflow) publishes all four. A launcher starts it with the game folder as an argument:
+
+```text
+WorldDomination.Ultima.Two.Application.exe --game-dir "<Ultima II folder>" [--save-dir "<save folder>"]
+WorldDomination.Ultima.Two.Application.exe --check --game-dir "<Ultima II folder>" [--save-dir "<save folder>"]
+```
+
+- The folder is the value of `--game-dir`; a bare path is a bad argument. Do not end a quoted Windows path with `\`, which would escape the closing quote. A relative path is taken from the working directory.
+- The game folder is only read. Saves go where [the host policies](#host-policies) say, never into the game folder.
+- `--check` opens no window and prints one JSON object ([game-files.md](game-files.md)). Redirect or pipe its output to read it: the exe is a Windows GUI program, so a shell does not wait for it by itself.
+- `--check` does not judge `--save-dir`: a save folder inside the game folder still reports ready, and a normal start then refuses it.
+
+| Exit code | Normal start | `--check` |
+|---|---|---|
+| 0 | The window was closed after a normal run | Ready |
+| 1 | The window showed why the game cannot start (missing or unreadable files, or a save folder inside the game folder) and was closed; or a file error printed to stderr | Not ready, or a file error |
+| 2 | Bad arguments (message and usage on stderr) | Bad arguments |
+
+Any other code is a crash. A single-file publish extracts SDL2 and OpenAL outside the exe's folder, so the host loads them itself before MonoGame starts (`NativeLibraries`); without that the published exe cannot open its window.
+Checked on Windows: the published `win-x64` exe opens its window and `--check` answers. The other three runtimes are checked by the publish script for file set and header only.

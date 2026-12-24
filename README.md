@@ -25,7 +25,7 @@ it a great home for games that deserve to outlive the hardware they were written
 |---|---|
 | Ultima I: The First Age of Darkness | Playable, in progress |
 | Ultima I Multiplayer | Planned |
-| Ultima II: The Revenge of the Enchantress | Playable from source, in progress |
+| Ultima II: The Revenge of the Enchantress | Planned |
 | Ultima III: Exodus | Planned |
 | Ultima IV: Quest of the Avatar | Planned |
 
@@ -58,7 +58,6 @@ install and read its data files from there, but never change it.
 |---|---|
 | **Launcher** ([src/WorldDomination.Ultima.Launcher](src/WorldDomination.Ultima.Launcher/)) | An Avalonia app that finds your installed games, shows which can start, and launches them |
 | **Ultima I** ([src/WorldDomination.Ultima.One](src/WorldDomination.Ultima.One/)) | The Ultima I port: a platform-neutral `Domain` with the game rules, an `Application` host for display, input and timing, and `DomainTests` |
-| **Ultima II** ([src/WorldDomination.Ultima.Two](src/WorldDomination.Ultima.Two/)) | The Ultima II port: the same `Domain`, `Presentation` and `Application` split, with its tests. [Host notes](docs/u2-host.md) |
 | **Docs** ([docs/](docs/)) | Reverse-engineering notes, file formats, decisions and the roadmap |
 | **Tools** ([tools/](tools/README.md)) | Small C# utilities for inspecting the original EXEs, assets and save files |
 
@@ -93,7 +92,7 @@ dotnet test
 dotnet run --project .\src\WorldDomination.Ultima.Launcher\Application
 ```
 
-To run and play Ultima I, see [Playing the Ultima I port](docs/playing-ultima-1.md). Ultima II is not in the releases yet; to run it from source, see [Running it](docs/u2-host.md#running-it).
+To run and play Ultima I, see [Playing the Ultima I port](docs/playing-ultima-1.md).
 
 ### Publish your own builds
 
@@ -102,6 +101,9 @@ These scripts (PowerShell 7) build the same single-file executables as the Relea
 ```powershell
 # Ultima I: -Runtime win-x64, linux-x64, osx-arm64 or osx-x64
 .\scripts\publish_game.ps1 -Runtime win-x64 -OutputDirectory .\work\publish
+
+# Ultima II: the same runtimes (docs/u2-host.md)
+.\scripts\publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory .\work\ultima-two
 
 # The launcher (Windows only)
 .\scripts\publish_launcher_win_x64.ps1 -OutputDirectory .\work\launcher

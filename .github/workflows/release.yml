@@ -50,6 +50,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-win-x64')
+      - name: Publish Ultima II win-x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-win-x64')
       - name: Publish launcher win-x64
         if: runner.os == 'Windows'
         shell: pwsh
@@ -58,15 +62,27 @@ jobs:
         if: runner.os == 'Linux'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-linux-x64')
+      - name: Publish Ultima II linux-x64
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Game Two -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-linux-x64')
       - name: Publish game osx-arm64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-osx-arm64')
+      - name: Publish Ultima II osx-arm64 (ad-hoc signed)
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Game Two -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-osx-arm64')
       - name: Publish game osx-x64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-osx-x64')
-      # Each folder holds the single file, LICENSE, NOTICE and (game) ultima1.options.json; the scripts
+      - name: Publish Ultima II osx-x64 (ad-hoc signed)
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./scripts/publish_game.ps1 -Game Two -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-osx-x64')
+      # Each folder holds the single file, LICENSE, NOTICE and (Ultima I) ultima1.options.json; the scripts
       # fail on anything else. Artifacts are zips, so Unix users restore the execute bit with chmod +x.
       - name: Upload game win-x64
         if: runner.os == 'Windows'
@@ -74,6 +90,14 @@ jobs:
         with:
           name: ultima-one-win-x64
           path: ${{ runner.temp }}/game-win-x64/*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload Ultima II win-x64
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-two-win-x64
+          path: ${{ runner.temp }}/ultima-two-win-x64/*
           if-no-files-found: error
           retention-days: 3
       - name: Upload launcher win-x64
@@ -92,6 +116,14 @@ jobs:
           path: ${{ runner.temp }}/game-linux-x64/*
           if-no-files-found: error
           retention-days: 3
+      - name: Upload Ultima II linux-x64
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-two-linux-x64
+          path: ${{ runner.temp }}/ultima-two-linux-x64/*
+          if-no-files-found: error
+          retention-days: 3
       - name: Upload game osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -100,12 +132,28 @@ jobs:
           path: ${{ runner.temp }}/game-osx-arm64/*
           if-no-files-found: error
           retention-days: 3
+      - name: Upload Ultima II osx-arm64
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-two-osx-arm64
+          path: ${{ runner.temp }}/ultima-two-osx-arm64/*
+          if-no-files-found: error
+          retention-days: 3
       - name: Upload game osx-x64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
           name: ultima-one-osx-x64
           path: ${{ runner.temp }}/game-osx-x64/*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload Ultima II osx-x64
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-two-osx-x64
+          path: ${{ runner.temp }}/ultima-two-osx-x64/*
           if-no-files-found: error
           retention-days: 3
 
@@ -131,9 +179,11 @@ jobs:
           cd dist
           for dir in */; do
             name="${dir%/}"
-            if [ -f "$name/WorldDomination.Ultima.One.Application" ]; then
-              chmod +x "$name/WorldDomination.Ultima.One.Application"
-            fi
+            for exe in WorldDomination.Ultima.One.Application WorldDomination.Ultima.Two.Application; do
+              if [ -f "$name/$exe" ]; then
+                chmod +x "$name/$exe"
+              fi
+            done
             (cd "$name" && zip -q -r -X "../$name.zip" .)
           done
           ls -l *.zip
