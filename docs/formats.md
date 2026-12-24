@@ -267,6 +267,30 @@ not listed above are not referenced by the code (see the state doc); the port mu
 the third food byte's role, the era-gate entry test, and every byte listed as never referenced
 ([blockers](exe/ULTIMAII-state.md#blockers)).
 
+### Sidecar (`PLAYER.json`, port only)
+
+Not a DOS file. It sits beside `PLAYER` in the save folder and holds what the 0x180-byte file has no room for (decision U2-H1, [u2-host.md](u2-host.md#sidecar-playerjson-u2-h1-266)). `PLAYER` stays byte-identical to the original's layout.
+UTF-8 JSON, one object; every section but `schemaVersion` and `identity` is left out while empty:
+
+```json
+{
+  "schemaVersion": 1,
+  "identity": { "name": "AVATAR" },
+  "knownPeriods": [true, false, false, true, false],
+  "worldCells": { "0": "<1024 hex digits>" },
+  "mapCells": [ { "map": 7, "level": 0, "cells": "<64 hex digits>" } ],
+  "conversations": [ { "person": "GUARD", "text": "HALT!" } ]
+}
+```
+
+- `identity.name` is the `PLAYER` name (`0x00`, up to 12 characters). Ultima II has no seed word, so the name alone is the identity. A valid file for another name is ignored when read and replaced by the next save, so a new character or a changed name starts empty. A blank `PLAYER` (no name) has the empty name, so it also starts empty.
+- `knownPeriods`: five booleans for the eras 0 to 4.
+- `worldCells`: per era (the key, "0" to "4") the 64 x 64 world cells seen, one bit per cell, bit `y * 64 + x` (least significant bit first within each byte, lower-case hex, 512 bytes).
+- `mapCells`: per tower or dungeon map number (0 to 255) and level (0 to 15), the 16 x 16 cells seen, bit `y * 16 + x`, 32 bytes of hex. A map and level appears once.
+- `conversations`, oldest first: the person and the text. The pair is the identity (U2-P5), so each appears once.
+- Any other top-level property is an unknown section and is written back unchanged.
+- Written after `PLAYER` on every `PLAYER` save, to a temporary file renamed over the old one ([U2-G11](decisions/u2.md)). A missing file loads empty. A file that is not this shape (invalid JSON, a known section of the wrong shape, a value out of range, a repeated map and level, a `schemaVersion` other than 1, over 16 MiB, or one that cannot be opened) is **never overwritten**: the game runs with an empty sidecar in memory, nothing of it is saved and `PLAYER` saves normally. The launcher's character editor does not touch it.
+
 ### Editable fields: Ultima II (port only)
 
 The launcher's "Edit character..." on the Ultima II row ([U2-L1](decisions.md)) may change only these parts of the record ([PlayerFields](../src/WorldDomination.Ultima.Two/Domain/Saves/PlayerFields.cs), [PlayerEditor](../src/WorldDomination.Ultima.Two/Domain/Saves/PlayerEditor.cs)). Values are decimal; a BCD field is written as the digits it spells. Out-of-range values are refused, never clamped. Each bound was traced in the local Ghidra export of `ULTIMAII.EXE` (`analysis/ultima2/ghidra-out/`, 2026-12-24); addresses are `1000:xxxx`. The original has no cap below the BCD limit: gold, experience and counts are added with `ADC`/`DAA` and the carry out of the top byte is dropped (`2dc2-2dd3`, `2def-2e00`, `3732-3740`), so 99 and 9999 are the largest values it can store and print.
