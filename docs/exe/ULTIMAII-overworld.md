@@ -40,7 +40,7 @@ the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.
 - **Drawing, sound and delays.** The tile bitmaps, the CGA output, the footstep and gate sounds (`5ec7`, `5ef2`, `5fa6`; the speaker timelines are in [ULTIMAII-sound.md](ULTIMAII-sound.md)) and the delay loops are the host's.
   The port reports them as `StepEffects`, and the texts the commands print as `StepOutcome`/`EnterOutcome`.
 - **Screen skip flags.** `5ab1` marks cells that did not change since the last frame with bit 7 so they are not redrawn; `2423` masks it
-  (`and 0x7f`) and the ship rule accepts 0 and `0x80`, so it is only a cache. The port does not model it. One consequence is kept in mind: the
+  (`and 0x7f`) and the ship rule accepts 0 and `0x80`, so it is only a cache. `RefreshView` does not model it; `MapViewCells` does, for the drawing ([idle loop](ULTIMAII-idle.md)). One consequence is kept in mind: the
   `E` command shifts `[14]` right without masking, so the flag would change the result if the terrain value equalled the avatar tile (the previous
   frame's value at the player cell); nothing in the evidence makes that happen.
 - **Planets (`G` family) screens.** The file naming and the `[49]` = `[6d]` rule are ported; the orbit screens `6b3d`/`7289` are U2-F.

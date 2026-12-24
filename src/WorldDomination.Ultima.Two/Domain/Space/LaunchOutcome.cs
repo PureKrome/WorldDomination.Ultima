@@ -6,8 +6,8 @@ public enum LaunchOutcome
     /// <summary>The player is in neither a rocket nor a plane: <c>LAUNCH WHAT?</c>.</summary>
     NotAVehicle,
 
-    /// <summary>The player is in the plane; that flight is a separate part of the command and not ported yet (ledger row <c>cmd_L_launch</c>).</summary>
-    PlaneNotPorted,
+    /// <summary>The player is in the plane (<c>38b7</c>); <see cref="PlaneFlight.Launch"/> runs that half of the command.</summary>
+    InPlane,
 
     /// <summary>The rocket has no fuel: <c>SHIP INCAPABLE OF LAUNCH!</c>.</summary>
     NoFuel,

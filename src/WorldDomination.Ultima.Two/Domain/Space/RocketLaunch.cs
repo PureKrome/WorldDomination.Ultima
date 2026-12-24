@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Space;
 
 /// <summary>
 /// The rocket half of the <c>L</c> command (<c>38b0-3961</c>). Launching from the world map of Earth parks the rocket where it stood and saves the world before the flight
-/// (<c>393b-395a</c>); from any other place nothing is saved. The plane half (<c>39fa-3b8f</c>) is not ported. Evidence: docs/exe/ULTIMAII-space.md.
+/// (<c>393b-395a</c>); from any other place nothing is saved. The plane half (<c>39fa-3b8f</c>) is <see cref="PlaneFlight"/>. Evidence: docs/exe/ULTIMAII-space.md.
 /// </summary>
 public static class RocketLaunch
 {
@@ -19,7 +19,7 @@ public static class RocketLaunch
         ArgumentNullException.ThrowIfNull(random);
         if (state.AvatarTile == PlaneAvatar)
         {
-            return new LaunchResult(LaunchOutcome.PlaneNotPorted, string.Empty);
+            return new LaunchResult(LaunchOutcome.InPlane, string.Empty);
         }
 
         if (state.AvatarTile != RocketAvatar)

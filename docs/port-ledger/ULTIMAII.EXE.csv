@@ -42,7 +42,7 @@ address,size,name,status,port,note
 1000:0711,16,delay_loop,ported,GameSpeed.DelayRounds,"Iteration count per index; the 28 instructions per count are costed in BootTiming (D13, cycles=500)"
 1000:0764,223,load_player_screen,partial,"BootSession.Step; OverworldState.TryStart","BootSession.Step: P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC forever; the port returns to the title on a key, bugs row 12), speed reset/rebuild. OverworldState.TryStart: the world start at 0807-086c (map and monster load, avatar from the class, timers cleared, saved position, parked-rocket stamp, first view; U2-D, #193). Not ported: the game loop start (0808) beyond that"
 1000:07db,11,blk_07db,unreviewed,,
-1000:0887,180,blk_0887,partial,GameSession.Wait,"Idle loop of the prompt: poll, timeout and PASS ported (estimated length, D31); tile animation (4ae6, 4af1) not ported"
+1000:0887,180,blk_0887,partial,OverworldIdleLoop; GameSession.Wait,"Idle loop of the prompt: polls, 64 redraw passes, rotation and time-out are OverworldIdleLoop (U2-D3, #228), not wired yet; the host still waits the fixed time of D31 (docs/exe/ULTIMAII-idle.md)"
 1000:08b1,23,blk_08b1,ported,GameSession.StartCommandLine,Sleeping turn: the Z characters and their wait (D31)
 1000:090c,42,blk_090c,ported,OverworldState.ConsumePassFood,Food cost of the space bar and the idle pass
 1000:094d,2,blk_094d,ported,GameSession.PassWithFood,Jump to the food cost
@@ -316,28 +316,28 @@ address,size,name,status,port,note
 1000:3823,10,FUN_1000_3823,ported,DungeonLevels,Level minus 1; below 0 leaves
 1000:3838,12,blk_3838,ported,DungeonLevels,TO LEVEL digits
 1000:3844,108,FUN_1000_3844,ported,StepRules.TryReturnToWorld,Leave the tower or dungeon
-1000:38b0,21,cmd_L_launch,partial,RocketLaunch.Launch,"The rocket half (38b0-3961) and the landing walk (3961-39f7, LandingWalk) are ported. The plane half (39fa-3b8f) is not ported yet (#227). The rocket half is on key L (GameSession.Space)."
-1000:38cf,3,blk_38cf,unreviewed,,
-1000:38e4,13,blk_38e4,unreviewed,,
-1000:3920,3,blk_3920,unreviewed,,
-1000:393b,73,blk_393b,unreviewed,,
-1000:3994,102,blk_3994,unreviewed,,
-1000:39fa,3,print_inline_text,unreviewed,,
-1000:3a0b,24,blk_3a0b,unreviewed,,
-1000:3a42,3,blk_3a42,unreviewed,,
-1000:3a5a,63,blk_3a5a,unreviewed,,
-1000:3a9b,63,FUN_1000_3a9b,unreviewed,,
-1000:3adb,13,FUN_1000_3adb,unreviewed,,
-1000:3af4,2,blk_3af4,unreviewed,,
-1000:3af6,13,FUN_1000_3af6,unreviewed,,
-1000:3b0f,2,blk_3b0f,unreviewed,,
-1000:3b11,13,FUN_1000_3b11,unreviewed,,
-1000:3b29,3,blk_3b29,unreviewed,,
-1000:3b2c,13,FUN_1000_3b2c,unreviewed,,
-1000:3b44,3,blk_3b44,unreviewed,,
-1000:3b47,26,FUN_1000_3b47,unreviewed,,
-1000:3b69,8,blk_3b69,unreviewed,,
-1000:3b8f,3,blk_3b8f,unreviewed,,
+1000:38b0,21,cmd_L_launch,partial,"RocketLaunch.Launch, PlaneFlight.Launch","Both halves are ported: the rocket (38b0-3961) with the landing walk (3961-39f7) and the plane (39fa-3b8f). The rocket is on key L (GameSession.Space); the plane is not on its key yet (wiring in docs/exe/ULTIMAII-space.md)."
+1000:38cf,3,blk_38cf,ported,RocketLaunch.Launch,"LAUNCH WHAT? ends through 0a33"
+1000:38e4,13,blk_38e4,ported,RocketLaunch.Launch,"Fuel test [e5]"
+1000:3920,3,blk_3920,ported,RocketLaunch.Launch,"No fuel ends through 0a33"
+1000:393b,73,blk_393b,ported,"RocketLaunch.Launch, LandingWalk.Begin","Parks the rocket and saves the world on Earth; the flight; then the destination map from (0 0)"
+1000:3994,102,blk_3994,ported,"LandingWalk.Tick, LandingWalk.Touchdown","The drift until a key and the tile 8 test (bit 7 dropped)"
+1000:39fa,3,cmd_L_plane,ported,PlaneFlight.Launch,"LAUNCH--PLANE"
+1000:3a0b,24,blk_3a0b,ported,PlaneFlight.Launch,"The BRASS BUTTON test [e1] and the heading north"
+1000:3a42,3,blk_3a42,ported,PlaneFlight.Launch,"No button: a null flight; the host ends through 0a30"
+1000:3a5a,63,blk_3a5a,ported,PlaneFlight.Step,"One round: the key dispatch. The sound 5ec7 and the wait and the key read are the host's (PlaneFlightTiming)"
+1000:3a9b,63,plane_move,ported,PlaneFlight.Step,"Move one cell and wrap; inside a map x = 0 or y = 0 leaves (StepRules.TryReturnToWorld)"
+1000:3adb,13,plane_north,ported,PlaneFlight.Step,"NORTH"
+1000:3af4,2,blk_3af4,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3af6,13,plane_south,ported,PlaneFlight.Step,"SOUTH"
+1000:3b0f,2,blk_3b0f,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b11,13,plane_east,ported,PlaneFlight.Step,"EAST"
+1000:3b29,3,blk_3b29,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b2c,13,plane_west,ported,PlaneFlight.Step,"WEST"
+1000:3b44,3,blk_3b44,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b47,26,plane_land,ported,PlaneFlight.Step,"L: lands when the whole tile byte is 8"
+1000:3b69,8,blk_3b69,ported,PlaneFlight.Step,"Landed: ends through 0a33"
+1000:3b8f,3,blk_3b8f,ported,PlaneFlight.Step,"LAND--NOT HERE!!!!!: jump to 3a9b"
 1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac) on every map, no map test; the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
@@ -434,9 +434,9 @@ address,size,name,status,port,note
 1000:4a3e,54,cga_graphics_mode,ported,"BootSession.Mode; CgaColors.Palette1; CgaVideo.Clear","Mode 4 with background 0 and palette 1 (4a46-4a54) is CgaColors.Palette1 and a cleared CgaVideo; the tile-buffer fill at 4a5e-4a71 is screen caching and is not modelled (OverworldState.RefreshView). U2-I (#211)"
 1000:4a74,57,draw_tile,ported,"CgaVideo.DrawTile; TileSet","Copies a 16 x 16 tile (04 10 header, 16 rows of 4 bytes) to the CGA row addresses of CS:48dc; pixel x is a multiple of 4. U2-I (#211)"
 1000:4aad,57,draw_map_view,ported,GameSession.DrawView,"20 x 10 tiles from the view cells; value 0x80 or more is skipped; bitmap number = value >> 1 (4ac7). U2-I (#211)"
-1000:4ae6,11,animate_tile_0,todo,,"Rotates tile 0 (water) by one row via 4afc; called 4 times with 4af1 once at 0887-0893 and 08ea-08f6, in the overworld idle loop around delay_loop 0711 and the get_key poll 08c8-08d4; not ported: the idle loop is (row 0887), the tile animation is not yet (docs/exe/ULTIMAII-textwindow.md)"
-1000:4af1,11,animate_tile_23,todo,,"Rotates tile 23 via 4afc; not ported, see 4ae6"
-1000:4afc,42,rotate_tile_rows,todo,,"Rotates the 16 rows of a tile bitmap up by one; not ported, see 4ae6"
+1000:4ae6,11,animate_tile_0,ported,TileAnimation.Rotate,Rotates tile 0 (water) up one row via 4afc; four calls per rotation at 0887-0890 and 08ea-08f3. Host wiring open (docs/exe/ULTIMAII-idle.md)
+1000:4af1,11,animate_tile_23,ported,TileAnimation.Rotate,Rotates tile 23 (force field) up one row via 4afc; one call per rotation at 0893 and 08f6
+1000:4afc,42,rotate_tile_rows,ported,TileAnimation; MapViewDrawer.Draw,Rotates the 16 rows of a bitmap up by one; the port keeps the row count and draws the bitmap rotated
 1000:4b26,15,FUN_1000_4b26,host,,Screen effect around the flash
 1000:4b35,25,FUN_1000_4b35,unreviewed,,
 1000:4b4e,15,clear_cga_screen,ported,CgaVideo.ClearPlayfield,"0x1900 bytes of each bank (rows 0-159); the full-screen clear stays CgaVideo.Clear."
@@ -501,7 +501,7 @@ address,size,name,status,port,note
 1000:5a64,2,hang_forever,ported,BootPhase.NotABlank,"The original hangs here; always fixed: the message, then the title on a key, never a write (bugs row 12, U2-01)"
 1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
 1000:5a9d,4,blk_5a9d,ported,CharacterGeneration.Step,"POP AX and JMP 5498: a refused stat restarts the form"
-1000:5ab1,469,FUN_1000_5ab1,partial,OverworldState.RefreshView,The 20 x 10 view values and the five cells [14]-[18] (wrap path and the outside-cell path). The pixel drawing and the bit-7 skip flags (screen cache) are not modelled.
+1000:5ab1,469,FUN_1000_5ab1,ported,OverworldState.RefreshView; MapViewCells.Redraw,"RefreshView: the 20 x 10 view values and the five cells [14]-[18] (wrap path and the outside-cell path). MapViewCells: the cells it draws or skips ([372], bit 7, [54e]); not wired yet (docs/exe/ULTIMAII-idle.md)"
 1000:5c95,29,beep,ported,SpeakerRoutines.Beep,"Divisor 0x500 for 0x4000 length passes after the [54d] test. Model only: the timeline is the Domain's, the audio is the host's (SpeakerSampleRenderer, SpeakerSoundPlayer), not called from GameSession yet. See docs/exe/ULTIMAII-sound.md."
 1000:5cb2,32,speaker_start,ported,SpeakerRoutines (private Start),"PIT mode 3, the divisor, the port 61h save and the gate on, 16 instructions (model; the 61h save is assumed to hold the speaker off)."
 1000:5cd2,18,speaker_set_divisor,ported,SpeakerRoutines (private SetDivisor),New divisor then the length loop: 3 + 2 x ([58c] + 1) instructions per count (model).
@@ -601,4 +601,3 @@ address,size,name,status,port,note
 1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:73cf,60,blk_73cf,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 18ac:0000,32,entry_stub,unreviewed,,
-
