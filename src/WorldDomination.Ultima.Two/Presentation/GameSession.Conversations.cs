@@ -51,6 +51,7 @@ public sealed partial class GameSession
         }
         else
         {
+            _logLines = [];
             _overlay = MapOverlay.None;
             _keys.Clear();
         }
