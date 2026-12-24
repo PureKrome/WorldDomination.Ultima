@@ -114,12 +114,22 @@ Twelve handlers are decoded and ported in `Two.Domain/Commands` (one file per co
 
 The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are overwritten by the loop. Only map rows 0-35 fit the screen ([difference D32](../bugs_and_differences.md), `HelmMap`).
 
+### Quit and save (`3dc7`)
+
+`QuitSaveCommand`, on key `Q`. After `QUIT OR SAVE GAME.` it tests, in this order: `[4a]` not 0 (`3ddd`) prints `ONLY OUTDOORS!`; `[6d]` not 0 (`3dfa`) prints `ONLY ON EARTH!`; `[13]` below `0x78` (`3e17`) prints `ONLY ON FOOT!`. Each refusal ends through `0a30`. Otherwise it prints `ONE MOMENT PLEASE!`, calls `22fd` (map, monsters and `PLAYER`, with the position in `[5a]`/`[5b]`) and ends through `0a33`: the game does not quit. The main loop stored the key in `[5d]` (`0936`), so the saved record holds `Q` there.
+
+The port writes only into the save folder (`SaveOverlayStore`; D19). A file that cannot be written shows the host's fault screen.
+
 ### Handling of the original's quirks
 
 - **Reads outside the map** (`50b3` with x or y above 63): refused, `CommandEnd.OutsideMap` (D16). **Tower and dungeon maps** (`[4a]` 4 and 5): `U`, `G` and `S` read the map buffer, whose content on those maps belongs to the dungeon engine, so they throw `ArgumentOutOfRangeException` for them, as `PlayerAttack` does.
 - **Counts that wrap**: found, stolen or given weapon, armour and food counts add 1 with `CLC; ADC; DAA`, so 99 wraps to 00 in the original; the port stops at 99 (bugs row 20, owner port decision, no faithful option).
 - **`S` hostility slot** (`3f91` calls `113a`): `113a` flags `[20]` as hostile, and in `S` `[20]` is what the direction poll `2362` left in it, the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes it as a host input (`pollCountHigh`, default 0) and writes the flag only inside the 0x100-byte monster block (array 5 plus the byte, so arrays 5 to 7); a higher value would write other program variables and is refused (D30). `A)ttack` is not affected (it flags the real slot).
 - **Weights**: `R` and `W` compare `digit * 8` with agility or strength as plain bytes (the stat is BCD), like the attack's agility test (combat note).
+
+## Unverified (quit and save)
+
+- The saved files were not compared with a save made by the original in DOSBox (state note, blocker 1: the only real save is one early-game snapshot). The `QUIT OR SAVE GAME.` and `ONE MOMENT PLEASE!` lines were seen in the owner's recording.
 
 ## Unverified (track B)
 

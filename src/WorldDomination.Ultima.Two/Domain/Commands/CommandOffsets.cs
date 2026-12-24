@@ -15,6 +15,9 @@ internal static class CommandOffsets
     /// <summary>Food hundreds (<c>[53]</c>).</summary>
     public const int FoodHundreds = 0x1d;
 
+    /// <summary>The last key the main loop read (<c>[5d]</c>).</summary>
+    public const int LastKey = 0x27;
+
     /// <summary>The gold high byte (<c>[58]</c>).</summary>
     public const int Gold = 0x22;
 
