@@ -118,6 +118,123 @@ public sealed class UltimaTwoCharacterEditMenuTests
         File.Exists(path + ".tmp").ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("PLAYER.bak")]
+    [InlineData("PLAYER.tmp")]
+    public void Save_LinkPlantedBesideThePlayerFile_DoesNotWriteThroughIt(string linkName)
+    {
+        // Arrange: a second name for a file of the "install", where the save writes.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        string path = Path.Combine(saves, "PLAYER");
+        string installed = temp.Combine("install", "PLAYER");
+        byte[] shipped = File384("SHIPPED");
+        byte[] original = File384();
+        File.WriteAllBytes(installed, shipped);
+        File.WriteAllBytes(path, original);
+        MakeSecondName(Path.Combine(saves, linkName), installed);
+        var loaded = menu.Load(out _)!;
+
+        // Act.
+        var result = menu.Save(loaded, "AVATAR", new Dictionary<string, int> { ["gold"] = 1234 });
+
+        // Assert.
+        result.ShouldBeOfType<PlayerEditResult.Applied>();
+        File.ReadAllBytes(installed).ShouldBe(shipped);
+        File.ReadAllBytes(path)[0x22].ShouldBe((byte)0x12);
+        File.ReadAllBytes(path + ".bak").ShouldBe(original);
+    }
+
+    [Fact]
+    public void Save_UntouchedNameEndingInASpace_IsKept()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        string path = Path.Combine(saves, "PLAYER");
+        File.WriteAllBytes(path, File384("BOB "));
+        var loaded = menu.Load(out _)!;
+
+        // Act.
+        var result = menu.Save(loaded, loaded.Name, new Dictionary<string, int> { ["gold"] = 1 });
+
+        // Assert.
+        result.ShouldBeOfType<PlayerEditResult.Applied>();
+        PlayerEditor.ReadName(File.ReadAllBytes(path)).ShouldBe("BOB ");
+    }
+
+    [Fact]
+    public void Save_UntouchedZeroHitPointsAndFood_StayZero()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        string path = Path.Combine(saves, "PLAYER");
+        File.WriteAllBytes(path, File384());
+        var loaded = menu.Load(out _)!;
+
+        // Act.
+        var result = menu.Save(loaded, "AVATAR", new Dictionary<string, int> { ["gold"] = 1 });
+
+        // Assert.
+        result.ShouldBeOfType<PlayerEditResult.Applied>();
+        byte[] written = File.ReadAllBytes(path);
+        written[0x1b..0x20].ShouldAllBe(b => b == 0);
+    }
+
+    [Fact]
+    public void Save_SameNameRetypedInLowerCase_WritesNothing()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        string path = Path.Combine(saves, "PLAYER");
+        File.WriteAllBytes(path, File384());
+        var loaded = menu.Load(out _)!;
+
+        // Act.
+        var result = menu.Save(loaded, "avatar", loaded.Values);
+
+        // Assert.
+        result.ShouldBeOfType<PlayerEditResult.Applied>();
+        File.Exists(path + ".bak").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Save_PlayerFileGone_Fails()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        string path = Path.Combine(saves, "PLAYER");
+        File.WriteAllBytes(path, File384());
+        var loaded = menu.Load(out _)!;
+        File.Delete(path);
+
+        // Act.
+        var result = menu.Save(loaded, "AVATAR", new Dictionary<string, int> { ["gold"] = 1 });
+
+        // Assert.
+        result.ShouldBeOfType<PlayerEditResult.Failed>().Reason.ShouldContain("gone");
+        File.Exists(path).ShouldBeFalse();
+    }
+
+    // A hard link on Windows, a symbolic link elsewhere: neither needs a special right, and a write in place through either changes the target.
+    private static void MakeSecondName(string name, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.CreateSymbolicLink(name, target);
+            return;
+        }
+
+        using var process = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/H", name, target]) { RedirectStandardOutput = true })!;
+        process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        process.ExitCode.ShouldBe(0);
+    }
+
     [Fact]
     public void Save_NothingChanged_WritesNothing()
     {

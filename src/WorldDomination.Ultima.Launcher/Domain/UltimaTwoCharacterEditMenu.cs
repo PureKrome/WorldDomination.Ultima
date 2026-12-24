@@ -1,23 +1,20 @@
 using SaveDirectoryGuard = WorldDomination.Ultima.One.Domain.Saves.SaveDirectoryGuard;
+using WorldDomination.Ultima.Two.Domain.Launcher;
+using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
+using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Launcher.Domain;
-
-/// <summary>A character as read from <c>PLAYER</c>: its name, the value of every editable field by <see cref="PlayerField.Id"/>, and the exact record it was read from.</summary>
-/// <param name="Name">The character name as stored.</param>
-/// <param name="Values">The values.</param>
-/// <param name="Record">The record bytes read; a save is refused when the file no longer holds exactly these.</param>
-public sealed record PlayerSnapshot(string Name, IReadOnlyDictionary<string, int> Values, byte[] Record);
 
 /// <summary>
 /// The launcher's "Edit character" action for Ultima II, between game sessions. Ultima II keeps one character in one file, <c>PLAYER</c>, in the save folder the game's
 /// <c>--check</c> reported, so there is no slot to choose. A save re-reads the file and refuses when it changed since it was loaded (a running game saved), checks the
-/// values with <see cref="PlayerEditor"/>, keeps a <c>PLAYER.bak</c> of the old file and replaces <c>PLAYER</c> through a staged write. Only the 0x100-byte record is
-/// rewritten; the tail of the file stays (<see cref="PlayerRecord.WriteInto"/>). The original install is never written to.
+/// values with <see cref="PlayerEditor"/> and writes through the game's own <see cref="SaveFolderPlayerFile"/>, which keeps a <c>PLAYER.bak</c> of the old file and
+/// replaces both files whole, so a link standing at either name is not written through. Only the 0x100-byte record is rewritten; the tail of the file stays
+/// (<see cref="PlayerRecord.WriteInto"/>). The original install is never written to.
 /// </summary>
 public sealed class UltimaTwoCharacterEditMenu
 {
-    private const string FileName = "PLAYER";
     private readonly string _saveDirectory;
 
     private UltimaTwoCharacterEditMenu(string saveDirectory) => _saveDirectory = saveDirectory;
@@ -85,7 +82,8 @@ public sealed class UltimaTwoCharacterEditMenu
             }
         }
 
-        if (!string.Equals(name.Trim(), loaded.Name, StringComparison.Ordinal))
+        // Compared as typed: a stored name may end in a space, and an untouched one must stay so.
+        if (!string.Equals(name, loaded.Name, StringComparison.Ordinal))
         {
             edit = edit.WithName(name.Trim());
         }
@@ -96,7 +94,7 @@ public sealed class UltimaTwoCharacterEditMenu
         }
 
         var edited = PlayerEditor.Apply(loaded.Record, edit);
-        if (edited is not PlayerEditResult.Applied applied)
+        if (edited is not PlayerEditResult.Applied applied || applied.Record.AsSpan().SequenceEqual(loaded.Record))
         {
             return edited;
         }
@@ -119,19 +117,19 @@ public sealed class UltimaTwoCharacterEditMenu
             return new PlayerEditResult.Failed(problem ?? "The PLAYER file is gone.");
         }
 
-        byte[] existing = File.ReadAllBytes(path);
-        var current = new byte[PlayerRecord.RecordSize];
-        existing.AsSpan(0, Math.Min(existing.Length, current.Length)).CopyTo(current);
-        if (!current.AsSpan().SequenceEqual(loaded.Record))
+        var file = new SaveFolderPlayerFile(_saveDirectory);
+        if (file.Read() is not { } current)
+        {
+            return new PlayerEditResult.Failed("The PLAYER file could not be read.");
+        }
+
+        if (!current.ToBytes().AsSpan().SequenceEqual(loaded.Record))
         {
             return new PlayerEditResult.Failed("The PLAYER file changed since it was loaded (is the game running?). Close the window, close the game and open it again.");
         }
 
         PlayerRecord.TryRead(applied.Record, out var record);
-        string staged = path + ".tmp";
-        File.Copy(path, path + ".bak", overwrite: true);
-        File.WriteAllBytes(staged, record!.WriteInto(existing));
-        File.Move(staged, path, overwrite: true);
+        file.Write(record!);
         return applied;
     }
 
@@ -144,43 +142,32 @@ public sealed class UltimaTwoCharacterEditMenu
             return null;
         }
 
-        if (path is null)
+        var record = new SaveFolderPlayerFile(_saveDirectory).Read();
+        if (record is null)
         {
-            return new byte[PlayerRecord.RecordSize];
+            problem = "The PLAYER file could not be read.";
         }
 
-        try
-        {
-            var padded = new byte[PlayerRecord.RecordSize];
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            stream.ReadAtLeast(padded, padded.Length, throwOnEndOfStream: false);
-            return padded;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            problem = $"The PLAYER file could not be read: {ex.Message}";
-            return null;
-        }
+        return record?.ToBytes();
     }
 
-    // The file whose name matches PLAYER ignoring letter case: null with no problem when there is none, null with a problem when two match.
+    // The file the game itself would use (letter case ignored): null with no problem when there is none, null with a problem when two match.
     private string? FindFile(out string? problem)
     {
         problem = null;
-        if (!Directory.Exists(_saveDirectory))
+        try
         {
-            return null;
+            return GameFileResolver.Default.Find(_saveDirectory, MapFileNames.Player);
         }
-
-        var matches = Directory.EnumerateFiles(_saveDirectory)
-            .Where(file => string.Equals(Path.GetFileName(file), FileName, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        if (matches.Count > 1)
+        catch (AmbiguousGameFileException)
         {
             problem = "More than one PLAYER file differs only by letter case.";
             return null;
         }
-
-        return matches.Count == 1 ? matches[0] : null;
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            problem = $"The save folder could not be read: {ex.Message}";
+            return null;
+        }
     }
 }

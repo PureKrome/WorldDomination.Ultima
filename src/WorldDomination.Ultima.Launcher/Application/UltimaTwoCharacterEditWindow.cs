@@ -120,7 +120,8 @@ internal sealed class UltimaTwoCharacterEditWindow : Window
         }
         else
         {
-            var number = new NumericUpDown { Minimum = field.Minimum, Maximum = field.Maximum, Increment = 1, FormatString = "0", Value = Math.Clamp(value, field.Minimum, field.Maximum), MinWidth = 160 };
+            // A stored value outside the bounds (hit points or food of 0) is shown as it is, not as the nearest bound.
+            var number = new NumericUpDown { Minimum = Math.Min(field.Minimum, value), Maximum = Math.Max(field.Maximum, value), Increment = 1, FormatString = "0", Value = value, MinWidth = 160 };
             number.ValueChanged += (_, e) =>
             {
                 if (e.NewValue is { } changed)

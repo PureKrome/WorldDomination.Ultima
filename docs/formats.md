@@ -284,8 +284,7 @@ The launcher's "Edit character..." on the Ultima II row ([U2-L1](decisions.md)) 
 | `0x2b` / `0x2c` / `0x2d` | Readied weapon, worn armour, readied spell | 0 to 9, 0 to 6, 0 to 9. A non-zero weapon or armour must be owned: `R)eady` and `W)ear` refuse a count of 0 (`3ed1`, `4481`). A spell needs no charges: `M)agic` stores any digit (`3ba9-3bac`) and only `C)ast` tests them (`3190-319c`) | the name tables `NameTable` prints. The strength and agility gates of `R` and `W` (`digit * 8` below the attribute) are not enforced by the editor |
 | `0xa0`-`0xaf` | The 16 items | 0 to 99 | one BCD byte each |
 
-Never edited: the position and map, the era-gate bytes, the rocket, the quest flag, game speed, the scratch bytes and every byte no code references. Bytes outside the edited ones are kept exactly. The file is rewritten through `PLAYER.tmp` after a copy to `PLAYER.bak`.
-
+Never edited: the position and map, the era-gate bytes, the rocket, the quest flag, game speed, the scratch bytes and every byte no code references. Bytes outside the edited ones are kept exactly. The file is written by the game's own writer ([U2-G11](decisions.md)): a copy of the old file becomes `PLAYER.bak`, and each file is replaced whole through a new temporary file.
 
 ## Map files: `MAPX##`, `MONX##`, `TLKX##` (and the `G` planet family)
 

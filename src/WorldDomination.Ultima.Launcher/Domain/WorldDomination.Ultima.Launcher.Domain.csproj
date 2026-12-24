@@ -27,10 +27,23 @@
   <ItemGroup>
     <!-- The Ultima II character editor (the launcher's "Edit character" for U2): the field table and the editor are the game's own files, as for Ultima I above. -->
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerRecord.cs" Link="Shared\Two\PlayerRecord.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerFieldGroup.cs" Link="Shared\Two\PlayerFieldGroup.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerFieldKind.cs" Link="Shared\Two\PlayerFieldKind.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerItemKind.cs" Link="Shared\Two\PlayerItemKind.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerField.cs" Link="Shared\Two\PlayerField.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerFields.cs" Link="Shared\Two\PlayerFields.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerEdit.cs" Link="Shared\Two\PlayerEdit.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerEditResult.cs" Link="Shared\Two\PlayerEditResult.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerEditor.cs" Link="Shared\Two\PlayerEditor.cs" />
+    <!-- The one way PLAYER is written: the game's own writer, so the launcher gets the same staged write and backup. -->
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\IPlayerFile.cs" Link="Shared\Two\IPlayerFile.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\IGameFileResolver.cs" Link="Shared\Two\IGameFileResolver.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\GameFileResolver.cs" Link="Shared\Two\GameFileResolver.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\AmbiguousGameFileException.cs" Link="Shared\Two\AmbiguousGameFileException.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Overworld\MapFileNames.cs" Link="Shared\Two\MapFileNames.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Overworld\MapFileSet.cs" Link="Shared\Two\MapFileSet.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Overworld\MapFileFamily.cs" Link="Shared\Two\MapFileFamily.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Presentation\SaveFile.cs" Link="Shared\Two\SaveFile.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Presentation\SaveFolderPlayerFile.cs" Link="Shared\Two\SaveFolderPlayerFile.cs" />
   </ItemGroup>
 </Project>
