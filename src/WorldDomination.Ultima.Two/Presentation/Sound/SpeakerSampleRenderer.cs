@@ -13,8 +13,8 @@ public sealed class SpeakerSampleRenderer : ISpeakerSink
     /// <summary>The PCM sample rate in samples per second (a host choice).</summary>
     public const int SampleRate = 44_100;
 
-    /// <summary>The level of the high half of the wave; the low half is its negative and silence is 0 (a host choice).</summary>
-    public const short Amplitude = 24_000;
+    /// <summary>The level of the high half of the wave; the low half is its negative and silence is 0 (a host choice, about a quarter of full scale; decision U2-G8).</summary>
+    public const short Amplitude = 8_000;
 
     private const long InstructionsPerSecond = (long)(1_000_000 / BootTiming.InstructionMicroseconds);
 

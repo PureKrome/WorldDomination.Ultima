@@ -63,19 +63,20 @@ Policy (a recorded difference from the original, which freezes for the length of
 
 - Sounds play in the **background**; the game is not frozen.
 - Each sound plays to its end before the next starts.
-- At most **2 sounds wait** behind the playing one; when the queue is full the oldest waiting sound is dropped.
+- The sounds of one action always play whole: they are one entry of the queue (proposed, [U2-G8](decisions.md)).
+- At most **2 entries wait** behind the playing one; when the queue is full the oldest waiting entry is dropped.
 - Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`), which makes every routine silent.
 
 **Built** (`Two.Presentation/Sound`, tested with a fake device; the device in `Two.Application`):
 
 - `SpeakerSampleRenderer` (an `ISpeakerSink`) turns notes into 16-bit mono samples at 44,100 a second. Sample `n` is the level at time `n / 44,100`; the note boundaries are exact integers from the start of the
   sound, so 3,584 notes of 70 µs do not drift. The phase carries over a change of divisor and starts high again after a silence. A divisor of 0 is 65,536.
-- `SpeakerSoundQueue` is the policy above. The first sound starts at once and does not count as waiting.
-- `SpeakerSoundPlayer` renders and queues a `SpeakerTimeline` and tops the device up with 10 ms chunks (40 ms ahead, silence included).
+- `SpeakerSoundQueue` is the policy above. The first entry starts at once and does not count as waiting.
+- `SpeakerSoundPlayer` renders the `SpeakerTimeline`s of one action into one queue entry and tops the device up with 10 ms chunks (40 ms ahead, silence included).
 - `MonoGameSpeakerDevice` is one running `DynamicSoundEffectInstance`. Without audio hardware the game is silent and goes on. `UltimaTwoGame` creates it at load (about 0.9 s on the test machine) and feeds it on every update.
 
 **Not built yet:** the calls from `GameSession`, so the game is still silent; [the call sites are listed in the sound notes](exe/ULTIMAII-sound.md#call-sites-to-wire). Ctrl+S stops new sounds only: a sound already queued plays to its end.
-Proposed in [U2-G8](decisions.md): the sample rate, the fixed volume, and what the queue does with sounds of one action.
+Proposed in [U2-G8](decisions.md), and the owner may change them later: the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
 

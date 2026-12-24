@@ -59,13 +59,13 @@ Other callers: `5c95` from `0a30` (the end of a refused command), `12ca`, `13cf`
 ## Call sites to wire
 
 `GameSession` does not ask for sounds yet. The host side is ready: `UltimaTwoGame` owns a `SpeakerSoundPlayer`; a call site needs
-`Play(SpeakerRoutines.Play(sound, SpeakerConditions.From(speed, SoundOff)))`, and nothing else. A scan of the code bytes for direct calls finds exactly these sites. They are listed in the order of the code; "refused"
+`Play(...)` with every timeline of the action in order, each from `SpeakerRoutines.Play(sound, SpeakerConditions.From(speed, SoundOff))`. A scan of the code bytes for direct calls finds exactly these sites. They are listed in the order of the code; "refused"
 and similar words name the branch the call is in, read from the bytes around it.
 
 | Site | Sound | When the original plays it |
 |---|---|---|
 | `08e3` | `5ec7` | every pass of the `CMD:` idle loop while the avatar `[13]` is `0x26` |
-| `0a30` | `5c95` | the end of every command that leaves through `0a30` (`CommandEnd`, `GameSession.EndCommand`) |
+| `0a30` | `5c95` | the end of every command that leaves through `0a30` (a refusal, `GameSession.Refuse`; not `0a33`, where every command ends) |
 | `0bb9`, `0bc9` | `5eac`, `5ef2` | the monsters' turn, once per attack (`MonsterTurnResult.Attacks`): `5eac`, then for the first `Hits` of them also `5ef2` between two flashes |
 | `0e87`, `0ed9`, `0f28`, `0f5c` | `5fc3` | after `LEGS PARALIZED!`, `ARMS PARALIZED!`, `MAGIC MISSILE!` and `SLEEP SPELL!`, between two flashes; before the protective item is tested, so also when the attack is turned aside |
 | `0fb5` | `5ef2` | Minax's strike for 100 hit points, between two flashes |
@@ -91,9 +91,9 @@ and similar words name the branch the call is in, read from the bytes around it.
 
 The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly and have no timeline; wiring them needs its own model first.
 
-**The queue drops sounds at some of these sites.** The original plays all of them because it waits; the accepted policy (U2-G2) keeps one playing and two waiting. Of the trap's five sounds,
-sent at once, the first and the last two are heard. More than three monster attack and hit sounds in one turn lose the middle ones, and most of the 64 ending tones (0.251 s each) are dropped if a pass lasts one frame.
-The owner is asked about this in decision [U2-G8](../decisions.md).
+**One action, one `Play` call.** The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). All sounds passed in one `Play` call are one entry and are
+never cut ([U2-G8](../decisions.md), proposed), so the trap passes its five timelines together, and a turn's monster attacks and hits belong in one call too. The waits between two sounds of an action are not in the
+timelines, so the sounds follow each other directly. Each of the 64 ending passes would be its own entry, so most of those tones (0.251 s each) are dropped if a pass lasts one frame; the wiring has to settle that.
 
 ## The model (`Two.Domain/Sound`)
 
