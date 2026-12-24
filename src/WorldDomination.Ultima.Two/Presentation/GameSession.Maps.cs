@@ -14,7 +14,8 @@ public sealed partial class GameSession
     {
         None,
         World,
-        Dungeon
+        Dungeon,
+        Conversations
     }
 
     private const int EraMapStride = 8;
@@ -42,7 +43,7 @@ public sealed partial class GameSession
     /// <summary>F2: opens the explored world map of the current era; does nothing while the <c>showMaps</c> extra is off, off Earth, or on any screen but the world.</summary>
     public void ShowWorldMap()
     {
-        if (CanOpenOverlay() && _world is { } world && CurrentPeriod(world) is { } era && WorldMapOf(world, era) is not null)
+        if (_enhancements.ShowMaps && CanOpenOverlay() && _world is { } world && CurrentPeriod(world) is { } era && WorldMapOf(world, era) is not null)
         {
             _overlay = MapOverlay.World;
             Render();
@@ -52,7 +53,7 @@ public sealed partial class GameSession
     /// <summary>F3: opens the map of the tower or dungeon level the player is on; does nothing while the extra is off or when not inside a tower or dungeon.</summary>
     public void ShowDungeonMap()
     {
-        if (CanOpenOverlay() && _world is { } world && InDungeon && CurrentPeriod(world) is not null)
+        if (_enhancements.ShowMaps && CanOpenOverlay() && _world is { } world && InDungeon && CurrentPeriod(world) is not null)
         {
             _overlay = MapOverlay.Dungeon;
             _overlayLevel = world.DungeonLevel;
@@ -60,12 +61,16 @@ public sealed partial class GameSession
         }
     }
 
-    private bool CanOpenOverlay() => _enhancements.ShowMaps && _settings is null && !QuitOnKey && _stage == Stage.World && _overlay == MapOverlay.None;
+    private bool CanOpenOverlay() => _settings is null && !QuitOnKey && _stage == Stage.World && _overlay == MapOverlay.None;
 
     // Page Up and Page Down change the level of the tower or dungeon map (a tower is counted from the ground, so up is the higher number there); any other key closes.
     private void PressOverlay(ushort key)
     {
-        if (_overlay == MapOverlay.Dungeon && key is BiosKeys.PageUp or BiosKeys.PageDown)
+        if (_overlay == MapOverlay.Conversations)
+        {
+            PressLog(key);
+        }
+        else if (_overlay == MapOverlay.Dungeon && key is BiosKeys.PageUp or BiosKeys.PageDown)
         {
             int up = _world!.MapNumber == TowerMapNumber ? 1 : -1;
             _overlayLevel = Math.Clamp(_overlayLevel + (key == BiosKeys.PageUp ? up : -up), 0, PlayerSidecar.LevelCount - 1);
@@ -162,7 +167,15 @@ public sealed partial class GameSession
             return;
         }
 
-        DrawDungeonOverlay(world);
+        if (_overlay == MapOverlay.Conversations)
+        {
+            DrawConversationLog();
+        }
+        else
+        {
+            DrawDungeonOverlay(world);
+        }
+
         _composer.Compose(DisplayMode.Text, _overlayText, _overlayVideo);
     }
 

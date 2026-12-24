@@ -109,6 +109,26 @@ public sealed class GameSettingsEnhancementsTests
         new GameSettingsService(new Store(store.Written), "settings.json").Enhancements.ShowMaps.ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("{ \"conversationLog\": true }", true)]
+    [InlineData("{ \"conversationLog\": false }", false)]
+    public void Enhancements_ConversationLog_IsOffUnlessTheFileTurnsItOn(string? json, bool expected)
+    {
+        new GameSettingsService(new Store(json), "settings.json").Enhancements.ConversationLog.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void TrySaveEnhancements_KeepsConversationLog()
+    {
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ConversationLog = true }).ShouldBeNull();
+
+        new GameSettingsService(new Store(store.Written), "settings.json").Enhancements.ConversationLog.ShouldBeTrue();
+    }
+
     private sealed class Store(string? text) : ISettingsStore, ISettingsWriter
     {
         public string? Written { get; private set; }

@@ -41,6 +41,9 @@ public sealed class PlayerSidecar
     private const int LevelBytes = LevelSide * LevelSide / 8;
     private const int MaximumText = 4096;
 
+    /// <summary>The most conversations one sidecar holds; later ones are not added.</summary>
+    public const int MaximumConversations = 1000;
+
     private readonly bool[] _known = new bool[EraCount];
     private readonly byte[][] _world = new byte[EraCount][];
     private readonly SortedDictionary<(int Map, int Level), byte[]> _levels = [];
@@ -134,18 +137,20 @@ public sealed class PlayerSidecar
     }
 
     /// <summary>
-    /// Records a conversation. A person and text pair already held is not added again. Returns whether it was added; an empty text or one over 4096 characters is refused.
+    /// Records a conversation. A person and text pair already held is not added again. Returns whether it was added; an empty text, one over 4096 characters, or a 1001st
+    /// entry is refused. Before it is compared and kept, the pair is cleaned so that writing the file cannot fail: a lone UTF-16 surrogate becomes U+FFFD and a control character
+    /// other than the line feed becomes a space.
     /// </summary>
     public bool AddConversation(string person, string text)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(text);
-        if (text.Length is 0 or > MaximumText || person.Length > MaximumText)
+        if (text.Length is 0 or > MaximumText || person.Length > MaximumText || _conversations.Count >= MaximumConversations)
         {
             return false;
         }
 
-        Conversation entry = new(person, text);
+        Conversation entry = new(Clean(person), Clean(text));
         if (!_conversationSet.Add(entry))
         {
             return false;
@@ -242,6 +247,29 @@ public sealed class PlayerSidecar
         }
 
         return stream.ToArray();
+    }
+
+    private static string Clean(string text)
+    {
+        var builder = new System.Text.StringBuilder(text.Length);
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                _ = builder.Append(c).Append(text[++i]);
+            }
+            else if (char.IsSurrogate(c))
+            {
+                _ = builder.Append('\uFFFD');
+            }
+            else
+            {
+                _ = builder.Append(char.IsControl(c) && c != '\n' ? ' ' : c);
+            }
+        }
+
+        return builder.ToString();
     }
 
     private static bool InEra(int era) => era is >= 0 and < EraCount;

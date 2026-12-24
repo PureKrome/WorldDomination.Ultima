@@ -1,6 +1,7 @@
 using System.Text;
 using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Saves;
 
 namespace WorldDomination.Ultima.Two.Domain.Talk;
 
@@ -59,6 +60,12 @@ public sealed partial class TalkSession
 
     /// <summary>True after a <c>TLK</c> person spoke: the original pauses before the command ends (<c>4211-4221</c>).</summary>
     public bool PausesBeforeEnd { get; private set; }
+
+    /// <summary>
+    /// The conversation this command held, for the host's conversation log (U2-H4): the person and the text they said, or null when the command was not a conversation (a shop, the pub,
+    /// the hint seller, a direction with no one in it). The person is the game's role (<see cref="TalkPeople"/>) or <c>PERSON n</c> for string <c>n</c> of the map's talk file.
+    /// </summary>
+    public Conversation? Heard { get; private set; }
 
     private byte[] Record => _state.PlayerBytes;
 
@@ -253,6 +260,7 @@ public sealed partial class TalkSession
             }
 
             Append(text);
+            Heard = new Conversation(TalkPeople.TalkFilePerson(objectByte - ObjectTlkBase), text);
             PausesBeforeEnd = true;
             if (_state.Destination == QuestDestination && _state.MapNumber == QuestMap && objectByte == QuestObject)
             {
@@ -277,7 +285,9 @@ public sealed partial class TalkSession
         };
         if (tile == HitPointPriestTile)
         {
+            int printed = _text.Length;
             Priest();
+            Heard = new Conversation(TalkPeople.HitPointPriest, _text.ToString(printed, _text.Length - printed));
         }
         else if (line is null)
         {
@@ -286,6 +296,7 @@ public sealed partial class TalkSession
         else
         {
             Append(line);
+            Heard = new Conversation(TalkPeople.Role(tile)!, line);
             Finish(TalkEnd.Normal);
         }
     }
