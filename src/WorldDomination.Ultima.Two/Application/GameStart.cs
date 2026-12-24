@@ -52,7 +52,7 @@ internal sealed record GameStart(GameSession Session)
 
         var store = new FileSettingsStore();
         var session = new GameSession(
-            new SaveFolderPlayerFile(saveDirectory),
+            new SidecarPlayerFile(new SaveFolderPlayerFile(saveDirectory), saveDirectory),
             new SaveOverlayStore(gameDirectory, saveDirectory),
             name => ReadPicture(gameDirectory, name, resolver),
             tiles,

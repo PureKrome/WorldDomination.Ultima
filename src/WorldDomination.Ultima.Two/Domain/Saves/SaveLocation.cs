@@ -16,7 +16,7 @@ public static class SaveLocation
     /// <summary>The single player file, <c>PLAYER</c>.</summary>
     public const string PlayerFileName = MapFileNames.Player;
 
-    /// <summary>The future per-character sidecar, the player file name plus <c>.json</c> (<c>PLAYER.json</c>), beside the player file.</summary>
+    /// <summary>The per-character sidecar, the player file name plus <c>.json</c> (<c>PLAYER.json</c>), beside the player file (decision U2-H1).</summary>
     public const string SidecarFileName = PlayerFileName + ".json";
 
     /// <summary>

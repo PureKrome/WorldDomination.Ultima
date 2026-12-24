@@ -93,6 +93,28 @@ public sealed class UltimaTwoCharacterEditMenuTests
     }
 
     [Fact]
+    public void Save_LeavesThePlayerJsonSidecarUntouched()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        File.WriteAllBytes(Path.Combine(saves, "PLAYER"), File384());
+        string sidecar = Path.Combine(saves, "PLAYER.json");
+        byte[] sidecarBytes = Encoding.UTF8.GetBytes("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"knownPeriods":[true,false,false,false,false]}""");
+        File.WriteAllBytes(sidecar, sidecarBytes);
+        DateTime stamp = File.GetLastWriteTimeUtc(sidecar);
+        var loaded = menu.Load(out _)!;
+
+        // Act.
+        menu.Save(loaded, "Lord British", new Dictionary<string, int> { ["gold"] = 1 });
+
+        // Assert.
+        File.ReadAllBytes(sidecar).ShouldBe(sidecarBytes);
+        File.GetLastWriteTimeUtc(sidecar).ShouldBe(stamp);
+        Directory.GetFiles(saves).Select(Path.GetFileName).Order().ToArray().ShouldBe(["PLAYER", "PLAYER.bak", "PLAYER.json"]);
+    }
+
+    [Fact]
     public void Save_WritesTheChangesKeepsTheTailAndTheBackup()
     {
         // Arrange.
