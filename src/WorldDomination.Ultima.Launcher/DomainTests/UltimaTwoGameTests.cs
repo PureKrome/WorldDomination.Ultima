@@ -25,6 +25,8 @@ public sealed class UltimaTwoGameTests
 
         public LauncherSettingsFile LauncherSettings { get; }
 
+        public string LauncherSettingsPath => _temp.Combine("launcher", "settings.json");
+
         public FakeRunner Runner { get; } = new();
 
         public FakeStarter Starter { get; } = new();
@@ -179,5 +181,67 @@ public sealed class UltimaTwoGameTests
         // Assert.
         port.Path.ShouldBe(chosen);
         port.Source.ShouldBe(PortSource.Chosen);
+    }
+
+    [Fact]
+    public void Save_FullPath_StoresItAndResolvesToIt()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        string chosen = rig.Temp("p.exe");
+
+        // Act.
+        var result = rig.Game.Save(chosen);
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Saved>();
+        rig.Game.ChosenPortProgram.ShouldBe(chosen);
+        rig.Game.ResolvePort().ShouldBe(new PortProgram(chosen, PortSource.Chosen));
+    }
+
+    [Fact]
+    public void Save_Cleared_ReturnsToTheDefault()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        rig.Game.Save(rig.Temp("p.exe"));
+
+        // Act.
+        var result = rig.Game.Save(" ");
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Saved>();
+        rig.Game.ChosenPortProgram.ShouldBeNull();
+        rig.Game.ResolvePort().ShouldBe(new PortProgram(rig.Exe, PortSource.BesideLauncher));
+    }
+
+    [Fact]
+    public void Save_RelativePath_IsRefusedAndChangesNothing()
+    {
+        // Arrange.
+        using var rig = new Rig();
+
+        // Act.
+        var result = rig.Game.Save("rel/p.exe");
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Failed>();
+        rig.Game.ChosenPortProgram.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Save_UnreadableSettingsFile_IsRefusedAndNotOverwritten()
+    {
+        // Arrange.
+        using var rig = new Rig();
+        Directory.CreateDirectory(Path.GetDirectoryName(rig.LauncherSettingsPath)!);
+        File.WriteAllText(rig.LauncherSettingsPath, "{ not json");
+
+        // Act.
+        var result = rig.Game.Save(rig.Temp("p.exe"));
+
+        // Assert.
+        result.ShouldBeOfType<SaveResult.Failed>();
+        File.ReadAllText(rig.LauncherSettingsPath).ShouldBe("{ not json");
     }
 }

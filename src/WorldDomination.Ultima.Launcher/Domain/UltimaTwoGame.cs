@@ -21,6 +21,9 @@ public sealed class UltimaTwoGame(
     public static string LocateExecutable(string launcherDirectory, bool windows) =>
         Path.Combine(launcherDirectory, windows ? ExecutableName + ".exe" : ExecutableName);
 
+    /// <summary>The port program path stored in the launcher's settings (as written, even when unusable), or null for the default.</summary>
+    public string? ChosenPortProgram => launcherSettingsFile.Read().ExecutablePathOf(GameCatalog.UltimaTwoId);
+
     /// <summary>The port program to check and start: the player's full path, else the game exe beside the launcher.</summary>
     public PortProgram ResolvePort() => PortProgram.Resolve(launcherSettingsFile.Read().ExecutablePathOf(GameCatalog.UltimaTwoId), defaultExecutablePath);
 
@@ -54,6 +57,26 @@ public sealed class UltimaTwoGame(
         {
             return GameStatus.From(new CheckResult.Failure($"The game could not be run: {ex.Message}"), null, port);
         }
+    }
+
+    /// <summary>Saves the chosen port program (null clears it so the default beside the launcher applies) to the launcher's settings. Other keys are kept, and an unreadable file is never overwritten.</summary>
+    public SaveResult Save(string? portProgram)
+    {
+        var (launcher, unreadable) = launcherSettingsFile.ReadChecked();
+        if (unreadable)
+        {
+            return new SaveResult.Failed("Launcher settings file can't be read. Fix or delete it, then try again.");
+        }
+
+        string? port = string.IsNullOrWhiteSpace(portProgram) ? null : portProgram;
+        if (port is not null && !Path.IsPathFullyQualified(port))
+        {
+            return new SaveResult.Failed("The port program must be a full path.");
+        }
+
+        return port == launcher.ExecutablePathOf(GameCatalog.UltimaTwoId)
+            ? new SaveResult.Saved()
+            : launcherSettingsFile.Save(launcher.WithExecutablePath(GameCatalog.UltimaTwoId, port));
     }
 
     /// <summary>Starts the port and leaves it running. Returns an error message, or null when it started.</summary>

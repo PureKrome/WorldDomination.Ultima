@@ -250,6 +250,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. A banner sits above the list (see below).
+- Row buttons run in this order: settings cog, then the game's own button (Options for Ultima I, "Edit character..." for Ultima II), then Start.
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
@@ -272,6 +273,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
   `executablePath` must be a full path. A stored path that is not (or is blank) is not used: the default applies and the tooltip says so.
 - Port program precedence: the path chosen in Settings, else the game exe beside the launcher (`.exe` on Windows).
+- Ultima II has a cog too (U2-L3). Its dialog has only the port program (file picker, "Use the default"), saved to the launcher's `settings.json` under `ultima2`; the game folder is not set here, because the Ultima II port reads its own `settings.json` and the Steam default and the launcher passes it no folder.
 - Folder precedence (U1-10): the folder chosen in Settings, then Steam, then GOG. Steam: registry `SteamPath` (falling back to the machine-wide `InstallPath` when it is missing or blank), `libraryfolders.vdf`, then
   `appmanifest_3067480.acf` (the app id of "Ultima I: The First Age of Darkness", read from a local Steam install) and its `installdir`. GOG:
   the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
@@ -279,8 +281,8 @@ The launcher has its own settings file (see the first version below). Chiefly **
 - Start runs the port program with `--game-dir <folder>` and leaves it running.
 - A banner above the list (`GameBanner`, rotation in `BannerRotation`): each game with art embedded in the launcher exe gets a slide, the
   hero image (`Media/<Game>/library_hero.jpg`, resource `Banner.<id>.hero`) with an optional logo (`logo.png`, `Banner.<id>.logo`) over its left side.
-  With more than one slide they cross-fade every 6 seconds; with one it stays still; with none there is no banner. Only Ultima I has art so far.
-  The art is the game's Steam Library artwork; the owner chose to ship it as an exception to the asset rule (2026-11-28, credited in `NOTICE`), which settles the copyright point on #22.
+  With more than one slide they cross-fade every 6 seconds; with one it stays still; with none there is no banner. Ultima I and Ultima II have art. A round button over the top right corner pauses and resumes the rotation (⏸ while it runs, ▶ while paused; `BannerRotation.TogglePause`); it starts running, and the choice is not saved.
+  The art is the game's Steam Library artwork; the owner chose to ship it as an exception to the asset rule (2026-11-28, credited in `NOTICE`), which settles the copyright point on #22. The Ultima II art follows the same rule (U2-L3).
 - Not built yet: Linux and macOS detection.
 
 **Options menu and "Skip this menu" (#159, [U1-10](decisions/launcher.md)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the

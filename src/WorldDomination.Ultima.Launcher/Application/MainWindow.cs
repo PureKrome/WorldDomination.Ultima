@@ -96,7 +96,7 @@ internal sealed class MainWindow : Window
         _start.Click += async (_, _) => await RunFlowAsync(entry, openOptions: false);
 
         _info.IsVisible = false;
-        return Row(entry.Title, _status, _info, _options, _settings, _start);
+        return Row(entry.Title, _status, _info, _settings, _options, _start);
     }
 
     // Runs the flow from the game list to its end: shows the options menu when that is the step, then starts the game when asked to.
