@@ -9,7 +9,7 @@ Related: [the final fight](ULTIMAII-finalfight.md), [time doors and negate time]
 
 | Step | Evidence | Port |
 |---|---|---|
-| `[13]` = `0x26` jumps to the plane half (`39fa`); anything but `0x28` prints `LAUNCH WHAT?` | `38b0-38cf` | `RocketLaunch.Launch` (plane: `LaunchOutcome.PlaneNotPorted`) |
+| `[13]` = `0x26` jumps to [the plane half](#the-plane-39fa-3b8f) (`39fa`); anything but `0x28` prints `LAUNCH WHAT?` | `38b0-38cf` | `RocketLaunch.Launch` (plane: `LaunchOutcome.InPlane`) |
 | Print `LAUNCH--ROCKET`; fuel `[e5]` (TRI-LITHIUM, item 15, packed BCD) = 0 prints `A METALLIC VOICE SAYS:` / `SHIP INCAPABLE OF LAUNCH!` and returns | `38d2-3920` | `LaunchOutcome.NoFuel` |
 | Print `PREPARE FOR LAUNCH!`. On the world map of Earth (`[6d] = 0`, `[4a] = 0`) the launch cell goes to `[6a]`/`[6b]`, `[69] = 1`, and `22fd` saves the world; anywhere else nothing is saved | `3923-395a` | `RocketLaunch` (the save is `OverworldState.SaveWorld`; a save error is a returned fault) |
 | `call 6999`: the flight, which returns when a landing was granted | `395e` | `SpaceFlight` |
@@ -70,6 +70,46 @@ State, all runtime only (never saved):
 
 **Touchdown** (`3961-39f7`, `LandingWalk`): the view starts at (0, 0) of the destination's map; each step adds 2 to y and, when y is then a multiple of 8, 1 to x (both mod 64), until a key. The tile at that cell, with bit 7 removed, must be `8` or the game jumps to `player_dies` (`39d4`; the death trigger "rocket landing on the wrong tile"). On Earth `[69]` is cleared (the rocket is gone); elsewhere the rocket is parked at the cell (`[6a]`, `[6b]`, `[69] = 1`). Nothing is saved here (`[6d]` is non-zero on a planet; on Earth the next save does it).
 
+## The plane (`39fa-3b8f`)
+
+Ported as `PlaneFlight` (Domain) and `PlaneFlightTiming` (Presentation); **not on its key yet**, see [the wiring](#wiring-the-plane). The original jumps here from `38b7` when `[13]` = `0x26`.
+
+| Step | Evidence | Port |
+|---|---|---|
+| Print `LAUNCH--PLANE`. BRASS BUTTON `[e1]` = 0: `\rFUNNY THIS PLANE IS\rMISSING A BRASS BUTTON!` and the end through `0a30` (beep). The button is only tested, never used up | `39fa-3a42` | `PlaneFlight.Launch`, `Flight` = null |
+| Heading north (`[21]` = 0, `[22]` = `0xff`), print `\rCMD: `, `[54e]` = `0xff` | `3a45-3a5a` | `PlaneFlight.Launch` |
+| Each round: the sound `5ec7`, `delay_loop` at byte offset 2, one `get_key` | `3a5f-3a6e` | host |
+| North, south, east, west key: set the heading, print `NORTH\rCMD: ` (`SOUTH`, `EAST`, `WEST`) | `3a70-3a91`, `3adb-3b44` | `PlaneFlight.Step` |
+| `L`: the tile under the plane must be exactly `8`. Yes: `LAND PLANE.`, `[54e]` = 0, the end through `0a33`. No: `LAND--NOT HERE!!!!!\rCMD: ` and the plane flies on | `3b47-3b8f` | `PlaneFlight.Step` |
+| No key, any other key, and after every key but a landing: move one cell on the heading, x and y `& 0x3f` | `3a9b-3ab2` | `PlaneFlight.Step` |
+| On a map other than 0, x = 0 **or** y = 0 after the move: `[54e]` = 0 and `243e`, the same code as walking off the map (saved position, world map, `PLAYER` written on Earth or the rocket stamped on a planet, `0a33`) | `3ab5-3ad2` | `StepRules.TryReturnToWorld` |
+| Else draw the map (`5ab1`) and start the next round | `3ad5-3ad9` | `PlaneFlight.Step` (`RefreshView`) |
+
+What follows from the code:
+
+- The loop calls only `5ec7`, `0711`, `4f4d`, `4fdf`, `50b3` and `5ab1`. So no terrain, monster, era gate or paralysis (`[26b]`) stops the plane, no food is used, and monsters, countdowns and the era gate stand still until the flight ends. The whole flight is one turn. `[5d]` keeps the `L` of the command.
+- `[13]` stays `0x26` after a landing: the player is still in the plane and leaves it with `X`.
+- The landing test compares the whole tile byte (`3b56`); the rocket's (`39ce`) drops bit 7 first. A tile `0x88` lands a rocket and not a plane.
+- Inside a map a plane that passes 63 wraps to 0 and so leaves; column 63 and row 63 themselves are inside.
+- `[54e]` has one reader, the map scan (`5b3d`, `5c15`): `0xff` makes it skip unchanged water cells, which it otherwise draws every pass for the water animation. The flight does not rotate the tiles, so this changes the speed and not the picture. `PlaneFlight.DrawnCells` counts the cells drawn.
+
+### Wiring the plane
+
+For the later change to `GameSession` (no key does this yet; `GameSession.Launch` returns early when the avatar is `0x26`):
+
+1. **Key `L`** (`38b0`), avatar `0x26`: replace the early return by `PlaneFlight.Launch(world)` and `_window.Print(result.Text)`. `result.Flight` null (`3a42`): `Refuse()` (`0a30`: beep, then the turn). Otherwise keep the flight, start its stage with an empty time budget, and do not clear the screen: the map view, the text window and the status panel stay.
+2. **Each round** (`3a5f-3ad9`), in this order:
+   1. play `5ec7` (`3a5f`): `SpeakerSoundPlayer.Play(SpeakerRoutines.Play(SpeakerSound.Sequence5ec7, SpeakerConditions.From(_speed, _keys.SoundOff)))`, one action a round;
+   2. wait `PlaneFlightTiming.RoundMicroseconds(_speed, _keys.SoundOff, drawnCells)`, with `flight.DrawnCells` of the round before (0 before the first): the sound, `delay_loop` at offset 2 (`3a62`) and the draw;
+   3. `_keys.Read()` **once** (`3a68`), then `world.RecordSpeed(_speed.Value)` as `RunWorld` does;
+   4. map the key: `KeyReader.North`, `South`, `East`, `West` and `L` to their `PlaneKey`; null and everything else to `PlaneKey.None`. Do not call `RecordKey`;
+   5. `flight.Step(key)` and `_window.Print(step.Text)`.
+3. **The outcome:** `Flying`: draw the map view, next round. `Landed` (`3b6e`) and `LeftSubMap` (`2471`, `2488`): back to the world stage and `EndCommand()` (`0a33`, no beep), which runs the turn and redraws. `Faulted`: `ShowFault(step.Fault!)`.
+4. There is no idle `PASS` and no time-out in flight.
+5. Outside the flight, the main loop also plays `5ec7` on each of the 64 animation passes of the idle wait (256 polls each) while the avatar is `0x26` (`08dc-08e3`), not once per `PASS`.
+
+**The length of a round** is an estimate at `cycles=500` (proposed, U2-F3 in [decisions](../decisions.md)): about 11,500 instructions for the scan, the draw loop and the view copy, 180 for each cell drawn (`4a74`: 16 rows of 10), 6,463 for the sound (3 when it is off) and `delay_loop` at offset 2 (0 rounds at the start speed). That is 36 ms over even terrain and 108 ms when all 200 cells change. Drawn cells are counted here, unlike in the other waits, because flying changes many cells every round.
+
 ## Port notes
 
 - `SpaceFlight` runs each phase to its end and reports the passes through a callback (`Frames`, mode), so a host can draw and wait in step; without a callback the flight is instant.
@@ -92,12 +132,12 @@ State, all runtime only (never saved):
 
 Waits, estimates at `cycles=500` (accepted, U2-G5 in [decisions](../decisions.md)) like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, plus the `delay_loop` of its loop, by table byte offset: `0x16` after the passes of modes 0 and 1 (`6e36`, `6e5c`), `0x18` after modes 2 to `0x7e` (`6e76`), `0x1a` in both hyperwarp loops (`6f51`, `6f6d`) and `0x14` before each key poll (`6a89`, `6f82`). These are 0 rounds at the start speed and grow after Ctrl+Left; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
 
-**Not done:** the speaker (the tones and blips; U2-G2) and the plane half of `L` (#227), where the key does nothing.
+**Not done:** the speaker (the tones and blips; U2-G2) and the plane on its key ([wiring](#wiring-the-plane)), where `L` does nothing yet.
 
 ## Unverified
 
 - The pace of the star passes and of the touchdown walk, and the look of the flight screen, were not compared with a DOSBox run.
 - The star motion, the order of generator draws and so the off-course positions were read from the disassembly only; no DOSBox trace was compared.
 - The meaning of tile `8` (why that tile and not another is a landing place) is not named in the EXE; it is the value the original compares.
-- The plane half of `L` (`39fa-3b8f`) is read (needs the BRASS BUTTON `[e1]`, steers with the four direction keys over any terrain, lands on tile 8 with `L`, leaves a sub-map at x or y = 0 through `243e`) but not ported.
+- The plane was read from the disassembly and the EXE's text bytes only. No recording shows it, and the length of its rounds was not compared with a DOSBox run (U2-F3).
 - `YOU FEEL ...` and the other text lengths were not checked against the 40-column wrap.

@@ -21,7 +21,7 @@ public sealed class RocketLaunchTests
     }
 
     [Fact]
-    public void Launch_InThePlane_IsNotPortedYet()
+    public void Launch_InThePlane_LeavesTheCommandToThePlaneFlight()
     {
         // Arrange.
         var fixture = new SpaceFixture();
@@ -31,7 +31,7 @@ public sealed class RocketLaunchTests
         var result = RocketLaunch.Launch(fixture.State, SpaceFixture.Random());
 
         // Assert.
-        result.Outcome.ShouldBe(LaunchOutcome.PlaneNotPorted);
+        result.Outcome.ShouldBe(LaunchOutcome.InPlane);
     }
 
     [Fact]
