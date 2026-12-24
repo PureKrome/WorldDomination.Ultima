@@ -1,0 +1,30 @@
+name: Enhancement idea
+description: An opt-in improvement. The port stays faithful by default; every enhancement is a switch that is off unless chosen.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game or area
+      options:
+        - Ultima I
+        - Ultima II
+        - Ultima III
+        - Ultima IV
+        - Launcher
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like, and what problem it solves.
+    validations:
+      required: true
+  - type: textarea
+    id: visible
+    attributes:
+      label: What would the player see or do differently
+      description: A sketch or screenshot of where it would appear helps.
+    validations:
+      required: false
