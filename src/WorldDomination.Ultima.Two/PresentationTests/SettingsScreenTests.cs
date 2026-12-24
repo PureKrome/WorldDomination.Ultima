@@ -56,6 +56,7 @@ public sealed class SettingsScreenTests
         });
         screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
+        screen.Press(BiosKeys.Up);
 
         // Act.
         screen.Press(BiosKeys.Enter);
@@ -236,7 +237,7 @@ public sealed class SettingsScreenTests
     [Fact]
     public void Screen_RealRows_PageThroughToTheTimePeriodExtraWithinTheScreen()
     {
-        // Arrange: ten fix switches and two extras are three pages of five (the last holds both extras).
+        // Arrange: ten fix switches and three extras are three pages of five (the last holds three of the extras).
         var saved = new List<GameEnhancements>();
         var screen = OpenWithExtras(extras =>
         {
@@ -244,7 +245,7 @@ public sealed class SettingsScreenTests
             return null;
         });
 
-        // Act: Page Down twice, then flip the second extra (the last row).
+        // Act: Page Down twice, then flip the second extra (the middle row).
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.Down);

@@ -53,6 +53,57 @@ public static class HelmMap
         }
     }
 
+    /// <summary>The left pixel of the explored-map overlay's first cell (U2-H3): the 64 columns of 4 pixels are centred on the screen.</summary>
+    public const int OverlayOriginX = (CgaVideo.Width - (WorldMap.Side * CellPixels)) / 2;
+
+    /// <summary>The top pixel of the overlay's first cell: row 0 is left for the title.</summary>
+    public const int OverlayOriginY = CgaVideo.Height - (WorldMap.Side * OverlayRowPixels);
+
+    /// <summary>The pixel rows of one cell in the overlay: the cell's pixels use only its top two rows (<see cref="Pixels"/>), so three rows keep the look and fit all 64 map rows on the screen.</summary>
+    public const int OverlayRowPixels = 3;
+
+    /// <summary>
+    /// Draws the whole 64 x 64 map as the helm shows it, but only the cells <paramref name="explored"/> accepts, three pixel rows to a cell, and a solid block at the player (U2-H3).
+    /// Clears the whole picture first.
+    /// </summary>
+    /// <param name="video">The video memory to draw into (not the game's own).</param>
+    /// <param name="map">The map.</param>
+    /// <param name="explored">Whether the cell at (x, y) is drawn.</param>
+    /// <param name="player">The player's cell, or null when the player is not on this map.</param>
+    public static void DrawExplored(CgaVideo video, WorldMap map, Func<int, int, bool> explored, (int X, int Y)? player)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(explored);
+        video.Clear();
+        for (int y = 0; y < WorldMap.Side; y++)
+        {
+            for (int x = 0; x < WorldMap.Side; x++)
+            {
+                if (!explored(x, y))
+                {
+                    continue;
+                }
+
+                foreach (var (dx, dy) in Pixels(map.TileAt((byte)x, (byte)y)))
+                {
+                    video.OrPixel(OverlayOriginX + (x * CellPixels) + dx, OverlayOriginY + (y * OverlayRowPixels) + dy);
+                }
+            }
+        }
+
+        if (player is { } here)
+        {
+            for (int dy = 0; dy < OverlayRowPixels; dy++)
+            {
+                for (int dx = 0; dx < CellPixels; dx++)
+                {
+                    video.OrPixel(OverlayOriginX + (here.X * CellPixels) + dx, OverlayOriginY + (here.Y * OverlayRowPixels) + dy);
+                }
+            }
+        }
+    }
+
     // 2a05-2a26.
     private static (int X, int Y)[] Pixels(byte tile) => tile switch
     {

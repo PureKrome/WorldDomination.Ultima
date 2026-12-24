@@ -1,0 +1,348 @@
+using WorldDomination.Ultima.Two.Domain.Enhancements;
+using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Text;
+using WorldDomination.Ultima.Two.Presentation;
+
+namespace WorldDomination.Ultima.Two.PresentationTests;
+
+// U2-H3 (#268): the explored world map (F2) and the tower and dungeon map (F3).
+public sealed partial class GameSessionTests
+{
+    private const int DungeonMapKey = (2 * 8) + 5; // Era 2, map 5.
+    private static readonly int White = CgaColors.Palette1[3];
+
+    [Fact]
+    public void WorldMap_SwitchOff_TheKeyDoesNothing_ButCellsAreRemembered()
+    {
+        // Arrange.
+        var session = WithSidecar(() => StartedOnInEra(2));
+        PressAndAdvance(session, BiosKeys.Character(' '));
+        int[] before = [.. session.Pixels];
+
+        // Act.
+        session.ShowWorldMap();
+        session.ShowDungeonMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeFalse();
+        session.Pixels.ShouldBe(before);
+        _sidecarFile!.GetSidecar(session.World!.ToPlayerRecord()).IsWorldCellSeen(2, 20, 20).ShouldBeTrue();
+        _sidecarFile.GetSidecar(session.World.ToPlayerRecord()).IsWorldCellSeen(2, 40, 40).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void WorldMap_SwitchOn_ShowsOnlyTheCellsThatWereInTheView_AndAnyKeyClosesIt()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => StartedOnInEra(2));
+        PressAndAdvance(session, BiosKeys.Character(' '));
+        var sidecar = _sidecarFile!.GetSidecar(session.World!.ToPlayerRecord());
+        int[] game = [.. session.Pixels];
+        byte food = session.World.ToPlayerRecord().ToBytes()[Food];
+
+        // Act.
+        session.ShowWorldMap();
+
+        // Assert: a cell's first pixel is lit exactly when the cell was seen.
+        session.MapOverlayOpen.ShouldBeTrue();
+        session.TextRow(0).ShouldStartWith("WORLD MAP: B.C.");
+        int seen = 0;
+        for (int y = 0; y < 64; y++)
+        {
+            for (int x = 0; x < 64; x++)
+            {
+                bool lit = session.Pixels[((HelmMap.OverlayOriginY + (y * HelmMap.OverlayRowPixels)) * 320) + HelmMap.OverlayOriginX + (x * 4) + 1] == White;
+                lit.ShouldBe(sidecar.IsWorldCellSeen(2, x, y));
+                seen += lit ? 1 : 0;
+            }
+        }
+
+        seen.ShouldBe(200);
+        session.Advance(TimeSpan.FromSeconds(5));
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        session.MapOverlayOpen.ShouldBeFalse();
+        session.Pixels.ShouldBe(game);
+        session.World.ToPlayerRecord().ToBytes()[Food].ShouldBe(food);
+    }
+
+    [Fact]
+    public void WorldMap_MarksThePlayerWithASolidBlock()
+    {
+        // Arrange: nothing but the starting view is seen, and the tiles have no ink in the cell's last pixel column except through the block.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => StartedOnInEra(2));
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Act.
+        session.ShowWorldMap();
+
+        // Assert: all 12 pixels of the player's cell.
+        int x = session.World!.X;
+        int y = session.World.Y;
+        for (int dy = 0; dy < 3; dy++)
+        {
+            for (int dx = 0; dx < 4; dx++)
+            {
+                session.Pixels[((HelmMap.OverlayOriginY + (y * 3) + dy) * 320) + HelmMap.OverlayOriginX + (x * 4) + dx].ShouldBe(White);
+            }
+        }
+    }
+
+    [Fact]
+    public void WorldMap_AfterTheHelm_ShowsTheWholeMap_AndItIsRemembered()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => ViewingHelmMap());
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Act.
+        session.ShowWorldMap();
+        int lit = Enumerable.Range(0, 64 * 64).Count(i => session.Pixels[((HelmMap.OverlayOriginY + (i / 64 * 3)) * 320) + HelmMap.OverlayOriginX + (i % 64 * 4)] == White);
+        var next = WithSidecar(() => StartedWorld(), keepFolder: true);
+
+        // Assert: the first pixel of every dense tile is lit, whether or not it was ever in view, and a new session of the character knows the whole era.
+        lit.ShouldBe(545); // The 544 dense cells of the helm test map (x <= y / 4), and the player block over a blank cell.
+        var loaded = _sidecarFile!.GetSidecar(next.World!.ToPlayerRecord());
+        loaded.IsWorldCellSeen(2, 0, 0).ShouldBeTrue();
+        loaded.IsWorldCellSeen(2, 63, 63).ShouldBeTrue();
+        loaded.IsWorldCellSeen(1, 0, 0).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void WorldMap_WithoutASidecarFile_StillWorksForTheRun()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = StartedOnInEra(2);
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Act.
+        session.ShowWorldMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void WorldMap_FromInsideAVillage_ShowsTheWorldMapOfTheEra_WithoutAMarkerAndWithoutRecordingTheVillage()
+    {
+        // Arrange: a village (map 1) of era 2 with the world map's file in the store.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => InTheVillage());
+        session.World!.MapNumber.ShouldBe((byte)1);
+        PressAndAdvance(session, BiosKeys.Character(' '));
+        var sidecar = _sidecarFile!.GetSidecar(session.World.ToPlayerRecord());
+        int seenBefore = Enumerable.Range(0, 4096).Count(i => sidecar.IsWorldCellSeen(2, i % 64, i / 64));
+
+        // Act: walk about in the village, then open the map.
+        PressAndAdvance(session, BiosKeys.Right);
+        PressAndAdvance(session, BiosKeys.Right);
+        session.ShowWorldMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeTrue();
+        Enumerable.Range(0, 4096).Count(i => sidecar.IsWorldCellSeen(2, i % 64, i / 64)).ShouldBe(seenBefore);
+    }
+
+    [Fact]
+    public void WorldMap_OnAnotherPlanet_DoesNothing()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => StartedOnPlanet());
+
+        // Act.
+        session.ShowWorldMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void WorldMap_WhileTheSettingsScreenIsOpen_DoesNothing_AndF1ClosesAnOpenMap()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = StartedOnInEra(2);
+        session.ToggleSettings();
+
+        // Act and assert.
+        session.ShowWorldMap();
+        session.MapOverlayOpen.ShouldBeFalse();
+        session.ToggleSettings();
+        session.ShowWorldMap();
+        session.MapOverlayOpen.ShouldBeTrue();
+        session.ToggleSettings();
+        session.MapOverlayOpen.ShouldBeFalse();
+        session.SettingsOpen.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void WorldMap_AtTheTitle_DoesNothing()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = NewSession(null);
+
+        // Act.
+        session.ShowWorldMap();
+        session.ShowDungeonMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void DungeonMap_Outdoors_DoesNothing()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = StartedOnInEra(2);
+
+        // Act.
+        session.ShowDungeonMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void DungeonMap_SwitchOff_RecordsTheLitCells_ButTheKeyDoesNothing()
+    {
+        // Arrange.
+        var session = WithSidecar(() => InTheDungeon(edit: bytes => bytes[Torches] = 1));
+        PressAndAdvance(session, BiosKeys.Character('I'));
+
+        // Act.
+        session.ShowDungeonMap();
+
+        // Assert.
+        session.MapOverlayOpen.ShouldBeFalse();
+        var sidecar = _sidecarFile!.GetSidecar(session.World!.ToPlayerRecord());
+        sidecar.IsMapCellSeen(DungeonMapKey, 0, session.World.X, session.World.Y).ShouldBeTrue();
+        sidecar.IsMapCellSeen(DungeonMapKey, 1, session.World.X, session.World.Y).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void DungeonMap_SwitchOn_ShowsTheSeenCellsOfTheLevel_AndPageKeysMoveToOtherLevelsWithTheirOwnMemory()
+    {
+        // Arrange: lit on level 0.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => InTheDungeon(edit: bytes => bytes[Torches] = 1));
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        int x = session.World!.X;
+        int y = session.World.Y;
+        byte food = session.World.ToPlayerRecord().ToBytes()[Food];
+
+        // Act.
+        session.ShowDungeonMap();
+
+        // Assert: the title, the player's arrow on its cell, floor cells ahead and nothing where it has not looked.
+        session.MapOverlayOpen.ShouldBeTrue();
+        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 00");
+        session.TextRow(4 + y)[4 + (x * 2)].ShouldBe('>');
+        session.TextRow(4 + y)[4 + ((x + 3) * 2)].ShouldBe('.');
+        session.TextRow(4 + y)[4 + ((x + 9) * 2)].ShouldBe(' ');
+        session.TextRow(4 + 12)[4 + (6 * 2)].ShouldBe(' ');
+
+        // Act: down one level, which nothing has seen yet, then up again.
+        session.Press(BiosKeys.PageDown);
+        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 01");
+        Enumerable.Range(4, 16).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
+        session.Press(BiosKeys.PageUp);
+        session.Press(BiosKeys.PageUp);
+
+        // Assert: level 0 is the lowest, the memory is still there, and any other key closes without a turn.
+        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 00");
+        session.TextRow(4 + y)[4 + (x * 2)].ShouldBe('>');
+        session.Press(BiosKeys.Character('Z'));
+        session.MapOverlayOpen.ShouldBeFalse();
+        session.World.ToPlayerRecord().ToBytes()[Food].ShouldBe(food);
+    }
+
+    [Fact]
+    public void DungeonMap_PageDownStopsAtLevel15()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.ShowDungeonMap();
+
+        // Act.
+        for (int i = 0; i < 20; i++)
+        {
+            session.Press(BiosKeys.PageDown);
+        }
+
+        // Assert.
+        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 15");
+    }
+
+    [Theory]
+    [InlineData((byte)0x00, '.')]
+    [InlineData((byte)0x20, 'D')]
+    [InlineData((byte)0x10, 'K')]
+    [InlineData((byte)0x30, 'X')]
+    [InlineData((byte)0x40, '*')]
+    [InlineData((byte)0x80, '#')]
+    [InlineData((byte)0xc0, '+')]
+    [InlineData((byte)0xe0, '#')]
+    public void DungeonMap_CellKinds_AreDrawnWithTheirOwnGlyphs(byte kind, char glyph)
+    {
+        // Arrange: the cell ahead of the player is of the kind.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        int x = session.World!.X;
+        int y = session.World.Y;
+        SetCell(session, x + 1, y, kind);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.ShowDungeonMap();
+
+        // Assert.
+        session.TextRow(4 + y)[4 + ((x + 1) * 2)].ShouldBe(glyph);
+    }
+
+    [Fact]
+    public void DungeonMap_InATower_PageUpGoesToTheHigherLevel()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = StartedWorld(edit: bytes => bytes[Torches] = 1);
+        session.World!.Map.SetTile(20, 20, TowerTile);
+        session.World.RefreshView();
+        AddDungeon(4);
+        PressAndAdvance(session, BiosKeys.Character('E'));
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.ShowDungeonMap();
+
+        // Act.
+        session.Press(BiosKeys.PageUp);
+
+        // Assert.
+        session.TextRow(1).ShouldStartWith("TOWER MAP   LEVEL 01");
+    }
+
+    [Fact]
+    public void HelmMap_DrawExplored_DrawsOnlyTheExploredCells()
+    {
+        // Arrange.
+        var video = new CgaVideo();
+        var map = WorldMap.Empty;
+        for (int i = 0; i < 64; i++)
+        {
+            map.SetTile((byte)i, (byte)i, 0x08);
+        }
+
+        // Act.
+        HelmMap.DrawExplored(video, map, (x, _) => x < 32, null);
+
+        // Assert.
+        video.PixelAt(HelmMap.OverlayOriginX + (10 * 4) + 1, HelmMap.OverlayOriginY + (10 * 3)).ShouldBe(3);
+        video.PixelAt(HelmMap.OverlayOriginX + (40 * 4) + 1, HelmMap.OverlayOriginY + (40 * 3)).ShouldBe(0);
+    }
+}

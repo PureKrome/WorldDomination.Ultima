@@ -65,6 +65,10 @@ public sealed record GameSettings
     [JsonPropertyName("showTimePeriod")]
     public bool? ShowTimePeriod { get; init; }
 
+    /// <summary>The optional extra that opens the explored-map overlays on F2 and F3; off when absent.</summary>
+    [JsonPropertyName("showMaps")]
+    public bool? ShowMaps { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

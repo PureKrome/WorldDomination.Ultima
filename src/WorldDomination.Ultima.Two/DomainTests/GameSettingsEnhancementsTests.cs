@@ -89,6 +89,26 @@ public sealed class GameSettingsEnhancementsTests
         service.Enhancements.ScrollHelmMap.ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("{ \"showMaps\": true }", true)]
+    [InlineData("{ \"showMaps\": false }", false)]
+    public void Enhancements_ShowMaps_IsOffUnlessTheFileTurnsItOn(string? json, bool expected)
+    {
+        new GameSettingsService(new Store(json), "settings.json").Enhancements.ShowMaps.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void TrySaveEnhancements_KeepsShowMaps()
+    {
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ShowMaps = true }).ShouldBeNull();
+
+        new GameSettingsService(new Store(store.Written), "settings.json").Enhancements.ShowMaps.ShouldBeTrue();
+    }
+
     private sealed class Store(string? text) : ISettingsStore, ISettingsWriter
     {
         public string? Written { get; private set; }

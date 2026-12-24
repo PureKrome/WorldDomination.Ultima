@@ -12,8 +12,10 @@ public sealed partial class GameSession
     // The sidecar is kept by the player file when the host gave one (SidecarPlayerFile); without it the periods last for the run only.
     private void LoadPeriods(OverworldState world)
     {
-        var sidecar = (_playerFile as SidecarPlayerFile)?.GetSidecar(world.ToPlayerRecord());
-        _periods = [.. Enumerable.Range(0, PlayerSidecar.EraCount).Select(era => sidecar?.IsPeriodKnown(era) == true)];
+        var record = world.ToPlayerRecord();
+        _sidecar = (_playerFile as SidecarPlayerFile)?.GetSidecar(record) ?? PlayerSidecar.Create(record.Name);
+        _markedAt = null;
+        _periods = [.. Enumerable.Range(0, PlayerSidecar.EraCount).Select(_sidecar.IsPeriodKnown)];
     }
 
     // The era the character is in, or null off Earth (a planet number is in [49] while [6d] is not 0) and for an era the five do not name.

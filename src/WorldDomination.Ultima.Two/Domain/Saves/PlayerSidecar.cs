@@ -97,6 +97,20 @@ public sealed class PlayerSidecar
         return Set(_world[era] ??= new byte[WorldBytes], (y * WorldSide) + x);
     }
 
+    /// <summary>Marks every cell of an era's world map seen (the helm's map, U2-H3). Returns whether anything changed.</summary>
+    public bool MarkAllWorldCellsSeen(int era)
+    {
+        if (!InEra(era))
+        {
+            return false;
+        }
+
+        var bits = _world[era] ??= new byte[WorldBytes];
+        bool changed = bits.Any(b => b != 0xff);
+        Array.Fill(bits, (byte)0xff);
+        return changed;
+    }
+
     /// <summary>Whether a cell of a tower or dungeon level has been seen.</summary>
     public bool IsMapCellSeen(int map, int level, int x, int y) =>
         InMap(map, level) && InSide(x, LevelSide) && InSide(y, LevelSide)

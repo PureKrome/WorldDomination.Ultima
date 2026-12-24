@@ -1,0 +1,218 @@
+using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Dungeon;
+using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Saves;
+using WorldDomination.Ultima.Two.Domain.Text;
+
+namespace WorldDomination.Ultima.Two.Presentation;
+
+public sealed partial class GameSession
+{
+    // U2-H3 (#268): the explored world map (F2) and the seen cells of the tower or dungeon level (F3). Both read the sidecar's worldCells and mapCells, which are filled whether or not
+    // the ShowMaps extra is on; the overlays are read only and the game is paused while one is open (as for the settings screen).
+    private enum MapOverlay
+    {
+        None,
+        World,
+        Dungeon
+    }
+
+    private const int EraMapStride = 8;
+    private const int DungeonGridColumn = 4;
+    private const int DungeonGridRow = 4;
+    private const int DungeonTitleRow = 1;
+    private const int DungeonFooterRow = 23;
+    private const byte WallColour = 0x07;
+    private const byte DoorColour = 0x0e;
+    private const byte LadderColour = 0x0a;
+    private const byte MarkerColour = 0x0d;
+    private const byte FloorColour = 0x08;
+    private const byte PlayerColour = 0x0f;
+
+    private PlayerSidecar _sidecar = PlayerSidecar.Create(string.Empty);
+    private MapOverlay _overlay;
+    private int _overlayLevel;
+    private (int Era, byte X, byte Y)? _markedAt;
+    private readonly CgaVideo _overlayVideo = new();
+    private readonly TextScreen _overlayText = new();
+
+    /// <summary>True while the world map or the tower and dungeon map is open.</summary>
+    public bool MapOverlayOpen => _overlay != MapOverlay.None;
+
+    /// <summary>F2: opens the explored world map of the current era; does nothing while the <c>showMaps</c> extra is off, off Earth, or on any screen but the world.</summary>
+    public void ShowWorldMap()
+    {
+        if (CanOpenOverlay() && _world is { } world && CurrentPeriod(world) is { } era && WorldMapOf(world, era) is not null)
+        {
+            _overlay = MapOverlay.World;
+            Render();
+        }
+    }
+
+    /// <summary>F3: opens the map of the tower or dungeon level the player is on; does nothing while the extra is off or when not inside a tower or dungeon.</summary>
+    public void ShowDungeonMap()
+    {
+        if (CanOpenOverlay() && _world is { } world && InDungeon && CurrentPeriod(world) is not null)
+        {
+            _overlay = MapOverlay.Dungeon;
+            _overlayLevel = world.DungeonLevel;
+            Render();
+        }
+    }
+
+    private bool CanOpenOverlay() => _enhancements.ShowMaps && _settings is null && !QuitOnKey && _stage == Stage.World && _overlay == MapOverlay.None;
+
+    // Page Up and Page Down change the level of the tower or dungeon map (a tower is counted from the ground, so up is the higher number there); any other key closes.
+    private void PressOverlay(ushort key)
+    {
+        if (_overlay == MapOverlay.Dungeon && key is BiosKeys.PageUp or BiosKeys.PageDown)
+        {
+            int up = _world!.MapNumber == TowerMapNumber ? 1 : -1;
+            _overlayLevel = Math.Clamp(_overlayLevel + (key == BiosKeys.PageUp ? up : -up), 0, PlayerSidecar.LevelCount - 1);
+        }
+        else
+        {
+            _overlay = MapOverlay.None;
+            _keys.Clear();
+        }
+    }
+
+    private const byte TowerMapNumber = 4;
+
+    // The sidecar's map number of a tower or dungeon: the towers and dungeons of different eras are different maps.
+    private static int MapKey(OverworldState world) => (world.Era * EraMapStride) + world.MapNumber;
+
+    private WorldMap? WorldMapOf(OverworldState world, int era)
+    {
+        if (world.MapNumber == 0)
+        {
+            return world.Map;
+        }
+
+        // In a village, town, castle, tower or dungeon the loaded map is that one; the world map of the era is read from its file.
+        var names = MapFileNames.ForLoad(MapFileFamily.Era, (byte)era, 0);
+        return _store.ReadHead(names.Map, WorldMap.Size) is { } bytes && WorldMap.TryCreate(bytes, out var map) ? map : null;
+    }
+
+    // Whenever the world view is drawn on the world map, its 20 x 10 cells count as explored. Only when the character moved or the era changed, as the cells depend on nothing else.
+    private void MarkWorldSeen(OverworldState world)
+    {
+        if (world.MapNumber != 0 || CurrentPeriod(world) is not { } era || _markedAt == (era, world.X, world.Y))
+        {
+            return;
+        }
+
+        _markedAt = (era, world.X, world.Y);
+        foreach (var (x, y) in WorldViewport.Cells(world.X, world.Y, wrap: world.ViewMode == OverworldState.WrapViewMode))
+        {
+            _sidecar.MarkWorldCellSeen(era, x, y);
+        }
+    }
+
+    // The cells of the level that the first-person view just drew count as seen; those drawn again are marked again, which is a no-op.
+    private void MarkDungeonSeen(OverworldState world)
+    {
+        if (CurrentPeriod(world) is null)
+        {
+            return;
+        }
+
+        var view = DungeonState.Viewpoint(world);
+        foreach (var (x, y) in DungeonSeen.Cells(DungeonState.Cells(world), view))
+        {
+            _sidecar.MarkMapCellSeen(MapKey(world), view.Level, x, y);
+        }
+    }
+
+    // The helm's map shows the whole world map, so the era's cells all count as explored and are written at once.
+    private void RevealWorld(OverworldState world)
+    {
+        if (world.MapNumber != 0 || CurrentPeriod(world) is not { } era || !_sidecar.MarkAllWorldCellsSeen(era))
+        {
+            return;
+        }
+
+        (_playerFile as SidecarPlayerFile)?.SaveSidecar(world.ToPlayerRecord());
+    }
+
+    private void RenderOverlay()
+    {
+        var world = _world!;
+        if (_overlay == MapOverlay.World)
+        {
+            int era = CurrentPeriod(world) ?? 0;
+            var map = WorldMapOf(world, era) ?? WorldMap.Empty;
+            (int, int)? player = world.MapNumber == 0 ? (world.X, world.Y) : null;
+            HelmMap.DrawExplored(_overlayVideo, map, (x, y) => _sidecar.IsWorldCellSeen(era, x, y), player);
+            _overlayText.Reset();
+            _overlayText.SetCursor(0, 0);
+            _overlayText.Print($"WORLD MAP: {TimePeriodSymbols.Names[era]}");
+            _overlayText.SetCursor(TextScreen.Columns - "ANY KEY: CLOSE".Length, 0);
+            _overlayText.Print("ANY KEY: CLOSE");
+            _composer.Compose(DisplayMode.Cga, _overlayText, _overlayVideo);
+            return;
+        }
+
+        DrawDungeonOverlay(world);
+        _composer.Compose(DisplayMode.Text, _overlayText, _overlayVideo);
+    }
+
+    private void DrawDungeonOverlay(OverworldState world)
+    {
+        var cells = DungeonState.Cells(world);
+        _overlayText.Reset();
+        PutOverlay(0, DungeonTitleRow, $"{(world.MapNumber == TowerMapNumber ? "TOWER" : "DUNGEON")} MAP   LEVEL {_overlayLevel:00}", PlayerColour);
+        for (int y = 0; y < PlayerSidecar.LevelSide; y++)
+        {
+            for (int x = 0; x < PlayerSidecar.LevelSide; x++)
+            {
+                if (_sidecar.IsMapCellSeen(MapKey(world), _overlayLevel, x, y))
+                {
+                    var (glyph, colour) = Glyph(cells.CellAt((byte)_overlayLevel, (byte)x, (byte)y));
+                    PutOverlay(DungeonGridColumn + (x * 2), DungeonGridRow + y, glyph.ToString(), colour);
+                }
+            }
+        }
+
+        if (_overlayLevel == world.DungeonLevel)
+        {
+            PutOverlay(DungeonGridColumn + (world.X * 2), DungeonGridRow + world.Y, FacingGlyph(world).ToString(), PlayerColour);
+        }
+
+        PutOverlay(0, DungeonFooterRow, "PGUP/PGDN: LEVEL", WallColour);
+        PutOverlay(0, DungeonFooterRow + 1, "ANY OTHER KEY: CLOSE", WallColour);
+    }
+
+    private void PutOverlay(int column, int row, string text, byte colour)
+    {
+        _overlayText.SetCursor(column, row);
+        _overlayText.Attribute = colour;
+        _overlayText.Print(text);
+    }
+
+    // # a wall (a hidden door looks the same), + a door, D a ladder down, K a ladder up, X both, * a marker, . open floor.
+    private static (char Glyph, byte Colour) Glyph(byte cell)
+    {
+        if ((cell & DungeonCell.Solid) != 0)
+        {
+            return (cell & DungeonCell.Door) != 0 && (cell & DungeonCell.Hidden) == 0 ? ('+', DoorColour) : ('#', WallColour);
+        }
+
+        bool down = (cell & DungeonCell.LadderDown) != 0;
+        bool up = (cell & DungeonCell.LadderUp) != 0;
+        if (down || up)
+        {
+            return (down && up ? 'X' : down ? 'D' : 'K', LadderColour);
+        }
+
+        return (cell & DungeonCell.Marker) != 0 ? ('*', MarkerColour) : ('.', FloorColour);
+    }
+
+    private static char FacingGlyph(OverworldState world) => (unchecked((sbyte)world.FacingX), unchecked((sbyte)world.FacingY)) switch
+    {
+        (1, _) => '>',
+        (-1, _) => '<',
+        (_, 1) => 'V',
+        _ => '^'
+    };
+}

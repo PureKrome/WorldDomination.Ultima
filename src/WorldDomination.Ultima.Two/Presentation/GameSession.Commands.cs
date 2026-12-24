@@ -180,6 +180,7 @@ public sealed partial class GameSession
         _video.Clear();
         _helmRow = 0;
         HelmMap.Draw(_video, world.Map, _helmRow);
+        RevealWorld(world);
         _loadedPicture = null;
         _stage = Stage.Viewing;
         _keys.Clear();

@@ -109,6 +109,8 @@ internal sealed class UltimaTwoGame : Game
         ushort? key = e.Key switch
         {
             Keys.F1 => null,
+            Keys.F2 => null,
+            Keys.F3 => null,
             Keys.Escape => BiosKeys.Escape,
             Keys.Enter => BiosKeys.Enter,
             Keys.Back => BiosKeys.Backspace,
@@ -125,6 +127,14 @@ internal sealed class UltimaTwoGame : Game
         if (e.Key == Keys.F1)
         {
             _session.ToggleSettings();
+        }
+        else if (e.Key == Keys.F2)
+        {
+            _session.ShowWorldMap();
+        }
+        else if (e.Key == Keys.F3)
+        {
+            _session.ShowDungeonMap();
         }
         else if (key is { } value)
         {
