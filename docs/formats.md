@@ -267,6 +267,26 @@ not listed above are not referenced by the code (see the state doc); the port mu
 the third food byte's role, the era-gate entry test, and every byte listed as never referenced
 ([blockers](exe/ULTIMAII-state.md#blockers)).
 
+### Editable fields: Ultima II (port only)
+
+The launcher's "Edit character..." on the Ultima II row ([U2-L1](decisions.md)) may change only these parts of the record ([PlayerFields](../src/WorldDomination.Ultima.Two/Domain/Saves/PlayerFields.cs), [PlayerEditor](../src/WorldDomination.Ultima.Two/Domain/Saves/PlayerEditor.cs)). Values are decimal; a BCD field is written as the digits it spells. Out-of-range values are refused, never clamped. Each bound was traced in the local Ghidra export of `ULTIMAII.EXE` (`analysis/ultima2/ghidra-out/`, 2026-12-24); addresses are `1000:xxxx`. The original has no cap below the BCD limit: gold, experience and counts are added with `ADC`/`DAA` and the carry out of the top byte is dropped (`2dc2-2dd3`, `2def-2e00`, `3732-3740`), so 99 and 9999 are the largest values it can store and print.
+
+| Offset | Field | Bounds | Basis |
+|---|---|---|---|
+| `0x00` | Name | 1 to 12 printable ASCII characters, upper-cased, NUL padded; the bytes at `0x0c`-`0x0f` are kept | creation (`595c-59bc`) takes up to 12 keys, letters upper-cased by `get_key` |
+| `0x12` / `0x11` / `0x10` | Race, class, sex | 0 to 3, 0 to 3, `M` or `F` | creation menus |
+| `0x15`-`0x1a` | Six attributes | 10 to 99 | creation refuses below 10 (`5a66`); one BCD byte |
+| `0x1b`-`0x1c` | Hit points | 1 to 9999 | damage is subtracted from both bytes and a borrow out of the high byte is death (`0bf0-0c00`, `0c62`); 0 is storable but dies at the next hit, so 1 is the port minimum |
+| `0x20`-`0x21`, `0x22`-`0x23` | Experience, gold | 0 to 9999 | two BCD bytes |
+| `0x1d`-`0x1e` | Food (the third byte, `0x1f`, is kept) | 1 to 9999 | `consume_food` (`12db-1304`) subtracts from all three BCD bytes and a borrow out of the top one is death; `0x1f` is the finer pair and only the first two are shown; 0 would die at the next meal, so 1 is the port minimum |
+| `0x2e`, `0x2f`, `0x30` | Torches, keys, tools | 0 to 99 | one BCD byte |
+| `0x41`-`0x49`, `0x61`-`0x66`, `0x81`-`0x89` | Weapons, armour and spell counts owned (slot 1 up) | 0 to 99 | one BCD byte each |
+| `0x2b` / `0x2c` / `0x2d` | Readied weapon, worn armour, readied spell | 0 to 9, 0 to 6, 0 to 9. A non-zero weapon or armour must be owned: `R)eady` and `W)ear` refuse a count of 0 (`3ed1`, `4481`). A spell needs no charges: `M)agic` stores any digit (`3ba9-3bac`) and only `C)ast` tests them (`3190-319c`) | the name tables `NameTable` prints. The strength and agility gates of `R` and `W` (`digit * 8` below the attribute) are not enforced by the editor |
+| `0xa0`-`0xaf` | The 16 items | 0 to 99 | one BCD byte each |
+
+Never edited: the position and map, the era-gate bytes, the rocket, the quest flag, game speed, the scratch bytes and every byte no code references. Bytes outside the edited ones are kept exactly. The file is rewritten through `PLAYER.tmp` after a copy to `PLAYER.bak`.
+
+
 ## Map files: `MAPX##`, `MONX##`, `TLKX##` (and the `G` planet family)
 
 Decoded from the loader code (U2-D, #193; rules and addresses in [exe/ULTIMAII-overworld.md](exe/ULTIMAII-overworld.md)); the original files are never committed.

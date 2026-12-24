@@ -24,4 +24,13 @@
     <!-- The names the character fields label themselves with (only the names table of OUT, not its code or its other tables). -->
     <Compile Include="..\..\WorldDomination.Ultima.One\Domain\Out\OutData.Names.cs" Link="Shared\Out\OutData.Names.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The Ultima II character editor (the launcher's "Edit character" for U2): the field table and the editor are the game's own files, as for Ultima I above. -->
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerRecord.cs" Link="Shared\Two\PlayerRecord.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerField.cs" Link="Shared\Two\PlayerField.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerFields.cs" Link="Shared\Two\PlayerFields.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerEdit.cs" Link="Shared\Two\PlayerEdit.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerEditResult.cs" Link="Shared\Two\PlayerEditResult.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Saves\PlayerEditor.cs" Link="Shared\Two\PlayerEditor.cs" />
+  </ItemGroup>
 </Project>
