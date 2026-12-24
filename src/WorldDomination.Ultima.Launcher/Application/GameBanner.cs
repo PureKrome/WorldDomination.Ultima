@@ -37,7 +37,8 @@ internal sealed class GameBanner : Panel
         if (_rotation.Rotates)
         {
             _timer = new DispatcherTimer { Interval = BannerRotation.Interval };
-            _timer.Tick += (_, _) => Show(_rotation.Advance());
+            _timer.Tick += (_, _) => Show(_rotation.Tick());
+            Children.Add(PauseButton());
             AttachedToVisualTree += (_, _) => _timer.Start();
             DetachedFromVisualTree += (_, _) => _timer.Stop();
         }
@@ -56,6 +57,34 @@ internal sealed class GameBanner : Panel
         }
 
         return slides.Count == 0 ? null : new GameBanner(slides);
+    }
+
+    // A small round button over the banner's top right corner: pause shows ⏸ while it rotates, play shows ▶ while it is paused.
+    private Button PauseButton()
+    {
+        var button = new Button
+        {
+            Content = "⏸",
+            Width = 32,
+            Height = 32,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(16),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 10, 10, 0),
+            Background = new SolidColorBrush(Colors.Black, 0.55),
+            Foreground = Brushes.White
+        };
+        ToolTip.SetTip(button, "Pause the banner rotation");
+        button.Click += (_, _) =>
+        {
+            bool paused = _rotation.TogglePause();
+            button.Content = paused ? "▶" : "⏸";
+            ToolTip.SetTip(button, paused ? "Resume the banner rotation" : "Pause the banner rotation");
+        };
+        return button;
     }
 
     private void Show(string? id)

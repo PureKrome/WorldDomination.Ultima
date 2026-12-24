@@ -25,5 +25,7 @@
     <!-- Game banners above the list: Banner.{game id}.hero and .logo (see GameBanner). -->
     <EmbeddedResource Include="Media\Ultima1\library_hero.jpg" LogicalName="Banner.ultima1.hero" />
     <EmbeddedResource Include="Media\Ultima1\logo.png" LogicalName="Banner.ultima1.logo" />
+    <EmbeddedResource Include="Media\Ultima2\library_hero.jpg" LogicalName="Banner.ultima2.hero" />
+    <EmbeddedResource Include="Media\Ultima2\logo.png" LogicalName="Banner.ultima2.logo" />
   </ItemGroup>
 </Project>
