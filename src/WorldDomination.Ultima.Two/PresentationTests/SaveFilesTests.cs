@@ -8,6 +8,7 @@ public sealed class SaveFilesTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "u2-presentation-" + Guid.NewGuid().ToString("N"));
     private readonly string _game;
     private readonly string _save;
+    private readonly List<string> _links = [];
 
     public SaveFilesTests()
     {
@@ -16,7 +17,16 @@ public sealed class SaveFilesTests : IDisposable
         Directory.CreateDirectory(_game);
     }
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose()
+    {
+        // Links first, so deleting the temporary folder cannot follow one.
+        foreach (string link in _links)
+        {
+            Directory.Delete(link);
+        }
+
+        Directory.Delete(_root, recursive: true);
+    }
 
     [Fact]
     public void Read_NoSaveFolder_AnswersABlankRecord()
@@ -87,7 +97,7 @@ public sealed class SaveFilesTests : IDisposable
         file.Length.ShouldBe(PlayerRecord.FileSize);
         file[PlayerRecord.RecordSize].ShouldBe((byte)0x1a);
         file[0].ShouldBe((byte)'N');
-        File.Exists(Path.Combine(_save, "PLAYER.tmp")).ShouldBeFalse();
+        Directory.GetFiles(_save).ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -105,6 +115,101 @@ public sealed class SaveFilesTests : IDisposable
 
         // Assert.
         File.ReadAllBytes(Path.Combine(_save, "PLAYER"))[^1].ShouldBe((byte)0x77);
+    }
+
+    [Fact]
+    public void Write_ExistingFile_KeepsOnlyTheOneBeforeItAsTheBackup()
+    {
+        // Arrange.
+        var file = new SaveFolderPlayerFile(_save);
+        file.Write(Parsed("FIRST"));
+        file.Write(Parsed("SECOND"));
+        byte[] second = File.ReadAllBytes(Path.Combine(_save, "PLAYER"));
+
+        // Act.
+        file.Write(Parsed("THIRD"));
+
+        // Assert.
+        File.ReadAllBytes(Path.Combine(_save, "PLAYER.bak")).ShouldBe(second);
+        Directory.GetFiles(_save).Length.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Write_BackupThatCannotBeWritten_ThrowsAndLeavesTheFile()
+    {
+        // Arrange: a folder stands where the backup belongs.
+        var file = new SaveFolderPlayerFile(_save);
+        file.Write(Parsed("KEPT"));
+        Directory.CreateDirectory(Path.Combine(_save, "PLAYER.bak"));
+        byte[] before = File.ReadAllBytes(Path.Combine(_save, "PLAYER"));
+
+        // Act.
+        var error = Record.Exception(() => file.Write(Parsed("LOST")));
+
+        // Assert.
+        (error is IOException or UnauthorizedAccessException).ShouldBeTrue();
+        File.ReadAllBytes(Path.Combine(_save, "PLAYER")).ShouldBe(before);
+        Directory.GetFiles(_save).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void WriteHead_Player_KeepsTheOneBeforeItAsTheBackup()
+    {
+        // Arrange.
+        new SaveFolderPlayerFile(_save).Write(Parsed("OLD"));
+        byte[] old = File.ReadAllBytes(Path.Combine(_save, "PLAYER"));
+        var store = new SaveOverlayStore(_game, _save);
+
+        // Act.
+        bool written = store.WriteHead("PLAYER", "NEW"u8);
+
+        // Assert.
+        written.ShouldBeTrue();
+        File.ReadAllBytes(Path.Combine(_save, "PLAYER.bak")).ShouldBe(old);
+        File.ReadAllBytes(Path.Combine(_save, "PLAYER"))[..3].ShouldBe("NEW"u8.ToArray());
+    }
+
+    [Fact]
+    public void WriteHead_SavedCopy_IsReplacedAndNotWrittenInPlace()
+    {
+        // Arrange: a second name for the saved copy sees any write made in place.
+        Directory.CreateDirectory(_save);
+        string saved = Path.Combine(_save, "MAPX00");
+        File.WriteAllBytes(saved, [1, 2, 3]);
+        string other = Path.Combine(_root, "other");
+        MakeSecondName(other, saved);
+        var store = new SaveOverlayStore(_game, _save);
+
+        // Act.
+        bool written = store.WriteHead("MAPX00", [9]);
+
+        // Assert.
+        written.ShouldBeTrue();
+        File.ReadAllBytes(saved).ShouldBe(new byte[] { 9, 2, 3 });
+        if (OperatingSystem.IsWindows())
+        {
+            File.ReadAllBytes(other).ShouldBe(new byte[] { 1, 2, 3 }); // A symbolic link would follow the name to the new file.
+        }
+
+        Directory.GetFiles(_save).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void WriteHead_SavedCopyThatIsTheGameFile_LeavesTheGameFileAlone()
+    {
+        // Arrange: the save folder holds a link to the installed file.
+        string original = Path.Combine(_game, "MAPX00");
+        File.WriteAllBytes(original, [1, 2, 3]);
+        Directory.CreateDirectory(_save);
+        MakeSecondName(Path.Combine(_save, "MAPX00"), original);
+        var store = new SaveOverlayStore(_game, _save);
+
+        // Act.
+        bool written = store.WriteHead("MAPX00", [9]);
+
+        // Assert.
+        written.ShouldBeTrue();
+        File.ReadAllBytes(original).ShouldBe(new byte[] { 1, 2, 3 });
     }
 
     [Fact]
@@ -227,6 +332,82 @@ public sealed class SaveFilesTests : IDisposable
         SaveOverlayStore.SaveIsInsideGame(_game, Path.Combine(_game, "saves")).ShouldBeTrue();
         SaveOverlayStore.SaveIsInsideGame(_game, _game + "-saves").ShouldBeFalse();
         SaveOverlayStore.SaveIsInsideGame(_game, _save).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void SaveIsInsideGame_SaveFolderThroughALinkIntoTheGameFolder_IsInside()
+    {
+        // Arrange.
+        string link = MakeFolderLink("link", _game);
+
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(_game, link).ShouldBeTrue();
+        SaveOverlayStore.SaveIsInsideGame(_game, Path.Combine(link, "not", "there", "yet")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void SaveIsInsideGame_GameFolderGivenThroughALink_IsStillRecognised()
+    {
+        // Arrange.
+        string link = MakeFolderLink("link", _game);
+
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(link, Path.Combine(_game, "saves")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void SaveIsInsideGame_LinkThatLeadsOutside_IsOutside()
+    {
+        // Arrange: the link sits inside the game folder but what is written through it does not land there.
+        Directory.CreateDirectory(_save);
+        string link = MakeFolderLink(Path.Combine("game", "elsewhere"), _save);
+
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(_game, link).ShouldBeFalse();
+    }
+
+    private static PlayerRecord Parsed(string name)
+    {
+        PlayerRecord.TryRead(Character(name), out var record);
+        return record!;
+    }
+
+    // A junction on Windows needs no special right; a symbolic link does.
+    private string MakeFolderLink(string name, string target)
+    {
+        string link = Path.Combine(_root, name);
+        if (OperatingSystem.IsWindows())
+        {
+            MakeLink("/J", link, target);
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(link, target);
+        }
+
+        _links.Add(link);
+        return link;
+    }
+
+    // A hard link on Windows, a symbolic link elsewhere: neither needs a special right, and a write in place through either changes the target.
+    private static void MakeSecondName(string name, string target)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            MakeLink("/H", name, target);
+        }
+        else
+        {
+            File.CreateSymbolicLink(name, target);
+        }
+    }
+
+    private static void MakeLink(string kind, string link, string target)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", kind, link, target]) { RedirectStandardOutput = true })!;
+        process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        process.ExitCode.ShouldBe(0);
     }
 
     private static byte[] Character(string name)

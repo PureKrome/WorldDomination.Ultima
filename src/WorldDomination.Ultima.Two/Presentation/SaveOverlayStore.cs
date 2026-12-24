@@ -4,9 +4,10 @@ using WorldDomination.Ultima.Two.Domain.Overworld;
 namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
-/// The map, monster, talk and <c>PLAYER</c> files the world code reads and writes, over two folders. The game folder is read only: a file the game saves back is first copied into the
-/// save folder and then changed there, and from then on the save folder's copy is the one read. <c>PLAYER</c> lives in the save folder alone, so the shipped one is never used as a
-/// character (see <see cref="SaveFolderPlayerFile"/>). Names are matched ignoring letter case.
+/// The map, monster, talk and <c>PLAYER</c> files the world code reads and writes, over two folders. The game folder is read only: a file the game saves back gets a changed copy in the
+/// save folder, and from then on the save folder's copy is the one read. <c>PLAYER</c> lives in the save folder alone, so the shipped one is never used as a
+/// character (see <see cref="SaveFolderPlayerFile"/>). Names are matched ignoring letter case. A write replaces the file whole (see <see cref="SaveFile"/>), and
+/// <c>PLAYER</c> keeps the one before it as <c>PLAYER.bak</c>.
 /// </summary>
 /// <param name="gameDirectory">The Ultima II folder (never written).</param>
 /// <param name="saveDirectory">The folder for changed files.</param>
@@ -44,14 +45,29 @@ public sealed class SaveOverlayStore(string gameDirectory, string saveDirectory,
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         try
         {
-            string? path = _resolver.Find(saveDirectory, fileName) ?? CopyFromGameFolder(fileName);
-            if (path is null)
+            // A file not saved yet is read from the game folder; its first write creates the save folder's copy, already changed.
+            string? source = Locate(fileName);
+            if (source is null)
             {
                 return false;
             }
 
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.Read);
-            stream.Write(head);
+            byte[] previous = File.ReadAllBytes(source);
+            var content = new byte[Math.Max(previous.Length, head.Length)];
+            previous.CopyTo(content, 0);
+            head.CopyTo(content);
+
+            Directory.CreateDirectory(saveDirectory);
+            string path = _resolver.Find(saveDirectory, fileName) ?? Path.Combine(saveDirectory, Path.GetFileName(source));
+            if (IsPlayer(fileName))
+            {
+                SaveFile.ReplaceKeepingPrevious(_resolver, path, previous, content);
+            }
+            else
+            {
+                SaveFile.Replace(path, content);
+            }
+
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmbiguousGameFileException)
@@ -60,40 +76,23 @@ public sealed class SaveOverlayStore(string gameDirectory, string saveDirectory,
         }
     }
 
-    /// <summary>True when the save folder is the game folder or inside it, which would write into the installed game.</summary>
+    /// <summary>
+    /// True when the save folder is the game folder or inside it, which would write into the installed game. Both are compared where they really lead (<see cref="RealPath"/>),
+    /// ignoring letter case on every system, which errs towards refusing.
+    /// </summary>
+    /// <exception cref="IOException">A folder cannot be resolved.</exception>
     public static bool SaveIsInsideGame(string gameDirectory, string saveDirectory)
     {
-        string game = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
-        string save = Path.TrimEndingDirectorySeparator(Path.GetFullPath(saveDirectory));
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        return save.Equals(game, comparison) || save.StartsWith(game + Path.DirectorySeparatorChar, comparison);
+        string game = RealPath.OfFolder(gameDirectory);
+        string save = RealPath.OfFolder(saveDirectory);
+        string inside = Path.EndsInDirectorySeparator(game) ? game : game + Path.DirectorySeparatorChar;
+        return save.Equals(game, StringComparison.OrdinalIgnoreCase) || save.StartsWith(inside, StringComparison.OrdinalIgnoreCase);
     }
 
     private string? Locate(string fileName)
     {
         string? saved = _resolver.Find(saveDirectory, fileName);
         return saved ?? (IsPlayer(fileName) ? null : _resolver.Find(gameDirectory, fileName));
-    }
-
-    // The first write of a file copies it whole from the game folder. PLAYER is never copied: the character form creates it in the save folder.
-    private string? CopyFromGameFolder(string fileName)
-    {
-        if (IsPlayer(fileName))
-        {
-            return null;
-        }
-
-        string? original = _resolver.Find(gameDirectory, fileName);
-        if (original is null)
-        {
-            return null;
-        }
-
-        Directory.CreateDirectory(saveDirectory);
-        string copy = Path.Combine(saveDirectory, Path.GetFileName(original));
-        File.Copy(original, copy, overwrite: false);
-        File.SetAttributes(copy, FileAttributes.Normal); // A read-only game file would otherwise make the copy unwritable.
-        return copy;
     }
 
     private static bool IsPlayer(string fileName) => string.Equals(fileName, MapFileNames.Player, StringComparison.OrdinalIgnoreCase);
