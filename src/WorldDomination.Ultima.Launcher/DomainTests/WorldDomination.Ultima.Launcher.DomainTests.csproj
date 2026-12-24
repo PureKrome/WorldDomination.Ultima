@@ -17,6 +17,8 @@
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\PlayerSlotStorageTests.cs" LinkBase="Shared" />
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterFieldsTests.cs" LinkBase="Shared" />
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterEditorTests.cs" LinkBase="Shared" />
+    <!-- The same for the Ultima II character editor. -->
+    <Compile Include="..\..\WorldDomination.Ultima.Two\DomainTests\PlayerEditorTests.cs" LinkBase="Shared" />
     <None Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
