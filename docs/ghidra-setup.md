@@ -33,7 +33,8 @@ What happens:
   function openings (`PUSH BP; SUB SP,n; MOV BP,SP` / `PUSH BP; MOV BP,SP`) in bytes Ghidra never reached,
   usually functions only called through pointer tables. It creates functions there and re-analyses.
   OUT.EXE went from 235 to 354 functions.
-- Output goes to `analysis/<game>/ghidra-out/<EXE>/` (for example `analysis/ultima1/ghidra-out/OUT.EXE/` and `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`; git-ignored, since it can be regenerated):
+- Output goes to `analysis/ghidra-out/<EXE>/`, except `ULTIMAII.EXE`, which goes to `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`
+  (both local only and git-ignored, since they can be regenerated):
 
 | File | Contents |
 |---|---|

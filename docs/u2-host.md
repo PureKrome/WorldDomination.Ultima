@@ -43,9 +43,10 @@ Ultima II references no other game: no project reference, link, shared namespace
 ## Host policies
 
 - `WRONG DISK`, `NOT A BLANK PLAYER DISK` and `NO CHARACTER ON DISK` return to the title on any key (decided on #207, always fixed).
-- Save folder (D19, U2-02): `<local application data>/WorldDomination.Ultima/Two/Saves` (.NET's local data folder: `%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux and macOS; `SaveLocation`, one folder per user, tested with temp folders only); `--save-dir` overrides it for one run and a folder inside the game folder is refused. `settings.json` lives apart, in the per-user data root (Windows `Documents\Games`, Linux `$XDG_CONFIG_HOME`, macOS Application Support) under `world-domination.ultima/ultima2/` (`SettingsLocation`); saves are not moved there yet (the owner accepted on 2026-12-21 that they move there when the per-user data root move is made). A later sidecar is `PLAYER.json` beside `PLAYER` (`SaveLocation.SidecarFileName`, not written yet). The installed game's `PLAYER` is never imported.
+- Save folder (D19, U2-02): `<local application data>/WorldDomination.Ultima/Two/Saves` (.NET's local data folder: `%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux and macOS; `SaveLocation`, one folder per user, tested with temp folders only); `--save-dir` overrides it for one run and a folder inside the game folder is refused, by where the paths really lead (junctions and links followed; proposed, [U2-G11](decisions.md#ultima-ii-decision-register)). `settings.json` lives apart, in the per-user data root (Windows `Documents\Games`, Linux `$XDG_CONFIG_HOME`, macOS Application Support) under `world-domination.ultima/ultima2/` (`SettingsLocation`); saves are not moved there yet (the owner accepted on 2026-12-21 that they move there when the per-user data root move is made). A later sidecar is `PLAYER.json` beside `PLAYER` (`SaveLocation.SidecarFileName`, not written yet). The installed game's `PLAYER` is never imported.
 - `PLAYER` lives in the save folder only. A save folder without one is answered with a blank record so `C` can create a character (`SaveFolderPlayerFile`); the shipped `PLAYER` is never taken for the player's.
-- The game folder is read only. A map or monster file the game saves back is copied to the save folder on its first write and read from there afterwards (`SaveOverlayStore`).
+- The game folder is read only. The first time the game saves back a map or monster file, the changed copy is created in the save folder and read from there afterwards (`SaveOverlayStore`).
+- Saves are crash safe (proposed, [U2-G11](decisions.md#ultima-ii-decision-register)): each file is written to a temporary file and renamed over the old one, and `PLAYER` keeps the one before it as `PLAYER.bak` (copy it over `PLAYER` with the game closed to go back; maps and monsters are not rolled back).
 - F1 opens the settings screen (a pause); Ctrl+S, Ctrl+Left and Ctrl+Right are the original's.
 - Fix switches (one per `OriginalBugs` property, a test keeps them in step): `fixRaceShift`, `fixNameFirstByte`, `fixShopCounterWrap`, `fixClericSisterTitle`, `fixPubBuyGossipRoll`, `fixDungeonDamageSum`, `fixDungeonSpawnOnPlayer`, `fixDungeonFrozenTimers`, `fixDungeonLadderSpell` and `fixDungeonOfferLevel` in `settings.json`; all default to off, which is the faithful original behaviour (the fix is off). Crash and hang bugs have no switch. Saving a switch rewrites the settings file without its comments; an unreadable file is never replaced.
 - Optional extras (one per `GameEnhancements` property, a test keeps them in step): `scrollHelmMap` in `settings.json`, off by default. With it on, the up and down arrows scroll the `V` map 4 rows a press and every other key closes it (U2-G4). They follow the fix switches on the settings screen and are saved by the same rules.
@@ -63,7 +64,7 @@ Policy (a recorded difference from the original, which freezes for the length of
 
 - Sounds play in the **background**; the game is not frozen.
 - Each sound plays to its end before the next starts.
-- The sounds of one action always play whole: they are one entry of the queue (proposed, [U2-G8](decisions.md)).
+- The sounds of one action always play whole: they are one entry of the queue (accepted, [U2-G8](decisions.md)).
 - At most **2 entries wait** behind the playing one; when the queue is full the oldest waiting entry is dropped.
 - Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`), which makes every routine silent.
 
@@ -75,8 +76,8 @@ Policy (a recorded difference from the original, which freezes for the length of
 - `SpeakerSoundPlayer` renders the `SpeakerTimeline`s of one action into one queue entry and tops the device up with 10 ms chunks (40 ms ahead, silence included).
 - `MonoGameSpeakerDevice` is one running `DynamicSoundEffectInstance`. Without audio hardware the game is silent and goes on. `UltimaTwoGame` creates it at load (about 0.9 s on the test machine) and feeds it on every update.
 
-**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane, the idle loop and space flight are still silent. Ctrl+S stops new sounds only: a sound already queued plays to its end.
-Proposed in [U2-G8](decisions.md), and the owner may change them later: the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
+**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane and the idle loop sound too. The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) are not wired ([sound](exe/ULTIMAII-sound.md#call-sites)). Ctrl+S stops new sounds only: a sound already queued plays to its end.
+Accepted in [U2-G8](decisions.md): the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
 

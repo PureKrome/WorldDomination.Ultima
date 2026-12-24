@@ -98,11 +98,11 @@ The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and th
 
 ### One action, one entry
 
-The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions.md), proposed), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
+The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions.md), accepted), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
 
 ### The ending
 
-`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (proposed, [U2-G10](../decisions.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
+`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (accepted, [U2-G10](../decisions.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
 
 ## The model (`Two.Domain/Sound`)
 
@@ -110,7 +110,7 @@ The original plays every sound because it waits; the host's queue drops the olde
   `TotalInstructions` (call to return, the time the original is busy). `SpeakerConditions` is the sound flag `[54d]` and the word `[58c]` (`SpeakerConditions.From(GameSpeed, soundOff)`).
 - Time is the project rule: 500,000 instructions per second, 2 µs each (`cycles=500`, decision U2-01, `BootTiming.InstructionMicroseconds`).
 - A note runs from the instruction that changes the speaker (the `OUT` of the divisor's high byte, or the `OUT 61h`) to the next change. The first note starts when the gate first goes on and the last ends when it goes off; equal neighbours merge.
-- `ISpeakerSink.Play(SpeakerNote)` is the port a host implements; `SpeakerTimeline.PlayTo(sink)` hands the notes over. The host implements it (`SpeakerSampleRenderer`); nothing is wired into `GameSession`.
+- `ISpeakerSink.Play(SpeakerNote)` is the port a host implements; `SpeakerTimeline.PlayTo(sink)` hands the notes over. The host implements it (`SpeakerSampleRenderer`), and `GameSession` asks for the sounds at the [call sites](#call-sites).
 - The instruction counts are hand-tallied from the listing, counting each instruction once (as `BootTiming` does), so the pace is an approximation (difference D29).
 
 ### What the model gives at the start speed (`[58c]` = 0)

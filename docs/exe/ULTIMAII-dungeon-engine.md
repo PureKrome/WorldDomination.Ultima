@@ -224,4 +224,4 @@ loop's 2.2 s over land, which agrees with the 4.2 s counted under [host](#host) 
   `ATTACK--MISS`, the kill line, `GET CHEST!` with `IT CONTAINS GOLD!`, and `NEED WAND OR STAFF!` have.
 - That spells 2 and 3 test the cell behind the player comes from the listing alone; it has not been tried in DOSBox.
 - Of the letters without a branch of their own here only `OFFER TO WHOM?` was seen in a recording; the rest of the [table](#every-letter-on-maps-4-and-5) is from the listing.
-- That `O` takes gold for a monster on another level comes from the listing alone; it has not been tried in DOSBox. Treating it as a bug with a switch (row 26) is **Proposed**.
+- That `O` takes gold for a monster on another level comes from the listing alone; it has not been tried in DOSBox. Treating it as a bug with a switch (row 26, off by default) is **Accepted** (owner, 2026-12-24).

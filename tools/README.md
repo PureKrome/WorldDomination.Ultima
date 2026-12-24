@@ -17,7 +17,7 @@ Small C# file-based apps and scripts. Run them from the repository root with
   dotnet run tools/U1Save.cs -- watch "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\PLAYER1.U1"
   dotnet run tools/U1Save.cs -- set <save> coins 5000
   ```
-- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to the ignored `analysis/ghidra-out/` folder.
+- `tools/ghidra-export.ps1`: run headless Ghidra in Docker and export disassembly and decompiled C to the ignored `analysis/ghidra-out/` folder (`ULTIMAII.EXE`: `analysis/ultima2/ghidra-out/`).
   ```
   ./tools/ghidra-export.ps1
   ```

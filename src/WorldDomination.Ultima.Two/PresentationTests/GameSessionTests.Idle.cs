@@ -116,11 +116,51 @@ public sealed partial class GameSessionTests
         session.World!.Map.SetTile(21, 20, 0x30);
         int[] before = ViewArea(session);
 
-        // Act: one frame, less than an idle pass.
-        PressAndAdvance(session, BiosKeys.Character(' '));
+        // Act: only the frame that reads the key; more frames would let the idle loop draw the view.
+        session.Press(BiosKeys.Character(' '));
+        session.Advance(Frame);
 
         // Assert.
         ViewArea(session).ShouldNotBe(before);
+    }
+
+    [Fact]
+    public void Press_AKey_WhenTheMonsterLoopKills_DoesNotRedrawTheView()
+    {
+        // Arrange: no hundred hit points to lose, Minax within reach in a village, and a new tile on the map, not yet drawn.
+        var session = InTheVillage(edit: bytes =>
+        {
+            bytes[HitPoints] = 0x00;
+            bytes[HitPoints + 1] = 0x50;
+        });
+        var world = session.World!;
+        (world.Monsters[0, 4], world.Monsters[1, 4], world.Monsters[2, 4], world.Monsters[3, 4]) = ((byte)(world.X + 1), world.Y, 0x10, 0x40);
+        world.Map.SetTile((byte)(world.X + 2), world.Y, 0x30);
+        int[] before = ViewArea(session);
+
+        // Act.
+        session.Press(BiosKeys.Character(' '));
+        session.Advance(Frame);
+
+        // Assert.
+        Window(session).ShouldContain("A IS DEAD!");
+        ViewArea(session).ShouldBe(before);
+    }
+
+    [Fact]
+    public void Advance_AtThePromptInThePlaneWithTheSoundOff_DoesNotWaitForTheEngine()
+    {
+        // Arrange.
+        var session = InThePlane();
+        PressAndAdvance(session, BiosKeys.CtrlS);
+        double land = LandIdlePassMicroseconds(session.Speed);
+
+        // Act: the wait that ends it on foot.
+        Wait(session, land + 200_000);
+
+        // Assert.
+        session.SoundOff.ShouldBeTrue();
+        Window(session).ShouldContain("CMD: PASS");
     }
 
     [Fact]
