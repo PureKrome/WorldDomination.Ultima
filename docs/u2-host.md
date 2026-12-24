@@ -75,7 +75,7 @@ Policy (a recorded difference from the original, which freezes for the length of
 - `SpeakerSoundPlayer` renders the `SpeakerTimeline`s of one action into one queue entry and tops the device up with 10 ms chunks (40 ms ahead, silence included).
 - `MonoGameSpeakerDevice` is one running `DynamicSoundEffectInstance`. Without audio hardware the game is silent and goes on. `UltimaTwoGame` creates it at load (about 0.9 s on the test machine) and feeds it on every update.
 
-**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane, the idle loop and space flight are still silent. Ctrl+S stops new sounds only: a sound already queued plays to its end.
+**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane and the idle loop sound too. The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) are not wired ([sound](exe/ULTIMAII-sound.md#call-sites)). Ctrl+S stops new sounds only: a sound already queued plays to its end.
 Proposed in [U2-G8](decisions.md), and the owner may change them later: the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).

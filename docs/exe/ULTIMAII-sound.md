@@ -110,7 +110,7 @@ The original plays every sound because it waits; the host's queue drops the olde
   `TotalInstructions` (call to return, the time the original is busy). `SpeakerConditions` is the sound flag `[54d]` and the word `[58c]` (`SpeakerConditions.From(GameSpeed, soundOff)`).
 - Time is the project rule: 500,000 instructions per second, 2 µs each (`cycles=500`, decision U2-01, `BootTiming.InstructionMicroseconds`).
 - A note runs from the instruction that changes the speaker (the `OUT` of the divisor's high byte, or the `OUT 61h`) to the next change. The first note starts when the gate first goes on and the last ends when it goes off; equal neighbours merge.
-- `ISpeakerSink.Play(SpeakerNote)` is the port a host implements; `SpeakerTimeline.PlayTo(sink)` hands the notes over. The host implements it (`SpeakerSampleRenderer`); nothing is wired into `GameSession`.
+- `ISpeakerSink.Play(SpeakerNote)` is the port a host implements; `SpeakerTimeline.PlayTo(sink)` hands the notes over. The host implements it (`SpeakerSampleRenderer`), and `GameSession` asks for the sounds at the [call sites](#call-sites).
 - The instruction counts are hand-tallied from the listing, counting each instruction once (as `BootTiming` does), so the pace is an approximation (difference D29).
 
 ### What the model gives at the start speed (`[58c]` = 0)

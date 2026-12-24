@@ -378,6 +378,57 @@ public sealed class CombatTests
         step.Events.ShouldBe([new CombatEvent(CombatEventKind.MonsterKilled, 5, 0x30, 1, 1)]);
     }
 
+    // Bugs row 18: ADC; DAA drops the carry out of the pair, so a full counter wraps (faithful, no switch).
+    [Fact]
+    public void Attack_KillWithFullCounters_WrapsKeysGoldAndExperience()
+    {
+        // Arrange: keys 99, gold 9999 and experience 9999.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x10;
+        state.PlayerBytes[0x2f] = 0x99;
+        state.PlayerBytes.AsSpan(0x20, 4).Fill(0x99);
+        Place(state, 5, 21, 20, 0x60, 0x03);
+
+        // Act: a kill that pays 1 gold and 1 experience.
+        PlayerAttack.Attack(state, Direction.East, new FixedRandom(0, 0, 0));
+
+        // Assert: the key monster adds two keys.
+        state.PlayerBytes[0x2f].ShouldBe((byte)0x01);
+        state.PlayerBytes.AsSpan(0x20, 4).ToArray().ShouldBe([0x00, 0x00, 0x00, 0x00]);
+    }
+
+    [Theory]
+    [InlineData(0xfc, 0x30)] // Tool.
+    [InlineData(0xfc, 0xa3)] // Item.
+    [InlineData(0xf0, 0xa5)] // Helm.
+    [InlineData(0xf0, 0x2e)] // Torches.
+    [InlineData(0xf8, 0xa2)] // Wand or staff.
+    public void Attack_KillWithAFullCounter_WrapsItToZero(int tile, int offset)
+    {
+        // Arrange.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x10;
+        state.PlayerBytes[offset] = 0x99;
+        Place(state, 5, 21, 20, (byte)tile, 0x03);
+
+        // The draws after the hit: the thief's tool roll succeeds and it finds item 3; the torch monster's helm roll succeeds and it pays one torch;
+        // the magic monster drops item 2.
+        byte[] randoms = tile switch
+        {
+            0xfc => [0x00, 0x00, 0x03, 0x00, 0x00],
+            0xf0 => [0x00, 0x00, 0x00, 0x00, 0x00],
+            _ => [0x00, 0x01, 0x00, 0x00]
+        };
+
+        // Act.
+        PlayerAttack.Attack(state, Direction.East, new FixedRandom(randoms));
+
+        // Assert.
+        state.PlayerBytes[offset].ShouldBe((byte)0x00);
+    }
+
     private static OverworldState KillOne(byte tile, params byte[] randoms)
     {
         var state = StartWorld(new WorldFixture());
