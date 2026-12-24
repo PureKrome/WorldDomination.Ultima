@@ -46,7 +46,7 @@ public static class DungeonSeen
     }
 
     // The same byte arithmetic as DungeonMap.CellAt, turned back into a column and a row of the level.
-    private static (int X, int Y) Locate(byte x, byte y)
+    public static (int X, int Y) Locate(byte x, byte y)
     {
         byte low = (byte)((y << RowShift) + x + ((y >> RowShift) & 1));
         return (low % LevelSide, low / LevelSide);

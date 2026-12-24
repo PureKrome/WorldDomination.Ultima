@@ -165,4 +165,19 @@ public sealed class ExploredMapsTests
         cells.All(cell => cell.X is >= 0 and < 16 && cell.Y is >= 0 and < 16).ShouldBeTrue();
         cells.ShouldContain((1, 0));
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(15, 15)]
+    [InlineData(40, 63)]
+    [InlineData(63, 20)]
+    public void Locate_AnyDungeonCoordinate_IsACellOfTheSixteenBySixteenLevel(byte x, byte y)
+    {
+        // Act
+        var (column, row) = DungeonSeen.Locate(x, y);
+
+        // Assert: the map overlay draws the player where the seen cells are stored.
+        column.ShouldBeInRange(0, 15);
+        row.ShouldBeInRange(0, 15);
+    }
 }

@@ -82,6 +82,8 @@ public sealed partial class GameSession
     // The sidecar's map number of a tower or dungeon: the towers and dungeons of different eras are different maps.
     private static int MapKey(OverworldState world) => (world.Era * EraMapStride) + world.MapNumber;
 
+    private (int Era, WorldMap? Map)? _eraMapCache;
+
     private WorldMap? WorldMapOf(OverworldState world, int era)
     {
         if (world.MapNumber == 0)
@@ -89,9 +91,16 @@ public sealed partial class GameSession
             return world.Map;
         }
 
+        if (_eraMapCache is { } cached && cached.Era == era)
+        {
+            return cached.Map;
+        }
+
         // In a village, town, castle, tower or dungeon the loaded map is that one; the world map of the era is read from its file.
         var names = MapFileNames.ForLoad(MapFileFamily.Era, (byte)era, 0);
-        return _store.ReadHead(names.Map, WorldMap.Size) is { } bytes && WorldMap.TryCreate(bytes, out var map) ? map : null;
+        var loaded = _store.ReadHead(names.Map, WorldMap.Size) is { } bytes && WorldMap.TryCreate(bytes, out var map) ? map : null;
+        _eraMapCache = (era, loaded);
+        return loaded;
     }
 
     // Whenever the world view is drawn on the world map, its 20 x 10 cells count as explored. Only when the character moved or the era changed, as the cells depend on nothing else.
@@ -176,7 +185,8 @@ public sealed partial class GameSession
 
         if (_overlayLevel == world.DungeonLevel)
         {
-            PutOverlay(DungeonGridColumn + (world.X * 2), DungeonGridRow + world.Y, FacingGlyph(world).ToString(), PlayerColour);
+            var (px, py) = DungeonSeen.Locate(world.X, world.Y);
+            PutOverlay(DungeonGridColumn + (px * 2), DungeonGridRow + py, FacingGlyph(world).ToString(), PlayerColour);
         }
 
         PutOverlay(0, DungeonFooterRow, "PGUP/PGDN: LEVEL", WallColour);
