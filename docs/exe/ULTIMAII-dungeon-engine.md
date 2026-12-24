@@ -170,7 +170,7 @@ and then does the same. The loop has two differences from the world loop that ev
 | `P` | `PASS`; turn. The same as the space bar here (`29bc`) | Ported: `PassCommand.Run` |
 | `Q` | `QUIT OR SAVE GAME.`, `ONLY OUTDOORS!` (`3ddd-3df7`); beep, nothing is written ([saving](#saving)) | Ported: `QuitSaveCommand.Run` |
 | `R` | Menu and digit, as on the other maps; turn, or beep when not owned | Ported: `ReadyWeaponCommand.Run` |
-| `S` | Direction read, then always `NO LUCK!`, one random byte, and one time in eight `113a`, which marks array 5 of the monster block; the dungeon does not use that array; turn | Ported: `StealCommand.Run` (it threw here before) |
+| `S` | Direction read, then always `NO LUCK!`, one random byte, and one time in eight `113a`, which marks array 5 of the monster block with 1; the dungeon turn does not read it, and `T` speaks only for a byte of 0x80 or more (`40c0-40c8`), which `113a` never writes; turn | Ported: `StealCommand.Run` (it threw here before) |
 | `T` | Direction read, then always `FUNNY, NO RESPONSE!`: a monster number (1 to 7) is none of the people at `40cc-41d5`; turn | Ported: `TalkSession.Start` |
 | `U` | Direction read, then always `NO DOOR THERE!`; beep, no key used | Ported: `UnlockCommand.Run` (it threw here before) |
 | `V` | `VIEW WHAT?` with or without a helm (`4396-439b`); turn, no helm used | Ported: `ViewCommand.Run` |

@@ -63,6 +63,7 @@ public sealed partial class GameSession
         XitKey => world => Finish(XitCommand.Run(world)),
         _ => Letter(key)
     };
+
     // 28a5-290f: a trap clears the view before its text (28b2); a trap that kills goes to player_dies with no turn.
     private void Move(OverworldState world, DungeonMoveResult result)
     {
