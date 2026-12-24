@@ -4,9 +4,9 @@ using WorldDomination.Ultima.Two.Domain.Talk;
 namespace WorldDomination.Ultima.Two.Domain.Spells;
 
 /// <summary>
-/// M)agic and C)ast outside the tower and the dungeon (<c>cmd_M_magic</c> <c>3b92</c>, <c>cmd_C_cast</c> <c>310b</c>). Sub-maps 4 and 5 are not ported: all nine spells
-/// of the original act only there (<c>31e2-3309</c> start after the map-number test at <c>31c9</c>), and the dungeon engine is blocked on the first-person renderer
-/// (docs/exe/ULTIMAII-combat.md, "Spells"). The texts, the error tone (<c>5e83</c>) and the sound (<c>5fc3</c>) are the host's.
+/// M)agic and C)ast (<c>cmd_M_magic</c> <c>3b92</c>, <c>cmd_C_cast</c> <c>310b</c>). All nine spells of the original act only in a tower or dungeon (<c>31e2-3309</c>,
+/// after the map-number test at <c>31c9</c>); they are <see cref="Dungeon.DungeonSpells"/>. The texts, the error tone (<c>5e83</c>) and the sound (<c>5fc3</c>) are the
+/// host's.
 /// </summary>
 public static class SpellCasting
 {
@@ -37,6 +37,12 @@ public static class SpellCasting
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(state.MapNumber, (byte)(FirstSubMapWithEffects - 1));
+        return TakeCharge(state);
+    }
+
+    // 310b-31c5, the same on every map: the tests, then one charge. Failed means a charge was taken.
+    internal static SpellCastOutcome TakeCharge(OverworldState state)
+    {
         var player = state.PlayerBytes;
 
         // 315d-3165: the two item counts are added as plain bytes (CLC; ADC), so two counts that add up to 256 also count as none; real saves hold BCD counts below 0x99.

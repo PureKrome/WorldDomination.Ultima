@@ -5,8 +5,8 @@ namespace WorldDomination.Ultima.Two.Domain.Combat;
 
 /// <summary>
 /// The <c>A</c>ttack command on the world map and in villages, towns and castles (<c>cmd_A_attack</c>, <c>2b9b-2e13</c>). The direction key (<c>2362</c>, with its time-out),
-/// the swing sounds and the flashes are the host's. The tower and dungeon branch (<c>2e16-2f6c</c>, sub-maps 4 and 5) is not ported: see the dungeon blocker in
-/// docs/exe/ULTIMAII-combat.md. Evidence: docs/exe/ULTIMAII-combat.md.
+/// the swing sounds and the flashes are the host's. The tower and dungeon branch (<c>2e16-2f6c</c>, sub-maps 4 and 5) is
+/// <see cref="Dungeon.DungeonAttack"/>. Evidence: docs/exe/ULTIMAII-combat.md.
 /// </summary>
 public static class PlayerAttack
 {
@@ -74,10 +74,24 @@ public static class PlayerAttack
         }
 
         // 2c19-2c24: a borrow kills, so a monster whose health equals the damage survives with 0 health.
-        // 2bfb-2c0e: three ADD AL,AL on the weapon, then ADC AL,[4b] (strength) adds the carry of the third doubling, then CLC and two RCR: ((weapon * 8 + strength + carry) and 0xff) / 4 on plain bytes. The carry is only possible for a weapon byte of 0x20 or more, which real saves never hold.
-        byte weapon = state.PlayerBytes[WeaponOffset];
-        byte damage = (byte)(((byte)((weapon << 3) + state.PlayerBytes[StrengthOffset] + (((weapon << 2) & 0x80) != 0 ? 1 : 0))) >> 2);
-        return Resolve(state, slot, damage, random, events);
+        return Resolve(state, slot, SwingDamage(state.PlayerBytes), random, events);
+    }
+
+    // 2bfb-2c0e (and 2e9f-2eb0 in a dungeon): three ADD AL,AL on the weapon, then ADC AL,[4b] (strength) adds the carry of the third doubling, then CLC and two RCR:
+    // ((weapon * 8 + strength + carry) and 0xff) / 4 on plain bytes. The carry is only possible for a weapon byte of 0x20 or more, which real saves never hold.
+    internal static byte SwingDamage(byte[] record)
+    {
+        byte weapon = record[WeaponOffset];
+        return (byte)(((byte)((weapon << 3) + record[StrengthOffset] + (((weapon << 2) & 0x80) != 0 ? 1 : 0))) >> 2);
+    }
+
+    /// <summary>Adds the gold and experience of a kill, both BCD bytes, to the record (<c>2dd9-2e03</c>, <c>2f21-2f5e</c>).</summary>
+    internal static void AddReward(byte[] record, byte gold, byte experience)
+    {
+        record[GoldOffset + 1] = BcdSum.Add(record[GoldOffset + 1], gold, false, out bool carry);
+        record[GoldOffset] = BcdSum.Add(record[GoldOffset], 0, carry, out _);
+        record[ExperienceOffset + 1] = BcdSum.Add(record[ExperienceOffset + 1], experience, false, out carry);
+        record[ExperienceOffset] = BcdSum.Add(record[ExperienceOffset], 0, carry, out _);
     }
 
     /// <summary>
@@ -194,11 +208,8 @@ public static class PlayerAttack
         }
 
         byte gold = (byte)((random.Next() & GoldMask) | 1);
-        record[GoldOffset + 1] = BcdSum.Add(record[GoldOffset + 1], gold, false, out bool carry);
-        record[GoldOffset] = BcdSum.Add(record[GoldOffset], 0, carry, out _);
         byte experience = (byte)((random.Next() & ExperienceMask) + 1);
-        record[ExperienceOffset + 1] = BcdSum.Add(record[ExperienceOffset + 1], experience, false, out carry);
-        record[ExperienceOffset] = BcdSum.Add(record[ExperienceOffset], 0, carry, out _);
+        AddReward(record, gold, experience);
         events.Add(new CombatEvent(CombatEventKind.MonsterKilled, slot, tile, gold, experience));
     }
 }
