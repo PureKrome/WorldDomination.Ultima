@@ -20,6 +20,7 @@ public sealed class SettingsScreen
         new("FIX DUNGEON DAMAGE", "MONSTER HITS CAN SPOIL HIT POINTS", bugs => bugs.FixDungeonDamageSum, (bugs, on) => bugs with { FixDungeonDamageSum = on }),
         new("FIX DUNGEON SPAWN", "MONSTERS APPEAR ON THE PLAYER", bugs => bugs.FixDungeonSpawnOnPlayer, (bugs, on) => bugs with { FixDungeonSpawnOnPlayer = on }),
         new("FIX DUNGEON TIMERS", "BLOCK TIMERS PAUSE IN DUNGEONS", bugs => bugs.FixDungeonFrozenTimers, (bugs, on) => bugs with { FixDungeonFrozenTimers = on }),
+        new("FIX LADDER SPELLS", "THEY TEST THE CELL BEHIND YOU", bugs => bugs.FixDungeonLadderSpell, (bugs, on) => bugs with { FixDungeonLadderSpell = on }),
     ];
 
     private const int FirstRow = 7;

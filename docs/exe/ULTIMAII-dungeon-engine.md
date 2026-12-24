@@ -1,8 +1,8 @@
 # ULTIMAII.EXE: the tower and dungeon engine (U2-E, #194)
 
-Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `I` and `X` are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
-`DungeonState`, `DungeonLevels`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into `GameSession`. The attack and the spells
-are not ported; see [not done](#not-done).
+Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
+`DungeonState`, `DungeonLevels`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into
+`GameSession`; see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
@@ -73,6 +73,40 @@ so `D` there goes past the level data: the original reads the talk buffer at `DS
 `X` says `WHAT?` only on foot. In a tower or dungeon that is always the case (`E` needs the player on foot, `33a7`, and `B` refuses there). `B` does work in a village, town or
 castle, and shipped maps hold vehicle tiles there (for example `MAPX03` and `MAPX32`), so after boarding one `X` works.
 
+## Attack
+
+`A` on maps 4 and 5 (`2b9b` to `2e16-2f61`) prints `ATTACK--` and swings at the cell ahead, `[0] + [2]`, `[1] + [3]`. It reads no direction key and, unlike the world map, never tests
+the paralysis countdown `[26c]`. Port: `DungeonAttack`.
+
+1. A cell whose low three bits are 0 is `MISS`. Otherwise the slots are searched from 31 down for the cell's `x`, `y` and level.
+2. After a mismatch the search goes on only while the byte it last compared is not 0 (`OR AL,AL`, `2e76`), so a slot with a 0 there ends it with `MISS`. This has no visible effect
+   in play: the spawn has written an odd `x` and `y` into every slot from 31 to 1 before the player can act, and no monster can walk into row or column 0 (all wall in the shipped
+   `MAP??4` and `MAP??5` files). Below slot 0 the index wraps to 255, outside the block; the port stops
+   ([D34](../bugs_and_differences.md)).
+3. Found: a random byte halved must be below the agility `[4c]`, else `MISS`. Then `HIT!`, and the damage is the world map's, `((weapon * 8 + strength) and 0xff) / 4`.
+4. A monster with less health than the damage dies (`2ed1`): health, number and level are cleared (`x`, `y` stay), the cell keeps its high nibble, then `KILLED--GOLD+` with
+   `(random and 0x17) or 1` and `--EXP.+` with `random and 7`, both added in BCD. The experience can be 0; the world map adds 1 to it.
+
+## Spells
+
+`C` runs the same tests and takes the same charge on every map (`310b-31c5`); on maps 4 and 5 it then casts (`31e2-3309`, `DungeonSpells`). `-FAILED!` (`3232`) keeps the charge spent.
+
+| Spell | Address | Effect |
+|---|---|---|
+| 1 | `321c` | `[26] = 0x96`: light for 150 turns |
+| 2 | `3224` | A dungeon goes down one level, a tower up toward the ground (from level 0 it leaves). Not past level 15. See the cell test below |
+| 3 | `3253` | The other way |
+| 4 | `3272` | The cell ahead (`and 0x0f`), not in row or column 0: a cell with bit 7 (wall, door, hidden door) becomes empty; any other fails |
+| 5 | `32a2` | Leaves to the world (`3844`) |
+| 6 | `32a5` | A random byte with bit 7 set fails; otherwise as spell 9 |
+| 7 | `32ad` | Monster ahead: the damage byte is twice the byte `[56]` plus `0x1e` and the carry of the doubling. The `CMC` at `32c0` has no `STC` before it, so the `SBB` borrows 1 more unless that `ADC` carried: the monster usually loses damage + 1. It prints nothing when the monster lives; a borrow kills as above |
+| 8 | `32d2` | One try at a random odd column and row of the level: moves there if the cell is empty |
+| 9 | `3301` | Kills the monster ahead (`330c`: slots 31 to 1) |
+
+**The cell spells 2 and 3 test is the one behind the player.** They call the cell reader `1451` with the new level but never set `[23]`, `[24]`. Every command ends with a turn
+(`0a33`), and every turn ends in the renderer `6000`, which last writes the cell behind the player there (`6061-606e`), lit or dark; `C` changes neither byte. So the spell fails
+unless the cell **behind** the player is empty on the new level, and the player can arrive inside a wall or on a monster. Bugs row 25, fix setting `FixDungeonLadderSpell`.
+
 ## Supporting observations
 
 The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNED OUT!` with that step's view still drawn and `IT'S DARK!` on a black view after the next command,
@@ -80,13 +114,13 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 
 ## Not done
 
-- The attack branch `2e16-2f6c` and the spells `31e2-3309`.
 - `G`et in a tower or dungeon (`36c3-3781`) and `29d2`.
 - Host wiring: keys, the long wait that becomes `PASS`, texts, sounds, the screen clear of the trap, `MONSTERS` for the renderer.
 
 ## Unverified
 
 - The owner's recording shows `KLIMB-WHAT?`, `IGNITE TORCH` and `NONE OWNED!`; no level change, exit or `X` was seen.
-- No DOSBox run of the port. Trap, monster movement and the special strikes have not been seen in a recording.
+- No DOSBox run of the port. Trap, monster movement, the special strikes, the attack and the spells have not been seen in a recording.
+- That spells 2 and 3 test the cell behind the player comes from the listing alone; it has not been tried in DOSBox.
 - A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that
   start (`TryStart` leaves the facing at 0 too). Whether such a record can be written is not established.

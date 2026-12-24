@@ -118,11 +118,11 @@ and described in [ULTIMAII-commands.md](ULTIMAII-commands.md), which holds the k
 | [ULTIMAII-boot.md](ULTIMAII-boot.md) | Title menu, demo, character creation, sound, game speed |
 | [ULTIMAII-sound.md](ULTIMAII-sound.md) | The PC-speaker routines `5c95-5fe0`, the tone sweeps and their timing (U2-G sound) |
 | [ULTIMAII-talk.md](ULTIMAII-talk.md) | `T`alk, TLK files, pub, shops, clues |
-| [ULTIMAII-combat.md](ULTIMAII-combat.md) | The monster turn, spawn and the player's attack on the world map and in towns; what is not done (spells, dungeons, towers) |
+| [ULTIMAII-combat.md](ULTIMAII-combat.md) | The monster turn, spawn and the player's attack on the world map and in towns; the world and town side of `C`; what is not done |
 | [ULTIMAII-space.md](ULTIMAII-space.md) | The rocket launch, the flight screen, hyperwarp, landing (U2-F) |
 | [ULTIMAII-timedoors.md](ULTIMAII-timedoors.md) | The time door (era gate) values, `N`egate time, Time Lords, resolved evidence gaps (U2-F) |
 | [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md) | The tower and dungeon first-person renderer (`6000-68ed`), the cell flags `[14]`-`[16]` and the interface for the engine |
-| [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md) | Tower and dungeon movement, traps, monster turn, torch and food, `D`/`K`, `I` and `X` |
+| [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md) | Tower and dungeon movement, traps, monster turn, torch and food, `D`/`K`, `I`, `X`, attack and spells |
 | [ULTIMAII-finalfight.md](ULTIMAII-finalfight.md) | The ending after Minax's death, Minax's strike (monster turn), the death triggers (U2-F) |
 
 ## Next
