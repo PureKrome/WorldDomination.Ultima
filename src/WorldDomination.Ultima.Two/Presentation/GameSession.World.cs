@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Combat;
+using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Spells;
 
@@ -73,7 +74,15 @@ public sealed partial class GameSession
         _waited += microseconds;
         if (_prompt is null)
         {
-            if (_world!.MapNumber <= LastTownMap && _waited >= CommandTiming.IdlePassMicroseconds(_speed))
+            if (InDungeon)
+            {
+                // 27fb-282f: the dungeon's own wait; its PASS costs no extra food.
+                if (_waited >= CommandTiming.DungeonIdlePassMicroseconds(_speed))
+                {
+                    Move(_world!, DungeonMove.Pass(_world!));
+                }
+            }
+            else if (_waited >= CommandTiming.IdlePassMicroseconds(_speed))
             {
                 PassWithFood();
             }
@@ -91,7 +100,16 @@ public sealed partial class GameSession
         _prompt = null;
         _waited = 0;
         _window.Print(PromptText);
-        if (_world!.ActionBlockTimer != 0)
+        if (InDungeon)
+        {
+            // 27c1-27ee: the dungeon's sleeping turn has its own shorter wait.
+            if (DungeonMove.TakeSleepTurn(_world!) is { } asleep)
+            {
+                _window.Print(asleep.Text);
+                Pause(CommandTiming.DungeonSleepMicroseconds);
+            }
+        }
+        else if (_world!.ActionBlockTimer != 0)
         {
             _window.Print(new string('Z', CommandTiming.SleepLength));
             Pause(CommandTiming.SleepMicroseconds);
@@ -108,6 +126,12 @@ public sealed partial class GameSession
     private void Dispatch(byte key)
     {
         var world = _world!;
+        if (InDungeon)
+        {
+            DispatchDungeon(world, key);
+            return;
+        }
+
         world.RecordKey(key); // 0936.
         if (ToDirection(key) is Direction direction)
         {
@@ -126,12 +150,6 @@ public sealed partial class GameSession
             world.ClearStepToggle();
             _window.Print("-ILLEGAL COMMAND!");
             Refuse();
-            return;
-        }
-
-        // The tower and dungeon halves of these commands are not ported; D, I, K and X are not ported or not wired (docs/port-ledger).
-        if (world.MapNumber > LastTownMap)
-        {
             return;
         }
 
@@ -313,25 +331,28 @@ public sealed partial class GameSession
     // 0a30: the beep (5c95), which the speaker milestone plays (decision U2-G2), then 0a33.
     private void Refuse() => EndCommand();
 
-    // 0a33-0c5f: a new line, the monsters (maps 0-3), the status panel, the rest of the turn and the next prompt.
+    // 0a33-0c5f: a new line, then on maps 0-3 the monsters, the status panel, the rest of the turn and the next prompt; maps 4 and 5 have their own turn (115e).
     private void EndCommand()
     {
         var world = _world!;
         _prompt = null;
         _window.NewLine();
-        if (world.MapNumber <= LastTownMap)
+        if (InDungeon)
         {
-            var turn = MonsterTurn.Run(world, _random);
-            foreach (var e in turn.Events)
-            {
-                _window.Print(CombatTexts.MonsterTurn(e));
-            }
+            EndDungeonTurn(world);
+            return;
+        }
 
-            if (turn.Died)
-            {
-                ShowDeath(world);
-                return;
-            }
+        var turn = MonsterTurn.Run(world, _random);
+        foreach (var e in turn.Events)
+        {
+            _window.Print(CombatTexts.MonsterTurn(e));
+        }
+
+        if (turn.Died)
+        {
+            ShowDeath(world);
+            return;
         }
 
         var fault = world.EndTurn();

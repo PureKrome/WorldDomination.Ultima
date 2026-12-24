@@ -54,7 +54,7 @@ address,size,name,status,port,note
 1000:09fb,31,dispatch_command,partial,GameSession.Dispatch,"Letter table and illegal key; only A, F, M and C have handlers on a key so far"
 1000:0a02,3,print_inline_text,ported,GameSession.Step,--INVALID MOVE! text
 1000:0a15,2,blk_0a15,ported,GameSession.Refuse,Jump to 0a30
-1000:0a30,119,FUN_1000_0a30,partial,GameSession.EndCommand,"0a30 and 0a33: new line, monsters (maps 0-3), status panel, turn tail; the beep and the tower and dungeon loops are not ported"
+1000:0a30,119,FUN_1000_0a30,partial,GameSession.EndCommand,"0a30 and 0a33: new line, monsters (maps 0-3), status panel, turn tail; the beep is not ported; maps 4 and 5 go to GameSession.EndDungeonTurn"
 1000:0aa7,255,FUN_1000_0aa7,ported,MonsterTurn.Act,"Monster action: special attack gate, flee below health 0x0f, step or strike (0aa7-0bac)"
 1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. Flash and sound loop 0bb2-0bcf is the host's
 1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text and the self-jump at 0c9a are the host's; the combat triggers are U2-E."
@@ -197,9 +197,9 @@ address,size,name,status,port,note
 1000:26f9,159,move_era_gate,ported,EraGate.Tick,"The gate moves every 8 turns (a fresh 0 wraps to 255), table EraGateTable."
 1000:27c0,11,FUN_1000_27c0,ported,DungeonMove.TakeSleepTurn,Loop entry
 1000:27d1,8,blk_27d1,ported,DungeonMove.TakeSleepTurn,Z letters
-1000:27db,26,blk_27db,ported,DungeonMove.TakeSleepTurn,Delay is the host's
-1000:27fb,97,blk_27fb,host,,Key poll and the long wait
-1000:282f,3,blk_282f,partial,DungeonMove.Pass,The wait that becomes PASS is the host's
+1000:27db,26,blk_27db,ported,DungeonMove.TakeSleepTurn; CommandTiming.DungeonSleepMicroseconds,Delay is the host's
+1000:27fb,97,blk_27fb,ported,GameSession.Wait; CommandTiming.DungeonIdlePassMicroseconds,Key poll and the long wait
+1000:282f,3,blk_282f,ported,DungeonMove.Pass; GameSession.Wait,The wait that becomes PASS is the host's
 1000:286d,67,blk_286d,ported,DungeonMove.Forward,"Forward refusal, move and trap roll"
 1000:2881,3,blk_2881,ported,DungeonMove.Forward,Blocked exit
 1000:28cd,28,blk_28cd,ported,DungeonMove.Forward,Trap: tools or death; sounds are the host's
@@ -262,7 +262,7 @@ address,size,name,status,port,note
 1000:3358,31,blk_3358,ported,DungeonLevels.Descend,Map and ladder test
 1000:336d,3,blk_336d,ported,DungeonLevels.Descend,Refusal exit
 1000:3381,8,FUN_1000_3381,ported,DungeonLevels,Level plus 1; past 15 refused (D33)
-1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. On key E in GameSession.Actions; towers and dungeons have no host yet."
+1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. On key E in GameSession.Actions."
 1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
 1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.
 1000:33c0,3,blk_33c0,ported,MapEntry.Enter,EnterOutcome.NotOnFoot.

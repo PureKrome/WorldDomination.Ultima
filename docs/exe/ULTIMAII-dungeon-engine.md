@@ -1,8 +1,8 @@
 # ULTIMAII.EXE: the tower and dungeon engine (U2-E, #194)
 
 Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `G`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
-`DungeonState`, `DungeonLevels`, `DungeonGet`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into
-`GameSession`; see [not done](#not-done).
+`DungeonState`, `DungeonLevels`, `DungeonGet`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files. The host
+runs the entry, the movement keys, the turn, the view and `D`, `K`, `I` ([host](#host)); the other letters are not on their keys yet, see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
@@ -51,6 +51,24 @@ countdowns `[26a]`, `[26b]`, `[26c]` therefore do not move (`[26d]` moves only a
 5. **Food (`12d0`, `12db`).** 0x10 is taken from the three decimal bytes `[53]-[55]` (`[55]` is the part below one unit, so 0.10 food a turn); death on a borrow.
 
 The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn where it happens.
+
+## Host
+
+`GameSession` (`GameSession.Dungeon.cs`) runs this loop on maps 4 and 5.
+
+- **Entry.** `E` on a tower or dungeon prints `ENTER-TOWER` or `ENTER-DUNGEON` and ends through `0a33` (`34b2`, `3522`), so a dungeon turn follows at once and prints `IT'S DARK!`.
+- **Keys.** The arrows, the space bar, `D`, `K`, `I`; a key that is not a letter prints `-ILLEGAL COMMAND!` (`09fb`, `2275`). Every other letter does nothing yet. `X` is not a way out: in a
+  tower or dungeon the player is on foot, so it only prints ` WHAT?` (`44df-44e3`).
+- **View.** `6000` draws into video memory during the turn and the picture stays until the next draw or clear. Only the first 160 pixel rows are cleared (`4b4e`), so the text stays.
+  A dark turn clears the view (`1299`) before `IT'S DARK!`. The turn in which the torch burns out prints `TORCH BURNED OUT!` and neither clears nor draws (`12ae-12cd`, `600d`), so it
+  still shows the last view; the next turn is black, as in the owner's recording. A trap clears the view before its text (`28b2`). A death leaves the screen as it is, except that
+  starving comes after the view is drawn (`12cd`, then `12d0`).
+- **`MONSTERS`.** The first 0x800 bytes are read from the player's files at the first lit view (the original reads them at start, `07f3-07fc`); a file that cannot be read shows the
+  disk message.
+- **Waits** (decision [U2-G7](../decisions.md#ultima-ii-decision-register), estimates from instruction counts at `cycles=500`). The idle `PASS` comes after 65,791 empty polls of 32
+  instructions (`27fb-2825`: `DI` starts at `0xff`, `SI` at 2), about 4.2 s with an empty delay table; it costs only the turn's food. A sleeping turn waits 255 `DEC`, `JNZ` after each
+  of its 20 `Z` (`27db-27e2`), about 20 ms.
+- No sounds or flashes yet.
 
 ## Level changes, `I` and `X`
 
@@ -126,11 +144,13 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 
 ## Not done
 
-- Host wiring: keys, the long wait that becomes `PASS`, texts, sounds, the screen clear of the trap, `MONSTERS` for the renderer.
+- On their keys: `A`, `C`, `G` and the other letters (`X` included), and what each does on maps 4 and 5.
+- Sounds and flashes.
 
 ## Unverified
 
 - The owner's recording shows `KLIMB-WHAT?`, `IGNITE TORCH` and `NONE OWNED!`; no level change, exit or `X` was seen.
+- The two dungeon waits are counted from the listing, not timed.
 - No DOSBox run of the port. Trap, monster movement, the special strikes, the attack and the spells have not been seen in a recording.
 - That spells 2 and 3 test the cell behind the player comes from the listing alone; it has not been tried in DOSBox.
 - A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that

@@ -139,7 +139,6 @@ public sealed partial class GameSession
         };
     }
 
-    // 437e-43f0: the map stays until a key, then the turn ends.
     // 4568-48ca: the status screen in text mode until a key.
     private void Ztatus(OverworldState world)
     {
@@ -165,6 +164,7 @@ public sealed partial class GameSession
         EndCommand();
     }
 
+    // 437e-43f0: the map stays until a key, then the turn ends.
     private void View(OverworldState world)
     {
         var result = ViewCommand.Run(world);

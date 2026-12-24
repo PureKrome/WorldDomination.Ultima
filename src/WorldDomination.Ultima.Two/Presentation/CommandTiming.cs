@@ -34,6 +34,17 @@ public static class CommandTiming
     public static byte DirectionPollCountHigh(double waitedMicroseconds) =>
         (byte)(waitedMicroseconds / (DirectionPollInstructions * BootTiming.InstructionMicroseconds) / PollsPerHighByte);
 
+    /// <summary>
+    /// One empty poll of the tower and dungeon loop (<c>2807-2822</c>): an empty <c>delay_loop</c>, <c>get_key</c>, its test, six <c>PUSH</c> and <c>POP</c> pairs and the counter.
+    /// </summary>
+    public const int DungeonPollInstructions = 32;
+
+    /// <summary>The polls before the dungeon loop prints <c>PASS</c>: <c>DI</c> starts at <c>0xff</c> and <c>SI</c> at 2 (<c>27fb-2825</c>).</summary>
+    public const int DungeonPolls = 0xff + 0x10000;
+
+    /// <summary>The instructions of the wait after each <c>Z</c> of a dungeon sleeping turn (<c>27db-27e2</c>): 255 passes of <c>DEC</c>, <c>JNZ</c>.</summary>
+    public const int DungeonSleepWaitInstructions = 255 * 2;
+
     /// <summary>The <c>Z</c> characters a sleeping turn prints (<c>08a7</c>).</summary>
     public const int SleepLength = 0x14;
 
@@ -77,6 +88,17 @@ public static class CommandTiming
         long poll = IdlePollInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(0));
         return IdlePasses * ((PollsPerPass * poll) + MapPassInstructions) * BootTiming.InstructionMicroseconds;
     }
+
+    /// <summary>The time with no key after which the tower and dungeon loop prints <c>PASS</c>, in microseconds.</summary>
+    public static double DungeonIdlePassMicroseconds(GameSpeed speed)
+    {
+        ArgumentNullException.ThrowIfNull(speed);
+        long poll = DungeonPollInstructions + (BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(0));
+        return DungeonPolls * poll * BootTiming.InstructionMicroseconds;
+    }
+
+    /// <summary>The length of a dungeon sleeping turn, in microseconds.</summary>
+    public static double DungeonSleepMicroseconds => (double)SleepLength * DungeonSleepWaitInstructions * BootTiming.InstructionMicroseconds;
 
     /// <summary>The time a direction read waits before it gives up (<c>2389-2392</c>), in microseconds.</summary>
     public static double DirectionMicroseconds => (double)DirectionPollInstructions * DirectionPolls * BootTiming.InstructionMicroseconds;

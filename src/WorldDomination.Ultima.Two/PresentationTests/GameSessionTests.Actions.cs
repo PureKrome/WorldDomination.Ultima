@@ -58,20 +58,6 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
-    public void Press_EOnATower_DoesNothingWhileItHasNoHost()
-    {
-        // Arrange.
-        var session = StartedOn(TowerTile);
-
-        // Act.
-        PressAndAdvance(session, BiosKeys.Character('E'));
-
-        // Assert.
-        Window(session).ShouldBe(["", "", "", "CMD:"]);
-        session.World!.MapNumber.ShouldBe((byte)0);
-    }
-
-    [Fact]
     public void Press_NWithoutAStrangeCoin_AsksHow()
     {
         // Arrange.

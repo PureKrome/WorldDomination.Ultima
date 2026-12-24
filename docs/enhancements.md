@@ -44,6 +44,8 @@ These apply to every enhancement below.
 | 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
 | 8 | [Quest log](#8-quest-log) | No | Sidecar format | **M3**, after #6 (same sidecar) |
 | 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
+| 10 | [Ultima II EGA](#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
+| 11 | [Ultima II scrolling helm map](#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
 
 ---
 
