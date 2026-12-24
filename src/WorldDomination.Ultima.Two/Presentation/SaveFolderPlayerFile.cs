@@ -8,6 +8,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// The <c>PLAYER</c> file of the title menu, kept in the save folder and never in the game folder. A save folder with no <c>PLAYER</c> file is answered with a blank record, so
 /// <c>C</c> can create a character there (host policy, PR #207: the original's own blank disk is what the shipped file is). A file shorter than a record is padded with zeros
 /// (bugs and differences, row 13). Only a file that cannot be opened is a failure (<c>WRONG DISK</c>).
+/// A write replaces the file whole and keeps the one before it as <c>PLAYER.bak</c> (see <see cref="SaveFile"/>).
 /// </summary>
 /// <param name="saveDirectory">The save folder; created on the first write.</param>
 /// <param name="resolver">Finds the file ignoring letter case; null for the real file system.</param>
@@ -48,11 +49,15 @@ public sealed class SaveFolderPlayerFile(string saveDirectory, IGameFileResolver
     {
         ArgumentNullException.ThrowIfNull(record);
         string path = _resolver.Find(saveDirectory, MapFileNames.Player) ?? Path.Combine(saveDirectory, MapFileNames.Player);
-        byte[] existing = File.Exists(path) ? File.ReadAllBytes(path) : NewFileTail();
         Directory.CreateDirectory(saveDirectory);
-        string staged = path + ".tmp";
-        File.WriteAllBytes(staged, record.WriteInto(existing));
-        File.Move(staged, path, overwrite: true);
+        if (!File.Exists(path))
+        {
+            SaveFile.Replace(path, record.WriteInto(NewFileTail()));
+            return;
+        }
+
+        byte[] existing = File.ReadAllBytes(path);
+        SaveFile.ReplaceKeepingPrevious(_resolver, path, existing, record.WriteInto(existing));
     }
 
     // The shipped file is 0x180 bytes: the record, then 0x1a and zeros that the game never reads (docs/formats.md). A new file gets the same shape.
