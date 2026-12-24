@@ -33,6 +33,12 @@ internal static class PlayerOffsets
     /// <summary>The saved y (<c>[5b]</c>), binary.</summary>
     public const int SavedY = 0x25;
 
+    /// <summary>The last key the main loop read (<c>[5d]</c>).</summary>
+    public const int LastKey = 0x27;
+
+    /// <summary>The game speed word (<c>[74]</c>), little-endian.</summary>
+    public const int Speed = 0x3e;
+
     /// <summary>The worn armour, 0-6 (<c>[62]</c>).</summary>
     public const int WornArmour = 0x2c;
 

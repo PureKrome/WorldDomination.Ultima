@@ -17,6 +17,7 @@ public sealed partial class GameSession
     private const byte LaunchKey = (byte)'L';
     private const byte NegateKey = (byte)'N';
     private const byte TransactKey = (byte)'T';
+    private const byte QuitSaveKey = (byte)'Q';
     private const byte CastKey = (byte)'C';
     private const byte MagicKey = (byte)'M';
     private const byte FireKey = (byte)'F';
@@ -36,6 +37,7 @@ public sealed partial class GameSession
 
     private void RunWorld(double microseconds)
     {
+        _world!.RecordSpeed(_speed.Value); // Ctrl+Left and Ctrl+Right change [74] in the record (4f8e-4fb0).
         if (_pause is double left)
         {
             // A wait that reads no key: a sleeping turn (08a0-08c5) or the pause after a TLK line (4211-4221). The command ends after it.
@@ -105,6 +107,7 @@ public sealed partial class GameSession
     private void Dispatch(byte key)
     {
         var world = _world!;
+        world.RecordKey(key); // 0936.
         if (ToDirection(key) is Direction direction)
         {
             Step(world, direction);
@@ -125,7 +128,7 @@ public sealed partial class GameSession
             return;
         }
 
-        // The tower and dungeon halves of these commands are not ported; D, I, K, Q, X and Z are not ported or not wired (docs/port-ledger).
+        // The tower and dungeon halves of these commands are not ported; D, I, K, X and Z are not ported or not wired (docs/port-ledger).
         if (world.MapNumber > LastTownMap)
         {
             return;
@@ -141,6 +144,7 @@ public sealed partial class GameSession
             LaunchKey => Launch,
             NegateKey => Negate,
             TransactKey => Transact,
+            QuitSaveKey => QuitSave,
             _ => TrackB(key)
         };
         if (command is not null)
