@@ -91,8 +91,8 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 ## Unverified
 
 - The pause after a `TLK` person speaks (about 0.8 s) is an instruction count, not measured (U2-G5).
-- The real lengths of the other three waits (no DOSBox measurement; the recordings show repeated idle `PASS` lines but no interval could be taken). The idle count leaves out the
-  redraw of cells that change every pass (water, the force field), so the original is slower on a map with much water.
+- The real lengths of the direction read and the sleeping turn (no DOSBox measurement). The idle `PASS` was measured since: its passes last longer than the table says
+  because the water and the force field are redrawn every time ([timing](ULTIMAII-idle.md#timing)); the host still uses the table until it is wired.
 - In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)), which the idle estimate leaves out; the plane cannot be boarded in the host yet.
 - Where the cursor is drawn: the recordings are cropped at the bottom. The port draws no cursor.
 - No side-by-side DOSBox comparison of the window; the layout is from the code and agrees with the recording notes (4 rows, status at columns 30-38, magenta below 100).
@@ -100,4 +100,4 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 ## Not done
 
 The beep and the other sounds (accepted decision U2-G2, the speaker milestone), the flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`), the
-animated tiles (`4ae6-4afc`), the cursor, and the texts of the commands that have no key yet.
+animated tiles in the host (`4ae6-4afc`; ported and waiting for their [wiring](ULTIMAII-idle.md#wiring-for-the-host)), the cursor, and the texts of the commands that have no key yet.

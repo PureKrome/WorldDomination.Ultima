@@ -31,7 +31,7 @@ variables are `DS:xxxx` with `DS` = `1741`.
 | `0372-0471` | 256 | Second tile buffer (same size, same fill) | `4a68` |
 | `0472-0477` | 6 | Three buffer pointers (words), **initial `0x1800`, `0x2900`, `0x2800`** = map, monsters, talk | file; `50c6` (map base), `07f6` (`MONSTERS` read to `[474]`), `22f1` (`TLKX##` to `[476]`) |
 | `0478-04cc` | 85 | Map-view and drawing variables: `[478]` mode flag (0 text, 1 CGA, set at `4a34`/`4a56`), `[479]` `[47a]` pixel x and y and `[47b]` `[47c]` a second x/y pair (`6cc4-6cd2`), `[47f]` fill colour index, `[482]` an incremented counter (62 uses), `[483]` `[484]`; `[4bf]` and `[4c1]` are words, **initial 16 and 16**, added to pixel x/y by `4b76`, `4baa`, `4be0` (the 20x10 view starts at pixel 16,16); `[4c3]`-`[4cc]` and arrays at `+0x48f`, `+0x497`, `+0x49f`, `+0x4af` (stride 8), `+0x4cd`, `+0x50d` | direct operands (46 to 62 uses for `[479]`, `[47a]`, `[47b]`, `[47c]`, `[482]`) |
-| `054d-054f` | 3 | `[54d]` **sound off** flag, toggled by Ctrl-S (`4f77-4f7b`: `XOR [54d],0xff`) and tested before every tone; `[54e]` flag set to `0xff`/`0` by `3a5a`/`3acd`/`3b69`; `[54f]` left margin for text (set to 1 at `456b`, 0 at `48ac`) | direct operands |
+| `054d-054f` | 3 | `[54d]` **sound off** flag, toggled by Ctrl-S (`4f77-4f7b`: `XOR [54d],0xff`) and tested before every tone; `[54e]` **freeze water** flag, set to `0xff` for the plane's flight (`3a5a`) and to 0 after it (`3acd`, `3b69`), tested by the redraw (`5b3d`, `5c15`; [idle loop](ULTIMAII-idle.md)); `[54f]` left margin for text (set to 1 at `456b`, 0 at `48ac`) | direct operands |
 | `0550-0553` | 4 | `[550]` and `[552]`: the BIOS tick (INT 1Ah) snapshot of the speed calibration (`06b4` group) | `06c6`, `06df`-`06e3` |
 | `0554-0557` | 4 | `[554]` word, **initial 0x068a**: the reference speed; `[74]` is stepped by `0x200` within `[554]-0x3a00` by the extended keys `74h`/`73h` (Ctrl-Right/Ctrl-Left) | `06f3`, `0703`, `4f94-4fb0` |
 | `0558-057f` | 40 | **Base delay table**: 20 words, initial `6, 0x2de, 0x2000, 0x500, 3, 3, 3, 0x500, 0xa, 0x1000, 0x1e0, 0x140, 0x240, 0x200, 0x800, 1, 0, 0, 0, 0` | file; `06ff` `MUL [BX+0x558]` |
@@ -62,7 +62,7 @@ Each bitmap is `04 10` (width in bytes, height in rows) followed by 64 bytes: **
 in all. There are 64 of them, addressed through the pointer table at `DS:05b0`. Drawing code: `4a74` copies a bitmap row by row to video RAM; `4c1e` XORs it
 (source in `CS`, see `5288`); `4aad` walks the 20 x 10 tile buffer and calls `4a74` for each non-negative entry.
 
-Tiles `0` and `23` (the entries read by `4ae6` and `4af1`) are **animated**: `4afc` rotates the 16 rows of the bitmap up by one on every call. `23` (bitmap at `DS:0c1e`, pixels from `0c20`) is the
+Tiles `0` and `23` (the entries read by `4ae6` and `4af1`) are **animated**: `4afc` rotates the 16 rows of the bitmap up by one on every call ([idle loop](ULTIMAII-idle.md)). `23` (bitmap at `DS:0c1e`, pixels from `0c20`) is the
 `88 88 88 88 / 33 33 33 33 / 11 11 11 11 / cc cc cc cc` banded pattern at `DS:0c20`.
 
 CGA addressing tables that the drawing code uses (all in the code segment, see the gap list):
