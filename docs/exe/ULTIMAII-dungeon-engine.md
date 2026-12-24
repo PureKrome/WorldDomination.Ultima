@@ -64,7 +64,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
 | `X` | `44d4-4541` | `X-IT`; on foot ` WHAT?`. `[14]` must be 4, or 0 with the frigate `0x24`, else `-NOT HERE!`; the cell takes `[13] * 2` and `[13]` becomes `0x78 + 2 * class` | `XitCommand` |
 
 `D` tests only bit 5 of the cell (`3370-3375`), so besides the down ladder it works **inside a hidden door** (`0xE0`), on every level. This is what the original does and the port
-is faithful; there is no switch. In a tower `D` goes down, so from a hidden door on level 0 it leaves the tower. `K` needs bit 4, which a hidden door does not have.
+is faithful; there is no switch (owner accepted 2026-12-24). In a tower `D` goes down, so from a hidden door on level 0 it leaves the tower. `K` needs bit 4, which a hidden door does not have.
 
 The level has no upper bound in the original. On level 15, `MAPX15`, `MAPX25`, `MAPX35` and `MAPX45` (read only) each have 12 hidden doors that can be reached from the entrance (checked with monsters and traps left out),
 so `D` there goes past the level data: the original reads the talk buffer at `DS:2800` as level 16. The port refuses the move
@@ -79,9 +79,9 @@ castle, and shipped maps hold vehicle tiles there (for example `MAPX03` and `MAP
 ` CHEST!`, a new line and `IT CONTAINS `, and empties the cell before the contents are decided.
 
 - Level 15: `TRI-LITHIUM!`, `[e5]` + 1 in BCD. No random byte. The original wraps 99 to 00 (`376a-3771` `CLC; ADC; DAA`); the port stops
-  at 99 like other found counts. Proposed, owner to confirm (bugs row 20).
+  at 99 like other found counts. Accepted by the owner, 2026-12-24 (bugs row 20).
 - A random byte of `0x40` or more: `GOLD!`. A second byte gives `((random and 0x1f) + 2 * level) and 0x77`, added to `[58]`, `[59]` in BCD; it wraps past 9999 like the kill
-  rewards; keeping that wrap here is Proposed, owner to confirm (bugs row 18). No amount is shown.
+  rewards; the owner accepted keeping that wrap here, 2026-12-24 (bugs row 18). No amount is shown.
 - Otherwise an item, picked up as on the world map ([commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b)): on an even level `A ` and `3665` (` WEAPON`, so
   the screen reads `A  WEAPON`), on an odd level `369b` (` ARMOUR`, no `A `). `361c` does nothing on these maps (`361c-3621`).
 
