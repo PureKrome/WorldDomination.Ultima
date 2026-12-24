@@ -403,6 +403,13 @@ public sealed partial class GameSession
 
         if (turn.Died)
         {
+            // A death by the turn's damage comes after the view is drawn (0baf, then 0c00 and 0c1a to 0c62); one in the monster loop does not.
+            if (turn.ReachedTail)
+            {
+                world.RefreshView();
+                RedrawView();
+            }
+
             ShowDeath(world);
             return;
         }

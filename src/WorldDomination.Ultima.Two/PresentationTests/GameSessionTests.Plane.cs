@@ -260,6 +260,21 @@ public sealed partial class GameSessionTests
         world.MapNumber.ShouldNotBe((byte)0);
     }
 
+    [Fact]
+    public void Press_AnArrowInFlight_IsNotStoredAsTheLastKey()
+    {
+        // Arrange.
+        var session = InThePlane();
+        PressAndAdvance(session, BiosKeys.Character('L'));
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Right);
+        Run(session, RoundFrames * 2);
+
+        // Assert: [5d] still holds the L that started the flight.
+        session.World!.ToPlayerRecord().ToBytes()[LastKey].ShouldBe((byte)'L');
+    }
+
     private GameSession InThePlane(bool button = true)
     {
         var session = StartedWorld(edit: bytes =>

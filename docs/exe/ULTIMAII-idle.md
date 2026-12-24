@@ -78,7 +78,8 @@ So an idle `PASS` comes after 64 passes: about 2.2 s with no water in view, 3.7 
 - **End of a turn:** the view is redrawn before the next prompt rotates the tiles (`0baf`).
 - **Drawing:** the frame shows `MapViewDrawer.Draw`, that is, the cells as last drawn.
 - **Other redraws:** each step of the touchdown walk (`39ae`), the ending's 64 passes and its scroll (`7308`, `7400`), and each round of the plane's flight with the water frozen (`3ad6`). None of them rotates.
-- **Reset** when the view comes back after another picture: the rocket flight (`3851`, `3964`), the helm's map (`43d7`), graphics mode after `Z` (`4a5e`), and a tower or dungeon.
+- **Reset** when the view comes back after another picture: the rocket flight (the mode set of `699a`, `4a5e`; the touchdown, `3964`), the helm's map (`43d7`), graphics mode after `Z` (`4a5e`), and a tower or dungeon (`3851`).
+- **Not shown:** the two short redraws of the era gate (`269c`, `26ef`).
 
 ## Unverified
 

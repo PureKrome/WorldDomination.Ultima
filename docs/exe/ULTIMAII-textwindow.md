@@ -95,10 +95,10 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 - The pause after a `TLK` person speaks (about 0.8 s) is an instruction count, not measured (U2-G5).
 - The real lengths of the direction read and the sleeping turn (no DOSBox measurement). The idle `PASS` was measured: its passes last about 5 % longer than counted
   ([timing](ULTIMAII-idle.md#timing)).
-- In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)); the host plays it but the idle estimate leaves its length out.
+- In the plane (`[13]` = `0x26`) each idle pass also plays a sound (`08dc-08e3`, `5ec7`, 12.9 ms by [the sound notes](ULTIMAII-sound.md)); the host plays it and adds its length to each pass, so an idle `PASS` in the plane takes about 3.1 s over land.
 - Where the cursor is drawn: the recordings are cropped at the bottom. The port draws no cursor.
 - No side-by-side DOSBox comparison of the window; the layout is from the code and agrees with the recording notes (4 rows, status at columns 30-38, magenta below 100).
 
 ## Not done
 
-The flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`), the cursor, and the texts of the commands that have no key yet.
+The flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`) and the cursor.

@@ -23,7 +23,7 @@ public sealed partial class GameSession
     {
         var world = _world!;
         int before = IdleLoop.Passes;
-        bool over = IdleLoop.Advance(microseconds, world, _speed);
+        bool over = IdleLoop.Advance(microseconds, world, _speed, _keys.SoundOff);
 
         // 08dc-08e3: in the plane every pass also sounds the engine.
         if (world.AvatarTile == PlaneAvatar)

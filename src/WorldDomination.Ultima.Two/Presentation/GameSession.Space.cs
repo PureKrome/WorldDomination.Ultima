@@ -64,7 +64,7 @@ public sealed partial class GameSession
         _budget = 0;
         _loadedPicture = null;
         _video.Clear();
-        _cells.Reset(); // 3851.
+        _cells.Reset(); // 699a: the mode set (4a3e, 4a5e-4a6f).
         _window.Reset();
     }
 
