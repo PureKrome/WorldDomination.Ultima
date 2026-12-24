@@ -366,6 +366,50 @@ public sealed class SaveFilesTests : IDisposable
         SaveOverlayStore.SaveIsInsideGame(_game, link).ShouldBeFalse();
     }
 
+    [Fact]
+    public void SaveIsInsideGame_SaveFolderGivenAsANetworkPathToThisPc_IsInside()
+    {
+        // Arrange.
+        string network = NetworkPath(_game);
+
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(_game, network).ShouldBeTrue();
+        SaveOverlayStore.SaveIsInsideGame(_game, Path.Combine(network, "not", "there", "yet")).ShouldBeTrue();
+        SaveOverlayStore.SaveIsInsideGame(_game, NetworkPath(_root)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void SaveIsInsideGame_GameFolderGivenAsANetworkPathToThisPc_IsStillRecognised()
+    {
+        // Arrange.
+        string network = NetworkPath(_game);
+
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(network, Path.Combine(_game, "saves")).ShouldBeTrue();
+        SaveOverlayStore.SaveIsInsideGame(network, _save).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void SaveIsInsideGame_NetworkPathThroughALinkIntoAGameSubfolder_IsInside()
+    {
+        // Arrange.
+        Directory.CreateDirectory(Path.Combine(_game, "sub"));
+        MakeFolderLink("link", Path.Combine(_game, "sub"));
+        string network = Path.Combine(NetworkPath(_root), "link");
+
+        // Act and assert.
+        SaveOverlayStore.SaveIsInsideGame(_game, network).ShouldBeTrue();
+    }
+
+    // The same folder reached through this PC's administrative share. Skips where there is no such thing.
+    private static string NetworkPath(string folder)
+    {
+        string root = Path.GetPathRoot(folder)!;
+        string network = OperatingSystem.IsWindows() ? $@"\\localhost\{root[0]}$\{folder[root.Length..]}" : string.Empty;
+        Assert.SkipUnless(Directory.Exists(network), "This system gives no network path to its own drive.");
+        return network;
+    }
+
     private static PlayerRecord Parsed(string name)
     {
         PlayerRecord.TryRead(Character(name), out var record);

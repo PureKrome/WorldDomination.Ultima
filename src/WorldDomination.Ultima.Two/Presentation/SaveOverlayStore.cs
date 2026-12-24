@@ -78,7 +78,7 @@ public sealed class SaveOverlayStore(string gameDirectory, string saveDirectory,
 
     /// <summary>
     /// True when the save folder is the game folder or inside it, which would write into the installed game. Both are compared where they really lead (<see cref="RealPath"/>),
-    /// ignoring letter case on every system, which errs towards refusing.
+    /// ignoring letter case on every system, which errs towards refusing. On Windows the folders are also compared by identity, for a network path to this PC.
     /// </summary>
     /// <exception cref="IOException">A folder cannot be resolved.</exception>
     public static bool SaveIsInsideGame(string gameDirectory, string saveDirectory)
@@ -86,7 +86,8 @@ public sealed class SaveOverlayStore(string gameDirectory, string saveDirectory,
         string game = RealPath.OfFolder(gameDirectory);
         string save = RealPath.OfFolder(saveDirectory);
         string inside = Path.EndsInDirectorySeparator(game) ? game : game + Path.DirectorySeparatorChar;
-        return save.Equals(game, StringComparison.OrdinalIgnoreCase) || save.StartsWith(inside, StringComparison.OrdinalIgnoreCase);
+        return save.Equals(game, StringComparison.OrdinalIgnoreCase) || save.StartsWith(inside, StringComparison.OrdinalIgnoreCase)
+            || (OperatingSystem.IsWindows() && RealPath.IsSameOrBelow(save, game));
     }
 
     private string? Locate(string fileName)
