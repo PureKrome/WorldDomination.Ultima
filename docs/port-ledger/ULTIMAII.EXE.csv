@@ -288,7 +288,7 @@ address,size,name,status,port,note
 1000:35c9,14,blk_35c9,unreviewed,,
 1000:35da,3,blk_35da,unreviewed,,
 1000:35ea,50,blk_35ea,unreviewed,,
-1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing (the dungeon half is not ported)
+1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing
 1000:363b,3,cmd_G_get,ported,GetCommand.Run,"Maps 0-3 here; [4a] >= 4 jumps to 36c3, DungeonGet"
 1000:3642,24,blk_3642,ported,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?; maps 4 and 5 are DungeonGet"
 1000:3662,3,blk_3662,ported,GetCommand.Run,WHAT?
