@@ -1,6 +1,7 @@
 using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Spells;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -26,6 +27,7 @@ public sealed partial class GameSession
     private const byte FirstDigit = (byte)'0';
     private const byte LastDigit = (byte)'9';
     private const byte LastTownMap = 3;
+    private const byte HorseAvatar = 0x22;
 
     private const string AttackText = "ATTACK--";
     private const string NeedWandText = "\nNEED WAND OR STAFF!";
@@ -196,6 +198,7 @@ public sealed partial class GameSession
             return;
         }
 
+        SoundStep(world, result.Effects);
         if (result.Effects.HasFlag(StepEffects.RingFieldCrossed))
         {
             _window.Print("\nRING PROTECTS FROM FIELD!");
@@ -237,7 +240,7 @@ public sealed partial class GameSession
             return;
         }
 
-        AskDirection(direction => Resolve(world, PlayerAttack.Attack(world, direction, _random), CombatTexts.Attack));
+        AskDirection(direction => Resolve(world, PlayerAttack.Attack(world, direction, _random), CombatTexts.Attack, SpeakerSound.Sweep5fe0));
     }
 
     // 35c1-3619: only the ship fires.
@@ -252,11 +255,12 @@ public sealed partial class GameSession
         }
 
         _window.Print(" DIRECT-");
-        AskDirection(direction => Resolve(world, ShipFire.Fire(world, direction, _random), CombatTexts.Fire));
+        AskDirection(direction => Resolve(world, ShipFire.Fire(world, direction, _random), CombatTexts.Fire, SpeakerSound.Sweep5eac));
     }
 
-    private void Resolve(OverworldState world, CombatStep step, Func<CombatEvent, string> text)
+    private void Resolve(OverworldState world, CombatStep step, Func<CombatEvent, string> text, SpeakerSound swing)
     {
+        SoundCombat(swing, SpeakerSound.Sweep5ed7, step.Events);
         foreach (var e in step.Events)
         {
             _window.Print(text(e));
@@ -302,7 +306,9 @@ public sealed partial class GameSession
     private void Cast(OverworldState world)
     {
         PrintCast(world);
-        _window.Print(SpellCasting.Cast(world) switch
+        var outcome = SpellCasting.Cast(world);
+        SoundCast(outcome);
+        _window.Print(outcome switch
         {
             SpellCastOutcome.NeedWandOrStaff => NeedWandText,
             SpellCastOutcome.NoCharge => NoSpellText,
@@ -310,6 +316,21 @@ public sealed partial class GameSession
             _ => string.Empty
         });
         EndCommand();
+    }
+
+    // 317f and 31aa are 5e83; a charge that is taken sounds 5fc3 (31b0), then, outside a tower or dungeon, the failure's 5e83 (31dc).
+    private void SoundCast(SpellCastOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case SpellCastOutcome.NeedWandOrStaff or SpellCastOutcome.NoCharge:
+                Sound(SpeakerSound.Sweep5e83);
+                break;
+            case SpellCastOutcome.Failed:
+                Sound(SpeakerSound.Sweep5fc3);
+                Sound(SpeakerSound.Sweep5e83);
+                break;
+        }
     }
 
     // 2362-23ae: other keys are ignored and the time-out keeps counting; the direction's word is printed.
@@ -345,8 +366,12 @@ public sealed partial class GameSession
         EndCommand();
     }
 
-    // 0a30: the beep (5c95), which the speaker milestone plays (decision U2-G2), then 0a33.
-    private void Refuse() => EndCommand();
+    // 0a30: the beep (5c95), then 0a33.
+    private void Refuse()
+    {
+        Sound(SpeakerSound.Beep);
+        EndCommand();
+    }
 
     // 0a33-0c5f: a new line, then on maps 0-3 the monsters, the status panel, the rest of the turn and the next prompt; maps 4 and 5 have their own turn (115e).
     private void EndCommand()
@@ -361,6 +386,7 @@ public sealed partial class GameSession
         }
 
         var turn = MonsterTurn.Run(world, _random);
+        SoundMonsterTurn(turn);
         foreach (var e in turn.Events)
         {
             _window.Print(CombatTexts.MonsterTurn(e));

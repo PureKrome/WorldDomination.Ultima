@@ -2,7 +2,7 @@
 
 Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `G`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
 `DungeonState`, `DungeonLevels`, `DungeonGet`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files. The host
-runs the entry, the movement keys, the turn, the view and all 26 letters ([host](#host)); sounds and flashes are not wired, see [not done](#not-done).
+runs the entry, the movement keys, the turn, the view and all 26 letters ([host](#host)); flashes are not wired, see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
@@ -75,7 +75,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
   `-FAILED!` (`3235`). A ladder spell that works prints `TO LEVEL nn` like `D` and `K` (`382a`), a kill prints the line of `A` without `HIT!` (`2ed1`), and the other spells print
   nothing. A spell that leaves goes on with the world's turn.
 - **`G`** prints the texts [below](#get). The chest is gone from the view that the same turn draws.
-- No sounds or flashes yet. The [call sites](ULTIMAII-sound.md#call-sites-to-wire) of `A` belong in `GameSession.AttackAhead` and those of `C` in `GameSession.CastInDungeon`; `G` and `M` have none.
+- The sounds play ([call sites](ULTIMAII-sound.md#call-sites)); `G` and `M` have none. No flashes yet.
 
 ## Level changes, `I` and `X`
 
@@ -170,7 +170,7 @@ and then does the same. The loop has two differences from the world loop that ev
 | `P` | `PASS`; turn. The same as the space bar here (`29bc`) | Ported: `PassCommand.Run` |
 | `Q` | `QUIT OR SAVE GAME.`, `ONLY OUTDOORS!` (`3ddd-3df7`); beep, nothing is written ([saving](#saving)) | Ported: `QuitSaveCommand.Run` |
 | `R` | Menu and digit, as on the other maps; turn, or beep when not owned | Ported: `ReadyWeaponCommand.Run` |
-| `S` | Direction read, then always `NO LUCK!`, one random byte, and one time in eight `113a`, which marks array 5 of the monster block; the dungeon does not use that array; turn | Ported: `StealCommand.Run` (it threw here before) |
+| `S` | Direction read, then always `NO LUCK!`, one random byte, and one time in eight `113a`, which marks array 5 of the monster block with 1; the dungeon turn does not read it, and `T` speaks only for a byte of 0x80 or more (`40c0-40c8`), which `113a` never writes; turn | Ported: `StealCommand.Run` (it threw here before) |
 | `T` | Direction read, then always `FUNNY, NO RESPONSE!`: a monster number (1 to 7) is none of the people at `40cc-41d5`; turn | Ported: `TalkSession.Start` |
 | `U` | Direction read, then always `NO DOOR THERE!`; beep, no key used | Ported: `UnlockCommand.Run` (it threw here before) |
 | `V` | `VIEW WHAT?` with or without a helm (`4396-439b`); turn, no helm used | Ported: `ViewCommand.Run` |
@@ -212,7 +212,7 @@ loop's 2.1 s, which agrees with the 4.2 s counted under [host](#host) but does n
 
 ## Not done
 
-- Sounds and flashes.
+- Flashes.
 
 ## Unverified
 

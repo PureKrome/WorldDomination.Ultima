@@ -5,6 +5,7 @@ using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.FinalFight;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Spells;
 using WorldDomination.Ultima.Two.Domain.Talk;
 using WorldDomination.Ultima.Two.Domain.Text;
@@ -52,8 +53,11 @@ public sealed partial class GameSession
     private int _endingFrame;
     private byte[]? _endingView;
     private bool _endingScrolling;
+    private bool _endingAnnounced;
+    private double? _endingToneWait; // What the tones the ending is waiting for still take, set when they were asked for.
 
-    // The host's frame is the smallest step of the ending: the original's per-pass time (stamping, redraw, sound 5ed7) is not modelled, only its delay_loop (EndingTiming).
+    // The host's frame is the smallest step of the ending besides its tones: the original's per-pass stamping and redraw are not modelled, only its delay_loop (EndingTiming)
+    // and the tone 5ed7.
     private const double EndingStepFloorMicroseconds = 1_000_000.0 / 60;
 
     private const int RandomStateLength = OriginalRandom.StateLength;
@@ -274,6 +278,7 @@ public sealed partial class GameSession
             ShowMessage("COULD NOT SAVE THE CHARACTER:", ex.Message, "PRESS ANY KEY");
         }
 
+        FlushSounds();
         Render();
     }
 
@@ -340,7 +345,9 @@ public sealed partial class GameSession
         _endingFrames = [.. frames];
         _endingFrame = 0;
         _endingScrolling = false;
-        _budget = 0;
+        _endingAnnounced = false;
+        _endingToneWait = null;
+        _budget = -_sounds.Sum(sound => sound.TotalMicroseconds); // The original waits for the swing's sounds before the fight's text.
         _stage = Stage.Ending;
         _prompt = null;
         _worldText.Width = TextScreen.Columns; // 72a1: [31] = 0x28, so the status panel scrolls away with the text.
@@ -366,9 +373,16 @@ public sealed partial class GameSession
     {
         var ending = _ending!;
         _budget += microseconds;
+        // 72df: each pass starts with the tone 5ed7 and the original waits for it, so the port's pass lasts that long too (no tone, no wait, when the sound is off).
         while (!_endingScrolling && _endingFrame < _endingFrames.Length)
         {
-            double pass = Math.Max(EndingStepFloorMicroseconds, EndingTiming.PassMicroseconds(_speed));
+            if (_budget < 0)
+            {
+                return;
+            }
+
+            _endingToneWait ??= AskEndingTones(SpeakerSound.Sweep5ed7, 1);
+            double pass = Math.Max(EndingStepFloorMicroseconds, EndingTiming.PassMicroseconds(_speed)) + _endingToneWait.Value;
             if (_budget < pass)
             {
                 return;
@@ -376,6 +390,7 @@ public sealed partial class GameSession
 
             _budget -= pass;
             _endingView = _endingFrames[_endingFrame++];
+            _endingToneWait = null;
         }
 
         if (!_endingScrolling)
@@ -386,7 +401,21 @@ public sealed partial class GameSession
                 return;
             }
 
-            _worldText.Print(MinaxDeath.StrangeForceText + MinaxDeath.ClosingText);
+            // 7335 and 734c: the warble sounds after the text and again after MAPX30 is loaded, then the closing text.
+            if (!_endingAnnounced)
+            {
+                _endingAnnounced = true;
+                _worldText.Print(MinaxDeath.StrangeForceText);
+                _endingToneWait = AskEndingTones(SpeakerSound.Sweep5fa6, 2);
+            }
+
+            if (_budget < _endingToneWait!.Value)
+            {
+                return;
+            }
+
+            _budget -= _endingToneWait.Value;
+            _worldText.Print(MinaxDeath.ClosingText);
             _endingScrolling = true;
             _keys.Clear(); // A key pressed during the fight is not an answer to the closing text.
             return;
@@ -411,6 +440,17 @@ public sealed partial class GameSession
             ending.ScrollStep();
             _endingView = null;
         }
+    }
+
+    private double AskEndingTones(SpeakerSound sound, int times)
+    {
+        var tone = SpeakerRoutines.Play(sound, Conditions);
+        for (int i = 0; i < times; i++)
+        {
+            Sound(tone);
+        }
+
+        return tone.Notes.Count > 0 ? times * tone.TotalMicroseconds : 0;
     }
 
     private void ShowFault(OverworldFault fault) => ShowMessage(BootScript.WrongDisk.TrimStart('\r', ' '), fault.FileName, "PRESS ANY KEY");

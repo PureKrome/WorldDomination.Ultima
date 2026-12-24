@@ -246,6 +246,23 @@ public sealed class CombatTests
         result.Events.ShouldContain(new CombatEvent(CombatEventKind.MinaxStrike, 3, 0x40));
     }
 
+    [Theory]
+    [InlineData(0x05, true)]
+    [InlineData(0x00, false)]
+    public void MonsterTurn_MinaxStrikeThatKills_DoesNotReachTheTail(byte hitPointsHigh, bool reached)
+    {
+        // Arrange.
+        var state = StartTown(new WorldFixture());
+        state.PlayerBytes[PlayerOffsets.HitPoints] = hitPointsHigh;
+        Place(state, 3, 22, 20, 0x40, 0xff);
+
+        // Act.
+        var result = MonsterTurn.Run(state, new FixedRandom());
+
+        // Assert: the attacks are sounded and flashed in the tail (0baf).
+        result.ReachedTail.ShouldBe(reached);
+    }
+
     [Fact]
     public void MonsterTurn_SubMapDamage_AlsoTakesTheMapNumberFromTheHighByte()
     {

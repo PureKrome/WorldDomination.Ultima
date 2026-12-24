@@ -51,6 +51,7 @@ public sealed partial class GameSessionTests
         'Z' => [BiosKeys.Character(' ')],
         _ => []
     };
+
     [Theory]
     [InlineData('E', "CMD: ENTER WHAT?")]
     [InlineData('F', "CMD: FIRE WHAT?")]
@@ -195,9 +196,11 @@ public sealed partial class GameSessionTests
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(1, true)]
+    [InlineData(0, true)]
     public void Press_OInADungeon_PaysAMonsterOnAnyLevelUnlessFixed(byte level, bool fix)
     {
         // Arrange: a monster beside the player by x and y, on this level or the next one (bugs row 26).
+        bool refused = fix && level != 0;
         _bugs = OriginalBugs.Faithful with { FixDungeonOfferLevel = fix };
         var session = InTheDungeon(edit: bytes => bytes[GoldHundreds] = 0x01);
         PlaceMonster(session, 6, 5, kind: 1);
@@ -206,13 +209,13 @@ public sealed partial class GameSessionTests
         // Act.
         PressAndAdvance(session, BiosKeys.Character('O'));
         PressAndAdvance(session, BiosKeys.Right);
-        if (!fix)
+        if (!refused)
         {
             PressAndAdvance(session, BiosKeys.Character('1'));
         }
 
         // Assert.
-        if (fix)
+        if (refused)
         {
             Window(session)[1].ShouldBe("OFFER TO WHOM?");
             session.World.ToPlayerRecord().ToBytes()[GoldHundreds].ShouldBe((byte)0x01);

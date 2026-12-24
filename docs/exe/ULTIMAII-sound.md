@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the PC-speaker routines (U2-G sound)
 
-Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **the host renders and plays it** (PCM through MonoGame, in the background, decided U2-G2, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)); **`GameSession` does not ask for sounds yet** ([call sites](#call-sites-to-wire)).
+Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **the host renders and plays it** (PCM through MonoGame, in the background, decided U2-G2, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)); **`GameSession` plays them at the [call sites](#call-sites)**, except the plane, the idle loop and space flight.
 Evidence: the code bytes of `5c95-5fe0` of the installed `ULTIMAII.EXE`, disassembled read-only (the file was only read; nothing was written to the game folder), checked
 against the earlier notes in [ULTIMAII-boot.md](ULTIMAII-boot.md#sound-path) and [ULTIMAII-data.md](ULTIMAII-data.md). No Ghidra export of this EXE was used. Addresses are `1000:xxxx`.
 
@@ -56,10 +56,9 @@ Other callers: `5c95` from `0a30` (the end of a refused command), `12ca`, `13cf`
 (`5fa6` matches the caller list of the boot notes exactly. A few callers are in dungeon code that is not ported yet.) Space flight drives the speaker itself: `7276` and `7289` switch the gate
 (`cs:[6998]`), `6c4c` and `726b` call `5cd2` with a count of 1 (`SpaceFlight`); that path is not part of this model.
 
-## Call sites to wire
+## Call sites
 
-`GameSession` does not ask for sounds yet. The host side is ready: `UltimaTwoGame` owns a `SpeakerSoundPlayer`; a call site needs
-`Play(...)` with every timeline of the action in order, each from `SpeakerRoutines.Play(sound, SpeakerConditions.From(speed, SoundOff))`. A scan of the code bytes for direct calls finds exactly these sites. They are listed in the order of the code; "refused"
+`GameSession` (`GameSession.Sound.cs`) asks for each sound at the call below and hands everything one action asked for to `ISpeakerOutput.Play` as one entry. A scan of the code bytes for direct calls finds exactly these sites. They are listed in the order of the code; "refused"
 and similar words name the branch the call is in, read from the bytes around it.
 
 | Site | Sound | When the original plays it |
@@ -73,8 +72,8 @@ and similar words name the branch the call is in, read from the bytes around it.
 | `1354`, `136b` | `5eac`, `5ef2` | dungeon turn: a monster swings (hit or miss); the swing hits, between two flashes |
 | `13cf`, `13f9`, `142e` | `5c95` | dungeon turn: torch blown out, food stolen, `YOU FEEL A STRONG MAGIC!` |
 | `24da`, `2509` | `5ef2` | the field with the RING; the field without it, between two flashes (`StepEffects.RingFieldCrossed`, `RingFieldBurned`) |
-| `2557` | `5ec7` | a step with the avatar `0x22`: once, then a wait (`StepEffects.FootstepSound`) |
-| `2575`, `2590` | `5ec7` | a step on foot: twice, each followed by a wait, before the food and the terrain test (`StepEffects.FootstepSound`) |
+| `2557` | `5ec7` | a step on the horse (avatar `0x22`): once, a wait, then the walking path (`264e` calls `2575`), so three sounds in all (`StepEffects.FootstepSound`) |
+| `2575`, `2590` | `5ec7` | a step on foot (and in the plane, whose `2607` calls `2575` through `2626`): twice, each followed by a wait, before the food and the terrain test. The ship (`2619`) makes none (`StepEffects.FootstepSound`, [below](#the-walking-sound)) |
 | `26a5`, `26f2` | `5fa6` | the era gate: before the map changes and after the new view is drawn (`StepEffects.EraGateSound`) |
 | `28cd`, `28d0`, `28d3`, `28d6`, `28d9` | `5e3b`, then `5ef2` four times | the dungeon trap, after `ARGH! A TRAP!` |
 | `2bc1` | `5fe0` | `A`ttack: every swing, after the direction and before the target is looked for |
@@ -91,9 +90,19 @@ and similar words name the branch the call is in, read from the bytes around it.
 
 The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly and have no timeline; wiring them needs its own model first.
 
-**One action, one `Play` call.** The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). All sounds passed in one `Play` call are one entry and are
-never cut ([U2-G8](../decisions.md), proposed), so the trap passes its five timelines together, and a turn's monster attacks and hits belong in one call too. The waits between two sounds of an action are not in the
-timelines, so the sounds follow each other directly. Each of the 64 ending passes would be its own entry, so most of those tones (0.251 s each) are dropped if a pass lasts one frame; the wiring has to settle that.
+**Not wired:** `08e3` (the idle loop with the plane) and `3a5f` (the plane) belong with the plane and the idle loop, and the space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly, have no timeline and need a model of their own.
+
+### The walking sound
+
+`SpeakerRoutines.Footsteps` adds the waits the code puts between the calls, as silence: 255 passes of a 32-count loop and `delay_loop(0x10)` after a `5ec7` (`255a-2572`, `2578-258e`), and `delay_loop(0x12)` after the last (`2593-2599`). At the start speed the gap is 37 ms, so a step on foot is two ticks and a step on the horse three.
+
+### One action, one entry
+
+The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions.md), proposed), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
+
+### The ending
+
+`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (proposed, [U2-G10](../decisions.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
 
 ## The model (`Two.Domain/Sound`)
 

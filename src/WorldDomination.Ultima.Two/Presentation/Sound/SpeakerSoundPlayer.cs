@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Presentation.Sound;
 /// Plays speaker timelines in the background (decision U2-G2): <see cref="Play"/> renders and queues the sounds of one action and returns at once, and <see cref="Feed"/>, called on every update of the
 /// window, keeps a few short chunks submitted to the device, silence included, so the device never stops between sounds.
 /// </summary>
-public sealed class SpeakerSoundPlayer(ISpeakerDevice device)
+public sealed class SpeakerSoundPlayer(ISpeakerDevice device) : ISpeakerOutput
 {
     /// <summary>The samples of one chunk: 10 ms.</summary>
     public const int ChunkSamples = SpeakerSampleRenderer.SampleRate / 100;
