@@ -75,12 +75,12 @@ In `GameSession.Actions`, on the maps 0-3.
 | `T` | `TRANSACT-` before the direction read; then the word and what [the talk notes](ULTIMAII-talk.md) describe. A menu waits for its key with no time-out and no idle `PASS`. Not enough gold ends at `0a30` | `4050-42f1` |
 
 A tower or dungeon has no host yet: `E` there prints nothing and does nothing, as the other unwired letters do. The port does not enter them, so that the player is
-not left on a map with no view and no commands. The original prints `ENTER-TOWER` or `ENTER-DUNGEON` and enters; leaving that out is proposed, not accepted ([U2-G5](../decisions.md)). Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
+not left on a map with no view and no commands. The original prints `ENTER-TOWER` or `ENTER-DUNGEON` and enters; leaving that out is accepted until the dungeon host exists ([U2-G5](../decisions.md)). Time gates print no text; only their sound (`StepEffects.EraGateSound`) is left to the speaker milestone.
 
 ## Waits
 
 At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the game's own instructions and an `INT` as one. These are estimates. The first three are
-[difference D31](../bugs_and_differences.md) (accepted); the pause after a `TLK` line is not covered by it and is proposed as [U2-G5](../decisions.md).
+[difference D31](../bugs_and_differences.md) (accepted); the pause after a `TLK` line is covered by [U2-G5](../decisions.md) (accepted).
 
 | Wait | Count | At the start speed |
 |---|---|---|
