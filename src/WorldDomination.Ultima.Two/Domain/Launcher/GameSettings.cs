@@ -53,6 +53,10 @@ public sealed record GameSettings
     [JsonPropertyName("fixDungeonLadderSpell")]
     public bool? FixDungeonLadderSpell { get; init; }
 
+    /// <summary>The fix switch for bugs row 26 (the level O)ffer does not compare in a tower or dungeon); off when absent.</summary>
+    [JsonPropertyName("fixDungeonOfferLevel")]
+    public bool? FixDungeonOfferLevel { get; init; }
+
     /// <summary>The optional extra that lets the up and down arrows scroll the helm's map; off when absent.</summary>
     [JsonPropertyName("scrollHelmMap")]
     public bool? ScrollHelmMap { get; init; }
