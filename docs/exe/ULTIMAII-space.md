@@ -106,7 +106,7 @@ For the later change to `GameSession` (no key does this yet; `GameSession.Launch
    5. `flight.Step(key)` and `_window.Print(step.Text)`.
 3. **The outcome:** `Flying`: draw the map view, next round. `Landed` (`3b6e`) and `LeftSubMap` (`2471`, `2488`): back to the world stage and `EndCommand()` (`0a33`, no beep), which runs the turn and redraws. `Faulted`: `ShowFault(step.Fault!)`.
 4. There is no idle `PASS` and no time-out in flight.
-5. Outside the flight, the main loop also plays `5ec7` on every idle pass while the avatar is `0x26` (`08dc-08e3`).
+5. Outside the flight, the main loop also plays `5ec7` on each of the 64 animation passes of the idle wait (256 polls each) while the avatar is `0x26` (`08dc-08e3`), not once per `PASS`.
 
 **The length of a round** is an estimate at `cycles=500` (proposed, U2-F3 in [decisions](../decisions.md)): about 11,500 instructions for the scan, the draw loop and the view copy, 180 for each cell drawn (`4a74`: 16 rows of 10), 6,463 for the sound (3 when it is off) and `delay_loop` at offset 2 (0 rounds at the start speed). That is 36 ms over even terrain and 108 ms when all 200 cells change. Drawn cells are counted here, unlike in the other waits, because flying changes many cells every round.
 
