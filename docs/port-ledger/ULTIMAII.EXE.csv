@@ -262,7 +262,7 @@ address,size,name,status,port,note
 1000:3358,31,blk_3358,ported,DungeonLevels.Descend,Map and ladder test
 1000:336d,3,blk_336d,ported,DungeonLevels.Descend,Refusal exit
 1000:3381,8,FUN_1000_3381,ported,DungeonLevels,Level plus 1; past 15 refused (D33)
-1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. Not wired to a key in GameSession yet."
+1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. On key E in GameSession.Actions; towers and dungeons have no host yet."
 1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
 1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.
 1000:33c0,3,blk_33c0,ported,MapEntry.Enter,EnterOutcome.NotOnFoot.
@@ -341,7 +341,7 @@ address,size,name,status,port,note
 1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac); the texts are the host"
 1000:3ba9,9,blk_3ba9,unreviewed,,
 1000:3bc2,12,blk_3bc2,unreviewed,,
-1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,"Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves. Not wired to a key in GameSession yet. Port correction (PR #233): the port had set the attack block [26c] instead."
+1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,"Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves. On key N in GameSession.Actions. Port correction (PR #233): the port had set the attack block [26c] instead."
 1000:3bdd,25,blk_3bdd,unreviewed,,
 1000:3c01,3,blk_3c01,unreviewed,,
 1000:3c26,8,blk_3c26,unreviewed,,
@@ -379,7 +379,7 @@ address,size,name,status,port,note
 1000:400b,25,blk_400b,ported,StealCommand.Run,STEAL ARMOUR!: armour (random and 3) + 1 gets one (bugs row 20)
 1000:4024,4,print_inline_text,ported,StealCommand.Run,STEAL WEAPONS!
 1000:4037,25,blk_4037,ported,StealCommand.Run,Weapon (random and 7) + 1 gets one (bugs row 20)
-1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/exe/ULTIMAII-talk.md). Not wired to a key in GameSession yet."
+1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/exe/ULTIMAII-talk.md). On key T in GameSession.Actions."
 1000:405d,153,blk_405d,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40a6,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
 1000:40bd,3,blk_40bd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/exe/ULTIMAII-talk.md)"
