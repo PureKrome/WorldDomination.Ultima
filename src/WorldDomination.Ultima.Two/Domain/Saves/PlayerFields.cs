@@ -72,9 +72,9 @@ public static class PlayerFields
         AddOwned(fields, "spell", "Spell: ", SpellNames, 0x80);
 
         fields.Add(new("readied.weapon", "Readied weapon", PlayerFieldGroup.Readied, 0x2b, PlayerFieldKind.Byte, 1, 0, WeaponNames.Length - 1,
-            "the game stores a weapon number 0 to 9 (ULTIMAII-state.md, 0x2b); R)eady refuses a weapon whose count is 0 (3ed1), so a non-zero one must be owned", WeaponNames, PlayerItemKind.Weapon, 0x40));
+            "the game stores a weapon number 0 to 9 (ULTIMAII-state.md, 0x2b); R)eady refuses a weapon whose count is 0 (3ed1), so a non-zero one must be owned and its number times 8 must be below the raw agility byte (3ed4-3ee1)", WeaponNames, PlayerItemKind.Weapon, 0x40));
         fields.Add(new("readied.armour", "Worn armour", PlayerFieldGroup.Readied, 0x2c, PlayerFieldKind.Byte, 1, 0, ArmourNames.Length - 1,
-            "the game stores an armour number 0 to 6 (ULTIMAII-state.md, 0x2c); W)ear refuses armour whose count is 0 (4481), so a non-zero one must be owned", ArmourNames, PlayerItemKind.Armour, 0x60));
+            "the game stores an armour number 0 to 6 (ULTIMAII-state.md, 0x2c); W)ear refuses armour whose count is 0 (4481), so a non-zero one must be owned and its number times 8 must be below the raw strength byte (4484-4491)", ArmourNames, PlayerItemKind.Armour, 0x60));
         fields.Add(new("readied.spell", "Readied spell", PlayerFieldGroup.Readied, 0x2d, PlayerFieldKind.Byte, 1, 0, SpellNames.Length - 1,
             "the game stores a spell number 0 to 9 (ULTIMAII-state.md, 0x2d); M)agic stores any digit 0 to 9 with no check (3ba9-3bac); C)ast tests the charges when casting (3190-319c)", SpellNames, PlayerItemKind.Spell, -1));
 

@@ -13,6 +13,7 @@ public sealed class PlayerEditorTests
         bytes[0x0c] = 0x77; // Bytes no field edits: they must survive.
         bytes[0x10] = (byte)'M';
         bytes[0x15] = 0x25;
+        bytes[0x16] = 0x60;
         bytes[0x1b] = 0x04;
         bytes[0x1c] = 0x37;
         bytes[0x1d] = 0x12;
@@ -156,6 +157,76 @@ public sealed class PlayerEditorTests
         // Assert.
         result[0x2d].ShouldBe((byte)7);
         result[0x87].ShouldBe((byte)0);
+    }
+
+    [Theory]
+    [InlineData(5, 0x41, true)]  // 5 * 8 = 40 is below 0x41 = 65.
+    [InlineData(6, 0x30, false)] // 6 * 8 = 48 is not below 0x30 = 48 (CMP then JC at 3edd-3ee1).
+    [InlineData(5, 0x30, true)]
+    [InlineData(9, 0x60, true)]  // 72 below 96.
+    [InlineData(9, 0x48, false)] // 72 is not below 0x48 = 72.
+    public void Apply_ReadiedWeapon_NeedsItsNumberTimesEightBelowAgility(int weapon, int agility, bool allowed)
+    {
+        // Arrange.
+        var record = Record();
+        record[0x16] = (byte)agility;
+        var edit = PlayerEdit.Empty.With($"weapon.{weapon}", 1).With("readied.weapon", weapon);
+
+        // Act.
+        var result = PlayerEditor.Apply(record, edit);
+
+        // Assert.
+        if (allowed)
+        {
+            result.ShouldBeOfType<PlayerEditResult.Applied>();
+        }
+        else
+        {
+            result.ShouldBeOfType<PlayerEditResult.Rejected>().Errors.ShouldHaveSingleItem().ShouldContain("Agility");
+        }
+    }
+
+    [Theory]
+    [InlineData(4, 0x40, true)]  // 32 below 64.
+    [InlineData(5, 0x40, true)]  // 40 below 64.
+    [InlineData(6, 0x49, true)]  // 48 below 0x49 = 73.
+    [InlineData(6, 0x30, false)] // 48 is not below 0x30 = 48.
+    public void Apply_WornArmour_NeedsItsNumberTimesEightBelowStrength(int armour, int strength, bool allowed)
+    {
+        // Arrange.
+        var record = Record();
+        record[0x15] = (byte)strength;
+        var edit = PlayerEdit.Empty.With($"armour.{armour}", 1).With("readied.armour", armour);
+
+        // Act.
+        var result = PlayerEditor.Apply(record, edit);
+
+        // Assert.
+        if (allowed)
+        {
+            result.ShouldBeOfType<PlayerEditResult.Applied>();
+        }
+        else
+        {
+            result.ShouldBeOfType<PlayerEditResult.Rejected>().Errors.ShouldHaveSingleItem().ShouldContain("Strength");
+        }
+    }
+
+    [Fact]
+    public void Apply_LoweringAgilityBelowTheReadiedWeaponsGate_IsRejected()
+    {
+        // Arrange: weapon 5 (40) is readied and owned, agility 0x60.
+        var record = Record();
+        record[0x2b] = 5;
+        record[0x45] = 1;
+
+        // Act: agility 30 reads as 0x30 = 48, still above 40; agility 20 is 0x20 = 32, below it.
+        var fine = PlayerEditor.Apply(record, PlayerEdit.Empty.With("agility", 30));
+        var tooLow = PlayerEditor.Apply(record, PlayerEdit.Empty.With("agility", 20));
+
+        // Assert.
+        fine.ShouldBeOfType<PlayerEditResult.Applied>();
+        tooLow.ShouldBeOfType<PlayerEditResult.Rejected>().Errors.ShouldHaveSingleItem().ShouldContain("Agility");
     }
 
     [Fact]

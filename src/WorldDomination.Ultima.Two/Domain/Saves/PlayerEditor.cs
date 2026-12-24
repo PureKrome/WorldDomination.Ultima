@@ -14,6 +14,8 @@ public static class PlayerEditor
     private const int LowNibbleMask = 0x0f;
     private const int NibbleBits = 4;
     private const int Decimal = 10;
+    private const int StrengthOffset = 0x15;
+    private const int AgilityOffset = 0x16;
 
     /// <summary>Reads a field's current value. An invalid BCD digit counts as 9, so reading never fails.</summary>
     /// <param name="record">The record, at least <see cref="PlayerRecord.RecordSize"/> bytes.</param>
@@ -95,7 +97,8 @@ public static class PlayerEditor
         return errors.Count > 0 ? new PlayerEditResult.Rejected(errors) : new PlayerEditResult.Applied(result);
     }
 
-    // A non-zero readied weapon or armour must be one the character owns (R and W refuse otherwise), checked when either side changed. A spell has no such rule.
+    // A non-zero readied weapon or armour must be one the character owns, and its number times 8 must be below the raw agility (weapon) or strength (armour) byte:
+    // R and W refuse otherwise (3ea8-3ee1, 4463-4491). Checked when the readied field, its owned count or that attribute changed. A spell has no such rule.
     private static IEnumerable<string> CheckReadied(byte[] result, List<PlayerField> changed)
     {
         foreach (var readied in PlayerFields.All.Where(field => field.OwnedOffset >= 0))
@@ -107,10 +110,23 @@ public static class PlayerEditor
             }
 
             int ownedOffset = readied.OwnedOffset + index;
-            bool touched = changed.Any(field => field.Offset == readied.Offset || field.Offset == ownedOffset);
-            if (touched && result[ownedOffset] == 0)
+            bool isWeapon = readied.Readied == PlayerItemKind.Weapon;
+            int attributeOffset = isWeapon ? AgilityOffset : StrengthOffset;
+            bool touched = changed.Any(field => field.Offset == readied.Offset || field.Offset == ownedOffset || field.Offset == attributeOffset);
+            if (!touched)
+            {
+                continue;
+            }
+
+            if (result[ownedOffset] == 0)
             {
                 yield return $"{readied.Label} is {readied.ValueText(index)}, which the character does not own.";
+            }
+            else if (((index * 8) & byte.MaxValue) >= result[attributeOffset])
+            {
+                string attribute = isWeapon ? "Agility" : "Strength";
+                yield return $"{readied.Label} is {readied.ValueText(index)}, which needs more {attribute} than the character has "
+                    + $"(the game compares the number times 8 with the {attribute} byte: {index * 8} against {result[attributeOffset]:X2} read as a plain byte).";
             }
         }
     }
