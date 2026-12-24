@@ -31,6 +31,7 @@ public sealed partial class GameSession
     private readonly CgaVideo _video = new();
     private readonly ScreenComposer _composer = new();
     private readonly TextScreen _worldText = new();
+    private readonly TextScreen _status = new();
     private readonly CommandWindow _window;
     private readonly GameSpeed _speed = new();
     private readonly KeyReader _keys;
@@ -72,6 +73,7 @@ public sealed partial class GameSession
         Wreck,
         Landing,
         Viewing,
+        Status,
         Message,
     }
 
@@ -150,7 +152,7 @@ public sealed partial class GameSession
     public BootPhase Phase => _stage == Stage.Boot ? _boot.Phase : BootPhase.Playing;
 
     /// <summary>One row of the text shown over the map: the command window and the status panel.</summary>
-    public string TextRow(int row) => _worldText.RowText(row);
+    public string TextRow(int row) => (_stage == Stage.Status ? _status : _worldText).RowText(row);
 
     /// <summary>The world, once a character was loaded and the map read.</summary>
     public OverworldState? World => _world;
@@ -234,6 +236,14 @@ public sealed partial class GameSession
                     {
                         _stage = Stage.World;
                         EndCommand();
+                    }
+
+                    break;
+                case Stage.Status:
+                    // 48bc-48c2: any key leaves the status screen.
+                    if (_keys.Read() is not null)
+                    {
+                        CloseZtatus();
                     }
 
                     break;
@@ -451,6 +461,9 @@ public sealed partial class GameSession
             case Stage.Wreck:
             case Stage.Viewing:
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
+                break;
+            case Stage.Status:
+                _composer.Compose(DisplayMode.Text, _status, _video);
                 break;
             default:
                 _composer.Compose(DisplayMode.Text, _message!, _video);
