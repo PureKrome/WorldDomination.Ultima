@@ -1,6 +1,6 @@
 # Enhancements after M1
 
-**Status: planning only.** M1 (the faithful port) is complete; M2 began with the MonoGame host (#155).
+**Status:** plans, some already built; the [summary](#summary) says which. M1 (the faithful port) is complete; M2 began with the MonoGame host (#155).
 **M2** switches the host to MonoGame and runs on Windows, Linux and macOS (#1). **M3** adds the
 launcher, settings and every other enhancement (#2–#8). Every item
 is a deliberate deviation from DOS behaviour, so each one needs `review:human` approval and an

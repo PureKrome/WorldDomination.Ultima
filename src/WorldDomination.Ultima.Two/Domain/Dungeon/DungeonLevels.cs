@@ -24,6 +24,9 @@ public static class DungeonLevels
 
     private const byte TowerMap = 4;
 
+    /// <summary>What <c>382a-3841</c> prints after <c>D</c>, <c>K</c> and the ladder spells: the new level in two digits.</summary>
+    public static string LevelText(int level) => $"{ToLevel}{level:00}";
+
     /// <summary>The <c>D</c> command. A refusal beeps.</summary>
     public static LevelChangeResult Descend(OverworldState state)
     {
@@ -62,6 +65,6 @@ public static class DungeonLevels
         }
 
         state.DungeonLevel = (byte)level;
-        return new LevelChangeResult($"{text}{ToLevel}{level:00}", CommandEnd.Completed, LevelChangeOutcome.Changed);
+        return new LevelChangeResult(text + LevelText(level), CommandEnd.Completed, LevelChangeOutcome.Changed);
     }
 }

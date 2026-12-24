@@ -111,7 +111,6 @@ public sealed partial class GameSessionTests
         // Arrange.
         var session = InTheDungeon();
         SetCell(session, 6, 5, Wall);
-        PressAndAdvance(session, BiosKeys.Character(' ')); // The next key reads the cells this turn saw.
 
         // Act.
         PressAndAdvance(session, BiosKeys.Up);

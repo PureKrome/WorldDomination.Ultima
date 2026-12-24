@@ -2,7 +2,7 @@
 
 Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `G`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
 `DungeonState`, `DungeonLevels`, `DungeonGet`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files. The host
-runs the entry, the movement keys, the turn, the view and `D`, `K`, `I` ([host](#host)); the other letters are not on their keys yet, see [not done](#not-done).
+runs the entry, the movement keys, the turn, the view and `A`, `C`, `D`, `G`, `I`, `K`, `M` ([host](#host)); the other letters are not on their keys yet, see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
@@ -57,7 +57,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
 `GameSession` (`GameSession.Dungeon.cs`) runs this loop on maps 4 and 5.
 
 - **Entry.** `E` on a tower or dungeon prints `ENTER-TOWER` or `ENTER-DUNGEON` and ends through `0a33` (`34b2`, `3522`), so a dungeon turn follows at once and prints `IT'S DARK!`.
-- **Keys.** The arrows, the space bar, `D`, `K`, `I`; a key that is not a letter prints `-ILLEGAL COMMAND!` (`09fb`, `2275`). Every other letter does nothing yet. `X` is not a way out: in a
+- **Keys.** The arrows, the space bar, `A`, `C`, `D`, `G`, `I`, `K`, `M`; a key that is not a letter prints `-ILLEGAL COMMAND!` (`09fb`, `2275`). Every other letter does nothing yet. `X` is not a way out: in a
   tower or dungeon the player is on foot, so it only prints ` WHAT?` (`44df-44e3`).
 - **View.** `6000` draws into video memory during the turn and the picture stays until the next draw or clear. Only the first 160 pixel rows are cleared (`4b4e`), so the text stays.
   A dark turn clears the view (`1299`) before `IT'S DARK!`. The turn in which the torch burns out prints `TORCH BURNED OUT!` and neither clears nor draws (`12ae-12cd`, `600d`), so it
@@ -68,7 +68,20 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
 - **Waits** (decision [U2-G7](../decisions.md#ultima-ii-decision-register), estimates from instruction counts at `cycles=500`). The idle `PASS` comes after 65,791 empty polls of 32
   instructions (`27fb-2825`: `DI` starts at `0xff`, `SI` at 2), about 4.2 s with an empty delay table; it costs only the turn's food. A sleeping turn waits 255 `DEC`, `JNZ` after each
   of its 20 `Z` (`27db-27e2`), about 20 ms.
-- No sounds or flashes yet.
+- **`A`** prints `ATTACK--` and at once `HIT!` or `MISS`; a kill adds a line `KILLED--GOLD+nn--EXP.+nn` (`2e91`, `2f67`, `2f05`, `2f39`).
+- **`M`** has no map test (`3b92-3bcb`), so it is the same command as in the world, texts included. Its digit read (`2028`) has no time-out.
+- **`C`** prints `CAST-` and the readied spell's name (`NONE` for 0) before any test, then a new line and `NEED WAND OR STAFF!` (`316a`) or `NO SPELL!` (`319f`), or
+  `-FAILED!` (`3235`). A ladder spell that works prints `TO LEVEL nn` like `D` and `K` (`382a`), a kill prints the line of `A` without `HIT!` (`2ed1`), and the other spells print
+  nothing. A spell that leaves goes on with the world's turn.
+- **`G`** prints the texts [below](#get). The chest is gone from the view that the same turn draws.
+- No sounds or flashes yet. The calls these keys need, by address (`GameSession.AttackAhead`, `GameSession.CastInDungeon`; `G` and `M` have none):
+
+  | Key | Call | When |
+  |---|---|---|
+  | `A` | `5fe0` (`2e17`) | after `ATTACK--`, before the swing |
+  | `A` | flash `523e` (`2e96`), `5ed7` (`2e99`), flash `523e` (`2e9c`) | after `HIT!`, before the damage; a miss has none |
+  | `C` | `5fc3` (`31b0`) | when a charge is taken |
+  | `C` | `5e83` (`317f`, `31aa`, `323e`) | after `NEED WAND OR STAFF!`, `NO SPELL!` and `-FAILED!` |
 
 ## Level changes, `I` and `X`
 
@@ -144,14 +157,17 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 
 ## Not done
 
-- On their keys: `A`, `C`, `G` and the other letters (`X` included), and what each does on maps 4 and 5.
+- The other letters (`X` included) on their keys, and what each does on maps 4 and 5.
 - Sounds and flashes.
 
 ## Unverified
 
 - The owner's recording shows `KLIMB-WHAT?`, `IGNITE TORCH` and `NONE OWNED!`; no level change, exit or `X` was seen.
 - The two dungeon waits are counted from the listing, not timed.
-- No DOSBox run of the port. Trap, monster movement, the special strikes, the attack and the spells have not been seen in a recording.
+- With no spell readied the listing and the name table give `CAST-NONE` (`3153-315a`, entry `0x24`); the notes on the owner's recording have only `CAST` there. The frame was not
+  looked at again.
+- No DOSBox run of the port. Trap, monster movement, the special strikes and a spell that works have not been seen in a recording. `ATTACK--HIT!`,
+  `ATTACK--MISS`, the kill line, `GET CHEST!` with `IT CONTAINS GOLD!`, and `NEED WAND OR STAFF!` have.
 - That spells 2 and 3 test the cell behind the player comes from the listing alone; it has not been tried in DOSBox.
 - A game started from a record saved inside a tower or dungeon (`0873` to `27c0`) would have `[14]`-`[16]`, `[2]`, `[3]` at 0 until a turn has run; the port does not model that
   start (`TryStart` leaves the facing at 0 too). Whether such a record can be written is not established.

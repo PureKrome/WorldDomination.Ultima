@@ -27,6 +27,11 @@ public sealed partial class GameSession
     private const byte LastDigit = (byte)'9';
     private const byte LastTownMap = 3;
 
+    private const string AttackText = "ATTACK--";
+    private const string NeedWandText = "\nNEED WAND OR STAFF!";
+    private const string NoSpellText = "\nNO SPELL!";
+    private const string SpellFailedText = "-FAILED!";
+
     // Table entries 0x24 to 0x2d at CS:4c60, which 508c prints for the readied spell.
     private static readonly string[] SpellNames =
         ["NONE", "LIGHT", "DOWN LADDER", "UP LADDER", "PASSWALL", "SURFACE", "PRAYER", "MAGIC MISSILE", "BLINK", "KILL"];
@@ -218,7 +223,7 @@ public sealed partial class GameSession
     // 2b8f-2e13: the paralysis test comes before the direction read.
     private void Attack(OverworldState world)
     {
-        _window.Print("ATTACK--");
+        _window.Print(AttackText);
         if (world.AttackBlockTimer != 0)
         {
             _window.Print("PARALIZED!");
@@ -261,7 +266,7 @@ public sealed partial class GameSession
         EndCommand();
     }
 
-    // 3b92-3bcb with 2028: the digit is echoed with a new line.
+    // 3b92-3bcb with 2028: the digit is echoed with a new line. There is no map test, so a tower or dungeon runs it too.
     private void Magic(OverworldState world)
     {
         _window.Print("MAGIC SPELL READY #");
@@ -280,16 +285,22 @@ public sealed partial class GameSession
         };
     }
 
-    // 310b-31df: the spell's name, then what happened.
-    private void Cast(OverworldState world)
+    // 310b-315a, the same on every map: the word and the readied spell's name.
+    private void PrintCast(OverworldState world)
     {
         int spell = SpellCasting.ReadiedSpell(world);
         _window.Print("CAST-" + (spell < SpellNames.Length ? SpellNames[spell] : string.Empty));
+    }
+
+    // 310b-31df: the spell's name, then what happened.
+    private void Cast(OverworldState world)
+    {
+        PrintCast(world);
         _window.Print(SpellCasting.Cast(world) switch
         {
-            SpellCastOutcome.NeedWandOrStaff => "\nNEED WAND OR STAFF!",
-            SpellCastOutcome.NoCharge => "\nNO SPELL!",
-            SpellCastOutcome.Failed => "-FAILED!",
+            SpellCastOutcome.NeedWandOrStaff => NeedWandText,
+            SpellCastOutcome.NoCharge => NoSpellText,
+            SpellCastOutcome.Failed => SpellFailedText,
             _ => string.Empty
         });
         EndCommand();
