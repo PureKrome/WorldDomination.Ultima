@@ -161,16 +161,8 @@ public sealed partial class GameSession
         Action<OverworldState>? command = key switch
         {
             AttackKey => Attack,
-            FireKey => Fire,
-            MagicKey => Magic,
             CastKey => Cast,
-            EnterKey => Enter,
-            LaunchKey => Launch,
-            NegateKey => Negate,
-            TransactKey => Transact,
-            QuitSaveKey => QuitSave,
-            ZtatusKey => Ztatus,
-            _ => TrackB(key)
+            _ => Letter(key)
         };
         if (command is not null)
         {
@@ -178,6 +170,20 @@ public sealed partial class GameSession
             command(world);
         }
     }
+
+    // The letters whose handler is the same on every map.
+    private Action<OverworldState>? Letter(byte key) => key switch
+    {
+        FireKey => Fire,
+        MagicKey => Magic,
+        EnterKey => Enter,
+        LaunchKey => Launch,
+        NegateKey => Negate,
+        TransactKey => Transact,
+        QuitSaveKey => QuitSave,
+        ZtatusKey => Ztatus,
+        _ => TrackB(key)
+    };
 
     // 094f-09f1 with 2423: the word, the texts of the tile rules, then moved or --INVALID MOVE! (0a05, ending through 0a30).
     private void Step(OverworldState world, Direction direction)

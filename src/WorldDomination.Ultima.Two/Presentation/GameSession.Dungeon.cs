@@ -13,14 +13,14 @@ public sealed partial class GameSession
     private const byte GetKey = (byte)'G';
     private const byte IgniteKey = (byte)'I';
     private const byte KlimbKey = (byte)'K';
+    private const byte XitKey = (byte)'X';
 
     private readonly DungeonRenderer _renderer = new();
     private byte[]? _monsterSprites;
 
     private bool InDungeon => _world!.MapNumber > LastTownMap;
 
-    // 2833-285e: forward, left, right, back and space are the loop's own; every other key goes to dispatch_command at 09fb, which does not clear the torch [26].
-    // The letters without a case do nothing yet.
+    // 2833-285e: forward, left, right, back and space are the loop's own; every other key goes to dispatch_command at 09fb, which stores no [5d] and does not clear the torch [26].
     private void DispatchDungeon(OverworldState world, byte key)
     {
         switch (key)
@@ -40,34 +40,28 @@ public sealed partial class GameSession
             case SpaceBarKey:
                 Move(world, DungeonMove.Pass(world));
                 break;
-            case AttackKey:
-                AttackAhead(world);
-                break;
-            case CastKey:
-                CastInDungeon(world);
-                break;
-            case GetKey:
-                Finish(DungeonGet.Run(world, _random));
-                break;
-            case MagicKey:
-                Magic(world);
-                break;
-            case DescendKey:
-                ChangeLevel(DungeonLevels.Descend(world));
-                break;
-            case KlimbKey:
-                ChangeLevel(DungeonLevels.Klimb(world));
-                break;
-            case IgniteKey:
-                Finish(IgniteCommand.Run(world));
-                break;
             case < FirstLetter or > LastLetter:
                 _window.Print("-ILLEGAL COMMAND!");
                 Refuse();
                 break;
+            default:
+                DungeonLetter(key)?.Invoke(world);
+                break;
         }
     }
 
+    // The handlers that differ on maps 4 and 5 (or exist only there); every other letter is the handler the world loop uses, which tests the map itself.
+    private Action<OverworldState>? DungeonLetter(byte key) => key switch
+    {
+        AttackKey => AttackAhead,
+        CastKey => CastInDungeon,
+        GetKey => world => Finish(DungeonGet.Run(world, _random)),
+        DescendKey => world => ChangeLevel(DungeonLevels.Descend(world)),
+        KlimbKey => world => ChangeLevel(DungeonLevels.Klimb(world)),
+        IgniteKey => world => Finish(IgniteCommand.Run(world)),
+        XitKey => world => Finish(XitCommand.Run(world)),
+        _ => Letter(key)
+    };
     // 28a5-290f: a trap clears the view before its text (28b2); a trap that kills goes to player_dies with no turn.
     private void Move(OverworldState world, DungeonMoveResult result)
     {

@@ -165,20 +165,6 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
-    public void Press_ALetterWithoutADungeonHandler_DoesNothing()
-    {
-        // Arrange.
-        var session = InTheDungeon();
-        string[] before = Window(session);
-
-        // Act.
-        PressAndAdvance(session, BiosKeys.Character('Z'));
-
-        // Assert.
-        Window(session).ShouldBe(before);
-    }
-
-    [Fact]
     public void Press_ADigit_IsIllegal()
     {
         // Arrange.

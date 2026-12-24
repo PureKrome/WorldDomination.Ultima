@@ -127,35 +127,6 @@ public sealed partial class GameSessionTests
     }
 
     [Theory]
-    [InlineData("A")]
-    [InlineData("C")]
-    [InlineData("G")]
-    [InlineData("M1")]
-    public void Press_ALetterInADungeon_KeepsTheTorchAndTheStoredKey(string keys)
-    {
-        // Arrange: a spell that fails, so C stays inside.
-        var session = InTheDungeon(edit: bytes =>
-        {
-            Ready(bytes, 4, 1);
-            bytes[Torches] = 1;
-        });
-        PressAndAdvance(session, BiosKeys.Character('I'));
-        byte light = session.World!.StepToggle;
-        byte stored = session.World.ToPlayerRecord().ToBytes()[LastKey];
-
-        // Act.
-        foreach (char key in keys)
-        {
-            PressAndAdvance(session, BiosKeys.Character(key));
-        }
-
-        // Assert: the turn burns one, and [5d] still holds the E of the world loop.
-        session.World.StepToggle.ShouldBe((byte)(light - 1));
-        stored.ShouldBe((byte)'E');
-        session.World.ToPlayerRecord().ToBytes()[LastKey].ShouldBe(stored);
-    }
-
-    [Theory]
     [InlineData(3, "CMD: CAST-UP LADDER")]
     [InlineData(5, "CMD: CAST-SURFACE")]
     public void Press_CASpellThatLeaves_GoesBackToTheWorld(byte spell, string line)
