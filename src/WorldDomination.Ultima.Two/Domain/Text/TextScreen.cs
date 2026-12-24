@@ -29,9 +29,6 @@ public sealed class TextScreen
     /// <summary>Black on grey: the colour <c>53df</c> stores in <c>[23e]</c> when <c>[478]</c> is 0, which it is after <c>text_mode</c> (<c>4a34</c>).</summary>
     public const byte NumberAttribute = 0x70;
 
-    /// <summary>The left margin <c>[54f]</c>, which the data image holds as 0.</summary>
-    private const int LeftMargin = 0;
-
     private const byte AsciiMask = 0x7f;
     private const byte CarriageReturn = 0x0d;
     private const byte LineFeed = 0x0a;
@@ -54,6 +51,9 @@ public sealed class TextScreen
     /// </summary>
     public int Width { get; set; } = Columns;
 
+    /// <summary>The left margin <c>[54f]</c>: where a carriage return or a wrap puts the cursor. The data image holds 0; only the status screen sets 1.</summary>
+    public int LeftMargin { get; set; }
+
     /// <summary>The colour of the next character, <c>[23e]</c>.</summary>
     public byte Attribute { get; set; } = WhiteAttribute;
 
@@ -65,6 +65,7 @@ public sealed class TextScreen
         Column = 0;
         Row = 0;
         Width = Columns;
+        LeftMargin = 0;
         Attribute = WhiteAttribute;
     }
 

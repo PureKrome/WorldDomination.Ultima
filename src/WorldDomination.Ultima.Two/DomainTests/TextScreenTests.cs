@@ -24,6 +24,29 @@ public sealed class TextScreenTests
     }
 
     [Fact]
+    public void Print_WithALeftMargin_ReturnsToItOnCarriageReturnAndWrap()
+    {
+        // Arrange: a window whose last column is 3.
+        var screen = new TextScreen { LeftMargin = 1, Width = 3 };
+        screen.SetCursor(1, 0);
+
+        // Act.
+        screen.Print("ABCD\rE");
+        screen.Reset();
+        int afterReset = screen.LeftMargin;
+        screen.LeftMargin = 1;
+        screen.Width = 3;
+        screen.SetCursor(1, 0);
+        screen.Print("ABCD\rE");
+
+        // Assert.
+        afterReset.ShouldBe(0);
+        screen.RowText(0)[..4].ShouldBe(" ABC");
+        screen.RowText(1)[..4].ShouldBe(" D  ");
+        screen.RowText(2)[..4].ShouldBe(" E  ");
+    }
+
+    [Fact]
     public void Print_Text_WritesFromTheCursorWithTheCurrentColour()
     {
         // Arrange.

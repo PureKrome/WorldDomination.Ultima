@@ -135,6 +135,31 @@ public sealed partial class GameSession
     }
 
     // 437e-43f0: the map stays until a key, then the turn ends.
+    // 4568-48ca: the status screen in text mode until a key.
+    private void Ztatus(OverworldState world)
+    {
+        _status.Reset();
+        _status.LeftMargin = ZtatusCommand.LeftMargin;
+        _status.Width = ZtatusCommand.Width;
+        foreach (var block in ZtatusCommand.Run(world.ToPlayerRecord()))
+        {
+            _status.SetCursor(block.Column, block.Row);
+            _status.Print(block.Text.Replace('\n', '\r'));
+        }
+
+        _stage = Stage.Status;
+        _keys.Clear();
+    }
+
+    // 48c4-48ca: back in graphics mode the command window is empty; the status panel is drawn again and the turn runs.
+    private void CloseZtatus()
+    {
+        _stage = Stage.World;
+        _window.Reset();
+        _window.DrawStatus(_world!.ToPlayerRecord());
+        EndCommand();
+    }
+
     private void View(OverworldState world)
     {
         var result = ViewCommand.Run(world);

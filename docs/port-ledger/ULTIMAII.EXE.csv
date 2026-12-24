@@ -413,23 +413,23 @@ address,size,name,status,port,note
 1000:4520,3,blk_4520,ported,XitCommand.Run,Refusal exit
 1000:4542,3,cmd_Y_yell,ported,YellSession.Start,Prints YELL WHAT? plus a new line
 1000:4551,23,blk_4551,ported,YellSession.Answer,"Echo each key (high bit masked) until 0x0d, which prints a new line and ends through 0a33; the key poll is the host"
-1000:4568,27,cmd_Z_ztatus,unreviewed,,
-1000:458d,58,blk_458d,unreviewed,,
-1000:45d1,27,blk_45d1,unreviewed,,
-1000:45f5,24,blk_45f5,unreviewed,,
-1000:4617,27,blk_4617,unreviewed,,
-1000:4638,24,blk_4638,unreviewed,,
-1000:4657,27,blk_4657,unreviewed,,
-1000:4679,210,blk_4679,unreviewed,,
-1000:4755,31,blk_4755,unreviewed,,
-1000:4777,46,blk_4777,unreviewed,,
-1000:47ae,31,blk_47ae,unreviewed,,
-1000:47cf,46,blk_47cf,unreviewed,,
-1000:4806,31,blk_4806,unreviewed,,
-1000:4828,46,blk_4828,unreviewed,,
-1000:485e,38,blk_485e,unreviewed,,
-1000:4886,3,blk_4886,unreviewed,,
-1000:488b,66,blk_488b,unreviewed,,
+1000:4568,27,cmd_Z_ztatus,ported,ZtatusCommand.Run,"Text mode, name"
+1000:458d,58,blk_458d,ported,ZtatusCommand.Run,"Level line"
+1000:45d1,27,blk_45d1,ported,ZtatusCommand.Run,"Weapon"
+1000:45f5,24,blk_45f5,ported,ZtatusCommand.Run,"Torches"
+1000:4617,27,blk_4617,ported,ZtatusCommand.Run,"Armour"
+1000:4638,24,blk_4638,ported,ZtatusCommand.Run,"Keys"
+1000:4657,27,blk_4657,ported,ZtatusCommand.Run,"Spell"
+1000:4679,210,blk_4679,ported,ZtatusCommand.Run,"Tools and attributes"
+1000:4755,31,blk_4755,ported,ZtatusCommand.Run,"Weapons list"
+1000:4777,46,blk_4777,ported,ZtatusCommand.Run,"Weapons list"
+1000:47ae,31,blk_47ae,ported,ZtatusCommand.Run,"Armour list"
+1000:47cf,46,blk_47cf,ported,ZtatusCommand.Run,"Armour list"
+1000:4806,31,blk_4806,ported,ZtatusCommand.Run,"Spells list"
+1000:4828,46,blk_4828,ported,ZtatusCommand.Run,"Spells list"
+1000:485e,38,blk_485e,ported,ZtatusCommand.Run,"Items list"
+1000:4886,3,blk_4886,ported,ZtatusCommand.Run,"Items list"
+1000:488b,66,blk_488b,ported,ZtatusCommand.Run,"Items list; key wait and return in GameSession.Commands"
 1000:4a1c,34,text_mode,ported,TextScreen.Reset,"The INT 10h mode set is the host's; the cleared 40x25 screen, cursor (0,0), white colour and [31] = 40 are modelled"
 1000:4a3e,54,cga_graphics_mode,ported,"BootSession.Mode; CgaColors.Palette1; CgaVideo.Clear","Mode 4 with background 0 and palette 1 (4a46-4a54) is CgaColors.Palette1 and a cleared CgaVideo; the tile-buffer fill at 4a5e-4a71 is screen caching and is not modelled (OverworldState.RefreshView). U2-I (#211)"
 1000:4a74,57,draw_tile,ported,"CgaVideo.DrawTile; TileSet","Copies a 16 x 16 tile (04 10 header, 16 rows of 4 bytes) to the CGA row addresses of CS:48dc; pixel x is a multiple of 4. U2-I (#211)"
@@ -450,11 +450,11 @@ address,size,name,status,port,note
 1000:4f4d,142,get_key,ported,"KeyReader.Read; GameSpeed.Faster; GameSpeed.Slower; BootSession.Step","INT 16h is the host window (BiosKeys). KeyReader: one key per call and the rest of the buffer dropped (4f69-4f74), Ctrl-E/N/W as key 0 (4f58-4f66), Ctrl-S flips the sound flag (4f77-4f7b), Ctrl+Right/Left change the speed (the wrap bug of row 10 is fixed), the arrow remap 48/50/4d/4b to 0e/19/05/17 (4fbb-4fcc), other extended keys as key 0, upper-casing (4fd3). U2-I (#211)"
 1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
 1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap and rows 20-23 scroll by the width [31]; drawing the glyphs is the host's"
-1000:505f,13,print_sex_text,unreviewed,,
-1000:506e,1,blk_506e,unreviewed,,
-1000:5079,1,blk_5079,unreviewed,,
-1000:507a,18,print_player_name,todo,,Prints the character name from the PLAYER record; becomes part of the status screens
-1000:508c,39,print_table_string,partial,TalkTexts.SpellNames,"Only the entries the shops print are ported (weapons 20-27, armour 30-35, spells 37-45 as TalkTexts arrays). The general table at CS:4c60 and the out-of-range refusal (bugs row 11) belong to the status code"
+1000:505f,13,print_sex_text,ported,ZtatusCommand.Run,"MALE or FEMALE"
+1000:506e,1,blk_506e,ported,ZtatusCommand.Run,"Return of 505f"
+1000:5079,1,blk_5079,ported,ZtatusCommand.Run,"Return of 505f"
+1000:507a,18,print_player_name,ported,ZtatusCommand.Run,"Name up to NUL, cut at the 12-byte field"
+1000:508c,39,print_table_string,ported,ZtatusCommand.Run,"Entries 01-4b in NameTable, numbered by an 8-bit sum; outside them refused (bugs row 11). The shop texts keep their own arrays in TalkTexts"
 1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
 1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
 1000:50ef,10,FUN_1000_50ef,ported,MonsterTurn.Abs,Absolute value of a signed byte

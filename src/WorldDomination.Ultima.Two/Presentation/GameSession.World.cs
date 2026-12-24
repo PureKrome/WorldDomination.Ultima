@@ -18,6 +18,7 @@ public sealed partial class GameSession
     private const byte NegateKey = (byte)'N';
     private const byte TransactKey = (byte)'T';
     private const byte QuitSaveKey = (byte)'Q';
+    private const byte ZtatusKey = (byte)'Z';
     private const byte CastKey = (byte)'C';
     private const byte MagicKey = (byte)'M';
     private const byte FireKey = (byte)'F';
@@ -128,7 +129,7 @@ public sealed partial class GameSession
             return;
         }
 
-        // The tower and dungeon halves of these commands are not ported; D, I, K, X and Z are not ported or not wired (docs/port-ledger).
+        // The tower and dungeon halves of these commands are not ported; D, I, K and X are not ported or not wired (docs/port-ledger).
         if (world.MapNumber > LastTownMap)
         {
             return;
@@ -145,6 +146,7 @@ public sealed partial class GameSession
             NegateKey => Negate,
             TransactKey => Transact,
             QuitSaveKey => QuitSave,
+            ZtatusKey => Ztatus,
             _ => TrackB(key)
         };
         if (command is not null)

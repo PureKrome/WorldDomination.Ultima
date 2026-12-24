@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the command handlers
 
-Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X and the dungeon half of G are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is not ported. Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
+Status: **names assigned; behavior decoded and ported for B, G (overworld half), H, J, O, P, R, S, U, V (rules), W and Y** ([track B](#domain-commands-without-the-dungeon-track-b)); A, C, E, F, L, M, N and T are ported elsewhere (combat, spells, space, time doors, talk); D, I, K, X and the dungeon half of G are ported in the [dungeon engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x); `Q` is ported and on its key ([quit and save](#quit-and-save-3dc7)); Z is ported and on its key ([status screen](#status-screen-4568)). Companion to [ULTIMAII.EXE.md](ULTIMAII.EXE.md#commands); the names are in
 [symbols/ULTIMAII.EXE.csv](../symbols/ULTIMAII.EXE.csv) (the `cmd_` block). Addresses are `1000:xxxx` (the code segment); variables are `DS:xxxx`.
 
 ## How the names were found
@@ -112,7 +112,29 @@ Twelve handlers are decoded and ported in `Two.Domain/Commands` (one file per co
 | `70` | (0,0) (0,1) (2,0) (2,1) |
 | any other | (1,0) (2,0) (2,1) (1,1) |
 
-The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are overwritten by the loop. Only map rows 0-35 fit the screen ([difference D32](../bugs_and_differences.md), `HelmMap`).
+The player's place is not marked, and `[23]`, `[24]` = `0x20` set at `43c4` are overwritten by the loop. Only map rows 0-35 fit the screen ([difference D32](../bugs_and_differences.md), `HelmMap`). Accepted as the default ([U2-G4](../decisions.md)); an off-by-default setting to scroll to the lower rows is not built yet.
+
+### Status screen (`4568`)
+
+`ZtatusCommand` returns the blocks; the host prints them into a `TextScreen`. `text_mode` (`4a1c`) clears the 40 x 25 screen, then `[54f]` = 1 (left margin), `[2e]` = 1 and `[31]` = `0x26`, so a line runs over columns 1 to 38 and `put_char` wraps to column 1. Every section starts at a `set_cursor_xy` (`51eb`):
+
+| Column, row | Text | Source |
+|---|---|---|
+| 1, 0 | name | `507a` |
+| below | `A LEVEL nn`, `MALE` or `FEMALE`, race, class | `[56]`, `[46]` (`M` or any other), `[48]`, `[47]` |
+| 1, 3 | `  WEAPON-` | `[61]` |
+| 29, 3 | `TORCHES-nn` | `[64]` |
+| 1, 4 and 32, 4 | `  ARMOUR-`, `KEYS-nn` | `[62]`, `[65]` |
+| 4, 5 and 31, 5 | `SPELL-`, `TOOLS-nn` | `[63]` (`NONE` for 0), `[66]` |
+| 1, 6 / 2, 7 | `STRENGTH-nn`, `AGILITY-nn` | `[4b]`, `[4c]` |
+| 16, 6 / 15, 7 | `STAMINA-nn`, `CHARISMA-nn` | `[4d]`, `[4e]` |
+| 30, 6 / 29, 7 | `WISDOM-nn`, `INTELL.-nn` | `[4f]`, `[50]` |
+| 1, 9 | `WEAPONS: ` then `NAMES-nn ` for weapons 1-9 held | `[76+n]` |
+| 1, 12 | `ARMOUR: ` then `NAME-nn ` for armour 1-6 | `[96+n]` |
+| 1, 14 | `SPELLS: ` then `NAMES-nn ` for spells 1-9 | `[b6+n]` |
+| 1, 18 | `ITEMS: ` then `NAMES-nn ` for items 0-15 (`BOOTS` takes no `S`, `487a`) | `[d6+n]` |
+
+The names are one table at `CS:4c60`, printed by number (`508c`): the record byte plus `0x13` (weapon), `0x1d` (armour), `0x24` (spell), `0x44` (race) or `0x48` (class), as a byte. A number outside `01`-`4b` prints nothing (bugs row 11). `48b8-48c2` waits for a key, then `cga_graphics_mode` (`4a3e`) and `draw_status_panel` (`50f9`) run and the command ends through `0a33`, so the earlier lines of the command window are gone.
 
 ### Quit and save (`3dc7`)
 
@@ -131,6 +153,12 @@ The port writes only into the save folder (`SaveOverlayStore`; D19). A file that
 
 - The saved files were not compared with a save made by the original in DOSBox (state note, blocker 1: the only real save is one early-game snapshot). The `QUIT OR SAVE GAME.` and `ONE MOMENT PLEASE!` lines were seen in the owner's recording.
 
+## Unverified (status screen)
+
+- The layout was read from the listing; the owner's DOSBox recordings show the same lines but crop the bottom rows, and no frame was compared cell by cell.
+- That `get_key` returns `AH` = `0xff` when a key was read (`48bf`) was taken from the wait itself.
+- The name is cut at its 12-byte field; `507a` prints up to the first NUL.
+
 ## Unverified (track B)
 
 - **Avatar `0x22` and the horse.** `B` prints ` HORSE` when the terrain is `0x22` and then sets the avatar to `0x22`, which agrees with the talk code (`HorseAvatar` = `0x22`, `TalkSession.Shops.cs`) and closed overworld blocker 1. The owner confirmed on 2026-12-22 that avatar `0x22` is the horse; `StepRules` calls it `Horse`.
@@ -144,8 +172,8 @@ The port writes only into the save folder (`SaveOverlayStore`; D19). A file that
 
 ## Open blockers
 
-1. **Behavior is decoded for the handlers listed in the status line**; Z is not (the combat and space notes cover A, C, E, F, L, M, N and T; the dungeon engine covers D, G, I, K and X and the tower and dungeon halves of A and C). Z needs the status text window.
+1. **Behavior is decoded for the handlers listed in the status line** (the combat and space notes cover A, C, E, F, L, M, N and T; the dungeon engine covers D, G, I, K and X and the tower and dungeon halves of A and C).
 2. **Manual rules**: "View needs a magical item" is confirmed (`437e`, the helm `[db]`, and `[4a]` under 4) and so is "Negate needs a particular item" (`NegateTime`, the strange coin). So is "Quit only on Earth outdoors" (ported; `cmd_Q` also demands that the player is on foot). Not traced: "Cast only in dungeons and towers" (see the combat note).
 3. **Spell, weapon and armour tables** (`5ab1`, `6999`, `330c`, `29d2`) are subroutines used by several handlers and are not named; `361c` (clears the picked-up cell), `2028` (digit key), `2052` (pay gold) and `29d2` (the map drawing of `V`) are read and ported (track B, talk, host).
-4. **`cmd_Z` layout**: the labels are listed from the inline-text dump; their on-screen order and which `DS` byte feeds which label are not matched yet.
+4. **`cmd_Z` layout**: closed (#229), see [status screen](#status-screen-4568).
 5. The `Extras` PDFs have no extractable text for the two maps (images only); the manual text alone was used.
