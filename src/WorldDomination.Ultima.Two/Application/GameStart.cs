@@ -57,7 +57,9 @@ internal sealed record GameStart(GameSession Session)
             name => ReadPicture(gameDirectory, name, resolver),
             tiles,
             settings.Bugs,
-            bugs => settings.TrySaveBugs(store, settingsPath, bugs));
+            bugs => settings.TrySaveBugs(store, settingsPath, bugs),
+            enhancements: settings.Enhancements,
+            saveEnhancements: enhancements => settings.TrySaveEnhancements(store, settingsPath, enhancements));
         return new GameStart(session);
     }
 

@@ -13,8 +13,14 @@ public static class HelmMap
     // [4bf] and [4c1].
     private const int Origin = 16;
 
-    // The row table at CS:48dc has 160 entries. From map row 36 the original looks up code bytes as segments and writes into unrelated memory; the port stops at the table's end.
+    // The row table at CS:48dc has 160 entries. From map row 36 the original looks up code bytes as segments and writes into unrelated memory; the port stops at the table's end (D32).
     private const int Rows = 160;
+
+    /// <summary>How many map rows fit on the screen.</summary>
+    public const int VisibleRows = (Rows - Origin) / CellPixels;
+
+    /// <summary>The first map row shown when the map is scrolled all the way down (the port's extra, U2-G4).</summary>
+    public const int LastFirstRow = WorldMap.Side - VisibleRows;
 
     private static readonly (int X, int Y)[] Empty = [];
     private static readonly (int X, int Y)[] Dense = [(0, 0), (0, 1), (2, 1), (2, 0), (1, 1), (3, 0), (1, 0), (3, 1)];
@@ -24,23 +30,24 @@ public static class HelmMap
     private static readonly (int X, int Y)[] Tile70 = [(0, 0), (0, 1), (2, 0), (2, 1)];
     private static readonly (int X, int Y)[] Other = [(1, 0), (2, 0), (2, 1), (1, 1)];
 
-    /// <summary>Clears the playfield (<c>4b4e</c>) and plots the map.</summary>
-    public static void Draw(CgaVideo video, WorldMap map)
+    /// <summary>Clears the playfield (<c>4b4e</c>) and plots the map rows that fit, starting with <paramref name="firstRow"/>.</summary>
+    /// <param name="video">The video memory.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="firstRow">The map row at the top, 0 (the original's picture) to <see cref="LastFirstRow"/>.</param>
+    public static void Draw(CgaVideo video, WorldMap map, int firstRow = 0)
     {
         ArgumentNullException.ThrowIfNull(video);
         ArgumentNullException.ThrowIfNull(map);
+        ArgumentOutOfRangeException.ThrowIfNegative(firstRow);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(firstRow, LastFirstRow);
         video.ClearPlayfield();
-        for (int y = 0; y < WorldMap.Side; y++)
+        for (int y = 0; y < VisibleRows; y++)
         {
             for (int x = 0; x < WorldMap.Side; x++)
             {
-                foreach (var (dx, dy) in Pixels(map.TileAt((byte)x, (byte)y)))
+                foreach (var (dx, dy) in Pixels(map.TileAt((byte)x, (byte)(firstRow + y))))
                 {
-                    int row = Origin + (y * CellPixels) + dy;
-                    if (row < Rows)
-                    {
-                        video.OrPixel(Origin + (x * CellPixels) + dx, row);
-                    }
+                    video.OrPixel(Origin + (x * CellPixels) + dx, Origin + (y * CellPixels) + dy);
                 }
             }
         }

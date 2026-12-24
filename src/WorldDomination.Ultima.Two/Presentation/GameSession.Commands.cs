@@ -9,6 +9,11 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// </summary>
 public sealed partial class GameSession
 {
+    // Map rows per key press when the helm's map scrolls (owner, 2026-12-24).
+    private const int HelmScrollRows = 4;
+
+    private int _helmRow;
+
     private Action<OverworldState>? TrackB(byte key) => key switch
     {
         (byte)'B' => world => Finish(BoardCommand.Run(world)),
@@ -171,9 +176,30 @@ public sealed partial class GameSession
 
         _window.Print(result.Text);
         _video.Clear();
-        HelmMap.Draw(_video, world.Map);
+        _helmRow = 0;
+        HelmMap.Draw(_video, world.Map, _helmRow);
         _loadedPicture = null;
         _stage = Stage.Viewing;
         _keys.Clear();
+    }
+
+    // 43cf-43d5: any key closes the helm's map. With the extra on (U2-G4) the up and down arrows scroll it instead, also at its ends.
+    private void RunView()
+    {
+        if (_keys.Read() is not byte key)
+        {
+            return;
+        }
+
+        if (_enhancements.ScrollHelmMap && key is (KeyReader.North or KeyReader.South))
+        {
+            int step = key == KeyReader.North ? -HelmScrollRows : HelmScrollRows;
+            _helmRow = Math.Clamp(_helmRow + step, 0, HelmMap.LastFirstRow);
+            HelmMap.Draw(_video, _world!.Map, _helmRow);
+            return;
+        }
+
+        _stage = Stage.World;
+        EndCommand();
     }
 }

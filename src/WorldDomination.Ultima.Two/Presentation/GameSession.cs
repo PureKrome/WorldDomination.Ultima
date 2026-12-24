@@ -1,6 +1,7 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
+using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.FinalFight;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
@@ -28,6 +29,7 @@ public sealed partial class GameSession
     private readonly Func<string, byte[]?> _readPicture;
     private readonly TileSet _tiles;
     private readonly Func<OriginalBugs, string?> _saveBugs;
+    private readonly Func<GameEnhancements, string?> _saveEnhancements;
     private readonly CgaVideo _video = new();
     private readonly ScreenComposer _composer = new();
     private readonly TextScreen _worldText = new();
@@ -43,6 +45,7 @@ public sealed partial class GameSession
     private double _budget;
     private Stage _stage = Stage.Boot;
     private OriginalBugs _bugs;
+    private GameEnhancements _enhancements;
     private IRandomByte _random;
     private MinaxDeath? _ending;
     private byte[][] _endingFrames = [];
@@ -84,6 +87,9 @@ public sealed partial class GameSession
     /// <param name="tiles">The tile bitmaps.</param>
     /// <param name="bugs">The fix switches.</param>
     /// <param name="saveBugs">Keeps the switches when the settings screen changes one; returns null or the message to show.</param>
+    /// <param name="random">The random source, or null for one seeded from the clock.</param>
+    /// <param name="enhancements">The optional extras, or null for none.</param>
+    /// <param name="saveEnhancements">Keeps the extras when the settings screen changes one, as <paramref name="saveBugs"/> does; null keeps them for this run only.</param>
     public GameSession(
         IPlayerFile playerFile,
         IGameFileStore store,
@@ -91,7 +97,9 @@ public sealed partial class GameSession
         TileSet tiles,
         OriginalBugs bugs,
         Func<OriginalBugs, string?> saveBugs,
-        IRandomByte? random = null)
+        IRandomByte? random = null,
+        GameEnhancements? enhancements = null,
+        Func<GameEnhancements, string?>? saveEnhancements = null)
     {
         _random = random ?? SeededRandom();
         _playerFile = playerFile ?? throw new ArgumentNullException(nameof(playerFile));
@@ -100,6 +108,8 @@ public sealed partial class GameSession
         _tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));
         _bugs = bugs ?? throw new ArgumentNullException(nameof(bugs));
         _saveBugs = saveBugs ?? throw new ArgumentNullException(nameof(saveBugs));
+        _enhancements = enhancements ?? GameEnhancements.None;
+        _saveEnhancements = saveEnhancements ?? (_ => null);
         _keys = new KeyReader(_speed);
         _window = new CommandWindow(_worldText);
         _boot = new BootSession(playerFile, _speed, bugs);
@@ -113,6 +123,8 @@ public sealed partial class GameSession
         _readPicture = null!;
         _tiles = null!;
         _saveBugs = null!;
+        _saveEnhancements = null!;
+        _enhancements = GameEnhancements.None;
         _bugs = OriginalBugs.Faithful;
         _random = SeededRandom();
         _keys = new KeyReader(_speed);
@@ -176,7 +188,7 @@ public sealed partial class GameSession
 
         if (_settings is null)
         {
-            _settings = new SettingsScreen(_bugs, _saveBugs);
+            _settings = new SettingsScreen(_bugs, _saveBugs, _enhancements, _saveEnhancements);
         }
         else
         {
@@ -231,13 +243,7 @@ public sealed partial class GameSession
                     RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
                     break;
                 case Stage.Viewing:
-                    // 43cf-43d5: any key closes the helm's map.
-                    if (_keys.Read() is not null)
-                    {
-                        _stage = Stage.World;
-                        EndCommand();
-                    }
-
+                    RunView();
                     break;
                 case Stage.Status:
                     // 48bc-48c2: any key leaves the status screen.
@@ -274,6 +280,7 @@ public sealed partial class GameSession
     private void CloseSettings()
     {
         _bugs = _settings!.Bugs;
+        _enhancements = _settings.Enhancements;
         if (_stage == Stage.Boot)
         {
             _boot.Bugs = _bugs;
