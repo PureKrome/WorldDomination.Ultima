@@ -31,6 +31,18 @@ public static class CombatTexts
         _ => Shared(e)
     };
 
+    /// <summary>The text after <c>ATTACK--</c> in a tower or dungeon (<c>2e8e</c>, <c>2f64</c>): no direction, and one exclamation mark.</summary>
+    public static string DungeonAttack(CombatEvent e) => e.Kind switch
+    {
+        CombatEventKind.MonsterKilled => "HIT!" + Killed(e),
+        CombatEventKind.MonsterHit => "HIT!",
+        _ => "MISS"
+    };
+
+    /// <summary>The line of a kill and its reward: <c>2da2-2dff</c> on the world map, <c>2f02-2f49</c> in a tower or dungeon.</summary>
+    public static string Killed(CombatEvent e) =>
+        "\nKILLED--GOLD+" + Bcd(e.Value) + "--EXP.+" + Bcd(e.Experience);
+
     /// <summary>The text of F)ire: its shot jumps past <c>--HIT!!!</c> (<c>3619</c> to <c>2c19</c>), so a hit that does not kill prints nothing.</summary>
     public static string Fire(CombatEvent e) => e.Kind == CombatEventKind.MonsterKilled ? Killed(e) : Shared(e);
 
@@ -47,9 +59,6 @@ public static class CombatTexts
         CombatEventKind.PlayerMissed => "--MISS",
         _ => string.Empty
     };
-
-    private static string Killed(CombatEvent e) =>
-        "\nKILLED--GOLD+" + Bcd(e.Value) + "--EXP.+" + Bcd(e.Experience);
 
     // print_bcd_byte (53b5) writes both nibbles as digits.
     private static string Bcd(byte value) => value.ToString("x2", CultureInfo.InvariantCulture);

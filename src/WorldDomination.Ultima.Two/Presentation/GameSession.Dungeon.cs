@@ -10,6 +10,7 @@ public sealed partial class GameSession
 {
     private const string MonsterSpritesFile = "MONSTERS";
     private const byte DescendKey = (byte)'D';
+    private const byte GetKey = (byte)'G';
     private const byte IgniteKey = (byte)'I';
     private const byte KlimbKey = (byte)'K';
 
@@ -19,7 +20,7 @@ public sealed partial class GameSession
     private bool InDungeon => _world!.MapNumber > LastTownMap;
 
     // 2833-285e: forward, left, right, back and space are the loop's own; every other key goes to dispatch_command at 09fb, which does not clear the torch [26].
-    // Only the letters that lead out (D, K) and the torch (I) are on their keys; the other letters do nothing yet.
+    // The letters without a case do nothing yet.
     private void DispatchDungeon(OverworldState world, byte key)
     {
         switch (key)
@@ -38,6 +39,18 @@ public sealed partial class GameSession
                 break;
             case SpaceBarKey:
                 Move(world, DungeonMove.Pass(world));
+                break;
+            case AttackKey:
+                AttackAhead(world);
+                break;
+            case CastKey:
+                CastInDungeon(world);
+                break;
+            case GetKey:
+                Finish(DungeonGet.Run(world, _random));
+                break;
+            case MagicKey:
+                Magic(world);
                 break;
             case DescendKey:
                 ChangeLevel(DungeonLevels.Descend(world));
@@ -70,6 +83,42 @@ public sealed partial class GameSession
             return;
         }
 
+        EndCommand();
+    }
+
+    // 2b9b to 2e16-2f61: the cell ahead, so no direction read, and no paralysis test. Sounds for later: 5fe0 (2e17), 5ed7 (2e99) between two flashes 523e.
+    private void AttackAhead(OverworldState world)
+    {
+        _window.Print(AttackText);
+        foreach (var e in DungeonAttack.Attack(world, _random).Events)
+        {
+            _window.Print(CombatTexts.DungeonAttack(e));
+        }
+
+        EndCommand();
+    }
+
+    // 310b-3309. A spell that works prints nothing of its own, but for a new level (382a) and a kill (2f02). Sounds for later: 5fc3 when a charge is taken (31b0) and
+    // 5e83 after each of the three refusals (317f, 31aa, 323e).
+    private void CastInDungeon(OverworldState world)
+    {
+        PrintCast(world);
+        var result = DungeonSpells.Cast(world, _random, _bugs);
+        if (result.Fault is { } fault)
+        {
+            ShowFault(fault);
+            return;
+        }
+
+        _window.Print(result.Outcome switch
+        {
+            DungeonSpellOutcome.NeedWandOrStaff => NeedWandText,
+            DungeonSpellOutcome.NoCharge => NoSpellText,
+            DungeonSpellOutcome.Failed => SpellFailedText,
+            DungeonSpellOutcome.LevelChanged => DungeonLevels.LevelText(world.DungeonLevel),
+            DungeonSpellOutcome.MonsterKilled => CombatTexts.Killed(result.Killed!.Value),
+            _ => string.Empty
+        });
         EndCommand();
     }
 

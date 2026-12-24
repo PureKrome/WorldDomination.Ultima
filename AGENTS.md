@@ -34,7 +34,7 @@ Prefer PowerShell on Windows; do not require Python.
 | Which EXE functions are ported, and which are not yet | [docs/port-ledger/](docs/port-ledger/README.md) |
 | File/byte formats, game files, state, program flow | [docs/formats.md](docs/formats.md), [docs/game-files.md](docs/game-files.md), [docs/state-inventory.md](docs/state-inventory.md), [docs/program-flow.md](docs/program-flow.md) |
 | Scope and milestones | [docs/roadmap.md](docs/roadmap.md) |
-| M2 and M3 enhancements (planned, not started) | [docs/enhancements.md](docs/enhancements.md) |
+| Enhancements: plans, and which are built | [docs/enhancements.md](docs/enhancements.md) |
 
 ## Keeping this setup DRY
 

@@ -23,6 +23,7 @@ public sealed partial class GameSessionTests
     private readonly FakeStore _store = new();
     private readonly List<OriginalBugs> _saved = [];
     private readonly List<GameEnhancements> _savedExtras = [];
+    private OriginalBugs _bugs = OriginalBugs.Faithful;
     private GameEnhancements _extras = GameEnhancements.None;
     private string? _saveProblem;
 
@@ -654,7 +655,7 @@ public sealed partial class GameSessionTests
             _store,
             _ => null,
             TileSet.FromPixels(tiles),
-            OriginalBugs.Faithful,
+            _bugs,
             bugs =>
             {
                 if (_saveProblem is null)

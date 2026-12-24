@@ -22,6 +22,7 @@ public sealed class SettingsScreen
         new("FIX DUNGEON SPAWN", "MONSTERS APPEAR ON THE PLAYER", bugs => bugs.FixDungeonSpawnOnPlayer, (bugs, on) => bugs with { FixDungeonSpawnOnPlayer = on }),
         new("FIX DUNGEON TIMERS", "BLOCK TIMERS PAUSE IN DUNGEONS", bugs => bugs.FixDungeonFrozenTimers, (bugs, on) => bugs with { FixDungeonFrozenTimers = on }),
         new("FIX LADDER SPELLS", "THEY TEST THE CELL BEHIND YOU", bugs => bugs.FixDungeonLadderSpell, (bugs, on) => bugs with { FixDungeonLadderSpell = on }),
+        new("FIX DUNGEON OFFER", "MONSTERS ON OTHER LEVELS TAKE GOLD", bugs => bugs.FixDungeonOfferLevel, (bugs, on) => bugs with { FixDungeonOfferLevel = on }),
     ];
 
     /// <summary>One row per optional extra; <see cref="GameEnhancements"/> has exactly these properties (a test keeps the two in step).</summary>

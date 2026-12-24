@@ -61,6 +61,8 @@ command through `0a30` (`2392`); that pass costs no food. The direction's word i
 | `M` | `MAGIC SPELL READY #`, the digit and a new line (`2028`), `SPELL READY => ` and the name (table `4c60`, entry `0x24 + n`) | `3b92-3bcb` |
 | `C` | `CAST-` and the readied spell's name; then `\nNEED WAND OR STAFF!`, nothing (no spell readied), `\nNO SPELL!` (no charge) or `-FAILED!` | `310b-31df` |
 
+In a tower or dungeon `M` is the same; `A` and `C` have their own branch and texts ([engine](ULTIMAII-dungeon-engine.md#host)).
+
 Monster-turn texts are in [ULTIMAII-combat.md](ULTIMAII-combat.md#verified-texts). A special attack prints its own line before the protective item is tested, so a resisted
 attack shows two lines (`0e70` then `0e9b`, and the three siblings). The ending (`72a0`) goes on from the cursor after `--HIT!!!`; its text starts with two carriage returns.
 

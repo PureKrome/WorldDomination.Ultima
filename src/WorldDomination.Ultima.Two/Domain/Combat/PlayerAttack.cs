@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Talk;
 
@@ -119,11 +120,13 @@ public static class PlayerAttack
         return new CombatStep(events);
     }
 
-    internal static int FindSlot(MonsterBlock monsters, byte x, byte y)
+    /// <summary>The slot search <c>23e6</c>: the highest slot in use at (<paramref name="x"/>, <paramref name="y"/>), or 0. The original never compares <paramref name="level"/> (bugs row 26); null leaves it out.</summary>
+    internal static int FindSlot(MonsterBlock monsters, byte x, byte y, byte? level = null)
     {
         for (int slot = HighestSlot; slot > 0; slot--)
         {
-            if (monsters[TileArray, slot] != 0 && monsters[XArray, slot] == x && monsters[YArray, slot] == y)
+            if (monsters[TileArray, slot] != 0 && monsters[XArray, slot] == x && monsters[YArray, slot] == y
+                && (level is null || monsters[DungeonMonsters.Level, slot] == level))
             {
                 return slot;
             }
