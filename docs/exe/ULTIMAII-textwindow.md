@@ -101,5 +101,5 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 
 ## Not done
 
-The beep and the other sounds (accepted decision U2-G2, the speaker milestone), the flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`), the
+The flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`), the
 animated tiles in the host (`4ae6-4afc`; ported and waiting for their [wiring](ULTIMAII-idle.md#wiring-for-the-host)), the cursor, and the texts of the commands that have no key yet.

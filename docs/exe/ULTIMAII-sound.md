@@ -94,7 +94,7 @@ The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and th
 
 ### The walking sound
 
-`SpeakerRoutines.Footsteps` adds the waits the code puts between the calls, as silence: 255 passes of a 32-count loop and `delay_loop(0x10)` after a `5ec7` (`255a-2572`, `2578-258e`), and `delay_loop(0x12)` after the last (`2593-2599`). At the start speed the gap is 37 ms, so a step on foot is two ticks and a step on the horse three.
+`SpeakerRoutines.Footsteps` adds the waits the code puts between the calls, as silence: 255 passes of a 32-count loop and `delay_loop(0x10)` after a `5ec7` (`255a-2572`, `2578-258e`), and `delay_loop(0x12)` after the last (`2593-2599`). At the start speed the gap is 37 ms, so a step on foot is two ticks and a step on the horse three. A horse or plane pays food once before the walk (`2627-264b`): if that kills, the horse has sounded only its first footstep and the plane none.
 
 ### One action, one entry
 

@@ -171,11 +171,16 @@ internal static class StepRules
         return passage == Passage.Open && view == PlaneRefusedView ? Passage.Blocked : passage;
     }
 
+    // 2607-264e: a horse or plane pays food once before the walk, which charges it again.
     private static Passage VehiclePassage(OverworldState state, byte view, ref StepEffects effects)
     {
-        effects |= StepEffects.FootstepSound;
         if (!Bcd.Subtract(state.PlayerBytes.AsSpan(PlayerOffsets.Food, FoodBytes), FoodPerStep))
         {
+            if (state.AvatarTile == Horse)
+            {
+                effects |= StepEffects.HorseFootstepOnly; // 2557 has sounded; the plane reaches here without a sound.
+            }
+
             return Passage.Died;
         }
 

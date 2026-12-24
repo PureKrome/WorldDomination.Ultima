@@ -1,4 +1,6 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
+using WorldDomination.Ultima.Two.Domain.Commands;
+using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Text;
 using WorldDomination.Ultima.Two.Presentation;
@@ -13,6 +15,7 @@ public sealed partial class GameSessionTests
     private const byte WaterTile = 0x00;
     private const byte GrassTile = 0x08;
     private const byte RingFieldTileValue = 0x5c;
+    private const byte EraGateTile = 0xc0; // View value 0x60.
 
     [Fact]
     public void Press_AnIllegalKey_Beeps()
@@ -314,6 +317,145 @@ public sealed partial class GameSessionTests
         InkIn(session, 0, 23).ShouldBeTrue();
         heard.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Press_AStepOnAHorse_ThatStarves_SoundsOnlyTheFirstFootstep()
+    {
+        // Arrange: on the horse with no food.
+        var session = StartedWorld(edit: bytes => Array.Clear(bytes, Food, 3));
+        session.World!.Map.SetTile(20, 20, HorseTile);
+        session.World.RefreshView();
+        BoardCommand.Run(session.World);
+        var heard = Listen(session);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Assert.
+        heard.ShouldBe([["Sequence5ec7"]]);
+    }
+
+    [Fact]
+    public void Advance_TheEnding_HoldsTheClosingTextWhileTheTwoWarblesSound()
+    {
+        // Arrange: run to the frame that asks for the warbles (the swing, 64 tones, then they).
+        var session = StartedMinaxFight(health: 0x08);
+        var heard = Listen(session);
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+        for (int frame = 0; heard.Count < 66 && frame < 2_000; frame++)
+        {
+            session.Advance(Frame);
+        }
+
+        double warbles = 2 * SpeakerRoutines.Play(SpeakerSound.Sweep5fa6, SpeakerConditions.From(session.Speed, false)).TotalMicroseconds;
+
+        // Act.
+        Wait(session, warbles - 200_000);
+        string early = Screen(session);
+        Wait(session, 400_000);
+
+        // Assert.
+        early.ShouldContain("STRANGE FORCE");
+        early.ShouldNotContain("SAVED THE UNIVERSE");
+        Screen(session).ShouldContain("SAVED THE UNIVERSE");
+    }
+
+    [Fact]
+    public void Advance_TheEnding_HoldsTheFirstPassWhileTheSwingSounds()
+    {
+        // Arrange.
+        var session = StartedMinaxFight(health: 0x08);
+        var heard = Listen(session);
+
+        // Act: less than the swing and its hit take.
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        PressAndAdvance(session, BiosKeys.Right);
+        Wait(session, 300_000);
+
+        // Assert: no pass has asked for its tone yet.
+        heard.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Press_Space_WhenAMonsterUsesItsSpecialAttack_SoundsIt()
+    {
+        // Arrange: tile 0x34 beside the player; the special passes (0x00), its timer is 0 and the strike misses (0xff).
+        var session = StartedWorld(random: new RandomScript(0x00, 0x00, 0xff));
+        session.World!.Monsters[0, 4] = 21;
+        session.World.Monsters[1, 4] = 20;
+        session.World.Monsters[2, 4] = 0x40;
+        session.World.Monsters[3, 4] = 0x34;
+        var heard = Listen(session);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Assert.
+        heard.ShouldBe([["Sweep5fc3", "Sweep5eac"]]);
+    }
+
+    [Fact]
+    public void Press_Space_WhenThePlayerDiesBeforeTheTail_DoesNotSoundTheAttack()
+    {
+        // Arrange: in a village a monster strikes first (slot 31), then Minax's hundred kill a player with less.
+        var session = InTheVillage(edit: bytes => bytes[HitPoints] = 0x00, random: new RandomScript(0xff));
+        var monsters = session.World!.Monsters;
+        (monsters[0, 31], monsters[1, 31]) = ((byte)(session.World.X + 1), session.World.Y);
+        (monsters[2, 31], monsters[3, 31], monsters[5, 31]) = (0x40, 0x30, 1);
+        (monsters[0, 3], monsters[1, 3], monsters[3, 3]) = ((byte)(session.World.X + 2), session.World.Y, 0x40);
+        var heard = Listen(session);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Assert.
+        heard.ShouldBe([["Sweep5ef2"]]);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void Press_Space_WhenADungeonMonsterUsesItsSpecial_Beeps(byte kind)
+    {
+        // Arrange: the special passes (0x3f); strong magic takes one more byte for its turns.
+        byte[] script = [.. Enumerable.Repeat((byte)0xff, 62 + 62 + 60), 0x3f, 0x0d, 0xff];
+        var session = InTheDungeon(random: new RandomScript(script), edit: bytes => bytes[Torches] = 1);
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        PlaceMonster(session, 6, 5, kind);
+        var heard = Listen(session);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Assert.
+        heard[0].ShouldBe(["Beep"]);
+    }
+
+    [Fact]
+    public void Press_AStepThroughAnEraGate_SoundsTheStepsAndTheWarbleTwice()
+    {
+        // Arrange.
+        var session = StartedWorld(neighbourTile: EraGateTile);
+        var here = MapFileNames.ForLoad(MapFileFamily.Era, 2, 0);
+        for (byte era = 0; era < 10; era++)
+        {
+            var there = MapFileNames.ForLoad(MapFileFamily.Era, era, 0);
+            _store.Files[there.Map] = [.. _store.Files[here.Map]];
+            _store.Files[there.Monsters] = [.. _store.Files[here.Monsters]];
+        }
+
+        var heard = Listen(session);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Assert.
+        heard.ShouldBe([["Walk", "Sweep5fa6", "Sweep5fa6"]]);
+    }
+
+    private static string Screen(GameSession session) => string.Join('\n', Enumerable.Range(0, 25).Select(session.TextRow));
 
     // The session's sounds, each timeline named by the routine it equals (at the start speed).
     private static List<List<string>> Listen(GameSession session)
