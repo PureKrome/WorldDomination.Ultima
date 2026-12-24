@@ -80,6 +80,8 @@ touches packaging or the host project, also run
 `./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`; the same script also cross-publishes `linux-x64`, `osx-arm64` and `osx-x64`, which the gate checks for file set and header only), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
 previous publish (a folder holding only that exe, `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`, or an empty one) and refuse any other existing folder.
 
+**Ultima II ([U2-P5](decisions/u2.md)):** the Security and Performance checks are mandatory for every change that touches code under `src/WorldDomination.Ultima.Two` or the scripts, even when it touches none of the areas in their rows. Docs-only changes skip them.
+
 A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
 and says so in the issue comment. The security and performance checks are conditional (see their rows): a change that
 does not trigger one says so in the issue comment too, and a `blocker` from either needs `review:human` before landing.

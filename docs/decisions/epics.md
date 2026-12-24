@@ -58,10 +58,10 @@ The launcher is shared by all games, not an epic; see [launcher.md](launcher.md)
 
 - **Goal:** faithful port of Ultima II (Steam `ULTIMAII.EXE`), following the same milestones as U1 ([roadmap](../roadmap.md#ultima-ii)).
 - **Out of scope:** not recorded beyond the roadmap milestones. U2-H enhancements are planned and opt-in, as U1-12.
-- **Phase 1 Planning.** Status: in progress; 165 `unreviewed` rows in `ULTIMAII.EXE.csv`. Exit: no `unreviewed` ledger rows and the register complete.
+- **Phase 1 Planning.** Status: in progress; 0 `unreviewed` rows in `ULTIMAII.EXE.csv` (the 37 `blk_` blocks left were reviewed 2026-12-25; the earlier count of 165 was stale), and the roadmap's six open questions are all in the register (U2-P1 to U2-P5; U2-P6, the death screen, is blocked on the owner). The U2-H enhancement rows (time period, world and dungeon maps, conversation log) are not decided yet. Exit: no `unreviewed` ledger rows and the register complete.
 - **Phase 2 Execution.** Status: in progress. U2-A, U2-B, U2-C, U2-D and U2-I are done; U2-E, U2-F, U2-G and U2-H are open. Exit: every decision Accepted and every issue closed.
 - **Phase 3 Validation.** Status: not started; the DOS runtime comparison is part of U2-G. Exit: checklist in the game file passed and human playthrough sign-off.
-- **Decision counts** (refresh by the orchestrator): Accepted 21, Proposed 1 (built that way, the owner may change it: U2-G11), Superseded 0, Deferred 0, Open 0, Blocked (human) 0. The roadmap's "Ultima II open questions" list is not yet in the register.
+- **Decision counts** (refresh by the orchestrator): Accepted 25, Proposed 2 (built that way, the owner may change it: U2-G11, U2-L2), Superseded 0, Deferred 0, Open 0, Blocked (human) 1 (U2-P6).
 - **Files:** [u2.md](u2.md), [port ledger](../port-ledger/README.md), [roadmap](../roadmap.md#ultima-ii).
 
 ### U3: Ultima III
