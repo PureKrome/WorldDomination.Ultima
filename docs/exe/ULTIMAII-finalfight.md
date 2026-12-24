@@ -25,7 +25,7 @@ Minax is a monster whose **kind byte `[di + 0x197]` is `0x40`**. The attack comm
 
 ## Death triggers
 
-All eleven jumps to `player_dies` (`0c62`) are now explained:
+All eleven jumps to `player_dies` (`0c62`) are now explained. In the original every one ends with `IS DEAD!` and the self-jump at `0c9a` (`EB FE`), so the machine must be reset and nothing is saved. The port shows the same text and, as for the explosion and sun endings (U2-F2) and by owner decision U2-P6 (2026-12-25), a key press returns to the title (`GameSession` stage `Dead`, `RestartAtTitle`). The record is cleared in memory only (`OverworldState.Die`); no write happens on this path, so the title reads the `PLAYER` file as the last save left it.
 
 | Jump | Trigger | Where |
 |---|---|---|
