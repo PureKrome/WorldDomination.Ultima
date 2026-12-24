@@ -1,3 +1,5 @@
+using WorldDomination.Ultima.Two.Domain.Enhancements;
+using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Presentation;
 
@@ -203,4 +205,124 @@ public sealed partial class GameSessionTests
         Window(session)[3].ShouldBe("CMD:");
         session.World!.ToPlayerRecord().ToBytes()[Helm].ShouldBe((byte)0);
     }
+
+    [Theory]
+    [InlineData(BiosKeys.Up)]
+    [InlineData(BiosKeys.Down)]
+    public void Press_AnArrowOnTheHelmMap_WithoutTheExtra_ClosesItAsTheOriginalDoes(int key)
+    {
+        // Arrange.
+        var session = ViewingHelmMap();
+
+        // Act.
+        PressAndAdvance(session, (ushort)key);
+
+        // Assert.
+        Window(session)[3].ShouldBe("CMD:");
+    }
+
+    [Fact]
+    public void Press_DownOnTheHelmMap_WithTheExtra_ScrollsFourRowsAPressAndStopsAtTheEnd()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ScrollHelmMap = true };
+        var session = ViewingHelmMap();
+        int start = TopRow(session);
+
+        // Act.
+        var rows = new List<int>();
+        for (int i = 0; i < 8; i++)
+        {
+            PressAndAdvance(session, BiosKeys.Down);
+            rows.Add(TopRow(session));
+        }
+
+        // Assert: seven presses reach the last view, the eighth changes nothing, and the map stays open.
+        start.ShouldBe(0);
+        rows.ShouldBe([4, 8, 12, 16, 20, 24, 28, 28]);
+        Window(session)[2..].ShouldBe(["CMD: VIEW", "WITH MAGICAL HELM!"]);
+    }
+
+    [Fact]
+    public void Press_UpOnTheHelmMap_WithTheExtra_ScrollsBackAndStopsAtTheTop()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ScrollHelmMap = true };
+        var session = ViewingHelmMap();
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Up);
+        int back = TopRow(session);
+        PressAndAdvance(session, BiosKeys.Up);
+
+        // Assert.
+        back.ShouldBe(0);
+        TopRow(session).ShouldBe(0);
+        Window(session)[2..].ShouldBe(["CMD: VIEW", "WITH MAGICAL HELM!"]);
+    }
+
+    [Theory]
+    [InlineData(BiosKeys.Left)]
+    [InlineData(BiosKeys.Right)]
+    [InlineData(BiosKeys.Escape)]
+    [InlineData(0x0020)]
+    public void Press_AnotherKeyOnTheScrolledHelmMap_ClosesItAndTheNextViewStartsAtTheTop(int key)
+    {
+        // Arrange: two helms.
+        _extras = new GameEnhancements { ScrollHelmMap = true };
+        var session = ViewingHelmMap(helms: 2);
+        byte y = session.World!.Y;
+        PressAndAdvance(session, BiosKeys.Down);
+        byte helmsWhileScrolled = session.World.ToPlayerRecord().ToBytes()[Helm];
+
+        // Act.
+        PressAndAdvance(session, (ushort)key);
+        string prompt = Window(session)[3];
+        PressAndAdvance(session, BiosKeys.Character('V'));
+
+        // Assert: scrolling costs no helm and does not move the player.
+        prompt.ShouldBe("CMD:");
+        helmsWhileScrolled.ShouldBe((byte)1);
+        session.World.Y.ShouldBe(y);
+        TopRow(session).ShouldBe(0);
+    }
+
+    [Fact]
+    public void ToggleSettings_TheScrollExtraTurnedOn_AppliesAtOnceAndIsSaved()
+    {
+        // Arrange: the extra is the last row, one Up from the first.
+        var session = ViewingHelmMap();
+
+        // Act.
+        session.ToggleSettings();
+        session.Press(BiosKeys.Up);
+        session.Press(BiosKeys.Enter);
+        session.Press(BiosKeys.Escape);
+        PressAndAdvance(session, BiosKeys.Down);
+
+        // Assert.
+        _savedExtras.ShouldBe([new GameEnhancements { ScrollHelmMap = true }]);
+        TopRow(session).ShouldBe(4);
+    }
+
+    // The helm's map over a world whose row n has 0x10 (dense) in the first 1 + n / 4 columns, so the picture says which row is at the top.
+    private GameSession ViewingHelmMap(byte helms = 1)
+    {
+        var session = StartedWorld(edit: bytes => bytes[Helm] = helms);
+        for (int y = 0; y < WorldMap.Side; y++)
+        {
+            for (int x = 0; x < WorldMap.Side; x++)
+            {
+                session.World!.Map.SetTile((byte)x, (byte)y, x <= y / 4 ? (byte)0x10 : (byte)0);
+            }
+        }
+
+        PressAndAdvance(session, BiosKeys.Character('V'));
+        return session;
+    }
+
+    // The scroll step is four rows, so the lit width of the top line gives the row.
+    private static int TopRow(GameSession session) =>
+        Enumerable.Range(16, 256).Count(x => session.Pixels[(16 * 320) + x] == CgaColors.Palette1[3]) - 4;
 }

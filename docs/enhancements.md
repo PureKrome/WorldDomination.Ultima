@@ -544,6 +544,10 @@ The owner's stated wish for that work is a CGA/EGA display option, set in the ga
 
 Open: the EGA asset source. A community patch exists ("Ultima2 Upgrade", which produces a different program), but it is third-party, not original and has no recorded evidence, so new art or a recorded analysis of the patch is needed first. The `DisplayAdapter` seam in `WorldDomination.Ultima.Two.Domain` is where a second adapter plugs in. Tracked under U2-H.
 
+## 11. Ultima II scrolling helm map
+
+Built (owner, 2026-12-24, [U2-G4](decisions.md#ultima-ii-decision-register)): the `scrollHelmMap` option, off by default, on the F1 settings screen. The map of the `V` command shows 36 of the 64 map rows; with the option on, the up and down arrows scroll to the rest. Players see more of the world than in the original, which never shows map rows 36-63.
+
 ---
 
 ## Decisions

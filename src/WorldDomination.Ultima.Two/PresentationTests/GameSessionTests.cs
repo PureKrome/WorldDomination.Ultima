@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Domain.Text;
@@ -21,6 +22,8 @@ public sealed partial class GameSessionTests
     private readonly FakePlayerFile _file = new();
     private readonly FakeStore _store = new();
     private readonly List<OriginalBugs> _saved = [];
+    private readonly List<GameEnhancements> _savedExtras = [];
+    private GameEnhancements _extras = GameEnhancements.None;
     private string? _saveProblem;
 
     [Fact]
@@ -661,7 +664,13 @@ public sealed partial class GameSessionTests
 
                 return _saveProblem;
             },
-            random ?? new RandomScript(0xff));
+            random ?? new RandomScript(0xff),
+            _extras,
+            extras =>
+            {
+                _savedExtras.Add(extras);
+                return null;
+            });
     }
 
     private static void ToTitle(GameSession session)

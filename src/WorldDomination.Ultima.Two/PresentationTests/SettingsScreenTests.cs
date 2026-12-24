@@ -1,5 +1,6 @@
 using System.Reflection;
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
@@ -26,6 +27,59 @@ public sealed class SettingsScreenTests
 
         // Assert.
         changed.ShouldBe(properties);
+    }
+
+    [Fact]
+    public void Extras_HaveExactlyOneRowPerEnhancementAndAreOffByDefault()
+    {
+        // Arrange.
+        var flags = typeof(GameEnhancements).GetProperties().Where(property => property.PropertyType == typeof(bool)).ToList();
+
+        // Act.
+        var changed = SettingsScreen.Extras
+            .Select(row => flags.Where(p => (bool)p.GetValue(row.Set(GameEnhancements.None, true))!).Select(p => p.Name).Single());
+
+        // Assert.
+        changed.Order().ShouldBe(flags.Select(p => p.Name).Order());
+        SettingsScreen.Extras.ShouldAllBe(row => !row.Get(GameEnhancements.None));
+    }
+
+    [Fact]
+    public void Press_EnterOnAnExtra_FlipsItAloneAndShowsIt()
+    {
+        // Arrange: the extras follow the fix switches.
+        var saved = new List<GameEnhancements>();
+        var screen = OpenWithExtras(extras =>
+        {
+            saved.Add(extras);
+            return null;
+        });
+        screen.Press(BiosKeys.Up);
+
+        // Act.
+        screen.Press(BiosKeys.Enter);
+
+        // Assert.
+        screen.Enhancements.ScrollHelmMap.ShouldBeTrue();
+        screen.Bugs.ShouldBe(OriginalBugs.Faithful);
+        saved.ShouldBe([new GameEnhancements { ScrollHelmMap = true }]);
+        Rows(screen).ShouldContain(row => row.Contains("> [X] EXTRA: SCROLL HELM MAP", StringComparison.Ordinal));
+        Rows(screen).ShouldContain(row => row.Contains("UP AND DOWN SCROLL THE V)IEW MAP", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Press_EnterOnAnExtraWhenSavingFails_KeepsTheOldChoiceAndShowsWhy()
+    {
+        // Arrange.
+        var screen = OpenWithExtras(_ => "DISK FULL");
+        screen.Press(BiosKeys.Up);
+
+        // Act.
+        screen.Press(BiosKeys.Enter);
+
+        // Assert.
+        screen.Enhancements.ShouldBe(GameEnhancements.None);
+        screen.Screen.RowText(23).ShouldContain("DISK FULL");
     }
 
     [Fact]
@@ -320,6 +374,8 @@ public sealed class SettingsScreenTests
                 return bugs;
             }))
             .ToList();
+
+    private static SettingsScreen OpenWithExtras(Func<GameEnhancements, string?> save) => new(OriginalBugs.Faithful, _ => null, GameEnhancements.None, save);
 
     private SettingsScreen OpenMany(int count) => new(OriginalBugs.Faithful, _ => null, Many(count));
 
