@@ -46,6 +46,9 @@ These apply to every enhancement below.
 | 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
 | 10 | [Ultima II EGA](#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
 | 11 | [Ultima II scrolling helm map](#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
+| 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Planned (U2-H2) |
+| 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Planned (U2-H3) |
+| 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Planned (U2-H4) |
 
 ---
 
@@ -550,6 +553,18 @@ Open: the EGA asset source. A community patch exists ("Ultima2 Upgrade", which p
 ## 11. Ultima II scrolling helm map
 
 Built (owner, 2026-12-24, [U2-G4](decisions/u2.md)): the `scrollHelmMap` option, off by default, on the F1 settings screen. The map of the `V` command shows 36 of the 64 map rows; with the option on, the up and down arrows scroll to the rest. Players see more of the world than in the original, which never shows map rows 36-63.
+
+## 12. Ultima II time period indicator
+
+Planned (owner, 2026-12-25, [U2-H2](decisions/u2.md)). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions/u2.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte.
+
+## 13. Ultima II world and dungeon maps
+
+Planned (owner, 2026-12-25, [U2-H3](decisions/u2.md)). Switch `showMaps`, off by default. F2 shows the world map of the current era, **explored cells only**; using a helm (`V`) reveals the whole map and that is remembered. F3 shows the tower or dungeon level seen so far, and Page Up and Page Down change the level. Memory is kept in `PLAYER.json` and recorded while the switch is off. Mildly changes play: a player can see what they have already seen.
+
+## 14. Ultima II conversation log
+
+Planned (owner, 2026-12-25, [U2-H4](decisions/u2.md)). Switch `conversationLog`, off by default. F4 opens a scrolling overlay of what the people of the game have said: one entry per person and text, ordered by person then text, with no period or place. Kept in `PLAYER.json` and recorded while the switch is off.
 
 ---
 
