@@ -58,4 +58,10 @@ public sealed record OriginalBugs
     /// they were until the player is back outside (the loop never reaches the tail at <c>0c33-0c5b</c>).
     /// </summary>
     public bool FixDungeonFrozenTimers { get; init; }
+
+    /// <summary>
+    /// Bugs row 25 (<c>3224-326f</c>): when true, the two ladder spells test the cell the player arrives on; when false, they test the cell behind the player on the new
+    /// level, so the player can arrive inside a wall or be refused for no visible reason.
+    /// </summary>
+    public bool FixDungeonLadderSpell { get; init; }
 }

@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: monsters and combat on the world map and in towns (U2-E, #194)
 
 Status: **partly ported** in `WorldDomination.Ultima.Two.Domain.Combat` (`MonsterTurn`, `PlayerAttack`, `CombatEvent`), tested without the game files.
-The spells that act in the tower and dungeon and the dungeon attack branch are **not done**; see [what is not done](#not-done-and-blockers). Companion to
+The tower and dungeon attack and spells are in the [dungeon engine](ULTIMAII-dungeon-engine.md#attack); see [what is not done](#not-done-and-blockers). Companion to
 [ULTIMAII-overworld.md](ULTIMAII-overworld.md), [ULTIMAII-state.md](ULTIMAII-state.md) and [ULTIMAII-commands.md](ULTIMAII-commands.md). Code addresses are `1000:xxxx`,
 variables `DS:xxxx` (`[xx]`). Everything below was read from the local Ghidra listing; the function-by-function status is in the [port ledger](../port-ledger/ULTIMAII.EXE.csv).
 **Inline texts were read from the restored EXE on 2026-12-21** (see [Verified texts](#verified-texts) and [Unverified](#unverified)).
@@ -40,8 +40,8 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 
 ## Not done and blockers
 
-1. **Tower and dungeon (`[4a]` 4 and 5)**: movement, the monster turn and `D`/`K` are ported ([engine](ULTIMAII-dungeon-engine.md)); the attack branch `2e16-2f6c` is not.
-2. **Spells (`C`, `M`)**: ported outside the tower and dungeon in `Domain/Spells/SpellCasting` (see the rules table). Everything after the map-number test at `31c9` (`31e2-3309`) acts only on maps 4 and 5: spell 1 sets the light timer `[26] = 0x96` (`321c`), 2 and 3 change the dungeon level (`382a`), 4 (`3272`) opens a wall cell, 5 leaves the dungeon (`3844`), 6 (`PRAYER`, `32a5`) is decoded only as a branch (a random byte with bit 7 set fails, otherwise it jumps to `3301`, the path spell 9 uses; its effect in play is not confirmed), 7 (`32ad`) is the magic missile (damage `[56] * 2 + 0x1e` off the target ahead, `330c`), 8 (`32d2`) teleports to a random free cell of the level, 9 kills the monster ahead (`3301`, `2ed1`). These are not ported: they need the dungeon engine (#194).
+1. **Tower and dungeon (`[4a]` 4 and 5)**: movement, the monster turn, `D`/`K`, the attack and the spells are ported ([engine](ULTIMAII-dungeon-engine.md)) but not wired into the host.
+2. **Spells (`C`, `M`)**: ported: the tests and the charge in `Domain/Spells/SpellCasting` (see the rules table), the effects on maps 4 and 5 (`31e2-3309`) in `Domain/Dungeon/DungeonSpells` ([engine](ULTIMAII-dungeon-engine.md#spells)). What `PRAYER` does in play is not confirmed.
 3. **Minax kill (`72a0`)** (ported in U2-F and run by `GameSession` since U2-G part 1): killing Minax (tile `0x40`) runs a sequence that writes tile `0x74` over random cells 0x40 times per round, redraws and then reads `MAPX30` into the map. It prints `MINAX IS DEAD!!` and, on the next line (a CR, byte `0x8d`), `ALL HER WORKS SHALL DIE!` (`72a9`), then the "YOU FEEL A STRANGE FORCE!" and "YOU HAVE SAVED THE UNIVERSE, AND COMPLETED ULTIMA ][!" texts (`731a`, `7352`) and reads `MAPX30` through `52ca`: this is the ending, owned by U2-F (#218). Only `MinaxKilled` is reported here.
 4. Of the other commands the issue lists as related, `D`, `K`, `I` and `X` are in the [engine](ULTIMAII-dungeon-engine.md#level-changes-i-and-x) (`R` and `W` are in [commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b), `N` in [time doors](ULTIMAII-timedoors.md)).
 5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` and `F` with their direction key (the original gives up after 65536 empty polls; the port does the same, ignoring other keys), `M` with its digit and `C`. The `CombatEvent` texts are shown in the command text window ([ULTIMAII-textwindow.md](ULTIMAII-textwindow.md)). Maps 4 and 5 ignore `A`. The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
@@ -69,8 +69,8 @@ Read from the restored `ULTIMAII.EXE` (37,344 bytes) on 2026-12-21 with `tools/F
 | `2da2` | `KILLED--GOLD+` | kill, gold |
 | `2dd6` | `--EXP.+` | kill, experience |
 | `2e09` | `--MISS` | player misses |
-| `2e8e` | `HIT!` | dungeon attack branch (not ported) |
-| `2f02` | `KILLED--GOLD+` | dungeon attack kill (not ported) |
+| `2e8e` | `HIT!` | dungeon attack branch (`DungeonAttack`) |
+| `2f02` | `KILLED--GOLD+` | dungeon attack kill (`DungeonAttack`) |
 | `72a6`, `7317`, `734f`, `73ae` | `MINAX IS DEAD!!` ..., `YOU FEEL A STRANGE FORCE!`, the ending texts | `72a0` ending sequence (U2-F, #218) |
 
 The test at `2ccd` (`CMP AL,0x40; JNZ 2cd3; CALL 72a0; JMP 0a33`) is confirmed in the listing: killing tile `0x40` runs the ending, so tile `0x40` is Minax.
@@ -81,7 +81,7 @@ After a resisted special the original `RET`s with `AL` left as the print routine
 
 ## Tower and dungeon engine
 
-Movement, traps, the monster turn, the torch and food are ported and described in [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md). `D`/`K`, `I` and `X` are there too. Still open: the attack branch `2e16-2f6c` and the spell effects `31e2-3309`. The renderer is in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
+Movement, traps, the monster turn, the torch and food are ported and described in [ULTIMAII-dungeon-engine.md](ULTIMAII-dungeon-engine.md). `D`/`K`, `I` and `X` are there too. The [attack](ULTIMAII-dungeon-engine.md#attack) and the [spells](ULTIMAII-dungeon-engine.md#spells) are there too. The renderer is in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
 ## Naming: tile `0x40` is Minax
 

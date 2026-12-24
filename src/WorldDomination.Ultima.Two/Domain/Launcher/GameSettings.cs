@@ -49,6 +49,10 @@ public sealed record GameSettings
     [JsonPropertyName("fixDungeonFrozenTimers")]
     public bool? FixDungeonFrozenTimers { get; init; }
 
+    /// <summary>The fix switch for bugs row 25 (the cell the ladder spells test); off when absent.</summary>
+    [JsonPropertyName("fixDungeonLadderSpell")]
+    public bool? FixDungeonLadderSpell { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {
