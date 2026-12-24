@@ -288,21 +288,21 @@ address,size,name,status,port,note
 1000:35c9,14,blk_35c9,unreviewed,,
 1000:35da,3,blk_35da,unreviewed,,
 1000:35ea,50,blk_35ea,unreviewed,,
-1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing (the dungeon half is not ported)
-1000:363b,3,cmd_G_get,partial,GetCommand.Run,"Maps 0-3 only. [4a] >= 4 jumps to 36c3, the dungeon half (chest, gold, tri-lithium), which is not ported (U2-E)"
-1000:3642,24,blk_3642,partial,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?. The [4a] >= 4 jump to 36c3 is not ported"
+1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing
+1000:363b,3,cmd_G_get,ported,GetCommand.Run,"Maps 0-3 here; [4a] >= 4 jumps to 36c3, DungeonGet"
+1000:3642,24,blk_3642,ported,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?; maps 4 and 5 are DungeonGet"
 1000:3662,3,blk_3662,ported,GetCommand.Run,WHAT?
 1000:3665,3,print_inline_text,ported,GetCommand.Run,WEAPON
 1000:3670,32,blk_3670,ported,GetCommand.Run,"Weapon roll random and 7: 0 is EMPTY!, else count of weapon roll + 1 (bugs row 20)"
 1000:3698,3,blk_3698,ported,GetCommand.Run,EMPTY!
 1000:369b,3,print_inline_text,ported,GetCommand.Run,ARMOUR
 1000:36a6,29,blk_36a6,ported,GetCommand.Run,"Armour roll random and 3: 0 is EMPTY!, else count of armour roll + 1 (bugs row 20)"
-1000:36c3,15,FUN_1000_36c3,todo,,"Dungeon half of G: chest at [14] = 0x40; not ported, belongs to the dungeon engine (U2-E)"
-1000:36d5,3,blk_36d5,todo,,Dungeon half of G (WHAT? when the cell is not a chest); not ported (U2-E)
-1000:36f1,60,blk_36f1,todo,,"Dungeon half of G: chest contents through 1451, gold and tri-lithium; not ported (U2-E)"
-1000:3722,36,blk_3722,todo,,Dungeon half of G: gold from a chest; not ported (U2-E)
-1000:3757,3,blk_3757,todo,,Dungeon half of G; not ported (U2-E)
-1000:376a,13,blk_376a,todo,,Dungeon half of G: one tri-lithium [e5]; not ported (U2-E)
+1000:36c3,15,FUN_1000_36c3,ported,DungeonGet.Run,"Dungeon half of G: a chest at [14] = 0x40 (not wired into GameSession)"
+1000:36d5,3,blk_36d5,ported,DungeonGet.Run,No chest: end of command (0a33)
+1000:36f1,60,blk_36f1,ported,DungeonGet.Run,"Empty the cell, then tri-lithium on level 15, else gold or item"
+1000:3722,36,blk_3722,ported,DungeonGet.Run,Chest gold
+1000:3757,3,blk_3757,ported,DungeonGet.Run,Jump to the weapon pickup 3665
+1000:376a,13,blk_376a,ported,DungeonGet.Run,Tri-lithium count
 1000:3782,3,cmd_H_hyperspace,ported,HyperspaceCommand.Run,Prints HYPER WHAT? and ends through 0a33
 1000:3791,3,blk_3791,ported,HyperspaceCommand.Run,Jump to 0a33
 1000:3794,3,cmd_I_ignite,ported,IgniteCommand.Run,I

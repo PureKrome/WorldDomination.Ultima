@@ -1,7 +1,7 @@
 # ULTIMAII.EXE: the tower and dungeon engine (U2-E, #194)
 
-Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
-`DungeonState`, `DungeonLevels`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into
+Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `G`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
+`DungeonState`, `DungeonLevels`, `DungeonGet`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files and not yet wired into
 `GameSession`; see [not done](#not-done).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
@@ -64,7 +64,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
 | `X` | `44d4-4541` | `X-IT`; on foot ` WHAT?`. `[14]` must be 4, or 0 with the frigate `0x24`, else `-NOT HERE!`; the cell takes `[13] * 2` and `[13]` becomes `0x78 + 2 * class` | `XitCommand` |
 
 `D` tests only bit 5 of the cell (`3370-3375`), so besides the down ladder it works **inside a hidden door** (`0xE0`), on every level. This is what the original does and the port
-is faithful; there is no switch. In a tower `D` goes down, so from a hidden door on level 0 it leaves the tower. `K` needs bit 4, which a hidden door does not have.
+is faithful; there is no switch (owner accepted 2026-12-24). In a tower `D` goes down, so from a hidden door on level 0 it leaves the tower. `K` needs bit 4, which a hidden door does not have.
 
 The level has no upper bound in the original. On level 15, `MAPX15`, `MAPX25`, `MAPX35` and `MAPX45` (read only) each have 12 hidden doors that can be reached from the entrance (checked with monsters and traps left out),
 so `D` there goes past the level data: the original reads the talk buffer at `DS:2800` as level 16. The port refuses the move
@@ -107,6 +107,18 @@ the paralysis countdown `[26c]`. Port: `DungeonAttack`.
 (`0a33`), and every turn ends in the renderer `6000`, which last writes the cell behind the player there (`6061-606e`), lit or dark; `C` changes neither byte. So the spell fails
 unless the cell **behind** the player is empty on the new level, and the player can arrive inside a wall or on a monster. Bugs row 25, fix setting `FixDungeonLadderSpell`.
 
+## Get
+
+`G` on maps 4 and 5 (`363b` to `36c3-3774`, `DungeonGet`) needs `[14] = 0x40`, a bare chest: a chest with a monster on it, or any other cell, is ` WHAT?` with no beep. It prints
+` CHEST!`, a new line and `IT CONTAINS `, and empties the cell before the contents are decided.
+
+- Level 15: `TRI-LITHIUM!`, `[e5]` + 1 in BCD. No random byte. The original wraps 99 to 00 (`376a-3771` `CLC; ADC; DAA`); the port stops
+  at 99 like other found counts. Accepted by the owner, 2026-12-24 (bugs row 20).
+- A random byte of `0x40` or more: `GOLD!`. A second byte gives `((random and 0x1f) + 2 * level) and 0x77`, added to `[58]`, `[59]` in BCD; it wraps past 9999 like the kill
+  rewards; the owner accepted keeping that wrap here, 2026-12-24 (bugs row 18). No amount is shown.
+- Otherwise an item, picked up as on the world map ([commands](ULTIMAII-commands.md#domain-commands-without-the-dungeon-track-b)): on an even level `A ` and `3665` (` WEAPON`, so
+  the screen reads `A  WEAPON`), on an odd level `369b` (` ARMOUR`, no `A `). `361c` does nothing on these maps (`361c-3621`).
+
 ## Supporting observations
 
 The owner's DOSBox recording of a lit dungeon (not committed) shows `TORCH BURNED OUT!` with that step's view still drawn and `IT'S DARK!` on a black view after the next command,
@@ -114,7 +126,6 @@ which agrees with step 4; monster hits show no text, which agrees with step 3. I
 
 ## Not done
 
-- `G`et in a tower or dungeon (`36c3-3781`) and `29d2`.
 - Host wiring: keys, the long wait that becomes `PASS`, texts, sounds, the screen clear of the trap, `MONSTERS` for the renderer.
 
 ## Unverified
