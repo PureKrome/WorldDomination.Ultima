@@ -39,7 +39,7 @@ public sealed class KeyReader(GameSpeed speed)
     private readonly GameSpeed _speed = speed ?? throw new ArgumentNullException(nameof(speed));
     private readonly Queue<ushort> _buffer = new();
 
-    /// <summary>The sound-off flag <c>[54d]</c>, flipped by Ctrl+S. There is no sound yet (U2-G), so nothing reads it.</summary>
+    /// <summary>The sound-off flag <c>[54d]</c>, flipped by Ctrl+S. The speaker routines test it: with it set they are silent.</summary>
     public bool SoundOff { get; private set; }
 
     /// <summary>Puts a key in the buffer unless it is full.</summary>

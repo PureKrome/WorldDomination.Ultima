@@ -57,10 +57,6 @@ public sealed partial class GameSession
         AttackKey => AttackAhead,
         CastKey => CastInDungeon,
         GetKey => world => Finish(DungeonGet.Run(world, _random)),
-        DescendKey => world => ChangeLevel(DungeonLevels.Descend(world)),
-        KlimbKey => world => ChangeLevel(DungeonLevels.Klimb(world)),
-        IgniteKey => world => Finish(IgniteCommand.Run(world)),
-        XitKey => world => Finish(XitCommand.Run(world)),
         _ => Letter(key)
     };
 

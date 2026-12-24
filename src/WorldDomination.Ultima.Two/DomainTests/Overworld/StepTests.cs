@@ -139,6 +139,25 @@ public sealed class StepTests
         state.PlayerBytes[PlayerOffsets.Food].ShouldBe((byte)0x03);
     }
 
+    [Theory]
+    [InlineData((byte)0, StepEffects.FootstepSound)] // On foot the walk sounds before it charges (2575-25bd).
+    [InlineData((byte)0x22, StepEffects.HorseFootstepOnly)] // The horse's 2557 comes before the first charge (2627-264b).
+    [InlineData((byte)0x26, StepEffects.None)] // The plane charges before any sound.
+    public void Step_StarvingAtTheFirstCharge_SaysWhichStepsHadSounded(byte avatar, StepEffects expected)
+    {
+        // Arrange: no food at all.
+        var fixture = new WorldFixture();
+        var state = StartWithNorth(fixture, 4, avatar);
+        state.PlayerBytes.AsSpan(PlayerOffsets.Food, 3).Clear();
+
+        // Act.
+        var result = state.Step(Direction.North);
+
+        // Assert.
+        result.Outcome.ShouldBe(StepOutcome.Died);
+        result.Effects.ShouldBe(expected);
+    }
+
     [Fact]
     public void Step_FoodRunsOut_PlayerDiesAndTheRecordIsCleared()
     {

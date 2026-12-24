@@ -23,5 +23,10 @@ public enum StepEffects
     MovementTimerBlocked = 16,
 
     /// <summary>The tone sweep <c>5fa6</c> played twice around stepping through the era gate (<c>26a5</c>, <c>26f2</c>).</summary>
-    EraGateSound = 32
+    EraGateSound = 32,
+
+    /// <summary>
+    /// The horse's own footstep alone (<c>2557</c>): the food charge before the walk killed the player (<c>2627-264b</c>), so <see cref="FootstepSound"/> is not set.
+    /// </summary>
+    HorseFootstepOnly = 64
 }

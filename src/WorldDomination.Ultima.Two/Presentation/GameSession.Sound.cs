@@ -70,6 +70,10 @@ public sealed partial class GameSession
         {
             Sound(SpeakerRoutines.Footsteps(_speed, _keys.SoundOff, horse: world.AvatarTile == HorseAvatar));
         }
+        else if (effects.HasFlag(StepEffects.HorseFootstepOnly))
+        {
+            Sound(SpeakerSound.Sequence5ec7);
+        }
 
         if (effects.HasFlag(StepEffects.EraGateSound))
         {
