@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
@@ -184,6 +185,10 @@ public sealed partial class GameSession
         TransactKey => Transact,
         QuitSaveKey => QuitSave,
         ZtatusKey => Ztatus,
+        DescendKey => world => ChangeLevel(DungeonLevels.Descend(world)),
+        KlimbKey => world => ChangeLevel(DungeonLevels.Klimb(world)),
+        IgniteKey => world => Finish(IgniteCommand.Run(world)),
+        XitKey => world => Finish(XitCommand.Run(world)),
         _ => TrackB(key)
     };
 
