@@ -79,6 +79,7 @@ public sealed partial class GameSession
         Space,
         Wreck,
         Landing,
+        Plane,
         Viewing,
         Status,
         Message,
@@ -245,6 +246,9 @@ public sealed partial class GameSession
                     break;
                 case Stage.Ending:
                     RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
+                case Stage.Plane:
+                    RunPlane(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
                     break;
                 case Stage.Viewing:
                     RunView();
@@ -501,6 +505,7 @@ public sealed partial class GameSession
             case Stage.Dead:
             case Stage.Ending:
             case Stage.Landing:
+            case Stage.Plane:
                 // In a tower or dungeon the renderer drew into video memory during the turn (6000); the picture stays until the next one.
                 if (!InDungeon)
                 {

@@ -83,7 +83,7 @@ For a later small PR; nothing here needs a key or a text that the host does not 
    the ending passes its stored view to the overload that takes the 200 values. None of them rotates.
 8. **`cells.Reset()`** when the world's view comes back after another picture: the rocket flight (`3851`, `3964`), the helm's map (`43d7`) and a change to graphics mode
    (`4a5e`, after `Z`). Leaving a tower or dungeon needs it too, because the host draws the dungeon into the same video memory.
-9. **Plane**: after each `PlaneFlight.Step` that returns `Flying`, `cells.Redraw(world, animation, freezeWater: true)` (`3ad6`); the landing's turn redraws as in 5. See [its wiring](ULTIMAII-space.md#wiring-the-plane). At the prompt in the plane `5ec7` plays before each redraw (`08e3`): play it when
+9. **Plane**: after each `PlaneFlight.Step` that returns `Flying`, `cells.Redraw(world, animation, freezeWater: true)` (`3ad6`); the landing's turn redraws as in 5. See [the plane on the host](ULTIMAII-space.md#the-plane-on-the-host). At the prompt in the plane `5ec7` plays before each redraw (`08e3`): play it when
    `idle.Passes` goes up and `[13]` is `0x26`.
 
 ## Unverified
