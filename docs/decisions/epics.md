@@ -61,7 +61,7 @@ The launcher is shared by all games, not an epic; see [launcher.md](launcher.md)
 - **Phase 1 Planning.** Status: in progress; 165 `unreviewed` rows in `ULTIMAII.EXE.csv`. Exit: no `unreviewed` ledger rows and the register complete.
 - **Phase 2 Execution.** Status: in progress. U2-A, U2-B, U2-C, U2-D and U2-I are done; U2-E, U2-F, U2-G and U2-H are open. Exit: every decision Accepted and every issue closed.
 - **Phase 3 Validation.** Status: not started; the DOS runtime comparison is part of U2-G. Exit: checklist in the game file passed and human playthrough sign-off.
-- **Decision counts** (refresh by the orchestrator): Accepted 20, Proposed 2 (built that way, the owner may change it: U2-G11, U2-L2), Superseded 0, Deferred 0, Open 0, Blocked (human) 0. The roadmap's "Ultima II open questions" list is not yet in the register.
+- **Decision counts** (refresh by the orchestrator): Accepted 21, Proposed 1 (built that way, the owner may change it: U2-G11), Superseded 0, Deferred 0, Open 0, Blocked (human) 0. The roadmap's "Ultima II open questions" list is not yet in the register.
 - **Files:** [u2.md](u2.md), [port ledger](../port-ledger/README.md), [roadmap](../roadmap.md#ultima-ii).
 
 ### U3: Ultima III
