@@ -9,7 +9,7 @@ public enum SpeakerSound
     /// <summary><c>5c95</c>: one short tone of divisor 0x500 (called when a command is refused, <c>0a30</c>).</summary>
     Beep,
 
-    /// <summary><c>5ec7</c>: sound sequence 0, one tone of divisor 0x4000 (the walking sound).</summary>
+    /// <summary><c>5ec7</c>: sound sequence 0, one tone of divisor 0x4000 (the walking sound; also the idle loop with avatar <c>0x26</c>, <c>08e3</c>, and the plane, <c>3a5f</c>).</summary>
     Sequence5ec7,
 
     /// <summary><c>5e3b</c>: a sweep from 0x100 up by 1 (the trap at <c>28cd</c>).</summary>
@@ -30,7 +30,7 @@ public enum SpeakerSound
     /// <summary><c>5ef2</c>: a sweep from 0x800 up by 0x47 (the gate and the trap, <c>24da</c>, <c>2509</c>, <c>28d0-28d9</c>).</summary>
     Sweep5ef2,
 
-    /// <summary><c>5fa6</c>: the warble 0x2f8-0x320 (the era gate twice, <c>26a5</c>, <c>26f2</c>; a kill, <c>2c3b</c>; the ending, <c>7335</c>, <c>734c</c>).</summary>
+    /// <summary><c>5fa6</c>: the warble 0x2f8-0x320 (the era gate twice, <c>26a5</c>, <c>26f2</c>; Minax hit and still alive, <c>2c3b</c>; the ending, <c>7335</c>, <c>734c</c>).</summary>
     Sweep5fa6,
 
     /// <summary><c>5fc3</c>: a short warble 0x492-0x4c0 (the monster's special attacks <c>0e87-0f5c</c>; the cast, <c>31b0</c>).</summary>

@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the PC-speaker routines (U2-G sound)
 
-Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **no audio backend and no host wiring yet** (decided U2-G2, 2026-12-22: PCM through MonoGame, played in the background; a later host milestone, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)).
+Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **the host renders and plays it** (PCM through MonoGame, in the background, decided U2-G2, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)); **`GameSession` does not ask for sounds yet** ([call sites](#call-sites-to-wire)).
 Evidence: the code bytes of `5c95-5fe0` of the installed `ULTIMAII.EXE`, disassembled read-only (the file was only read; nothing was written to the game folder), checked
 against the earlier notes in [ULTIMAII-boot.md](ULTIMAII-boot.md#sound-path) and [ULTIMAII-data.md](ULTIMAII-data.md). No Ghidra export of this EXE was used. Addresses are `1000:xxxx`.
 
@@ -56,13 +56,52 @@ Other callers: `5c95` from `0a30` (the end of a refused command), `12ca`, `13cf`
 (`5fa6` matches the caller list of the boot notes exactly. A few callers are in dungeon code that is not ported yet.) Space flight drives the speaker itself: `7276` and `7289` switch the gate
 (`cs:[6998]`), `6c4c` and `726b` call `5cd2` with a count of 1 (`SpaceFlight`); that path is not part of this model.
 
+## Call sites to wire
+
+`GameSession` does not ask for sounds yet. The host side is ready: `UltimaTwoGame` owns a `SpeakerSoundPlayer`; a call site needs
+`Play(SpeakerRoutines.Play(sound, SpeakerConditions.From(speed, SoundOff)))`, and nothing else. A scan of the code bytes for direct calls finds exactly these sites. They are listed in the order of the code; "refused"
+and similar words name the branch the call is in, read from the bytes around it.
+
+| Site | Sound | When the original plays it |
+|---|---|---|
+| `08e3` | `5ec7` | every pass of the `CMD:` idle loop while the avatar `[13]` is `0x26` |
+| `0a30` | `5c95` | the end of every command that leaves through `0a30` (`CommandEnd`, `GameSession.EndCommand`) |
+| `0bb9`, `0bc9` | `5eac`, `5ef2` | the monsters' turn, once per attack (`MonsterTurnResult.Attacks`): `5eac`, then for the first `Hits` of them also `5ef2` between two flashes |
+| `0e87`, `0ed9`, `0f28`, `0f5c` | `5fc3` | after `LEGS PARALIZED!`, `ARMS PARALIZED!`, `MAGIC MISSILE!` and `SLEEP SPELL!`, between two flashes; before the protective item is tested, so also when the attack is turned aside |
+| `0fb5` | `5ef2` | Minax's strike for 100 hit points, between two flashes |
+| `12ca` | `5c95` | dungeon turn: the torch burned out |
+| `1354`, `136b` | `5eac`, `5ef2` | dungeon turn: a monster swings (hit or miss); the swing hits, between two flashes |
+| `13cf`, `13f9`, `142e` | `5c95` | dungeon turn: torch blown out, food stolen, `YOU FEEL A STRONG MAGIC!` |
+| `24da`, `2509` | `5ef2` | the field with the RING; the field without it, between two flashes (`StepEffects.RingFieldCrossed`, `RingFieldBurned`) |
+| `2557` | `5ec7` | a step with the avatar `0x22`: once, then a wait (`StepEffects.FootstepSound`) |
+| `2575`, `2590` | `5ec7` | a step on foot: twice, each followed by a wait, before the food and the terrain test (`StepEffects.FootstepSound`) |
+| `26a5`, `26f2` | `5fa6` | the era gate: before the map changes and after the new view is drawn (`StepEffects.EraGateSound`) |
+| `28cd`, `28d0`, `28d3`, `28d6`, `28d9` | `5e3b`, then `5ef2` four times | the dungeon trap, after `ARGH! A TRAP!` |
+| `2bc1` | `5fe0` | `A`ttack: every swing, after the direction and before the target is looked for |
+| `2bf8` | `5ed7` | `A`ttack: after `--HIT!!!` |
+| `2c3b` | `5fa6` | tile `0x40` (Minax) was hit by `A` or `F` and **survives**, after a flash and before she jumps (`CombatEventKind.MinaxDisplaced`); not a kill |
+| `2e17`, `2e99` | `5fe0`, `5ed7` | `A`ttack in a dungeon: every swing; after `HIT!`, between two flashes |
+| `317f`, `31aa` | `5e83` | `C`ast refused: no wand or staff; no charge left |
+| `31b0` | `5fc3` | `C`ast: a charge is about to be used |
+| `31dc`, `323e` | `5e83` | `-FAILED!`: outside a tower or dungeon; the dungeon spell that fails |
+| `35ed`, `360e` | `5eac`, `5ed7` | `F`ire: after the direction; the shot hits |
+| `3a5f` | `5ec7` | the plane's flight loop (`3a45`), once per `CMD:` pass; the plane is not ported (#227) |
+| `72df` | `5ed7` | the ending, once per stamping pass (64) |
+| `7335`, `734c` | `5fa6` | the ending: after `YOU FEEL A STRANGE FORCE!`; after `MAPX30` is loaded |
+
+The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly and have no timeline; wiring them needs its own model first.
+
+**The queue drops sounds at some of these sites.** The original plays all of them because it waits; the accepted policy (U2-G2) keeps one playing and two waiting. Of the trap's five sounds,
+sent at once, the first and the last two are heard. More than three monster attack and hit sounds in one turn lose the middle ones, and most of the 64 ending tones (0.251 s each) are dropped if a pass lasts one frame.
+The owner is asked about this in decision [U2-G8](../decisions.md).
+
 ## The model (`Two.Domain/Sound`)
 
 - `SpeakerRoutines.Play(SpeakerSound, SpeakerConditions)` and the direct entry points return a `SpeakerTimeline`: `Notes` (a `SpeakerNote` is audible-or-silent, a divisor and a length in instructions) and
   `TotalInstructions` (call to return, the time the original is busy). `SpeakerConditions` is the sound flag `[54d]` and the word `[58c]` (`SpeakerConditions.From(GameSpeed, soundOff)`).
 - Time is the project rule: 500,000 instructions per second, 2 µs each (`cycles=500`, decision U2-01, `BootTiming.InstructionMicroseconds`).
 - A note runs from the instruction that changes the speaker (the `OUT` of the divisor's high byte, or the `OUT 61h`) to the next change. The first note starts when the gate first goes on and the last ends when it goes off; equal neighbours merge.
-- `ISpeakerSink.Play(SpeakerNote)` is the port a host implements; `SpeakerTimeline.PlayTo(sink)` hands the notes over. There is no implementation in the Domain and nothing is wired into `GameSession`.
+- `ISpeakerSink.Play(SpeakerNote)` is the port a host implements; `SpeakerTimeline.PlayTo(sink)` hands the notes over. The host implements it (`SpeakerSampleRenderer`); nothing is wired into `GameSession`.
 - The instruction counts are hand-tallied from the listing, counting each instruction once (as `BootTiming` does), so the pace is an approximation (difference D29).
 
 ### What the model gives at the start speed (`[58c]` = 0)
@@ -95,4 +134,6 @@ the port's pass time (accepted decision U2-G1) does not include it yet.
 - `5e56` and `5f0d` have no caller found: they may be reached by a path this analysis did not see.
 - The reason for each sound (what the player hears it for) is inferred from the callers' addresses and the earlier notes, not from tested play; the enum documents the callers, not a confirmed meaning.
 - The 1,193,182 Hz PIT clock is the standard value, not read from the game.
+- On a new divisor the port changes the pitch at once and keeps the phase. A real PIT in mode 3 finishes the running half cycle first; this is not modelled, and the difference has not been heard or measured.
+- The wave starts when the gate goes on; the original starts it 6 instructions (12 µs) earlier, when the divisor is written.
 - A rest as the last note of a record would make `5d09` program the divisor word of the **next** record (`MOV BX,[BP+4]`); the model uses 0 there instead of reading other bytes (decision U2-01). No table record ends in a rest.
