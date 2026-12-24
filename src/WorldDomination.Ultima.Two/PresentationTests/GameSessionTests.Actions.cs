@@ -187,9 +187,9 @@ public sealed partial class GameSessionTests
         return session;
     }
 
-    private GameSession InTheVillage(Action<byte[]>? edit = null)
+    private GameSession InTheVillage(Action<byte[]>? edit = null, Domain.Talk.IRandomByte? random = null)
     {
-        var session = StartedWorld(edit: edit);
+        var session = StartedWorld(random: random, edit: edit);
         session.World!.Map.SetTile(20, 20, VillageTile);
         session.World.RefreshView();
         AddVillage();

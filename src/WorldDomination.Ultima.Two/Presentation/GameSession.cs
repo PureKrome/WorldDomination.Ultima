@@ -71,6 +71,7 @@ public sealed partial class GameSession
         Space,
         Wreck,
         Landing,
+        Viewing,
         Message,
     }
 
@@ -226,6 +227,15 @@ public sealed partial class GameSession
                     break;
                 case Stage.Ending:
                     RunEnding(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
+                    break;
+                case Stage.Viewing:
+                    // 43cf-43d5: any key closes the helm's map.
+                    if (_keys.Read() is not null)
+                    {
+                        _stage = Stage.World;
+                        EndCommand();
+                    }
+
                     break;
                 case Stage.Space:
                     RunSpace(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
@@ -439,6 +449,7 @@ public sealed partial class GameSession
                 break;
             case Stage.Space:
             case Stage.Wreck:
+            case Stage.Viewing:
                 _composer.Compose(DisplayMode.Cga, _worldText, _video);
                 break;
             default:

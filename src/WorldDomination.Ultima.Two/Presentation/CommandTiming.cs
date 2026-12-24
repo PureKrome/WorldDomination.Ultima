@@ -27,6 +27,13 @@ public static class CommandTiming
     /// <summary>The polls before the direction read gives up: the 16-bit counter <c>[1f]</c>/<c>[20]</c>.</summary>
     public const int DirectionPolls = 0x10000;
 
+    /// <summary>The empty polls in one step of <c>[20]</c>, the high byte of that counter.</summary>
+    public const int PollsPerHighByte = 0x100;
+
+    /// <summary><c>[20]</c> after a direction read that waited this long (less than <see cref="DirectionMicroseconds"/>).</summary>
+    public static byte DirectionPollCountHigh(double waitedMicroseconds) =>
+        (byte)(waitedMicroseconds / (DirectionPollInstructions * BootTiming.InstructionMicroseconds) / PollsPerHighByte);
+
     /// <summary>The <c>Z</c> characters a sleeping turn prints (<c>08a7</c>).</summary>
     public const int SleepLength = 0x14;
 

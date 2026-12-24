@@ -229,7 +229,7 @@ public sealed partial class GameSessionTests
         byte x = session.World!.X, y = session.World.Y;
 
         // Act.
-        PressAndAdvance(session, BiosKeys.Character('B'));
+        PressAndAdvance(session, BiosKeys.Character('D'));
 
         // Assert.
         (session.World.X, session.World.Y).ShouldBe((x, y));

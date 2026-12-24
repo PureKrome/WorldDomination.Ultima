@@ -1,0 +1,60 @@
+using WorldDomination.Ultima.Two.Domain.Overworld;
+
+namespace WorldDomination.Ultima.Two.Presentation;
+
+/// <summary>
+/// The map of the <c>V</c>iew command (<c>29d2-2b64</c>): every cell of the 64 x 64 map is a 4 x 4 pixel block with a few colour 3 pixels picked by its byte, plotted by
+/// <c>4b76</c> from (16, 16). Evidence: docs/exe/ULTIMAII-commands.md, "The helm's map".
+/// </summary>
+public static class HelmMap
+{
+    private const int CellPixels = 4;
+
+    // [4bf] and [4c1].
+    private const int Origin = 16;
+
+    // The row table at CS:48dc has 160 entries. From map row 36 the original looks up code bytes as segments and writes into unrelated memory; the port stops at the table's end.
+    private const int Rows = 160;
+
+    private static readonly (int X, int Y)[] Empty = [];
+    private static readonly (int X, int Y)[] Dense = [(0, 0), (0, 1), (2, 1), (2, 0), (1, 1), (3, 0), (1, 0), (3, 1)];
+    private static readonly (int X, int Y)[] Tile08 = [(1, 0), (3, 1)];
+    private static readonly (int X, int Y)[] Tile0C = [(1, 1), (3, 0), (1, 0), (3, 1)];
+    private static readonly (int X, int Y)[] Tile04 = [(1, 0), (3, 0)];
+    private static readonly (int X, int Y)[] Tile70 = [(0, 0), (0, 1), (2, 0), (2, 1)];
+    private static readonly (int X, int Y)[] Other = [(1, 0), (2, 0), (2, 1), (1, 1)];
+
+    /// <summary>Clears the playfield (<c>4b4e</c>) and plots the map.</summary>
+    public static void Draw(CgaVideo video, WorldMap map)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        ArgumentNullException.ThrowIfNull(map);
+        video.ClearPlayfield();
+        for (int y = 0; y < WorldMap.Side; y++)
+        {
+            for (int x = 0; x < WorldMap.Side; x++)
+            {
+                foreach (var (dx, dy) in Pixels(map.TileAt((byte)x, (byte)y)))
+                {
+                    int row = Origin + (y * CellPixels) + dy;
+                    if (row < Rows)
+                    {
+                        video.OrPixel(Origin + (x * CellPixels) + dx, row);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2a05-2a26.
+    private static (int X, int Y)[] Pixels(byte tile) => tile switch
+    {
+        0x00 => Empty,
+        0x10 or >= 0x78 and < 0xf0 => Dense,
+        0x08 => Tile08,
+        0x0c => Tile0C,
+        0x04 => Tile04,
+        0x70 => Tile70,
+        _ => Other
+    };
+}
