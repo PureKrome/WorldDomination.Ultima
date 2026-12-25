@@ -6,7 +6,7 @@ using WorldDomination.Ultima.Launcher.Domain;
 
 namespace WorldDomination.Ultima.Launcher.Application;
 
-/// <summary>The Ultima II row (U2-I): its status, an (i) tooltip, a settings cog, an "Edit character..." button and a Start button. A settings cog for the port program; no options menu: the game's own window has the settings screen (F1).</summary>
+/// <summary>The Ultima II row (U2-I): its status, an (i) tooltip, a settings cog, an "Edit character..." button and a Start button. A settings cog for the game folder and the port program; no options menu: the game's own window has the settings screen (F1).</summary>
 internal sealed class UltimaTwoRow(UltimaTwoGame game)
 {
     private readonly TextBlock _status = new() { Text = "Checking...", VerticalAlignment = VerticalAlignment.Center, MinWidth = 110 };

@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.One.Domain.Launcher;
 using WorldDomination.Ultima.One.Domain.Options;
+using TwoSettings = WorldDomination.Ultima.Two.Domain.Launcher;
 
 namespace WorldDomination.Ultima.Launcher.Domain;
 
@@ -46,6 +47,9 @@ public sealed class SettingsFile(string? filePath)
 
     /// <summary>The path for this machine.</summary>
     public static SettingsFile ForCurrentUser() => new(SettingsLocation.Resolve(SettingsEnvironment.Current()));
+
+    /// <summary>The Ultima II port's <c>settings.json</c> for this machine (U2-L4): the same <c>gameDirectory</c> key, kept next to the port's other keys, which are never touched.</summary>
+    public static SettingsFile ForUltimaTwo() => new(TwoSettings.SettingsLocation.Resolve(TwoSettings.SettingsEnvironment.Current()));
 
     /// <summary>The settings in the file, or the defaults when it is missing, unreadable or corrupt (it is never changed by reading).</summary>
     public GameSettings Read() => ReadChecked().Settings;
