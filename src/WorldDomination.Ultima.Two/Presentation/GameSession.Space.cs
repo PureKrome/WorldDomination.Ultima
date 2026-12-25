@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Space;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -22,13 +23,14 @@ public sealed partial class GameSession
     private readonly byte[] _starX = new byte[StarField.StarCount];
     private readonly byte[] _starY = new byte[StarField.StarCount];
     private SpaceFlight? _flight;
+    private FlightSpeaker _flightSpeaker = new();
     private LandingWalk? _landing;
     private byte _crossX;
     private byte _crossY;
     private int _lastMode;
     private bool _starsShown;
 
-    private sealed record FlightPass(byte[] X, byte[] Y, byte VanishX, byte VanishY, byte Mode, FlightLoop Loop, string Text, FlightReadings Readings);
+    private sealed record FlightPass(byte[] X, byte[] Y, byte VanishX, byte VanishY, byte Mode, FlightLoop Loop, string Text, FlightReadings Readings, IReadOnlyList<FlightSpeakerEvent> Speaker);
 
     private readonly record struct FlightReadings(byte Fuel, byte X, byte Y, byte Z);
 
@@ -42,6 +44,7 @@ public sealed partial class GameSession
         }
 
         _passes.Clear();
+        _flightSpeaker = new FlightSpeaker();
         var result = RocketLaunch.Launch(world, _random, KeepPass);
         switch (result.Outcome)
         {
@@ -78,7 +81,7 @@ public sealed partial class GameSession
             y[i] = flight.Stars.Y(i);
         }
 
-        _passes.Enqueue(new FlightPass(x, y, flight.Stars.VanishX, flight.Stars.VanishY, flight.Mode, flight.Loop, flight.TakeText(), Readings(flight)));
+        _passes.Enqueue(new FlightPass(x, y, flight.Stars.VanishX, flight.Stars.VanishY, flight.Mode, flight.Loop, flight.TakeText(), Readings(flight), flight.TakeSpeakerEvents()));
     }
 
     private static FlightReadings Readings(SpaceFlight flight) => new(flight.Fuel, flight.PositionX, flight.PositionY, flight.PositionZ);
@@ -104,6 +107,7 @@ public sealed partial class GameSession
 
             // What the flight printed after its last pass, then its wait for a key.
             PrintFlightText(flight, flight.TakeText());
+            _flightSpeaker.Apply(flight.TakeSpeakerEvents(), _keys.SoundOff);
 
             if (flight.End == SpaceEnd.Landed)
             {
@@ -179,6 +183,7 @@ public sealed partial class GameSession
             _window.DrawFlightStatus(fuel, x, y, z);
         }
 
+        SoundFlightPass(pass);
         _window.Print(pass.Text);
         _lastMode = pass.Mode;
         _crossX = pass.VanishX;

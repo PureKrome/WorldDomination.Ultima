@@ -73,7 +73,7 @@ Policy (a recorded difference from the original, which freezes for the length of
 
 - Sounds play in the **background**; the game is not frozen.
 - Each sound plays to its end before the next starts.
-- The sounds of one action always play whole: they are one entry of the queue (accepted, [U2-G8](decisions.md)).
+- The sounds of one action always play whole: they are one entry of the queue (accepted, [U2-G8](decisions/u2.md)).
 - At most **2 entries wait** behind the playing one; when the queue is full the oldest waiting entry is dropped.
 - Ctrl+S already toggles `[54d]` (`KeyReader.SoundOff`), which makes every routine silent.
 
@@ -85,14 +85,14 @@ Policy (a recorded difference from the original, which freezes for the length of
 - `SpeakerSoundPlayer` renders the `SpeakerTimeline`s of one action into one queue entry and tops the device up with 10 ms chunks (40 ms ahead, silence included).
 - `MonoGameSpeakerDevice` is one running `DynamicSoundEffectInstance`. Without audio hardware the game is silent and goes on. `UltimaTwoGame` creates it at load (about 0.9 s on the test machine) and feeds it on every update.
 
-**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane and the idle loop sound too. The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) are not wired ([sound](exe/ULTIMAII-sound.md#call-sites)). Ctrl+S stops new sounds only: a sound already queued plays to its end.
-Accepted in [U2-G8](decisions.md): the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
+**Calls:** `GameSession` asks for the sounds at [the call sites of the sound notes](exe/ULTIMAII-sound.md#call-sites); the plane, the idle loop and the space flight sound too ([space flight](exe/ULTIMAII-sound.md#space-flight): each star pass is one timeline, as long as the pass). Ctrl+S stops new sounds only: a sound already queued plays to its end.
+Accepted in [U2-G8](decisions/u2.md): the sample rate, the fixed level of 8,000 of 32,767, and one queue entry per action.
 
 Rejected alternatives, for the record: NAudio with WASAPI (a new package, Windows only), Windows `Console.Beep` (Windows only, whole-millisecond blocking calls cannot play the short notes) and a generated WAV played by an OS player (a player per platform, no live mix).
 
 ## What is not done (stated, not hidden)
 
-- The four step commands, the space bar, `A`ttack, `F`ire and `T`ransact (with their direction key and, for `T`, the shop and pub questions), `E`nter, `L`aunch (the rocket, with the flight and touchdown screens, and the [plane](exe/ULTIMAII-space.md#the-plane-on-the-host)), `N`egate time, `M`agic (with its digit) and `C`ast work in the world, villages, towns and castles, with the command text window, the status panel and the texts of the monsters' turn ([exe/ULTIMAII-textwindow.md](exe/ULTIMAII-textwindow.md)). The twelve track B commands (`B`, `G`, `H`, `J`, `O`, `P`, `R`, `S`, `U`, `V`, `W`, `Y`; [exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md)) are on their keys on the maps 0-3; `Q`uit and save works on the world map of Earth on foot ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#quit-and-save-3dc7)) and the game goes on; `Z`tatus shows the status screen until a key ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#status-screen-4568)). In a tower or dungeon the arrows move and turn, space passes, every letter works and the first-person view is drawn; `D`, `I`, `K` and `X` work on the maps 0-3 too ([exe/ULTIMAII-dungeon-engine.md](exe/ULTIMAII-dungeon-engine.md#level-changes-i-and-x)). The sounds play and the flashes are drawn ([exe/ULTIMAII-combat.md](exe/ULTIMAII-combat.md#flashes), U2-G12 accepted); only the space flight's sounds are later host work (U2-G).
+- The four step commands, the space bar, `A`ttack, `F`ire and `T`ransact (with their direction key and, for `T`, the shop and pub questions), `E`nter, `L`aunch (the rocket, with the flight and touchdown screens, and the [plane](exe/ULTIMAII-space.md#the-plane-on-the-host)), `N`egate time, `M`agic (with its digit) and `C`ast work in the world, villages, towns and castles, with the command text window, the status panel and the texts of the monsters' turn ([exe/ULTIMAII-textwindow.md](exe/ULTIMAII-textwindow.md)). The twelve track B commands (`B`, `G`, `H`, `J`, `O`, `P`, `R`, `S`, `U`, `V`, `W`, `Y`; [exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md)) are on their keys on the maps 0-3; `Q`uit and save works on the world map of Earth on foot ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#quit-and-save-3dc7)) and the game goes on; `Z`tatus shows the status screen until a key ([exe/ULTIMAII-commands.md](exe/ULTIMAII-commands.md#status-screen-4568)). In a tower or dungeon the arrows move and turn, space passes, every letter works and the first-person view is drawn; `D`, `I`, `K` and `X` work on the maps 0-3 too ([exe/ULTIMAII-dungeon-engine.md](exe/ULTIMAII-dungeon-engine.md#level-changes-i-and-x)). The sounds play, space flight included, and the flashes are drawn ([exe/ULTIMAII-combat.md](exe/ULTIMAII-combat.md#flashes), U2-G12 accepted).
 - Row 24 stays empty unless the time period is switched on (U2-H2), which draws its line there. The death text ` IS DEAD!` is printed as the original does (`0c82`-`0c8c`): from column 0, row 23, three CRs scroll the text window, then the name and the text on row 23, then a CR scrolls once more, so it ends on row 22 (D20).
 
 ## Checked by tests (asset-free) and checked by eye
@@ -114,7 +114,7 @@ dotnet run --project src/WorldDomination.Ultima.Two/Application -- --game-dir "C
 
 Without `--game-dir` the game folder in `settings.json`, then the Steam default, is used. Saves go to `%LOCALAPPDATA%\WorldDomination.Ultima\Two\Saves` unless `--save-dir` says otherwise.
 Keys: Esc skips the intro; D, P, C at the title; arrows move; F1 settings; Ctrl+S sound flag; Ctrl+Left/Right game speed.
-The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`. The row's Options button opens the fix switches and optional extras (saved at once to the port's `settings.json`, read at the game's next start; no window size or volume, the port has none) and "Edit character..." ([U2-L1](decisions.md), [formats.md](formats.md#editable-fields-ultima-ii-port-only)).
+The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`. The row's Options button opens the fix switches and optional extras (saved at once to the port's `settings.json`, read at the game's next start; no window size or volume, the port has none) and "Edit character..." ([U2-L1](decisions/u2.md), [formats.md](formats.md#editable-fields-ultima-ii-port-only)).
 
 **Unverified:** the Linux and macOS save and settings paths follow .NET and the settings rule but have not been run on those systems.
 

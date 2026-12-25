@@ -2,6 +2,7 @@ using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Sound;
+using WorldDomination.Ultima.Two.Domain.Space;
 using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -118,6 +119,13 @@ public sealed partial class GameSession
         {
             Sound(SpeakerSound.Beep);
         }
+    }
+
+    // 6c4c, 726b, 7276, 7289: the flight sets the speaker between two stars and does not wait, so the pass is one timeline as long as the pass (CommandTiming.StarPassMicroseconds).
+    private void SoundFlightPass(FlightPass pass)
+    {
+        long total = CommandTiming.StarPassTotalInstructions(_speed, pass.Loop, pass.Mode);
+        Sound(_flightSpeaker.Pass(pass.Speaker, StarField.StarCount, CommandTiming.StarPassInstructions / StarField.StarCount, total, _keys.SoundOff));
     }
 
     private void SoundTrap()

@@ -554,7 +554,7 @@ address,size,name,status,port,note
 1000:6b14,16,blk_6b14,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6b24,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:6b2d,16,blk_6b2d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
-1000:6b3d,365,star_step,ported,StarField.Step,"One pass over the 64 stars (6b3e-6c8b, 6b3d is a nop before it). Pixel plots (4b76, 4baa), the end-of-pass delay and the tones are the host's; the blip draw of the game RNG is in SpaceFlight.Blip."
+1000:6b3d,365,star_step,ported,StarField.Step,"One pass over the 64 stars (6b3e-6c8b, 6b3d is a nop before it). Pixel plots (4b76, 4baa) and the end-of-pass delay are the host's; the tone calls (6c4c, 6c59) are recorded as SpaceFlight speaker events; the blip draw of the game RNG is in SpaceFlight.Blip."
 1000:6cc4,122,erase_reticle,ported,GameSession.DrawCross,"Erases the cross at the vanishing point (4baa pixels) when a command key is taken."
 1000:6d3e,29,init_stars,ported,StarField.Initialize,"64 stars from the star generator, x then y&0x7f, star 63 first."
 1000:6d5b,13,star_rng_reset,ported,StarField.ResetGenerator,"Seeds the star generator with 0x3b, 0x67."
@@ -592,9 +592,9 @@ address,size,name,status,port,note
 1000:71c7,3,blk_71c7,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:720b,13,set_file_letter,ported,MapFileNames.ForLoad,The file letter X or G (MapFileFamily).
 1000:7222,32,land_on_planet,ported,SpaceFlight.RequestLanding (private),"Planet landing: letter G, [4a]=0, [49]=[6d] (MapFileNames.ForLoad) and the speaker flag (7289). The two (INSERT PLAYER DISK) texts at 71d1 and 7209 are jumped over and never printed."
-1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw) and silence; only the draw and the counters are kept, the tone is the host's."
-1000:7276,19,speaker_on_if_off,partial,SpaceFlight.SpeakerOff,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
-1000:7289,19,speaker_off_if_on,partial,SpaceFlight.Finish,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
+1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw; start 7276 and set-divisor 726b) and silence (stop 7289), recorded as FlightSpeakerEvent and played through FlightSpeaker."
+1000:7276,19,speaker_on_if_off,ported,SpaceFlight.SwitchSpeakerOn (private),"Flag cs:6998 kept; the start is recorded as FlightSpeakerEvent and played through FlightSpeaker (GameSession.SoundFlightPass)."
+1000:7289,19,speaker_off_if_on,ported,SpaceFlight.SwitchSpeakerOff (private),"Flag cs:6998 kept; the stop is recorded as FlightSpeakerEvent (also at the end of the flight: 6a74, 7203, 723e) and played through FlightSpeaker."
 1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). The tones (5ed7 per pass, 5fa6 at 7335 and 734c) play (GameSession.Sound). Open: the real pass time; the killed Minax's disc is removed by the ending's redraw (unverified)."
 1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).

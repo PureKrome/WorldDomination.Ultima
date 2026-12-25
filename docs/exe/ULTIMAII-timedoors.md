@@ -15,7 +15,7 @@ The manual's *time doors* are the tile the code calls the era gate: ported in [U
 
 Prints `NEGATE TIME`. Without a STRANGE COIN (`[e3]`, BCD item 13) it prints ` HOW?` and `YOU'RE NOT EINSTEIN`. With one it uses one coin up (SBB + DAS), prints `YOU RUB A COIN...` and sets `[26a]` to 20 (`0x14`). `[26a]` is counted down once per turn with the other three timers (`0c54-0c5b`, `OverworldState.EndTurn`), is 0 at the start (`081a`) and is read once: the monster-move test `2199` (`219c-21a3`) jumps to the "no move" exit while it is non-zero. So **monsters stand still for 20 turns**. The monster-move code is the combat milestone's; the port exposes `OverworldState.NegateTimeTimer` for it.
 
-## Host work for later (not started; U2-G)
+## Host work for later (built in U2-G)
 
 `GameSession` runs `N` and the `ANOS:` sign texts of `E`nter in the command text window ([textwindow notes](ULTIMAII-textwindow.md#e-n-and-t)). Stepping through a gate prints no text. The gate ticks and steps in the domain (`EraGate`, `OverworldState.EndTurn`).
 

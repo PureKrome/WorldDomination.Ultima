@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the PC-speaker routines (U2-G sound)
 
-Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **the host renders and plays it** (PCM through MonoGame, in the background, decided U2-G2, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)); **`GameSession` plays them at the [call sites](#call-sites)**, except the plane, the idle loop and space flight.
+Status: **the speaker model is ported** (`Two.Domain/Sound`, tested asset-free); **the host renders and plays it** (PCM through MonoGame, in the background, decided U2-G2, see [u2-host.md](../u2-host.md#speaker-sink-accepted-u2-g2)); **`GameSession` plays them at the [call sites](#call-sites)**, including the plane, the idle loop and [space flight](#space-flight).
 Evidence: the code bytes of `5c95-5fe0` of the installed `ULTIMAII.EXE`, disassembled read-only (the file was only read; nothing was written to the game folder), checked
 against the earlier notes in [ULTIMAII-boot.md](ULTIMAII-boot.md#sound-path) and [ULTIMAII-data.md](ULTIMAII-data.md). No Ghidra export of this EXE was used. Addresses are `1000:xxxx`.
 
@@ -54,7 +54,7 @@ The first divisor is programmed by `speaker_start` at the **start** value and th
 
 Other callers: `5c95` from `0a30` (the end of a refused command), `12ca`, `13cf`, `13f9`, `142e`; `5ec7` from `08e3`, `2557`, `2575`, `2590`, `3a5f`; `5e83` from `317f`, `31aa`, `31dc`, `323e`.
 (`5fa6` matches the caller list of the boot notes exactly. A few callers are in dungeon code that is not ported yet.) Space flight drives the speaker itself: `7276` and `7289` switch the gate
-(`cs:[6998]`), `6c4c` and `726b` call `5cd2` with a count of 1 (`SpaceFlight`); that path is not part of this model.
+(`cs:[6998]`), `6c4c` and `726b` call `5cd2` with a count of 1 (`SpaceFlight`); that path is [its own model](#space-flight), not the routines above.
 
 ## Call sites
 
@@ -87,10 +87,19 @@ and similar words name the branch the call is in, read from the bytes around it.
 | `3a5f` | `5ec7` | the plane's flight loop, once a round (one cell flown), each its own action ([the plane on the host](ULTIMAII-space.md#the-plane-on-the-host)) |
 | `72df` | `5ed7` | the ending, once per stamping pass (64) |
 | `7335`, `734c` | `5fa6` | the ending: after `YOU FEEL A STRANGE FORCE!`; after `MAPX30` is loaded |
+| `6c4c` | `5cd2` (count 1) | the star pass of the first two modes (0 and 1): after every star the sweep divisor `cs:[6990]` changes by the step and is programmed ([space flight](#space-flight)) |
+| `6c59` (to `7242`, `7258-726e`) | `7276`, `5cd2` (count 1) | the star pass of the other modes: when the blip counter reaches 0 and the speaker is off, one `random_byte` draw gives the divisor `((draw & 0x1f) + 1) << 8`; `7276` starts the speaker (`5cb2`) with it and `726b` programs it (`cs:[6994]` = `0x18`) |
+| `724b` (to `7289`, `7292`) | `5ce4` | the same, when the speaker is on: stop it (`cs:[6994]` = `0xe0`) |
+| `6e30` | `7276` | the start of each hyperwarp-in, before the first pass of mode 0, with divisor `0x2200` (`BX` is still the sweep start); only when the speaker is off |
+| `6a74`, `7203`, `723e` | `7289` | the end of the flight: the explosion, the sun, a landing on Earth, a landing elsewhere; only when the speaker is on |
 
-The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly and have no timeline; wiring them needs its own model first.
+### Space flight
 
-**Not wired:** the space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and the gate directly, have no timeline and need a model of their own.
+The flight drives the speaker itself (`6c4c`, `726b`, `7276`, `7289`) and never waits for a tone: `5cd2` with a count of 1 is 5 instructions of length loop at the start speed (plus the call), so the divisor changes after each star and the tone lasts until the next change. `[6998]` is the flag (0xff off, 0 on): `7276` calls `5cb2` (the divisor in `BX`, the gate on when `[54d]` is 0) only when it is off, `7289` calls `5ce4` only when it is on. `[54d]` is tested only inside `5cb2`, so Ctrl+S changes nothing for a tone already running and a flight begun with the sound off stays silent for good.
+
+Port: `SpaceFlight` records each call as a `FlightSpeakerEvent` (action, divisor, number of stars of the pass moved so far; `TakeSpeakerEvents`). `FlightSpeaker` (`Two.Domain/Sound`) keeps the gate and divisor between passes and turns the calls of one pass into one `SpeakerTimeline` as long as the pass (`CommandTiming.StarPassTotalInstructions`, the accepted U2-G5 estimate of 125 instructions a star plus the pass's wait): call `k` happens `k` x 125 instructions into the pass and the wait runs under the last state. `GameSession.SoundFlightPass` plays that timeline when `Show` draws the pass, so the tone keeps in step with the stars. A pass with no sound is kept as a silent note once the flight has sounded, so the rhythm of the blips (0x18 stars on, 0xe0 off) holds. Timing is therefore as accurate as the pass estimate, no more; the 1/60 s frame rule does not apply (a pass is at least 16 ms).
+
+**Remaining difference:** the landing runs one more star pass before it stops the speaker (`71e8` and `7222` call `6b3d` and `delay_loop(0x14)`); the port's `RequestLanding` does not run it (an existing difference in the flight, not in the sound), so the tone ends with the last shown pass and the extra pass's blip draw and its tone are missing. Nothing else in the flight touches the speaker (`5cb2`, `5cd2`, `5ce4` are called only at the addresses listed).
 
 ### The walking sound
 
@@ -98,11 +107,11 @@ The space-flight tones (`6c4c`, `726b`, `7276`, `7289`) drive the divisor and th
 
 ### One action, one entry
 
-The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions.md), accepted), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
+The original plays every sound because it waits; the host's queue drops the oldest waiting entry when it is full (U2-G2). Everything one action asked for is one `Play` call, one entry and never cut ([U2-G8](../decisions/u2.md), accepted), so the trap passes its five timelines together and a turn's monster attacks and hits go with the command that caused them. Except for the walking waits and the ending's waits, the time between two sounds of an action is not in the timelines.
 
 ### The ending
 
-`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (accepted, [U2-G10](../decisions.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
+`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (accepted, [U2-G10](../decisions/u2.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
 
 ## The model (`Two.Domain/Sound`)
 
@@ -132,7 +141,7 @@ the port's pass time (accepted decision U2-G1) does not include it yet.
 ## Not modelled, and why
 
 - **`5f0d`, `5ced`.** No `CALL`, `JMP` or stored word pointer to `5f0d` (or `5e56`) exists in the code segment, and `5ced` is only called from inside `5f0d`. `5f0d` takes `BX` and `CX`, multiplies and divides by `[74]` and `[554]` (two `DIV`s that fault when the quotient does not fit), and either sounds a bit-banged tone sweep (speed below `0x1800`) or only delays through `0711`. A hang or fault is always fixed by decision U2-01 and the routine cannot be reached, so it is left out (ledger `unused`). `5e56` is modelled because it is small and in the speaker range.
-- **Space-flight gate and blips** (`7242-7290`, `6c4c`): in `SpaceFlight` as flags and divisors.
+- **Space-flight gate and blips** (`7242-7290`, `6c4c`): modelled as `FlightSpeaker`, [above](#space-flight).
 - **Table-less sequences.** `Sequence` refuses an index above 2: the original would read other bytes of the code segment as pointers (decision U2-01, out-of-range reads that expose EXE bytes are refused).
 
 ## Unverified

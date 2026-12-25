@@ -95,7 +95,10 @@ public static class CommandTiming
     }
 
     /// <summary>One star pass in pass mode <paramref name="mode"/> and the <c>delay_loop</c> its loop runs after it.</summary>
-    public static double StarPassMicroseconds(GameSpeed speed, FlightLoop loop, int mode)
+    public static double StarPassMicroseconds(GameSpeed speed, FlightLoop loop, int mode) => StarPassTotalInstructions(speed, loop, mode) * BootTiming.InstructionMicroseconds;
+
+    /// <summary>The instructions of <see cref="StarPassMicroseconds"/>: the stars, the end-of-pass wait of the mode and the loop's <c>delay_loop</c>.</summary>
+    public static long StarPassTotalInstructions(GameSpeed speed, FlightLoop loop, int mode)
     {
         ArgumentNullException.ThrowIfNull(speed);
         int offset = loop switch
@@ -106,7 +109,7 @@ public static class CommandTiming
             _ => FlightWaitDelayOffset
         };
         long wait = BootTiming.DelayLoopInstructionsPerCount * (long)speed.DelayRounds(offset);
-        return (StarPassInstructions + (StarPassInstructionsPerMode * (long)mode) + wait) * BootTiming.InstructionMicroseconds;
+        return StarPassInstructions + (StarPassInstructionsPerMode * (long)mode) + wait;
     }
 
     /// <summary>One step of the touchdown walk (<c>3994-39bd</c>): the map draw and the <c>delay_loop</c> at byte offset 0x1c.</summary>

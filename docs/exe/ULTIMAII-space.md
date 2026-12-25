@@ -111,7 +111,7 @@ Outside the flight, the main loop also plays `5ec7` on each of the 64 animation 
 - `SpaceFlight` runs each phase to its end and reports the passes through a callback (`Frames`, mode), so a host can draw and wait in step; without a callback the flight is instant.
 - **Explosion and sun**: the original waits in `6a77` / `6a74` for ever. The port ends the flight (`SpaceEnd.Exploded`, `SpaceEnd.HitTheSun`) and does not touch the record: the file holds what the launch saved. The host returns to the title (accepted decision U2-F2, [decisions](../decisions/u2.md)). It is a hang, so it is always fixed ([bugs](../bugs_and_differences.md)).
 - A `[6d]` above 9 at the start would index the three tables past their ends and fly from EXE bytes; the port refuses it (it cannot occur: a flight returns only through a landing, which stores 0-9).
-- Sound is U2-G: the port keeps the speaker flag and counters (they decide when the game random generator is drawn) and exposes `LastBlipDivisor` and `SweepDivisor`.
+- Sound (U2-G): the port keeps the speaker flag and counters (they decide when the game random generator is drawn), exposes `LastBlipDivisor` and `SweepDivisor`, and records each speaker call (`TakeSpeakerEvents`, [sound notes](ULTIMAII-sound.md#space-flight)).
 
 ## Host
 
@@ -128,7 +128,7 @@ Outside the flight, the main loop also plays `5ec7` on each of the 64 animation 
 
 Waits, estimates at `cycles=500` (accepted, U2-G5 in [decisions](../decisions.md)) like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, plus the `delay_loop` of its loop, by table byte offset: `0x16` after the passes of modes 0 and 1 (`6e36`, `6e5c`), `0x18` after modes 2 to `0x7e` (`6e76`), `0x1a` in both hyperwarp loops (`6f51`, `6f6d`) and `0x14` before each key poll (`6a89`, `6f82`). These are 0 rounds at the start speed and grow after Ctrl+Left; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
 
-**Not done:** the speaker (the tones and blips; U2-G2).
+**Sound:** the tones and blips are played by `GameSession` ([sound notes](ULTIMAII-sound.md#space-flight)); the extra pass before a landing (`71e8`, `7222`) is still not run.
 
 ## Unverified
 

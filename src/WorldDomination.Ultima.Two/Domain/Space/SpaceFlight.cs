@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Talk;
 
 namespace WorldDomination.Ultima.Two.Domain.Space;
@@ -33,6 +34,8 @@ public sealed class SpaceFlight
     private const byte HomeEra = 4;
 
     private readonly System.Text.StringBuilder _text = new();
+    private readonly List<FlightSpeakerEvent> _speakerEvents = [];
+    private int _star;
     private readonly OverworldState _state;
     private readonly IRandomByte _random;
     private readonly Action<SpaceFlight>? _onFrame;
@@ -212,9 +215,22 @@ public sealed class SpaceFlight
 
     private void Append(char text) => _text.Append(text);
 
+    /// <summary>
+    /// The speaker calls made since the last call, in order, each with the number of stars of its pass already moved (<c>6c4c</c>, <c>726b</c>, <c>7276</c>, <c>7289</c>). The host takes them
+    /// in the frame callback; what is left after the last pass (the stop at the end) is taken when the passes are shown.
+    /// </summary>
+    public IReadOnlyList<FlightSpeakerEvent> TakeSpeakerEvents()
+    {
+        FlightSpeakerEvent[] events = [.. _speakerEvents];
+        _speakerEvents.Clear();
+        return events;
+    }
+
     private void Frame()
     {
+        _star = 0;
         Stars.Step(AfterStar);
+        _star = 0;
         Frames++;
         _onFrame?.Invoke(this);
     }
@@ -222,9 +238,11 @@ public sealed class SpaceFlight
     // 6c33-6c59: the first two modes sweep the tone, the rest count down to the next blip.
     private void AfterStar()
     {
+        _star++;
         if (_mode < FirstFastMode)
         {
             _sweep = (ushort)(_sweep + _sweepStep);
+            Speaker(FlightSpeakerAction.SetDivisor, _sweep); // 6c4c: speaker_set_divisor, count 1.
         }
         else if (--_blipCounter == 0)
         {
@@ -239,17 +257,38 @@ public sealed class SpaceFlight
         {
             byte draw = _random.Next();
             LastBlipDivisor = (((draw & BlipPitchMask) << 8) + BlipBaseDivisor);
-            SpeakerOff = false;
+            SwitchSpeakerOn((ushort)LastBlipDivisor);
+            Speaker(FlightSpeakerAction.SetDivisor, (ushort)LastBlipDivisor); // 726b: speaker_set_divisor, count 1.
             _blipCounter = BlipCountdown;
         }
         else
         {
-            SpeakerOff = true;
+            SwitchSpeakerOff();
             _blipCounter = QuietCountdown;
         }
     }
 
-    private void SwitchSpeakerOn() => SpeakerOff = false; // 7276, when it was off.
+    // 7276, when it was off: speaker_start with the divisor in BX.
+    private void SwitchSpeakerOn(ushort divisor)
+    {
+        if (SpeakerOff)
+        {
+            SpeakerOff = false;
+            Speaker(FlightSpeakerAction.Start, divisor);
+        }
+    }
+
+    // 7289, when it was on: speaker_stop.
+    private void SwitchSpeakerOff()
+    {
+        if (!SpeakerOff)
+        {
+            SpeakerOff = true;
+            Speaker(FlightSpeakerAction.Stop, 0);
+        }
+    }
+
+    private void Speaker(FlightSpeakerAction action, ushort divisor) => _speakerEvents.Add(new FlightSpeakerEvent(action, divisor, _star));
 
     private void Centre()
     {
@@ -324,7 +363,7 @@ public sealed class SpaceFlight
         Stars.ResetGenerator();
         _sweep = SweepStart;
         _sweepStep = ushort.MaxValue;
-        SwitchSpeakerOn();
+        SwitchSpeakerOn(SweepStart); // 6e30: BX is still 0x2200.
         for (int i = 0; i < EngageFirstFrames; i++)
         {
             Frame();
@@ -421,6 +460,6 @@ public sealed class SpaceFlight
     {
         End = end;
         Prompt = SpacePrompt.None;
-        SpeakerOff = true; // 7289
+        SwitchSpeakerOff(); // 7289 (7203, 723e, 6a74)
     }
 }
