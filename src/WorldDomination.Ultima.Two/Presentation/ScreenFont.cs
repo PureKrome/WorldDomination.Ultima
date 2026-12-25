@@ -22,6 +22,12 @@ public static class ScreenFont
         }
 
         top = 0;
+        var symbol = TimePeriodSymbols.Mask(code);
+        if (!symbol.IsEmpty)
+        {
+            return symbol;
+        }
+
         return code is >= 0x20 and <= 0x7e ? ConsolasGlyphSource.Mask((char)code, out top) : [];
     }
 }

@@ -3,4 +3,7 @@
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Two.Domain.csproj" />
     <InternalsVisibleTo Include="WorldDomination.Ultima.Two.PresentationTests" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="TimePeriodSymbols.txt" LogicalName="WorldDomination.Ultima.Two.Presentation.TimePeriodSymbols.txt" />
+  </ItemGroup>
 </Project>

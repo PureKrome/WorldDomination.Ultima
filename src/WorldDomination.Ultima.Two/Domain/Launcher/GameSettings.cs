@@ -61,6 +61,10 @@ public sealed record GameSettings
     [JsonPropertyName("scrollHelmMap")]
     public bool? ScrollHelmMap { get; init; }
 
+    /// <summary>The optional extra that shows the time period on row 24; off when absent.</summary>
+    [JsonPropertyName("showTimePeriod")]
+    public bool? ShowTimePeriod { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {

@@ -291,11 +291,12 @@ public sealed partial class GameSessionTests
     [Fact]
     public void ToggleSettings_TheScrollExtraTurnedOn_AppliesAtOnceAndIsSaved()
     {
-        // Arrange: the extra is the last row, one Up from the first.
+        // Arrange: the extra is the second to last row, two Ups from the first.
         var session = ViewingHelmMap();
 
         // Act.
         session.ToggleSettings();
+        session.Press(BiosKeys.Up);
         session.Press(BiosKeys.Up);
         session.Press(BiosKeys.Enter);
         session.Press(BiosKeys.Escape);

@@ -87,7 +87,9 @@ public sealed class SidecarPlayerFile(IPlayerFile player, string saveDirectory, 
         }
     }
 
-    private void SaveSidecar(PlayerRecord record)
+    /// <summary>Writes the sidecar now (a feature changed it between two <c>PLAYER</c> saves); a failure or an unreadable file is left in <see cref="SidecarProblem"/> and does not throw.</summary>
+    /// <param name="record">The character the sidecar is for.</param>
+    public void SaveSidecar(PlayerRecord record)
     {
         SidecarProblem = null;
         var sidecar = GetSidecar(record);
@@ -100,6 +102,7 @@ public sealed class SidecarPlayerFile(IPlayerFile player, string saveDirectory, 
         try
         {
             string path = _resolver.Find(saveDirectory, SaveLocation.SidecarFileName) ?? Path.Combine(saveDirectory, SaveLocation.SidecarFileName);
+            Directory.CreateDirectory(saveDirectory);
             SaveFile.Replace(path, sidecar.ToUtf8());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmbiguousGameFileException)

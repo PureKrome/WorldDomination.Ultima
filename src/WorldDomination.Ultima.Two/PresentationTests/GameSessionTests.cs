@@ -26,6 +26,7 @@ public sealed partial class GameSessionTests
     private OriginalBugs _bugs = OriginalBugs.Faithful;
     private GameEnhancements _extras = GameEnhancements.None;
     private string? _saveProblem;
+    private SidecarPlayerFile? _sidecarFile;
 
     [Fact]
     public void Constructor_ShowsTheFirstIntroPage()
@@ -645,7 +646,7 @@ public sealed partial class GameSessionTests
         Array.Fill(tiles, (byte)0x55, 0, TileSet.RowBytes);
 
         return new GameSession(
-            _file,
+            _sidecarFile ?? (IPlayerFile)_file,
             _store,
             _ => null,
             TileSet.FromPixels(tiles),

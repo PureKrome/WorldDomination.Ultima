@@ -53,7 +53,7 @@ public sealed class GameSettingsService
     public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true, FixShopCounterWrap = _settings.FixShopCounterWrap == true, FixClericSisterTitle = _settings.FixClericSisterTitle == true, FixPubBuyGossipRoll = _settings.FixPubBuyGossipRoll == true, FixDungeonDamageSum = _settings.FixDungeonDamageSum == true, FixDungeonSpawnOnPlayer = _settings.FixDungeonSpawnOnPlayer == true, FixDungeonFrozenTimers = _settings.FixDungeonFrozenTimers == true, FixDungeonLadderSpell = _settings.FixDungeonLadderSpell == true, FixDungeonOfferLevel = _settings.FixDungeonOfferLevel == true };
 
     /// <summary>The optional extras from the file: each is off unless switched on.</summary>
-    public GameEnhancements Enhancements => new() { ScrollHelmMap = _settings.ScrollHelmMap == true };
+    public GameEnhancements Enhancements => new() { ScrollHelmMap = _settings.ScrollHelmMap == true, ShowTimePeriod = _settings.ShowTimePeriod == true };
 
     /// <summary>
     /// Saves the fix switches next to the other settings. An existing file that could not be read is never replaced (its text would be lost); any other
@@ -71,7 +71,7 @@ public sealed class GameSettingsService
     public string? TrySaveEnhancements(ISettingsWriter writer, string? path, GameEnhancements enhancements)
     {
         ArgumentNullException.ThrowIfNull(enhancements);
-        return TrySave(writer, path, _settings with { ScrollHelmMap = enhancements.ScrollHelmMap });
+        return TrySave(writer, path, _settings with { ScrollHelmMap = enhancements.ScrollHelmMap, ShowTimePeriod = enhancements.ShowTimePeriod });
     }
 
     private string? TrySave(ISettingsWriter writer, string? path, GameSettings changed)

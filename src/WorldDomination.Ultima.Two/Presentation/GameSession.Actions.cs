@@ -27,6 +27,7 @@ public sealed partial class GameSession
                 return;
             case EnterOutcome.ReadSign:
                 _window.Print("-THE SIGN READS:\n" + SignTexts[result.SignEra]);
+                RememberPeriod(world);
                 break;
             case EnterOutcome.Entered:
                 _window.Print(result.Entered switch

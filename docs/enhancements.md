@@ -46,7 +46,7 @@ These apply to every enhancement below.
 | 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
 | 10 | [Ultima II EGA](#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
 | 11 | [Ultima II scrolling helm map](#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
-| 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Planned (U2-H2) |
+| 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Built (U2-H2) |
 | 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Planned (U2-H3) |
 | 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Planned (U2-H4) |
 
@@ -558,7 +558,7 @@ Built (owner, 2026-12-24, [U2-G4](decisions/u2.md)): the `scrollHelmMap` option,
 
 ## 12. Ultima II time period indicator
 
-Planned (owner, 2026-12-25, [U2-H2](decisions/u2.md)). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions/u2.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte.
+Built (owner, 2026-12-25, [U2-H2](decisions/u2.md), #267). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions/u2.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte. The five flags are recorded while the switch is off too; the symbols are in `Presentation/TimePeriodSymbols.txt`.
 
 ## 13. Ultima II world and dungeon maps
 

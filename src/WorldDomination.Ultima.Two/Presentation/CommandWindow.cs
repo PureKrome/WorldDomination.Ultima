@@ -23,6 +23,7 @@ public sealed class CommandWindow(TextScreen screen)
     private const int FoodRow = 0x15;
     private const int ExperienceRow = 0x16;
     private const int GoldRow = 0x17;
+    private const int PeriodRow = 0x18;
 
     // PLAYER offsets (docs/exe/ULTIMAII-state.md): [51]-[52] hit points, [53]-[55] food, [56]-[57] experience, [58]-[59] gold.
     private const int HitPointsOffset = 0x1b;
@@ -78,6 +79,40 @@ public sealed class CommandWindow(TextScreen screen)
         DrawReading(GoldRow, "  ZABO=", z);
         _screen.Width = FlightWidth;
         _screen.SetCursor(0, PromptRow);
+    }
+
+    /// <summary>
+    /// The optional time period line (U2-H2, #267): row 24, the row under <c>GOLD=</c>, from the status column. Pass null to leave the row as the original has it, empty. The line is at most
+    /// ten characters and ends at column 39, so it never wraps, and row 24 is past the scroll window; the cursor, colour and width are put back as they were. Cells that already hold the text are
+    /// not written again.
+    /// </summary>
+    public void ShowPeriodRow(string? text)
+    {
+        int length = text?.Length ?? 0;
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, TextScreen.Columns - StatusColumn);
+        bool same = true;
+        for (int i = 0; i < TextScreen.Columns - StatusColumn; i++)
+        {
+            byte expected = i < length ? (byte)text![i] : (byte)0;
+            byte actual = _screen.CharacterAt(StatusColumn + i, PeriodRow);
+            same &= (actual == (byte)' ' ? (byte)0 : actual) == (expected == (byte)' ' ? (byte)0 : expected);
+        }
+
+        if (same)
+        {
+            return;
+        }
+
+        var (column, row, width, attribute) = (_screen.Column, _screen.Row, _screen.Width, _screen.Attribute);
+        _screen.Width = TextScreen.Columns;
+        _screen.Attribute = TextScreen.WhiteAttribute;
+        _screen.SetCursor(StatusColumn, PeriodRow);
+        for (int i = 0; i < TextScreen.Columns - StatusColumn; i++)
+        {
+            _screen.PutChar(i < length ? (byte)text![i] : (byte)' ');
+        }
+
+        (_screen.Column, _screen.Row, _screen.Width, _screen.Attribute) = (column, row, width, attribute);
     }
 
     private void DrawReading(int row, string label, byte value)

@@ -55,6 +55,7 @@ public sealed class SettingsScreenTests
             return null;
         });
         screen.Press(BiosKeys.Up);
+        screen.Press(BiosKeys.Up);
 
         // Act.
         screen.Press(BiosKeys.Enter);
@@ -232,6 +233,32 @@ public sealed class SettingsScreenTests
         SettingsScreen.PageCapacity.ShouldBe(5);
     }
 
+    [Fact]
+    public void Screen_RealRows_PageThroughToTheTimePeriodExtraWithinTheScreen()
+    {
+        // Arrange: ten fix switches and two extras are three pages of five (the last holds both extras).
+        var saved = new List<GameEnhancements>();
+        var screen = OpenWithExtras(extras =>
+        {
+            saved.Add(extras);
+            return null;
+        });
+
+        // Act: Page Down twice, then flip the second extra (the last row).
+        screen.Press(BiosKeys.PageDown);
+        screen.Press(BiosKeys.PageDown);
+        screen.Press(BiosKeys.Down);
+        screen.Press(BiosKeys.Enter);
+        var rows = Rows(screen);
+
+        // Assert.
+        screen.PageCount.ShouldBe(3);
+        rows.ShouldContain(row => row.Contains("PAGE 3/3", StringComparison.Ordinal));
+        rows.ShouldContain(row => row.Contains("> [X] EXTRA: SHOW TIME PERIOD", StringComparison.Ordinal));
+        rows.ShouldContain(row => row.Contains("ROW 24 SHOWS THE TIME PERIOD", StringComparison.Ordinal));
+        rows.ShouldAllBe(row => row.Length == 40);
+        saved.ShouldBe([new GameEnhancements { ShowTimePeriod = true }]);
+    }
     [Fact]
     public void Screen_WithOnePage_ShowsNoPageIndicator()
     {
