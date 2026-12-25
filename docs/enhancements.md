@@ -47,8 +47,8 @@ These apply to every enhancement below.
 | 10 | [Ultima II EGA](#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
 | 11 | [Ultima II scrolling helm map](#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
 | 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Built (U2-H2) |
-| 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Planned (U2-H3) |
-| 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Planned (U2-H4) |
+| 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Built (U2-H3) |
+| 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Built (U2-H4) |
 
 ---
 
@@ -562,11 +562,11 @@ Built (owner, 2026-12-25, [U2-H2](decisions/u2.md), #267). Switch `showTimePerio
 
 ## 13. Ultima II world and dungeon maps
 
-Planned (owner, 2026-12-25, [U2-H3](decisions/u2.md)). Switch `showMaps`, off by default. F2 shows the world map of the current era, **explored cells only**; using a helm (`V`) reveals the whole map and that is remembered. F3 shows the tower or dungeon level seen so far, and Page Up and Page Down change the level. Memory is kept in `PLAYER.json` and recorded while the switch is off. Mildly changes play: a player can see what they have already seen.
+Built (owner, 2026-12-25, [U2-H3](decisions/u2.md), #268). Switch `showMaps`, off by default. F2 shows the world map of the current era, **explored cells only** (a cell counts once it has been in the map view); using a helm (`V`) on the world map reveals the whole map of that era and that is remembered. F3 shows the tower or dungeon level seen so far (the cells that were lit and in sight), and Page Up and Page Down change the level; any other key closes it. Both have a legend (the world map in its side margins and, with `L`, a key page of the terrain patterns; the level under the grid). Both are read only and take no turn. Memory is kept in `PLAYER.json` and recorded while the switch is off. Mildly changes play: a player can see what they have already seen.
 
 ## 14. Ultima II conversation log
 
-Planned (owner, 2026-12-25, [U2-H4](decisions/u2.md)). Switch `conversationLog`, off by default. F4 opens a scrolling overlay of what the people of the game have said: one entry per person and text, ordered by person then text, with no period or place. Kept in `PLAYER.json` and recorded while the switch is off.
+Built (owner, 2026-12-25, [U2-H4](decisions/u2.md), #269). Switch `conversationLog`, off by default. F4 opens a scrolling overlay of what the people of the game have said: one entry per person and text, ordered by person then text, with no period or place, each on one line as `GUARD: PAY YOUR TAXES!` (the lead line such as "A guard says:" is left out; the screen font is capitals only). The same person saying new text is a new row, so the hit-point priest saying the same thing with a different raise number is two rows. The up and down arrows scroll, any other key closes it, and the game is paused while it is open. The person is the game's role (GUARD, JESTER, MERCHANT, FIGHTER, CLERIC, WIZARD, THIEF, HIT-POINT PRIEST) or `PERSON n` for a person of the map's talk file; pubs, shops and clue sellers are menus and are not listed. What was said is kept in `PLAYER.json` and recorded while the switch is off. Changes no rule: it only reads the text `T`alk printed.
 
 ---
 

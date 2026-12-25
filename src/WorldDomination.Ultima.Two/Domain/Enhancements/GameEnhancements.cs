@@ -19,4 +19,16 @@ public sealed record GameEnhancements
     /// empty as in the original. Which periods are known is remembered either way.
     /// </summary>
     public bool ShowTimePeriod { get; init; }
+
+    /// <summary>
+    /// When true, F2 shows the explored cells of the world map and F3 the cells seen on the current tower or dungeon level, Page Up and Page Down changing the level (U2-H3, #268); when false
+    /// the keys do nothing, as in the original. What was seen is remembered either way.
+    /// </summary>
+    public bool ShowMaps { get; init; }
+
+    /// <summary>
+    /// When true, F4 opens the conversation log, the text of the people the player talked to, scrolled with the up and down arrows (U2-H4, #269); when false the key does nothing, as in
+    /// the original. What was said is remembered either way.
+    /// </summary>
+    public bool ConversationLog { get; init; }
 }

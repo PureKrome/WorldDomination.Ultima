@@ -47,13 +47,15 @@ public sealed class SettingsScreenTests
     [Fact]
     public void Press_EnterOnAnExtra_FlipsItAloneAndShowsIt()
     {
-        // Arrange: the extras follow the fix switches.
+        // Arrange: the extras follow the fix switches (the scroll extra is four Ups from the first row).
         var saved = new List<GameEnhancements>();
         var screen = OpenWithExtras(extras =>
         {
             saved.Add(extras);
             return null;
         });
+        screen.Press(BiosKeys.Up);
+        screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
 
@@ -66,6 +68,21 @@ public sealed class SettingsScreenTests
         saved.ShouldBe([new GameEnhancements { ScrollHelmMap = true }]);
         Rows(screen).ShouldContain(row => row.Contains("> [X] EXTRA: SCROLL HELM MAP", StringComparison.Ordinal));
         Rows(screen).ShouldContain(row => row.Contains("UP AND DOWN SCROLL THE V)IEW MAP", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Press_EnterOnTheLastRow_FlipsTheConversationLog()
+    {
+        // Arrange: Up from the first row wraps to the last, the conversation log.
+        var screen = OpenWithExtras(_ => null);
+        screen.Press(BiosKeys.Up);
+
+        // Act.
+        screen.Press(BiosKeys.Enter);
+
+        // Assert.
+        screen.Enhancements.ShouldBe(new GameEnhancements { ConversationLog = true });
+        Rows(screen).ShouldContain(row => row.Contains("> [X] EXTRA: CONVERSATION LOG", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -236,7 +253,7 @@ public sealed class SettingsScreenTests
     [Fact]
     public void Screen_RealRows_PageThroughToTheTimePeriodExtraWithinTheScreen()
     {
-        // Arrange: ten fix switches and two extras are three pages of five (the last holds both extras).
+        // Arrange: ten fix switches and three extras are three pages of five (the last holds three of the extras).
         var saved = new List<GameEnhancements>();
         var screen = OpenWithExtras(extras =>
         {
@@ -244,7 +261,7 @@ public sealed class SettingsScreenTests
             return null;
         });
 
-        // Act: Page Down twice, then flip the second extra (the last row).
+        // Act: Page Down twice, then flip the second extra (the middle row).
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.Down);

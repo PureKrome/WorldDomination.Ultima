@@ -232,6 +232,7 @@ public sealed partial class GameSession
         }
 
         _renderer.Render(DungeonState.Cells(world), DungeonState.Viewpoint(world), lit: true, _monsterSprites, _video);
+        MarkDungeonSeen(world);
         return true;
     }
 }

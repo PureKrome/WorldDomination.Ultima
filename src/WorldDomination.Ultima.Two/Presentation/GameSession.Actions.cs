@@ -61,6 +61,7 @@ public sealed partial class GameSession
         AskDirection(direction =>
         {
             var talk = TalkSession.Start(world, direction, _random, _bugs);
+            RememberConversation(world, talk);
             // The session's text starts with the two words already on the screen.
             _window.Print(talk.TakeText()[(TalkTexts.Command.Length + DirectionWord(direction).Length)..]);
             ContinueTalk(talk);

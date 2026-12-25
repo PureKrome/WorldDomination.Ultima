@@ -30,6 +30,8 @@ public sealed class SettingsScreen
     [
         new("EXTRA: SCROLL HELM MAP", "UP AND DOWN SCROLL THE V)IEW MAP", extras => extras.ScrollHelmMap, (extras, on) => extras with { ScrollHelmMap = on }),
         new("EXTRA: SHOW TIME PERIOD", "ROW 24 SHOWS THE TIME PERIOD", extras => extras.ShowTimePeriod, (extras, on) => extras with { ShowTimePeriod = on }),
+        new("EXTRA: SHOW MAPS", "F2 WORLD MAP, F3 TOWER MAP", extras => extras.ShowMaps, (extras, on) => extras with { ShowMaps = on }),
+        new("EXTRA: CONVERSATION LOG", "F4 LISTS WHAT PEOPLE SAID", extras => extras.ConversationLog, (extras, on) => extras with { ConversationLog = on }),
     ];
 
     private const int FirstRow = 7;

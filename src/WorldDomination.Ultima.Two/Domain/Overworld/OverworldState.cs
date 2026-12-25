@@ -27,7 +27,9 @@ public sealed class OverworldState
 
     private const byte WrapMask = 0x3f;
     private const int PlayerColumn = 9;
+    internal const int ViewLeftOffset = PlayerColumn;
     private const int PlayerRow = 5;
+    internal const int ViewTopOffset = PlayerRow;
     private const byte RocketStamp = 0x50;
     private const byte PassFood = 0x10;
     private const int FoodBytes = 3;

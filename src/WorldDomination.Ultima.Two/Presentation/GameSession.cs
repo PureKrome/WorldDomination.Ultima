@@ -169,7 +169,7 @@ public sealed partial class GameSession
     public BootPhase Phase => _stage == Stage.Boot ? _boot.Phase : BootPhase.Playing;
 
     /// <summary>One row of the text shown over the map: the command window and the status panel.</summary>
-    public string TextRow(int row) => (_stage == Stage.Status ? _status : _worldText).RowText(row);
+    public string TextRow(int row) => (_overlay != MapOverlay.None ? _overlayText : _stage == Stage.Status ? _status : _worldText).RowText(row);
 
     /// <summary>The world, once a character was loaded and the map read.</summary>
     public OverworldState? World => _world;
@@ -191,6 +191,7 @@ public sealed partial class GameSession
             return;
         }
 
+        _overlay = MapOverlay.None;
         if (_settings is null)
         {
             _settings = new SettingsScreen(_bugs, _saveBugs, _enhancements, _saveEnhancements);
@@ -206,6 +207,13 @@ public sealed partial class GameSession
     /// <summary>A key went into the keyboard buffer (BIOS form; see <see cref="BiosKeys"/>).</summary>
     public void Press(ushort key)
     {
+        if (_overlay != MapOverlay.None)
+        {
+            PressOverlay(key);
+            Render();
+            return;
+        }
+
         if (_settings is not null)
         {
             if (_settings.Press(key))
@@ -229,7 +237,7 @@ public sealed partial class GameSession
     /// <summary>Runs the game for the time since the last frame.</summary>
     public void Advance(TimeSpan elapsed)
     {
-        if (_settings is not null || QuitOnKey)
+        if (_settings is not null || _overlay != MapOverlay.None || QuitOnKey)
         {
             return;
         }
@@ -500,6 +508,12 @@ public sealed partial class GameSession
             return;
         }
 
+        if (_overlay != MapOverlay.None)
+        {
+            RenderOverlay();
+            return;
+        }
+
         switch (_stage)
         {
             case Stage.Boot:
@@ -515,6 +529,10 @@ public sealed partial class GameSession
                 if (!InDungeon)
                 {
                     DrawView();
+                    if (_stage == Stage.World)
+                    {
+                        MarkWorldSeen(_world!);
+                    }
                 }
 
                 ShowPeriod();
