@@ -5,8 +5,8 @@ namespace WorldDomination.Ultima.Launcher.Domain;
 /// <summary>
 /// Ultima II as the launcher sees it (U2-I, U2-L4): a port program (the player's choice in the launcher's own <c>settings.json</c>, else the game exe beside the launcher) that answers
 /// <c>--check</c> and can be started, and the original game folder it is given with <c>--game-dir</c> (the player's choice in the port's own <c>settings.json</c>, then Steam, then GOG,
-/// as for Ultima I). With no folder known no argument is passed and the port uses its own default. The game's fix switches are on its own settings screen (F1 in the window), so the
-/// launcher has no options menu for it.
+/// as for Ultima I). With no folder known no argument is passed and the port uses its own default. The game's fix switches are on its own settings screen (F1 in the window) and in the
+/// launcher's options window (<see cref="LoadOptionsMenu"/>), which saves to the same file.
 /// </summary>
 public sealed class UltimaTwoGame(
     string defaultExecutablePath,
@@ -109,6 +109,9 @@ public sealed class UltimaTwoGame(
             ? gameSaved
             : launcherSettingsFile.Save(launcher.WithExecutablePath(GameCatalog.UltimaTwoId, port));
     }
+
+    /// <summary>The options menu for the port's fix switches and extras, read from and written to the port's <c>settings.json</c> (#285).</summary>
+    public OptionsMenu LoadOptionsMenu() => OptionsMenu.ForDescriptor(UltimaTwoOptions.Descriptor, settingsFile);
 
     /// <summary>Starts the port and leaves it running. Returns an error message, or null when it started.</summary>
     public string? Start()

@@ -1,0 +1,152 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using WorldDomination.Ultima.Launcher.Domain;
+using WorldDomination.Ultima.One.Domain.Options;
+
+namespace WorldDomination.Ultima.Launcher.Application;
+
+/// <summary>
+/// The options window for Ultima II (#285), laid out as Ultima I's: one check box per fix switch and optional extra of the port's settings screen, then "Edit character...".
+/// Every change is saved at once to the port's <c>settings.json</c>, so there is no Save button, and the game reads it at its next start. The list scrolls and the window is kept
+/// inside the screen, so the Close button is always in view.
+/// </summary>
+internal sealed class UltimaTwoOptionsWindow : Window
+{
+    private readonly UltimaTwoGame _game;
+    private readonly Func<GameCheckReport?> _report;
+    private readonly StackPanel _options = new() { Spacing = 8 };
+    private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
+    private OptionsMenu? _menu;
+    private bool _reverting;
+
+    public UltimaTwoOptionsWindow(UltimaTwoGame game, string title, Func<GameCheckReport?> report)
+    {
+        _game = game;
+        _report = report;
+        Title = $"Options - {title}";
+        Icon = LauncherIcon.Window;
+        Width = 560;
+        SizeToContent = SizeToContent.Height;
+        CanResize = false;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        _options.Children.Add(new TextBlock { Text = "Loading..." });
+
+        var close = new Button { Content = "Close", IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
+        close.Click += (_, _) => Close();
+
+        var scrolling = new StackPanel { Spacing = 12, Margin = new Thickness(0, 0, 12, 0) };
+        scrolling.Children.Add(_options);
+        scrolling.Children.Add(CharacterButton());
+        var pinned = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0) };
+        pinned.Children.Add(new TextBlock { Text = "Changes are saved at once and apply the next time the game starts.", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+        pinned.Children.Add(_error);
+        pinned.Children.Add(close);
+        DockPanel.SetDock(pinned, Dock.Bottom);
+        var content = new DockPanel { Margin = new Thickness(16) };
+        content.Children.Add(pinned);
+        content.Children.Add(new ScrollViewer { Content = scrolling, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        Content = content;
+
+        // The window changes size when the list loads, so it is kept on the screen after every size change.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ClientSizeProperty)
+            {
+                KeepOnScreen();
+            }
+        };
+
+        // Reading the settings file can block, so it is done off the UI thread after the window opens.
+        Opened += async (_, _) =>
+        {
+            KeepOnScreen();
+            _menu = await Task.Run(_game.LoadOptionsMenu);
+            Build(_menu);
+        };
+    }
+
+    // Keeps the window inside the screen's usable area: its height is capped and, when it opens centred on its owner, it is moved up so no part of it sits under the taskbar.
+    private void KeepOnScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+
+        var area = screen.WorkingArea;
+        MaxHeight = Math.Max(300, area.Height / screen.Scaling * 0.95);
+        int height = (int)((FrameSize?.Height ?? Height) * screen.Scaling);
+        int top = Math.Max(area.Y, Math.Min(Position.Y, area.Bottom - height));
+        if (top != Position.Y)
+        {
+            Position = new PixelPoint(Position.X, top);
+        }
+    }
+
+    // Needs the save and game folders the port's --check reported.
+    private Button CharacterButton()
+    {
+        var edit = new Button { Content = "Edit character...", HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(edit, "Change the saved character's name, race, class, sex, attributes, gold, food and items");
+        edit.Click += async (_, _) =>
+        {
+            if (_report() is not { } report)
+            {
+                _error.Text = "The game has not been checked yet, so its save folder is not known.";
+                return;
+            }
+
+            var menu = UltimaTwoCharacterEditMenu.TryOpen(report.SaveDirectory, report.GameDirectory, out string? error);
+            if (menu is null)
+            {
+                _error.Text = error ?? "The save folder cannot be used.";
+                return;
+            }
+
+            _error.Text = string.Empty;
+            await new UltimaTwoCharacterEditWindow(menu).ShowDialog(this);
+        };
+        return edit;
+    }
+
+    private void Build(OptionsMenu menu)
+    {
+        _options.Children.Clear();
+        foreach (var option in menu.Options)
+        {
+            var box = new CheckBox { Content = option.Label, IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true } };
+            box.IsCheckedChanged += (_, _) =>
+            {
+                if (!_reverting)
+                {
+                    Save(menu, option, box);
+                }
+            };
+            _options.Children.Add(box);
+        }
+    }
+
+    private void Save(OptionsMenu menu, OptionDescriptor option, CheckBox box)
+    {
+        _error.Text = string.Empty;
+        var result = menu.Set(option.Id, new OptionValue.Bool(box.IsChecked == true));
+        if (result is SaveResult.Failed failed)
+        {
+            _error.Text = failed.Reason;
+
+            // Puts the box back to the saved value, without that change saving again.
+            _reverting = true;
+            try
+            {
+                box.IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true };
+            }
+            finally
+            {
+                _reverting = false;
+            }
+        }
+    }
+}
