@@ -41,14 +41,31 @@ internal sealed class OptionsWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.AddRange([start, close]);
 
-        var content = new StackPanel { Spacing = 12, Margin = new Thickness(16) };
-        content.Children.Add(_options);
-        content.Children.Add(CharacterButton());
-        content.Children.Add(_skip);
-        content.Children.Add(new TextBlock { Text = "To see this menu again, use Options on the game list.", Foreground = Brushes.Gray });
-        content.Children.Add(_error);
-        content.Children.Add(buttons);
+        // The options and the character button scroll; the check box, notes, error and buttons stay in view at the bottom (#284), so a short screen
+        // never pushes Start and Close off the window.
+        var scrolling = new StackPanel { Spacing = 12, Margin = new Thickness(0, 0, 12, 0) };
+        scrolling.Children.Add(_options);
+        scrolling.Children.Add(CharacterButton());
+        var pinned = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0) };
+        pinned.Children.Add(_skip);
+        pinned.Children.Add(new TextBlock { Text = "To see this menu again, use Options on the game list.", Foreground = Brushes.Gray });
+        pinned.Children.Add(_error);
+        pinned.Children.Add(buttons);
+        DockPanel.SetDock(pinned, Dock.Bottom);
+        var content = new DockPanel { Margin = new Thickness(16) };
+        content.Children.Add(pinned);
+        content.Children.Add(new ScrollViewer { Content = scrolling, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
         Content = content;
+        Opened += (_, _) => KeepOnScreen();
+
+        // The window changes size when the options load, so it is kept on the screen after every size change.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ClientSizeProperty)
+            {
+                KeepOnScreen();
+            }
+        };
 
         // Reading the descriptor and the files can block, so it is done off the UI thread after the window opens.
         Opened += async (_, _) =>
@@ -65,6 +82,25 @@ internal sealed class OptionsWindow : Window
                 }
             };
         };
+    }
+
+    // Keeps the window inside the screen's usable area (#284); the options list then scrolls instead of the window running off the screen.
+    // Keeps the window inside the screen's usable area: its height is capped and, when it opens centred on its owner, it is moved up so no part of it sits under the taskbar.
+    private void KeepOnScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+
+        var area = screen.WorkingArea;
+        MaxHeight = Math.Max(300, area.Height / screen.Scaling * 0.95);
+        int height = (int)((FrameSize?.Height ?? Height) * screen.Scaling);
+        int top = Math.Max(area.Y, Math.Min(Position.Y, area.Bottom - height));
+        if (top != Position.Y)
+        {
+            Position = new PixelPoint(Position.X, top);
+        }
     }
 
     // The "Edit character" action (U1-18): needs the save and game folders the port's --check reported.
