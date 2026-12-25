@@ -50,20 +50,39 @@ internal sealed class UltimaTwoOptionsWindow : Window
         content.Children.Add(new ScrollViewer { Content = scrolling, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         Content = content;
 
+        // The window changes size when the list loads, so it is kept on the screen after every size change.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ClientSizeProperty)
+            {
+                KeepOnScreen();
+            }
+        };
+
         // Reading the settings file can block, so it is done off the UI thread after the window opens.
         Opened += async (_, _) =>
         {
-            LimitHeightToScreen();
+            KeepOnScreen();
             _menu = await Task.Run(_game.LoadOptionsMenu);
             Build(_menu);
         };
     }
 
-    private void LimitHeightToScreen()
+    // Keeps the window inside the screen's usable area: its height is capped and, when it opens centred on its owner, it is moved up so no part of it sits under the taskbar.
+    private void KeepOnScreen()
     {
-        if (Screens.ScreenFromWindow(this) is { } screen)
+        if (Screens.ScreenFromWindow(this) is not { } screen)
         {
-            MaxHeight = Math.Max(300, screen.WorkingArea.Height / screen.Scaling * 0.95);
+            return;
+        }
+
+        var area = screen.WorkingArea;
+        MaxHeight = Math.Max(300, area.Height / screen.Scaling * 0.95);
+        int height = (int)((FrameSize?.Height ?? Height) * screen.Scaling);
+        int top = Math.Max(area.Y, Math.Min(Position.Y, area.Bottom - height));
+        if (top != Position.Y)
+        {
+            Position = new PixelPoint(Position.X, top);
         }
     }
 
