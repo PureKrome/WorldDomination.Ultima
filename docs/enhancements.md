@@ -49,6 +49,7 @@ These apply to every enhancement below.
 | 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Built (U2-H2) |
 | 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Built (U2-H3) |
 | 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Built (U2-H4) |
+| 15 | [Ultima II window and display settings](#15-ultima-ii-window-and-display-settings) | No (defaults are the faithful look) | Ultima I options (shared `FrameFit`) | Built (U2-H6) |
 
 ---
 
@@ -63,7 +64,7 @@ point sampling (no save path strip since #182). Keyboard input is routed by the 
 calls `GameRunner.Advance()` (#153), which runs the launcher, OUT, SPACE and MONDAIN clocks on an injected `TimeProvider`
 (with `Pause()`/`Resume()` for [U1-11](decisions/launcher.md)) and feeds the portable `PcSpeakerQueue`; errors go through
 `IHostDialogs`. `Domain` and `Presentation` are host-independent, so only the host was replaced ([U1-08](decisions/epics.md#rules-for-every-epic), implemented in #155).
-The scaling rule is `FrameLayout`: the largest whole-pixel 4:3 rectangle that fits the window, centred, point-sampled, not forced to integer multiples (the rule the WinForms host used).
+The scaling rule is `FrameFit` (shared by both games; `FrameLayout` only adds the side panel): the largest whole-pixel 4:3 rectangle that fits the window, centred, point-sampled, not forced to integer multiples (the rule the WinForms host used).
 
 **What the host has to do** is small: open a window, show a 320×200 indexed framebuffer scaled to
 the screen, read the keyboard, run a timer, and (for #7) play generated audio. It does not need a
@@ -253,7 +254,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. A banner sits above the list (see below).
-- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284).
+- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras, the window and display choices (window size, full screen, scaling, pixel shape; #292) and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284).
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
@@ -412,7 +413,7 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
 ### Stages
 
 1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
-   fit-to-screen scaling, correct 4:3 or square-pixel modes. **Built (#162)** as live options (`windowSize`, `fullscreen`, `scaling`, `aspect`); `FrameLayout` holds the rectangle maths, and the defaults (640 x 480 window, fit, 4:3) are the M2 behaviour. Fullscreen is borderless at the desktop size. Whole-number scaling uses 320 x 240 steps at 4:3 and 320 x 200 steps with square pixels, and falls back to fit when not even 1x fits.
+   fit-to-screen scaling, correct 4:3 or square-pixel modes. **Built (#162)** as live options (`windowSize`, `fullscreen`, `scaling`, `aspect`); `FrameFit` (Shared) holds the rectangle maths, and the defaults (640 x 480 window, fit, 4:3) are the M2 behaviour. Fullscreen is borderless at the desktop size. Whole-number scaling uses 320 x 240 steps at 4:3 and 320 x 200 steps with square pixels, and falls back to fit when not even 1x fits.
 2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
    shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
 3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
@@ -567,6 +568,10 @@ Built (owner, 2026-12-25, [U2-H3](decisions/u2.md), #268). Switch `showMaps`, of
 ## 14. Ultima II conversation log
 
 Built (owner, 2026-12-25, [U2-H4](decisions/u2.md), #269). Switch `conversationLog`, off by default. F4 opens a scrolling overlay of what the people of the game have said: one entry per person and text, ordered by person then text, with no period or place, each on one line as `GUARD: PAY YOUR TAXES!` (the lead line such as "A guard says:" is left out; the screen font is capitals only). The same person saying new text is a new row, so the hit-point priest saying the same thing with a different raise number is two rows. The up and down arrows scroll, any other key closes it, and the game is paused while it is open. The person is the game's role (GUARD, JESTER, MERCHANT, FIGHTER, CLERIC, WIZARD, THIEF, HIT-POINT PRIEST) or `PERSON n` for a person of the map's talk file; pubs, shops and clue sellers are menus and are not listed. What was said is kept in `PLAYER.json` and recorded while the switch is off. Changes no rule: it only reads the text `T`alk printed.
+
+## 15. Ultima II window and display settings
+
+Built (owner-approved 2026-12-25, [U2-H6](decisions/u2.md), #292). The same four display options Ultima I has, for Ultima II: window size (640 x 480, 960 x 720, 1280 x 960), full screen, scaling (fit window or whole-number steps) and pixel shape (4:3 as on DOS or square pixels). The defaults are the faithful look the port always had (960 x 720 window, windowed, fit, 4:3), so nothing changes until a player chooses. They are `windowSize`, `fullscreen`, `scaling` and `aspect` in `settings.json`, on the F1 settings screen (after the extras, applied to the window at once) and in the launcher's Ultima II Options window (read at the game's next start). The frame rule is Ultima I's, moved to the shared project (`FrameFit`). Volume and mute are not part of it: the port has no volume setting. Changes no rule.
 
 ---
 

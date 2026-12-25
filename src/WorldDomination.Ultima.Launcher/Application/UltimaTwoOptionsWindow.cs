@@ -9,7 +9,7 @@ using WorldDomination.Ultima.One.Domain.Options;
 namespace WorldDomination.Ultima.Launcher.Application;
 
 /// <summary>
-/// The options window for Ultima II (#285), laid out as Ultima I's: one check box per fix switch and optional extra of the port's settings screen, then "Edit character...".
+/// The options window for Ultima II (#285), laid out as Ultima I's: one check box per fix switch and optional extra of the port's settings screen, the window and display choices (a list each), then "Edit character...".
 /// Every change is saved at once to the port's <c>settings.json</c>, so there is no Save button, and the game reads it at its next start. The list scrolls and the window is kept
 /// inside the screen, so the Close button is always in view.
 /// </summary>
@@ -117,31 +117,54 @@ internal sealed class UltimaTwoOptionsWindow : Window
         _options.Children.Clear();
         foreach (var option in menu.Options)
         {
-            var box = new CheckBox { Content = option.Label, IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true } };
-            box.IsCheckedChanged += (_, _) =>
-            {
-                if (!_reverting)
-                {
-                    Save(menu, option, box);
-                }
-            };
-            _options.Children.Add(box);
+            _options.Children.Add(option.Kind == OptionKind.Choice ? ChoiceRow(menu, option) : SwitchBox(menu, option));
         }
     }
 
-    private void Save(OptionsMenu menu, OptionDescriptor option, CheckBox box)
+    private CheckBox SwitchBox(OptionsMenu menu, OptionDescriptor option)
+    {
+        var box = new CheckBox { Content = option.Label, IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true } };
+        box.IsCheckedChanged += (_, _) =>
+        {
+            if (!_reverting)
+            {
+                Save(menu, option, new OptionValue.Bool(box.IsChecked == true), () => box.IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true });
+            }
+        };
+        return box;
+    }
+
+    // A choice (window size, scaling, pixel shape): its label above a list of the labelled values, as in the Ultima I window.
+    private StackPanel ChoiceRow(OptionsMenu menu, OptionDescriptor option)
+    {
+        var choices = option.Choices ?? [];
+        int IndexOfSaved() => choices.ToList().FindIndex(choice => menu.ValueOf(option.Id) is OptionValue.Text text && choice.Value == text.Value);
+        var combo = new ComboBox { ItemsSource = choices.Select(choice => choice.Label).ToList(), SelectedIndex = IndexOfSaved() };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (!_reverting && combo.SelectedIndex >= 0)
+            {
+                Save(menu, option, new OptionValue.Text(choices[combo.SelectedIndex].Value), () => combo.SelectedIndex = IndexOfSaved());
+            }
+        };
+        var row = new StackPanel { Spacing = 4 };
+        row.Children.AddRange([new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold }, combo]);
+        return row;
+    }
+
+    private void Save(OptionsMenu menu, OptionDescriptor option, OptionValue value, Action revert)
     {
         _error.Text = string.Empty;
-        var result = menu.Set(option.Id, new OptionValue.Bool(box.IsChecked == true));
+        var result = menu.Set(option.Id, value);
         if (result is SaveResult.Failed failed)
         {
             _error.Text = failed.Reason;
 
-            // Puts the box back to the saved value, without that change saving again.
+            // Puts the control back to the saved value, without that change saving again.
             _reverting = true;
             try
             {
-                box.IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true };
+                revert();
             }
             finally
             {

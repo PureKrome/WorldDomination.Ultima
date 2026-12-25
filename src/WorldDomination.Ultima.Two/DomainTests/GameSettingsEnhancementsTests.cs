@@ -129,6 +129,66 @@ public sealed class GameSettingsEnhancementsTests
         new GameSettingsService(new Store(store.Written), "settings.json").Enhancements.ConversationLog.ShouldBeTrue();
     }
 
+    [Fact]
+    public void Display_IsTheFaithfulLookUnlessTheFileSaysOtherwise()
+    {
+        new GameSettingsService(new Store(null), "settings.json").Display.ShouldBe(new DisplaySettings());
+        new GameSettingsService(new Store("{ \"windowSize\": \"4x\", \"fullscreen\": true, \"scaling\": \"integer\", \"aspect\": \"square\" }"), "settings.json").Display
+            .ShouldBe(new DisplaySettings { WindowScale = 4, Fullscreen = true, IntegerScaling = true, SquarePixels = true });
+    }
+
+    [Fact]
+    public void Display_AnUnknownValue_IsTheDefaultAndTheFileIsStillUsed()
+    {
+        var service = new GameSettingsService(new Store("{ \"windowSize\": \"9x\", \"scaling\": \"stretch\", \"fixRaceShift\": true }"), "settings.json");
+
+        service.LoadFailed.ShouldBeFalse();
+        service.Display.ShouldBe(new DisplaySettings());
+        service.Bugs.FixRaceShift.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void TrySaveDisplay_KeepsTheChoices_AndTheOtherSettings()
+    {
+        // Arrange.
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        // Act.
+        service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { ShowMaps = true }).ShouldBeNull();
+        service.TrySaveDisplay(store, "settings.json", new DisplaySettings { WindowScale = 2, Fullscreen = true, SquarePixels = true }).ShouldBeNull();
+        var reread = new GameSettingsService(new Store(store.Written), "settings.json");
+
+        // Assert.
+        reread.Display.ShouldBe(new DisplaySettings { WindowScale = 2, Fullscreen = true, SquarePixels = true });
+        reread.Enhancements.ShowMaps.ShouldBeTrue();
+        service.Display.WindowScale.ShouldBe(2);
+    }
+
+    [Fact]
+    public void TrySaveDisplay_AnExistingFileThatCannotBeRead_IsNeverReplaced()
+    {
+        var store = new Store("{ nope");
+        var service = new GameSettingsService(store, "settings.json");
+
+        service.TrySaveDisplay(store, "settings.json", new DisplaySettings { Fullscreen = true }).ShouldNotBeNull();
+
+        store.Written.ShouldBeNull();
+        service.Display.ShouldBe(new DisplaySettings());
+    }
+
+    [Fact]
+    public void TrySaveDisplay_WriteFails_ReportsItAndKeepsTheOldChoice()
+    {
+        var store = new Store(null) { Failure = new IOException("disk full") };
+        var service = new GameSettingsService(store, "settings.json");
+
+        service.TrySaveDisplay(store, "settings.json", new DisplaySettings { Fullscreen = true }).ShouldNotBeNull().ShouldContain("disk full");
+
+        service.Display.Fullscreen.ShouldBeFalse();
+        Should.Throw<ArgumentNullException>(() => service.TrySaveDisplay(store, "settings.json", null!));
+    }
+
     private sealed class Store(string? text) : ISettingsStore, ISettingsWriter
     {
         public string? Written { get; private set; }

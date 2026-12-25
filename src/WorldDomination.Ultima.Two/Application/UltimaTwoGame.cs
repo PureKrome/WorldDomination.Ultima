@@ -1,22 +1,18 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using WorldDomination.Ultima.Shared.Presentation;
 using WorldDomination.Ultima.Two.Presentation;
 using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.Application;
 
 /// <summary>
-/// The window: a 4:3 view of the 320 x 200 frame (CGA pixels are not square), the keyboard in, and the frame clock. Everything the game does is in <see cref="GameSession"/>; this class only
+/// The window: a view of the 320 x 200 frame, 4:3 by default (CGA pixels are not square), sized by the settings screen choices, the keyboard in, and the frame clock. Everything the game does is in <see cref="GameSession"/>; this class only
 /// turns MonoGame events into BIOS keys and the session's pixels into a texture.
 /// </summary>
 internal sealed class UltimaTwoGame : Game
 {
-    private const int StartWidth = 960;
-    private const int StartHeight = 720;
-    private const int AspectWidth = 4;
-    private const int AspectHeight = 3;
-
     private readonly GameSession _session;
     private readonly GraphicsDeviceManager _graphics;
     private readonly int[] _upload = new int[ScreenComposer.Width * ScreenComposer.Height];
@@ -24,14 +20,20 @@ internal sealed class UltimaTwoGame : Game
     private Texture2D? _frame;
     private MonoGameSpeakerDevice? _speakerDevice;
     private SpeakerSoundPlayer? _speaker;
+    private int _appliedScale;
+    private bool _appliedFullscreen;
 
     public UltimaTwoGame(GameStart start)
     {
         _session = start.Session;
+        var display = _session.Display;
+        (_appliedScale, _appliedFullscreen) = (display.WindowScale, display.Fullscreen);
         _graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = StartWidth,
-            PreferredBackBufferHeight = StartHeight,
+            IsFullScreen = display.Fullscreen,
+            HardwareModeSwitch = false, // Borderless full screen: no display mode change.
+            PreferredBackBufferWidth = display.Fullscreen ? DesktopWidth : display.WindowWidth,
+            PreferredBackBufferHeight = display.Fullscreen ? DesktopHeight : display.WindowHeight,
             SynchronizeWithVerticalRetrace = true,
         };
         Window.Title = "Ultima II: The Revenge of the Enchantress";
@@ -58,6 +60,7 @@ internal sealed class UltimaTwoGame : Game
     {
         base.Update(gameTime);
         _session.Advance(gameTime.ElapsedGameTime);
+        ApplyWindowChange();
         _speaker?.Feed();
         if (_session.ExitRequested)
         {
@@ -84,12 +87,33 @@ internal sealed class UltimaTwoGame : Game
         _frame.SetData(_upload);
         int width = GraphicsDevice.PresentationParameters.BackBufferWidth;
         int height = GraphicsDevice.PresentationParameters.BackBufferHeight;
-        int drawWidth = Math.Min(width, height * AspectWidth / AspectHeight);
-        int drawHeight = drawWidth * AspectHeight / AspectWidth;
+        var display = _session.Display;
+        var target = FrameFit.Frame(width, height, display.IntegerScaling ? FrameScaling.Integer : FrameScaling.Fit, display.SquarePixels ? PixelAspect.Square : PixelAspect.Dos43);
         GraphicsDevice.Clear(Color.Black);
         _batch.Begin(samplerState: SamplerState.PointClamp);
-        _batch.Draw(_frame, new Rectangle((width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight), Color.White);
+        _batch.Draw(_frame, new Rectangle(target.X, target.Y, target.Width, target.Height), Color.White);
         _batch.End();
+    }
+
+    private static int DesktopWidth => GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width;
+
+    private static int DesktopHeight => GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height;
+
+    // The window size and full screen are applied through the GraphicsDeviceManager when the settings screen changes them: full screen is borderless at the desktop size, and leaving it
+    // returns to the chosen window size. Scaling and pixel shape need no window change; Draw reads them every frame.
+    private void ApplyWindowChange()
+    {
+        var display = _session.Display;
+        if (display.WindowScale == _appliedScale && display.Fullscreen == _appliedFullscreen)
+        {
+            return;
+        }
+
+        (_appliedScale, _appliedFullscreen) = (display.WindowScale, display.Fullscreen);
+        _graphics.IsFullScreen = display.Fullscreen;
+        _graphics.PreferredBackBufferWidth = display.Fullscreen ? DesktopWidth : display.WindowWidth;
+        _graphics.PreferredBackBufferHeight = display.Fullscreen ? DesktopHeight : display.WindowHeight;
+        _graphics.ApplyChanges();
     }
 
     protected override void Dispose(bool disposing)

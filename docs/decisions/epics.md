@@ -59,10 +59,10 @@ The launcher is shared by all games, not an epic; see [launcher.md](launcher.md)
 
 - **Goal:** faithful port of Ultima II (Steam `ULTIMAII.EXE`), following the same milestones as U1 ([roadmap](../roadmap.md#ultima-ii)).
 - **Out of scope:** not recorded beyond the roadmap milestones. U2-H enhancements are planned and opt-in, as U1-12.
-- **Phase 1 Planning.** Status: complete (owner, 2026-12-25); 0 `unreviewed` rows in `ULTIMAII.EXE.csv` (the 37 `blk_` blocks left were reviewed 2026-12-25; the earlier count of 165 was stale), and the roadmap's six open questions are all in the register (U2-P1 to U2-P6). The U2-H enhancement rows (U2-H1 to U2-H4: the sidecar, time period, maps, conversation log) were decided 2026-12-25; the owner declared the register complete on 2026-12-25 (Phase 1 done). Exit: no `unreviewed` ledger rows and the register complete.
-- **Phase 2 Execution.** Status: in progress; the U2-H slices (U2-H1 to U2-H4) are built, and the death screen (U2-P6) already behaves as decided. U2-A, U2-B, U2-C, U2-D and U2-I are done; U2-E, U2-F and U2-G are open. Exit: every decision Accepted and every issue closed.
+- **Phase 1 Planning.** Status: complete (owner, 2026-12-25); 0 `unreviewed` rows in `ULTIMAII.EXE.csv` (the 37 `blk_` blocks left were reviewed 2026-12-25; the earlier count of 165 was stale), and the roadmap's six open questions are all in the register (U2-P1 to U2-P6). The U2-H enhancement rows (U2-H1 to U2-H4: the sidecar, time period, maps, conversation log; U2-H6, #292: window and display settings) were decided 2026-12-25; the owner declared the register complete on 2026-12-25 (Phase 1 done). Exit: no `unreviewed` ledger rows and the register complete.
+- **Phase 2 Execution.** Status: in progress; the U2-H slices (U2-H1 to U2-H6) are built, and the death screen (U2-P6) already behaves as decided. U2-A, U2-B, U2-C, U2-D and U2-I are done; U2-E, U2-F and U2-G are open. Exit: every decision Accepted and every issue closed.
 - **Phase 3 Validation.** Status: not started; the DOS runtime comparison is part of U2-G. Exit: checklist in the game file passed and human playthrough sign-off.
-- **Decision counts** (refresh by the orchestrator): Accepted 33, Proposed 0, Superseded 0, Deferred 0, Open 0, Blocked (human) 0.
+- **Decision counts** (refresh by the orchestrator): Accepted 35, Proposed 0, Superseded 0, Deferred 0, Open 0, Blocked (human) 0.
 - **Files:** [u2.md](u2.md), [port ledger](../port-ledger/README.md), [roadmap](../roadmap.md#ultima-ii).
 
 ### U3: Ultima III

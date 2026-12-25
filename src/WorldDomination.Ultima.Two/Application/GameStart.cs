@@ -17,17 +17,17 @@ internal sealed record GameStart(GameSession Session)
         try
         {
             return SaveOverlayStore.SaveIsInsideGame(gameDirectory, saveDirectory)
-                ? Refuse("THE SAVE FOLDER IS INSIDE THE GAME FOLDER,", "WHICH THE GAME NEVER WRITES TO. USE --SAVE-DIR.")
+                ? Refuse("THE SAVE FOLDER IS INSIDE THE GAME FOLDER,", "WHICH THE GAME NEVER WRITES TO. USE --SAVE-DIR.", settings.Display)
                 : Build(gameDirectory, saveDirectory, settings, settingsPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmbiguousGameFileException)
         {
-            return Refuse(ex.Message, string.Empty);
+            return Refuse(ex.Message, string.Empty, settings.Display);
         }
     }
 
-    private static GameStart Refuse(string first, string second) =>
-        new(GameSession.Unavailable(["ULTIMA II CANNOT START", string.Empty, first, second, string.Empty, "PRESS ANY KEY TO CLOSE."]));
+    private static GameStart Refuse(string first, string second, DisplaySettings display) =>
+        new(GameSession.Unavailable(["ULTIMA II CANNOT START", string.Empty, first, second, string.Empty, "PRESS ANY KEY TO CLOSE."], display));
 
     private static GameStart Build(string gameDirectory, string saveDirectory, GameSettingsService settings, string? settingsPath)
     {
@@ -40,14 +40,14 @@ internal sealed record GameStart(GameSession Session)
             lines.AddRange(missing.Select(name => $"MISSING: {name}"));
             lines.AddRange(problems.Select(file => $"{file.State.ToString().ToUpperInvariant()}: {file.Name}"));
             lines.AddRange([string.Empty, "SET THE FOLDER IN THE LAUNCHER OR WITH --GAME-DIR.", "PRESS ANY KEY TO CLOSE."]);
-            return new GameStart(GameSession.Unavailable(lines));
+            return new GameStart(GameSession.Unavailable(lines, settings.Display));
         }
 
         string? exePath = resolver.Find(gameDirectory, ExecutableName);
         var tiles = exePath is null ? null : TileSet.TryRead(File.ReadAllBytes(exePath), out _);
         if (tiles is null)
         {
-            return new GameStart(GameSession.Unavailable(["ULTIMA II CANNOT START", string.Empty, "THE TILE BITMAPS COULD NOT BE READ FROM", ExecutableName + ".", string.Empty, "PRESS ANY KEY TO CLOSE."]));
+            return new GameStart(GameSession.Unavailable(["ULTIMA II CANNOT START", string.Empty, "THE TILE BITMAPS COULD NOT BE READ FROM", ExecutableName + ".", string.Empty, "PRESS ANY KEY TO CLOSE."], settings.Display));
         }
 
         var store = new FileSettingsStore();
@@ -59,7 +59,9 @@ internal sealed record GameStart(GameSession Session)
             settings.Bugs,
             bugs => settings.TrySaveBugs(store, settingsPath, bugs),
             enhancements: settings.Enhancements,
-            saveEnhancements: enhancements => settings.TrySaveEnhancements(store, settingsPath, enhancements));
+            saveEnhancements: enhancements => settings.TrySaveEnhancements(store, settingsPath, enhancements),
+            display: settings.Display,
+            saveDisplay: display => settings.TrySaveDisplay(store, settingsPath, display));
         return new GameStart(session);
     }
 

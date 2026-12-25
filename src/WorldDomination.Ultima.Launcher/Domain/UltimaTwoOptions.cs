@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Launcher.Domain;
 /// <summary>
 /// The options of Ultima II the launcher shows (#285): the fix switches and the optional extras of the port's own settings screen (F1), all off by default, which is the faithful
 /// original. Each id is the property name in the port's <c>settings.json</c> (<c>GameSettings</c> in Ultima II), so a value saved here is the value the game reads at its next
-/// start. The port has no window size, full screen or volume setting, so none is offered; a test keeps this list in step with the port's settings.
+/// start. Then come the port's window and display choices (#292: window size, full screen, scaling and pixel shape, the faithful look by default). The port has no volume setting, so none is offered; a test keeps this list in step with the port's settings.
 /// </summary>
 public static class UltimaTwoOptions
 {
@@ -29,8 +29,22 @@ public static class UltimaTwoOptions
             Switch("scrollHelmMap", "Extra: scroll the helm map (up and down scroll the V)iew map)"),
             Switch("showTimePeriod", "Extra: show the time period (row 24 shows the era)"),
             Switch("showMaps", "Extra: show maps (F2 world map, F3 tower and dungeon map)"),
-            Switch("conversationLog", "Extra: conversation log (F4 lists what people said)")
+            Switch("conversationLog", "Extra: conversation log (F4 lists what people said)"),
+            Choice("windowSize", "Window size", "3x", ("2x", "640 x 480"), ("3x", "960 x 720"), ("4x", "1280 x 960")),
+            Switch("fullscreen", "Full screen"),
+            Choice("scaling", "Scaling", "fit", ("fit", "Fit window"), ("integer", "Whole-number steps")),
+            Choice("aspect", "Pixel shape", "4:3", ("4:3", "4:3 (as on DOS)"), ("square", "Square pixels"))
         ]
+    };
+
+    private static OptionDescriptor Choice(string id, string label, string defaultValue, params (string Value, string Label)[] choices) => new()
+    {
+        Id = id,
+        Label = label,
+        Kind = OptionKind.Choice,
+        Scope = OptionScope.LiveWithReload,
+        Default = new OptionValue.Text(defaultValue),
+        Choices = [.. choices.Select(choice => new OptionChoice { Value = choice.Value, Label = choice.Label })]
     };
 
     private static OptionDescriptor Switch(string id, string label) => new()
