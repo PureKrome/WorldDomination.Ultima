@@ -61,6 +61,8 @@ internal sealed class UltimaTwoCharacterEditWindow : Window
 
     private async Task LoadAsync()
     {
+        // The name box is reused by every Build, so it must leave its old row first: a control can have only one parent (reloading after Save used to crash here).
+        (_name.Parent as Panel)?.Children.Remove(_name);
         _fields.Children.Clear();
         _chosen.Clear();
         _loaded = null;

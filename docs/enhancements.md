@@ -562,7 +562,7 @@ Built (owner, 2026-12-25, [U2-H2](decisions/u2.md), #267). Switch `showTimePerio
 
 ## 13. Ultima II world and dungeon maps
 
-Built (owner, 2026-12-25, [U2-H3](decisions/u2.md), #268). Switch `showMaps`, off by default. F2 shows the world map of the current era, **explored cells only** (a cell counts once it has been in the map view); using a helm (`V`) on the world map reveals the whole map of that era and that is remembered. F3 shows the tower or dungeon level seen so far (the cells that were lit and in sight), and Page Up and Page Down change the level; any other key closes it. Both are read only and take no turn. Memory is kept in `PLAYER.json` and recorded while the switch is off. Mildly changes play: a player can see what they have already seen.
+Built (owner, 2026-12-25, [U2-H3](decisions/u2.md), #268). Switch `showMaps`, off by default. F2 shows the world map of the current era, **explored cells only** (a cell counts once it has been in the map view); using a helm (`V`) on the world map reveals the whole map of that era and that is remembered. F3 shows the tower or dungeon level seen so far (the cells that were lit and in sight), and Page Up and Page Down change the level; any other key closes it. Both have a legend (the world map in its side margins, the level under the grid). Both are read only and take no turn. Memory is kept in `PLAYER.json` and recorded while the switch is off. Mildly changes play: a player can see what they have already seen.
 
 ## 14. Ultima II conversation log
 

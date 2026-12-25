@@ -138,7 +138,7 @@ public sealed class UltimaOneGame(
             : launcherSettingsFile.Save(launcher.WithExecutablePath(GameCatalog.UltimaOneId, port));
     }
 
-    private static List<string> Arguments(string? mode, GameFolder? folder)
+    internal static List<string> Arguments(string? mode, GameFolder? folder)
     {
         var arguments = new List<string>();
         if (mode is not null)
