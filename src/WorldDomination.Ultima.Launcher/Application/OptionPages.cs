@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using WorldDomination.Ultima.Launcher.Domain;
@@ -18,9 +20,12 @@ internal sealed class OptionPages
     private readonly Dictionary<OptionGroup, List<Control>> _rows = [];
     private Control? _message;
 
-    public OptionPages(Control characterButton)
+    private readonly int _columns;
+
+    public OptionPages(Control characterButton, int columns = 1)
     {
         _character = characterButton;
+        _columns = columns;
         _back.Click += (_, _) => ShowMenu();
         Host = new StackPanel { Spacing = 12 };
         Host.Children.AddRange([_back, _heading, _body]);
@@ -89,6 +94,20 @@ internal sealed class OptionPages
         _heading.Text = OptionGroups.Title(group);
         _heading.IsVisible = true;
         _body.Children.Clear();
-        _body.Children.AddRange(_rows[group]);
+        if (_columns == 1)
+        {
+            _body.Children.AddRange(_rows[group]);
+            return;
+        }
+
+        // More than one column: the rows fill the grid left to right, so a long page fits the screen without scrolling.
+        var grid = new UniformGrid { Columns = _columns };
+        foreach (var row in _rows[group])
+        {
+            row.Margin = new Thickness(0, 0, 12, 10);
+            grid.Children.Add(row);
+        }
+
+        _body.Children.Add(grid);
     }
 }
