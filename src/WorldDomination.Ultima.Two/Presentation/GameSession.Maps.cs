@@ -31,10 +31,13 @@ public sealed partial class GameSession
     private const int DungeonLegendRow = 20;
     private const int WorldLegendRow = 2;
     private const int PlayerBlockX = 24;
+    private const int KeySwatchX = 16;
+    private const int KeySwatchCells = 4;
 
     private PlayerSidecar _sidecar = PlayerSidecar.Create(string.Empty);
     private MapOverlay _overlay;
     private int _overlayLevel;
+    private bool _worldKey;
     private (int Era, byte X, byte Y)? _markedAt;
     private readonly CgaVideo _overlayVideo = new();
     private readonly TextScreen _overlayText = new();
@@ -48,6 +51,7 @@ public sealed partial class GameSession
         if (CanOpenOverlay() && _world is { } world && CurrentPeriod(world) is { } era && WorldMapOf(world, era) is not null)
         {
             _overlay = MapOverlay.World;
+            _worldKey = false;
             Render();
         }
     }
@@ -68,7 +72,11 @@ public sealed partial class GameSession
     // Page Up and Page Down change the level of the tower or dungeon map (a tower is counted from the ground, so up is the higher number there); any other key closes.
     private void PressOverlay(ushort key)
     {
-        if (_overlay == MapOverlay.Dungeon && key is BiosKeys.PageUp or BiosKeys.PageDown)
+        if (_overlay == MapOverlay.World && (_worldKey || key == BiosKeys.Character('L') || key == BiosKeys.Character('l')))
+        {
+            _worldKey = !_worldKey;
+        }
+        else if (_overlay == MapOverlay.Dungeon && key is BiosKeys.PageUp or BiosKeys.PageDown)
         {
             int up = _world!.MapNumber == TowerMapNumber ? 1 : -1;
             _overlayLevel = Math.Clamp(_overlayLevel + (key == BiosKeys.PageUp ? up : -up), 0, PlayerSidecar.LevelCount - 1);
@@ -152,6 +160,13 @@ public sealed partial class GameSession
         var world = _world!;
         if (_overlay == MapOverlay.World)
         {
+            if (_worldKey)
+            {
+                DrawWorldKey(world);
+                _composer.Compose(DisplayMode.Cga, _overlayText, _overlayVideo);
+                return;
+            }
+
             int era = CurrentPeriod(world) ?? 0;
             var map = WorldMapOf(world, era) ?? WorldMap.Empty;
             (int, int)? player = world.MapNumber == 0 ? (world.X, world.Y) : null;
@@ -214,11 +229,46 @@ public sealed partial class GameSession
             }
         }
 
+        PutOverlay(0, WorldLegendRow + 2, "L:", WallColour);
+        PutOverlay(0, WorldLegendRow + 3, "KEY", WallColour);
         string[] blank = ["DARK", "=SEA", "OR", "NOT", "SEEN"];
         for (int i = 0; i < blank.Length; i++)
         {
             PutOverlay(TextScreen.Columns - 4, WorldLegendRow + i, blank[i], WallColour);
         }
+    }
+
+    // L opens the map key: every pattern the helm draws for a terrain, with its name. The names are the first entries of the game's own place list (water, marsh, grass, woods, mountains, village,
+    // towne, tower, castle, dungeon, sign; docs/exe/ULTIMAII-data.md), taken in the order of the tile bytes 0, 4, 8, 0c, 10, 14 and up. Grass (8) and mountains (10) are confirmed by the monster rules; marsh and
+    // woods follow from the order (docs/exe/ULTIMAII-overworld.md, "Names"). The helm draws every place tile with the same pattern.
+    private void DrawWorldKey(OverworldState world)
+    {
+        _overlayVideo.Clear();
+        _overlayText.Reset();
+        PutOverlay(0, 0, $"WORLD MAP KEY: {TimePeriodSymbols.Names[CurrentPeriod(world) ?? 0]}", WallColour);
+        (byte Tile, string Label)[] entries = [(0x04, "MARSH"), (0x08, "GRASS"), (0x0c, "WOODS"), (0x10, "MOUNTAINS"), (0x14, "VILLAGE, TOWN, TOWER,")];
+        int row = 3;
+        PutOverlay(5, row, "BLANK: WATER, OR NOT SEEN YET", WallColour);
+        row += 2;
+        foreach (var (tile, label) in entries)
+        {
+            HelmMap.DrawSwatch(_overlayVideo, tile, KeySwatchX, (row * 8) + 2, KeySwatchCells);
+            PutOverlay(5, row, label, WallColour);
+            row += 2;
+        }
+
+        PutOverlay(5, row - 1, "CASTLE, DUNGEON OR SIGN", WallColour);
+        row += 1;
+        for (int dy = 0; dy < HelmMap.OverlayRowPixels; dy++)
+        {
+            for (int dx = 0; dx < 4 * KeySwatchCells; dx++)
+            {
+                _overlayVideo.OrPixel(KeySwatchX + dx, (row * 8) + 2 + dy);
+            }
+        }
+
+        PutOverlay(5, row, "YOU", WallColour);
+        PutOverlay(0, 24, "ANY KEY: BACK TO THE MAP", WallColour);
     }
 
     // What each glyph of the level means, in its own colour, under the grid.
