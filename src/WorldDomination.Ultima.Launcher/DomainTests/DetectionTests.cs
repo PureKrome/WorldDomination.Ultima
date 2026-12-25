@@ -273,4 +273,49 @@ public sealed class DetectionTests
         // Assert.
         folder.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData("Ultima II", true)]
+    [InlineData("Ultima 2", true)]
+    [InlineData("Ultima™ II: The Revenge of the Enchantress", true)]
+    [InlineData("ULTIMA II", true)]
+    [InlineData("Ultima I", false)]
+    [InlineData("Ultima III: Exodus", false)]
+    [InlineData("Ultima 20", false)]
+    [InlineData("Ultima Online", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsUltimaTwo_Names_MatchOnlyUltimaTwo(string? name, bool expected)
+    {
+        // Arrange and act.
+        bool result = GogLocator.IsUltimaTwo(name);
+
+        // Assert.
+        result.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Find_SteamAppIdGiven_ReadsThatAppsManifestOnly()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        Directory.CreateDirectory(Path.Combine(temp.Path, "steamapps", "common", "Ultima II"));
+        File.WriteAllText(Path.Combine(temp.Path, "steamapps", "appmanifest_3067490.acf"), Acf("Ultima II"));
+
+        // Act and assert.
+        SteamLocator.Find(temp.Path, SteamLocator.UltimaTwoAppId).ShouldBe(Path.Combine(temp.Path, "steamapps", "common", "Ultima II"));
+        SteamLocator.Find(temp.Path).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Resolve_UltimaTwoInstall_UsesItsOwnSteamIdAndGogName()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var sources = new FakeSources(null, new GogGame("Ultima I", temp.Path));
+
+        // Act and assert.
+        GameFolderResolver.Resolve(null, sources, GameInstall.UltimaTwo).ShouldBeNull();
+        GameFolderResolver.Resolve(null, sources, GameInstall.UltimaOne).ShouldBe(new GameFolder(temp.Path, FolderSource.Gog));
+    }
 }

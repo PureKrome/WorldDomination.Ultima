@@ -31,23 +31,33 @@ public interface IInstallSources
     IReadOnlyList<GogGame> GogGames();
 }
 
-/// <summary>The folder precedence of decision U1-10: the player's choice, then Steam, then GOG.</summary>
+/// <summary>Which game to look for in Steam and GOG: the Steam app id and how the game is named in the GOG registry.</summary>
+public sealed record GameInstall(int SteamAppId, Func<string?, bool> IsGogName)
+{
+    public static GameInstall UltimaOne { get; } = new(SteamLocator.UltimaOneAppId, GogLocator.IsUltimaOne);
+
+    public static GameInstall UltimaTwo { get; } = new(SteamLocator.UltimaTwoAppId, GogLocator.IsUltimaTwo);
+}
+
+/// <summary>The folder precedence of decisions U1-10 and U2-L4: the player's choice, then Steam, then GOG.</summary>
 public static class GameFolderResolver
 {
-    public static GameFolder? Resolve(string? chosenFolder, IInstallSources sources)
+    public static GameFolder? Resolve(string? chosenFolder, IInstallSources sources) => Resolve(chosenFolder, sources, GameInstall.UltimaOne);
+
+    public static GameFolder? Resolve(string? chosenFolder, IInstallSources sources, GameInstall install)
     {
         if (!string.IsNullOrWhiteSpace(chosenFolder))
         {
             return new GameFolder(chosenFolder, FolderSource.Chosen);
         }
 
-        string? steam = SteamLocator.Find(sources.SteamPath());
+        string? steam = SteamLocator.Find(sources.SteamPath(), install.SteamAppId);
         if (steam is not null)
         {
             return new GameFolder(steam, FolderSource.Steam);
         }
 
-        string? gog = GogLocator.Find(sources.GogGames());
+        string? gog = GogLocator.Find(sources.GogGames(), install.IsGogName);
         return gog is null ? null : new GameFolder(gog, FolderSource.Gog);
     }
 }

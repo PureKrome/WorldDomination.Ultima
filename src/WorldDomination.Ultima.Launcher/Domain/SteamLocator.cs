@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace WorldDomination.Ultima.Launcher.Domain;
 
 /// <summary>
-/// Finds Ultima I in a Steam install: Steam's own folder is the first library, <c>libraryfolders.vdf</c> lists the others, and the game is the library
+/// Finds a game (Ultima I or II) in a Steam install: Steam's own folder is the first library, <c>libraryfolders.vdf</c> lists the others, and the game is the library
 /// that holds the game's <c>appmanifest_&lt;appid&gt;.acf</c>; its <c>installdir</c> names the folder under <c>steamapps\common</c>.
 /// </summary>
 public static class SteamLocator
@@ -13,6 +13,11 @@ public static class SteamLocator
     /// <c>"name" "Ultima™ I: The First Age of Darkness"</c>, <c>"installdir" "Ultima I"</c>), not guessed.
     /// </summary>
     public const int UltimaOneAppId = 3067480;
+
+    /// <summary>
+    /// The Steam app id of "Ultima II: The Revenge of the Enchantress" (<c>appmanifest_3067490.acf</c>), as given by the owner in #275 and not guessed.
+    /// </summary>
+    public const int UltimaTwoAppId = 3067490;
 
     private const string SteamApps = "steamapps";
 
@@ -30,8 +35,8 @@ public static class SteamLocator
         return match.Success && match.Groups[1].Value.Length > 0 ? Unescape(match.Groups[1].Value) : null;
     }
 
-    /// <summary>The Ultima I folder in the Steam install at <paramref name="steamPath"/>, or null when Steam or the game is not there.</summary>
-    public static string? Find(string? steamPath)
+    /// <summary>The folder of the game with <paramref name="appId"/> (Ultima I by default) in the Steam install at <paramref name="steamPath"/>, or null when Steam or the game is not there.</summary>
+    public static string? Find(string? steamPath, int appId = UltimaOneAppId)
     {
         if (string.IsNullOrWhiteSpace(steamPath))
         {
@@ -47,7 +52,7 @@ public static class SteamLocator
 
         foreach (string library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            string? folder = FindInLibrary(library);
+            string? folder = FindInLibrary(library, appId);
             if (folder is not null)
             {
                 return folder;
@@ -57,10 +62,10 @@ public static class SteamLocator
         return null;
     }
 
-    private static string? FindInLibrary(string library)
+    private static string? FindInLibrary(string library, int appId)
     {
         string steamApps = Path.Combine(library, SteamApps);
-        if (!TryReadText(Path.Combine(steamApps, $"appmanifest_{UltimaOneAppId}.acf"), out string? acf))
+        if (!TryReadText(Path.Combine(steamApps, $"appmanifest_{appId}.acf"), out string? acf))
         {
             return null;
         }
