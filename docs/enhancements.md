@@ -253,7 +253,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. A banner sits above the list (see below).
-- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284).
+- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras, the four window options (#292) and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284).
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
@@ -323,6 +323,13 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
 | Character editing (U1-18, [#143](https://github.com/PureKrome/WorldDomination.Ultima/issues/143), built in #165) | "Edit character..." in the options menu: pick a slot, change values, Save (staged write, sidecar kept) | "Edit character" page (Tab, only while OUT runs with a character): changes the running session in memory, written on the next OUT `Q` | Opt-in; nothing changes until the player edits. Fields and bounds: [formats.md](formats.md#editable-fields-and-their-bounds-port-only). Name and seed word are never edited. One apply function (`CharacterEditor`) serves both. Close the game before using the launcher: a running game's next `Q` is refused (the slot changed), so the edit stays on disk. No quit warning, because the original has no quit command. |
 | Character editing, Ultima II ([U2-L1](decisions.md)) | "Edit character..." in the Ultima II Options window (#285): the one `PLAYER` character, its name, values and items, Save (staged write, `PLAYER.bak` kept) | None | Opt-in; launcher only. Fields and bounds: [formats.md](formats.md#editable-fields-ultima-ii-port-only). A save is refused when `PLAYER` changed since it was loaded; close the game first. |
+
+
+### Game-specific options (Ultima II)
+
+| Option | Launcher | F1 settings screen (live) | Notes |
+|---|---|---|---|
+| Display: `windowSize` (`2x`, `3x`, `4x` of 320 x 240), `fullscreen`, `scaling` (`fit`, `integer`), `aspect` (`4:3`, `square`) (#292) | Yes (Options window: a drop-down per choice, a check box for full screen) | Yes (the last four rows; Enter or Space cycles a choice) | The ids and values are Ultima I's. Window size and full screen apply at once in the open window; scaling and pixel shape apply on the next frame. Defaults are what the port did before: 960 x 720, windowed, fit, 4:3. A value that is not a choice is the default |
 
 CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
 saved settings for that run without overwriting them.
@@ -412,7 +419,7 @@ horizontal and vertical factors (for example 5×6 gives 1600×1200).
 ### Stages
 
 1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
-   fit-to-screen scaling, correct 4:3 or square-pixel modes. **Built (#162)** as live options (`windowSize`, `fullscreen`, `scaling`, `aspect`); `FrameLayout` holds the rectangle maths, and the defaults (640 x 480 window, fit, 4:3) are the M2 behaviour. Fullscreen is borderless at the desktop size. Whole-number scaling uses 320 x 240 steps at 4:3 and 320 x 200 steps with square pixels, and falls back to fit when not even 1x fits.
+   fit-to-screen scaling, correct 4:3 or square-pixel modes. **Built (#162)** as live options (`windowSize`, `fullscreen`, `scaling`, `aspect`); `FrameLayout` (now in `Shared.Presentation`, used by both games, #292) holds the rectangle maths, and the defaults (640 x 480 window, fit, 4:3) are the M2 behaviour. The Ultima II port has the same four options (#292), with its own start size: a 960 x 720 window (`windowSize` `3x`), windowed, fit, 4:3, so a port with no settings looks as it did before. Fullscreen is borderless at the desktop size. Whole-number scaling uses 320 x 240 steps at 4:3 and 320 x 200 steps with square pixels, and falls back to fit when not even 1x fits.
 2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
    shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
 3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
