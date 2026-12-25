@@ -66,7 +66,7 @@ State, all runtime only (never saved):
 
 **Star pass** (`6b3e-6c8b`): for each of the 64 stars, x moves away from `[47b]` by `CS:6cac[distance >> 4]` (1-16) and y away from `[47c]` by `CS:6cbc[distance >> 4]` (1-8); a star whose x leaves 0-255 or whose y leaves 0-0x7f is placed again with two star-generator draws (x, then y `& 0x7f`). The pixel plots (`4b76` sets, `4baa` clears), the cross (`6d83`, `6cc4`) and the end-of-pass delay (`[4c7]` times a 16-iteration loop) are drawing and timing, the host's. In the first two modes each star advances the sweep tone; in the others it counts the blip counter down, and at 0 `7242` either draws one byte of the **game** random generator for a blip (pitch `((draw & 0x1f) + 1) << 8`) and sets the counter to `0x18`, or turns the speaker off and sets `0xe0`.
 
-**Landing** (`71cb-723e`): `[6d] = 0` (Earth): file letter `X`, `[4a] = 0`, `[49] = 4`; any other destination: letter `G`, `[4a] = 0`, `[49] = [6d]`; then `7289`. Two `(INSERT PLAYER DISK)` texts at `71d1` and `7209` are jumped over (Apple II leftovers, never printed). So Earth is always entered in era 4, whatever era the player left.
+**Landing** (`71cb-723e`): `[6d] = 0` (Earth): file letter `X`, `[4a] = 0`, `[49] = 4`; any other destination: letter `G`, `[4a] = 0`, `[49] = [6d]`; then `7289`. Before the file letter, both branches (`71e8`, `7222`) run one more star pass (`6b3d`, in mode `0x80`, the blip counter as the idle loop left it) and `delay_loop(0x14)`, the delay of the idle passes; the port runs it (`SpaceFlight.RequestLanding`, #196). Two `(INSERT PLAYER DISK)` texts at `71d1` and `7209` are jumped over (Apple II leftovers, never printed). So Earth is always entered in era 4, whatever era the player left.
 
 **Touchdown** (`3961-39f7`, `LandingWalk`): the view starts at (0, 0) of the destination's map; each step adds 2 to y and, when y is then a multiple of 8, 1 to x (both mod 64), until a key. The tile at that cell, with bit 7 removed, must be `8` or the game jumps to `player_dies` (`39d4`; the death trigger "rocket landing on the wrong tile"). On Earth `[69]` is cleared (the rocket is gone); elsewhere the rocket is parked at the cell (`[6a]`, `[6b]`, `[69] = 1`). Nothing is saved here (`[6d]` is non-zero on a planet; on Earth the next save does it).
 
@@ -128,7 +128,7 @@ Outside the flight, the main loop also plays `5ec7` on each of the 64 animation 
 
 Waits, estimates at `cycles=500` (accepted, U2-G5 in [decisions](../decisions.md)) like those of [the command loop](ULTIMAII-textwindow.md#waits): a star pass is about 8,000 instructions (64 stars of about 125) plus `[4c7]` x 32, plus the `delay_loop` of its loop, by table byte offset: `0x16` after the passes of modes 0 and 1 (`6e36`, `6e5c`), `0x18` after modes 2 to `0x7e` (`6e76`), `0x1a` in both hyperwarp loops (`6f51`, `6f6d`) and `0x14` before each key poll (`6a89`, `6f82`). These are 0 rounds at the start speed and grow after Ctrl+Left; a touchdown step is the map draw (about 11,000 instructions) plus `delay_loop` at offset `0x1c`. The launch lines are not seen, because the flight's mode change clears the screen (`699a`).
 
-**Sound:** the tones and blips are played by `GameSession` ([sound notes](ULTIMAII-sound.md#space-flight)); the extra pass before a landing (`71e8`, `7222`) is still not run.
+**Sound:** the tones and blips are played by `GameSession` ([sound notes](ULTIMAII-sound.md#space-flight)); the extra pass before a landing (`71e8`, `7222`) is run (#196).
 
 ## Unverified
 

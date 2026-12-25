@@ -587,11 +587,11 @@ address,size,name,status,port,note
 1000:717a,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:7181,2,blk_7181,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:7184,1,FUN_1000_7184,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
-1000:7185,16,request_landing,ported,SpaceFlight.RequestLanding (private),"LANDING REQUESTED!, REQUEST DENIED! in deep space, otherwise the file family, era and map for the landing (71cb-723e)."
+1000:7185,16,request_landing,ported,SpaceFlight.RequestLanding (private),"LANDING REQUESTED!, REQUEST DENIED! in deep space, otherwise the extra star pass and delay_loop(0x14) (71e8, 7222), then the file family, era and map for the landing (71cb-723e)."
 1000:71a9,53,blk_71a9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:71c7,3,blk_71c7,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/exe/ULTIMAII-space.md).
 1000:720b,13,set_file_letter,ported,MapFileNames.ForLoad,The file letter X or G (MapFileFamily).
-1000:7222,32,land_on_planet,ported,SpaceFlight.RequestLanding (private),"Planet landing: letter G, [4a]=0, [49]=[6d] (MapFileNames.ForLoad) and the speaker flag (7289). The two (INSERT PLAYER DISK) texts at 71d1 and 7209 are jumped over and never printed."
+1000:7222,32,land_on_planet,ported,SpaceFlight.RequestLanding (private),"Planet landing: the extra star pass (6b3d) and delay_loop(0x14) (the host: the idle-pass wait of CommandTiming), letter G, [4a]=0, [49]=[6d] (MapFileNames.ForLoad) and the speaker flag (7289). The two (INSERT PLAYER DISK) texts at 71d1 and 7209 are jumped over and never printed."
 1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw; start 7276 and set-divisor 726b) and silence (stop 7289), recorded as FlightSpeakerEvent and played through FlightSpeaker."
 1000:7276,19,speaker_on_if_off,ported,SpaceFlight.SwitchSpeakerOn (private),"Flag cs:6998 kept; the start is recorded as FlightSpeakerEvent and played through FlightSpeaker (GameSession.SoundFlightPass)."
 1000:7289,19,speaker_off_if_on,ported,SpaceFlight.SwitchSpeakerOff (private),"Flag cs:6998 kept; the stop is recorded as FlightSpeakerEvent (also at the end of the flight: 6a74, 7203, 723e) and played through FlightSpeaker."

@@ -440,6 +440,10 @@ public sealed class SpaceFlight
             return;
         }
 
+        // 71e8 and 7222: one more star pass (6b3d, in the mode and blip counter the idle loop left) and its delay_loop(0x14), the one of the idle passes, before the file is chosen.
+        Loop = FlightLoop.Waiting;
+        Frame();
+
         if (_state.Destination == 0)
         {
             _state.Family = MapFileFamily.Era;

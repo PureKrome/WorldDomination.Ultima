@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Space;
 using WorldDomination.Ultima.Two.DomainTests.Talk;
 
@@ -280,6 +281,78 @@ public sealed class SpaceFlightTests
         fixture.State.Era.ShouldBe((byte)4);
         fixture.State.MapNumber.ShouldBe((byte)0);
         flight.TakeText().ShouldBe("LANDING REQUESTED!\rYOU ARE ORBITING EARTH.\r");
+    }
+
+    [Fact]
+    public void Land_RunsOneMoreStarPassInTheIdleModeWithTheIdleDelay()
+    {
+        // Arrange: 71e8 and 7222 call 6b3d then delay_loop(0x14), the delay of the idle passes.
+        var fixture = new SpaceFixture();
+        var frames = new List<(FlightLoop Loop, int Mode)>();
+        var flight = SpaceFlight.Begin(fixture.State, SpaceFixture.Random(), f => frames.Add((f.Loop, f.Mode)));
+        int before = flight.Frames;
+        frames.Clear();
+
+        // Act.
+        flight.Press(SpaceKey.Land);
+
+        // Assert.
+        flight.Frames.ShouldBe(before + 1);
+        frames.ShouldBe([(FlightLoop.Waiting, 0x80)]);
+    }
+
+    [Fact]
+    public void Land_MovesTheStarsLikeAnIdlePass()
+    {
+        // Arrange: two identical flights.
+        var landing = SpaceFlight.Begin(new SpaceFixture().State, SpaceFixture.Random());
+        var idle = SpaceFlight.Begin(new SpaceFixture().State, SpaceFixture.Random());
+
+        // Act.
+        landing.Press(SpaceKey.Land);
+        idle.Press(SpaceKey.Other);
+        idle.Idle();
+
+        // Assert.
+        for (int i = 0; i < StarField.StarCount; i++)
+        {
+            landing.Stars.X(i).ShouldBe(idle.Stars.X(i));
+            landing.Stars.Y(i).ShouldBe(idle.Stars.Y(i));
+        }
+    }
+
+    [Fact]
+    public void Land_WhenTheBlipCounterReachesZeroWithTheSpeakerOff_DrawsTheBlipOfTheExtraPass()
+    {
+        // Arrange: find the number of idle passes after which the next pass draws the blip (the speaker off, the counter at 0).
+        int idlePasses = 0;
+        var probeRandom = new FixedRandom();
+        var probe = SpaceFlight.Begin(new SpaceFixture().State, probeRandom);
+        int draws = probeRandom.Calls;
+        while (probeRandom.Calls == draws)
+        {
+            probe.Idle();
+            idlePasses++;
+        }
+
+        var random = new FixedRandom([.. Enumerable.Repeat((byte)5, 64)]);
+        var flight = SpaceFlight.Begin(new SpaceFixture().State, random);
+        for (int i = 0; i < idlePasses - 1; i++)
+        {
+            flight.Idle();
+        }
+
+        random.Calls.ShouldBe(draws);
+        flight.TakeSpeakerEvents();
+
+        // Act.
+        flight.Press(SpaceKey.Land);
+
+        // Assert: the extra pass drew, so it started the speaker; then 723e stopped it.
+        random.Calls.ShouldBe(draws + 1);
+        flight.LastBlipDivisor.ShouldBe(0x600);
+        flight.TakeSpeakerEvents().Select(e => e.Action).ShouldBe([FlightSpeakerAction.Start, FlightSpeakerAction.SetDivisor, FlightSpeakerAction.Stop]);
+        flight.SpeakerOff.ShouldBeTrue();
     }
 
     [Fact]
