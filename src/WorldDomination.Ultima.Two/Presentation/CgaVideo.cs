@@ -90,6 +90,40 @@ public sealed class CgaVideo
         Array.Clear(_memory, OddBank, PlayfieldBankBytes);
     }
 
+    /// <summary>
+    /// Inverts the playfield as <c>4b26</c> does (<c>4b35</c>: XOR <c>0xffff</c> over the first 0x1900 bytes of each bank, pixel rows 0 to 159), so colour c becomes 3 - c. Doing it twice restores the picture.
+    /// </summary>
+    internal void InvertPlayfield()
+    {
+        for (int i = 0; i < PlayfieldBankBytes; i++)
+        {
+            _memory[i] ^= 0xff;
+            _memory[OddBank + i] ^= 0xff;
+        }
+    }
+
+    /// <summary>
+    /// XORs a tile bitmap onto the screen as <c>4c1e</c> does: the same bytes and rows as <see cref="DrawTile"/>, combined with the picture instead of replacing it. Doing it twice restores the
+    /// picture. The same refusals as <see cref="DrawTile"/>.
+    /// </summary>
+    internal void XorTile(int x, int y, ReadOnlySpan<byte> rows)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(rows.Length, TileSet.PixelBytes);
+        if (x % PixelsPerByte != 0 || x < 0 || x + TileSet.Side > Width || y < 0 || y + TileSet.Side > Height)
+        {
+            throw new ArgumentOutOfRangeException(nameof(x), "The tile does not lie on the screen.");
+        }
+
+        for (int row = 0; row < TileSet.Side; row++)
+        {
+            int at = RowOffset(y + row) + (x / PixelsPerByte);
+            for (int b = 0; b < TileSet.RowBytes; b++)
+            {
+                _memory[at + b] ^= rows[(row * TileSet.RowBytes) + b];
+            }
+        }
+    }
+
     /// <summary>Clears one pixel (<c>4baa</c>: the same mask, inverted and ANDed), with the same refusal as <see cref="OrPixel"/>.</summary>
     internal void AndNotPixel(int column, int row)
     {

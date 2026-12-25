@@ -101,4 +101,4 @@ At `cycles=500` (2 µs an instruction, the rule of `BootTiming`), counting the g
 
 ## Not done
 
-The flashes of the map view on a special attack (`4b26`) and on a hit (`5255`, `523e`) and the cursor.
+The cursor. (The flashes of the map view are done: [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes).)

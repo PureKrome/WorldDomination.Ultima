@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
@@ -127,5 +128,61 @@ public sealed class CgaVideoTests
         // Act and assert.
         Should.Throw<ArgumentOutOfRangeException>(() => video.PixelAt(CgaVideo.Width, 0));
         Should.Throw<ArgumentOutOfRangeException>(() => video.PixelAt(0, CgaVideo.Height));
+    }
+
+    [Fact]
+    public void InvertPlayfield_Twice_RestoresThePictureAndNeverTouchesTheTextRows()
+    {
+        // Arrange: colour 1 at (0, 0), colour 2 at (1, 1), and ink in row 160 (below the playfield).
+        var video = new CgaVideo();
+        var picture = new byte[CgaVideo.MemorySize];
+        picture[0] = 0b0100_0000;
+        picture[CgaVideo.OddBank] = 0b0010_0000;
+        picture[80 * 80] = 0b1100_0000; // Row 160.
+        video.LoadPicture(picture);
+
+        // Act.
+        video.InvertPlayfield();
+
+        // Assert: colour c is 3 - c, and row 160 is as it was.
+        video.PixelAt(0, 0).ShouldBe(2);
+        video.PixelAt(1, 1).ShouldBe(1);
+        video.PixelAt(2, 0).ShouldBe(3);
+        video.PixelAt(79, 159).ShouldBe(3);
+        video.PixelAt(0, 160).ShouldBe(3);
+        video.PixelAt(1, 160).ShouldBe(0);
+        video.InvertPlayfield();
+        video.Memory.ToArray().ShouldBe(picture);
+    }
+
+    [Fact]
+    public void XorTile_TheDisc_InvertsItsPixelsAndTwiceRestoresThem()
+    {
+        // Arrange: a flat colour-1 picture.
+        var video = new CgaVideo();
+        var picture = new byte[CgaVideo.MemorySize];
+        Array.Fill(picture, (byte)0x55);
+        video.LoadPicture(picture);
+
+        // Act.
+        video.XorTile(0x90, 0x50, ScreenFlash.DiscRows);
+
+        // Assert: the disc's middle (colour 3 XOR colour 1 = 2), its cut corner (unchanged), outside it.
+        video.PixelAt(0x98, 0x58).ShouldBe(2);
+        video.PixelAt(0x90, 0x50).ShouldBe(1);
+        video.PixelAt(0x8f, 0x58).ShouldBe(1);
+        video.PixelAt(0xa0, 0x58).ShouldBe(1);
+        video.XorTile(0x90, 0x50, ScreenFlash.DiscRows);
+        video.Memory.ToArray().ShouldBe(picture);
+    }
+
+    [Fact]
+    public void XorTile_OffTheScreen_IsRefused()
+    {
+        // Arrange.
+        var video = new CgaVideo();
+
+        // Act and assert.
+        Should.Throw<ArgumentOutOfRangeException>(() => video.XorTile(CgaVideo.Width - 4, 0, ScreenFlash.DiscRows));
     }
 }

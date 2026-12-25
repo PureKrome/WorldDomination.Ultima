@@ -101,7 +101,7 @@ public sealed partial class GameSession
     {
         _window.Print(AttackText);
         var events = DungeonAttack.Attack(world, _random).Events;
-        SoundCombat(SpeakerSound.Sweep5fe0, SpeakerSound.Sweep5ed7, events);
+        SoundCombat(SpeakerSound.Sweep5fe0, SpeakerSound.Sweep5ed7, null, events);
         foreach (var e in events)
         {
             _window.Print(CombatTexts.DungeonAttack(e));

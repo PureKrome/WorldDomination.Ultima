@@ -56,24 +56,24 @@ address,size,name,status,port,note
 1000:0a15,2,blk_0a15,ported,GameSession.Refuse,Jump to 0a30
 1000:0a30,119,FUN_1000_0a30,ported,"GameSession.Refuse; GameSession.EndCommand; MonsterTurn.Run","0a30 beeps (GameSession.Refuse); 0a33: new line, then on maps 0-3 the monster loop 0a6e-0aa4; maps 4 and 5 go to GameSession.EndDungeonTurn."
 1000:0aa7,255,FUN_1000_0aa7,ported,MonsterTurn.Act,"Monster action: special attack gate, flee below health 0x0f, step or strike (0aa7-0bac)"
-1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. Flash and sound loop 0bb2-0bcf is the host's
+1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,"Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. The swing and flash loop 0bb2-0bcf is CombatCues.ForMonsterTurn (sounds and the disc 5255 on the player around each hit tone), played by the host"
 1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text is the host's (GameSession.ShowDeath). The self-jump at 0c9a is replaced by a key that returns to the title (U2-F2, U2-P6; GameSession.RestartAtTitle); nothing is saved. The combat triggers are U2-E."
 1000:0c89,6,blk_0c89,ported,GameSession.ShowDeath,"print_player_name and "" IS DEAD!"" after player_dies (GameSession.World.cs ShowDeath)."
 1000:0c9a,2,blk_0c9a,host,GameSession.ShowDeath,"The self-jump after IS DEAD! (the original hangs until reset). The port prints the text and any key returns to the title (GameSession.RestartAtTitle; U2-F2, U2-P6); nothing is saved."
 1000:0c9c,457,spawn_monster,ported,MonsterTurn.Spawn,"Spawn on the world map, eight kinds by the lowest set bit of the counter [60] (0c9c-0e6d)"
-1000:0e70,3,print_inline_text,ported,"MonsterTurn.Special; CombatTexts.MonsterTurn","Special 0x34 (boots resist, sets [26b]). Text LEGS PARALIZED! (0e70) and SAVED BY MAGICAL BOOTS! (0e9b) verified and printed. The flashes around the sound (4b26) are not drawn."
-1000:0e84,36,blk_0e84,ported,MonsterTurn.Special,"Boots special (flashes at 4b26 are the host's, not drawn): [d9] test and random 0-15 into [26b]; continues row 0e70."
+1000:0e70,3,print_inline_text,ported,MonsterTurn.Special; CombatTexts.MonsterTurn,"Special 0x34 (boots resist, sets [26b]). Text LEGS PARALIZED! (0e70) and SAVED BY MAGICAL BOOTS! (0e9b) verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0e84,36,blk_0e84,ported,MonsterTurn.Special; GameSession.SoundMonsterTurn,"Part of the 0x34 special (Sound.cs:99) (parent 0e70 LEGS PARALIZED!): 4b26 flash, 5fc3 warble, 4b26 flash, then the boots test ([d9] set and random >= 0x40 resists with SAVED BY MAGICAL BOOTS! at 0e9b, else [26b] set from a random byte at 0eb9). State, texts, the 5fc3 warble and the 4b26 inversions (CombatCues.ForMonsterTurn, shown by GameSession.ComposeWithFlashes) ported."
 1000:0eb7,1,blk_0eb7,ported,MonsterTurn.Special,"RET, tail of the 0e84 special."
-1000:0ec2,3,print_inline_text,ported,"MonsterTurn.Special; CombatTexts.MonsterTurn","Special 0x38 (cloak resists, sets [26c]). Text ARMS PARALIZED! (0ec2) and SAVED BY MAGICAL CLOAK (0eed) verified and printed. The flashes around the sound (4b26) are not drawn."
-1000:0ed6,35,blk_0ed6,ported,MonsterTurn.Special,"Cloak special: [da] test and random into [26c]; continues row 0ec2."
+1000:0ec2,3,print_inline_text,ported,MonsterTurn.Special; CombatTexts.MonsterTurn,"Special 0x38 (cloak resists, sets [26c]). Text ARMS PARALIZED! (0ec2) and SAVED BY MAGICAL CLOAK (0eed) verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0ed6,35,blk_0ed6,ported,MonsterTurn.Special; GameSession.SoundMonsterTurn,"Part of the 0x38 special (Sound.cs:99) (parent 0ec2 ARMS PARALIZED!): 4b26, 5fc3, 4b26 then the cloak test ([da], random >= 0x40 resists with SAVED BY MAGICAL CLOAK at 0eed, else [26c] set). State, text, warble and the 4b26 inversions (CombatCues.ForMonsterTurn) ported."
 1000:0f08,1,blk_0f08,ported,MonsterTurn.Special,"RET, tail of the 0ed6 special."
-1000:0f12,3,print_inline_text,ported,"MonsterTurn.SpecialAttack; CombatTexts.MonsterTurn","Special 0xf8 (two extra hits, [22] + 0x40). Text MAGIC MISSILE! verified and printed. The flashes around the sound (4b26) are not drawn."
-1000:0f25,35,blk_0f25,ported,MonsterTurn.SpecialAttack,"Magic missile: [20] +2, [21] +2, [22] +0x40; continues row 0f12."
-1000:0f48,3,print_inline_text,ported,"MonsterTurn.Special; CombatTexts.MonsterTurn","Special 0x3c (item 14 resists, sets [26d]). Text SLEEP SPELL! (0f48) and SAVED BY IDOL! (0f70) verified and printed. The flashes around the sound (4b26) are not drawn."
-1000:0f59,36,blk_0f59,ported,MonsterTurn.Special,"Sleep special: item [e4] test and random into [26d]; continues row 0f48."
+1000:0f12,3,print_inline_text,ported,MonsterTurn.SpecialAttack; CombatTexts.MonsterTurn,"Special 0xf8 (two extra hits, [22] + 0x40). Text MAGIC MISSILE! verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0f25,35,blk_0f25,ported,MonsterTurn.SpecialAttack,"Part of the 0xf8 special (parent 0f12 MAGIC MISSILE!): 4b26, 5fc3, 4b26, then [20] += 2, [21] += 2, [22] += 0x40 (port: _attacks += 2, _hits += 2, _damage += 0x40). State, the warble and the 4b26 inversions (CombatCues.ForMonsterTurn) ported."
+1000:0f48,3,print_inline_text,ported,MonsterTurn.Special; CombatTexts.MonsterTurn,"Special 0x3c (item 14 resists, sets [26d]). Text SLEEP SPELL! (0f48) and SAVED BY IDOL! (0f70) verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0f59,36,blk_0f59,ported,MonsterTurn.Special; MonsterTurn.SpecialAttack,"Part of the 0x3c special (parent 0f48 SLEEP SPELL!): 4b26, 5fc3, 4b26 then the idol test ([e4], random >= 0x40 resists with SAVED BY IDOL! at 0f70, else [26d] set). State, text, warble and the 4b26 inversions (CombatCues.ForMonsterTurn) ported."
 1000:0f83,1,blk_0f83,ported,MonsterTurn.Special,"RET, tail of the 0f59 special."
 1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,"Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! (plus a CR) verified in the EXE bytes. The death on the borrow (0c62) is reached through MonsterTurn.Run and GameSession.ShowDeath on maps 1-3; the host shows the text (CombatTexts.MonsterTurn)"
-1000:0faa,35,blk_0faa,ported,MonsterTurn.MinaxCheck,"Minax strike: BCD subtract 1 from [51], on borrow player_dies; continues row 0f8e."
+1000:0faa,35,blk_0faa,ported,MonsterTurn.MinaxCheck,"Part of the Minax strike (parent 0f8e MINAX CRIES: DIE FOOL!): [19] and [1a] cleared (scratch bytes, not ported; the disc is the centre one), 523e/5ef2/523e: the disc on the player around the 5ef2 tone (CombatCues.ForMonsterTurn), [51] one BCD decrement, RET if no borrow, else JMP 0c62 player_dies (Die at MonsterTurn.cs:482). Tone and disc are the host's."
 1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
 1000:1012,1,blk_1012,ported,MonsterTurn.Steal,"RET after the theft text; continues row 0fcd."
 1000:1013,44,FUN_1000_1013,ported,MonsterTurn.TownLoop,Town monster loop for sub-maps 1-3 (1016-1078)
@@ -180,9 +180,9 @@ address,size,name,status,port,note
 1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1. The same search is used by ShipFire and PlayerAttack (PlayerAttack.FindSlot)"
 1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
 1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
-1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe and the 523e visual are not; the sound 5ef2 is StepEffects.
+1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe is not ported (the disc is the centre one); the sound 5ef2 and the 523e disc are CombatCues.ForRingField.
 1000:24da,5,blk_24da,ported,StepRules.CrossRingField,With the RING: sound only (StepEffects.RingFieldCrossed).
-1000:24fe,34,blk_24fe,partial,StepRules.CrossRingField,Without the RING: -0x10 on [51] ported; [19]/[1a] zeroing and the 523e visual are not.
+1000:24fe,34,blk_24fe,ported,StepRules.CrossRingField,"Without the RING: -0x10 on [51] ported; [19]/[1a] zeroing is scratch state, not ported (the disc is the centre one); the 523e disc around 5ef2 is CombatCues.ForRingField."
 1000:2520,68,FUN_1000_2520,ported,StepRules.Check,The [26b] movement countdown refuses the step; the avatar switch is StepRules.ResolvePassage.
 1000:2538,3,blk_2538,ported,StepRules.Check,Refusal after the [26b] text.
 1000:2575,133,FUN_1000_2575,ported,"StepRules.FootPassage; SpeakerRoutines.Footsteps","Food 0x19, the gate/water/mountain/pass table; the two 5ec7 sounds and their delays are SpeakerRoutines.Footsteps, played by GameSession.SoundStep in the background (D29)."
@@ -218,14 +218,14 @@ address,size,name,status,port,note
 1000:2b8f,3,cmd_A_attack,ported,PlayerAttack.Attack,"World and sub-maps 1-3 (2b9b-2e13); the tower and dungeon branch 2e16 is DungeonAttack, run by GameSession.AttackAhead. The Minax-kill sequence 72a0 is MinaxDeath, run by GameSession"
 1000:2b9b,70,blk_2b9b,ported,PlayerAttack.Attack,"After ATTACK--: the block timer, direction and target; the texts are the host's"
 1000:2bbb,3,blk_2bbb,ported,PlayerAttack.Attack,"JMP 0a30 after PARALIZED!; ULTIMAII-textwindow.md."
-1000:2bf8,408,blk_2bf8,ported,PlayerAttack.Attack,"Hit: damage (2bfb-2c0e), then from 2c19 the health test, Minax's jump and the kill (PlayerAttack.Resolve, shared with ShipFire: 3619 jumps to 2c19). Texts, tone (5fa6 at 2c3b) and flashes are the host's"
+1000:2bf8,408,blk_2bf8,ported,PlayerAttack.Attack,"Hit: damage (2bfb-2c0e), then from 2c19 the health test, Minax's jump and the kill (PlayerAttack.Resolve, shared with ShipFire: 3619 jumps to 2c19). Texts, tone (5fa6 at 2c3b) and flashes are the host's (CombatCues.ForStrike: the disc on the target cell from 2be6 to 2c2a or 2e03, the inversion around 5fa6)"
 1000:2ca1,3,blk_2ca1,ported,PlayerAttack.Attack,"JMP 0a33 after the text at 2c8f: the Minax survivor branch swaps his x and y and sets mode 0x84 (2c19-2c8f), row 2bf8, ULTIMAII-combat.md. The text string itself was not read."
 1000:2db4,37,blk_2db4,ported,PlayerAttack.Attack,"Kill reward: gold random &0x17 | 1, BCD add to [58]/[59] (2dd9-2e03)."
 1000:2de1,40,blk_2de1,ported,PlayerAttack.Attack,"Kill reward: experience random&3 + carry + 1 to [56]/[57], then JMP 0a33."
 1000:2e09,3,print_inline_text,ported,CombatTexts.Attack,"Prints --MISS and ends the turn (0a33); shown by GameSession for A and F"
 1000:2e13,3,blk_2e13,ported,CombatTexts.Attack,"JMP 0a33 after --MISS; continues row 2e09."
 1000:2e16,122,FUN_1000_2e16,ported,DungeonAttack.Attack,Attack the cell ahead; slot search and hit roll
-1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,Damage and kill test; the flash and sound are the host's
+1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,"Damage and kill test; the sound is the host's. The flash 523e around 5ed7 (2e96, 2e9c) is drawn on the player's cell by owner decision (U2-G12): the original takes its cell from the scratch bytes [19]/[1a], which the dungeon attack does not set itself; which writer ran last was not traced (combat.md#flashes). Only a hit reaches it."
 1000:2ed1,52,FUN_1000_2ed1,ported,DungeonMonsters.Kill,Clear the slot and the cell; shared with the spells
 1000:2f14,37,blk_2f14,ported,DungeonMonsters.Kill,Gold reward
 1000:2f41,35,blk_2f41,ported,DungeonMonsters.Kill,Experience reward
@@ -287,7 +287,7 @@ address,size,name,status,port,note
 1000:35c1,3,cmd_F_fire,ported,ShipFire.Fire,"Ship guns (35c1-3619): the cell next to the ship, random or 0x20 damage, shared kill rules"
 1000:35c9,14,blk_35c9,ported,ShipFire.CanFire,"Tests [13] against 0x24, prints FIRE WHAT?; ULTIMAII-dungeon-engine.md."
 1000:35da,3,blk_35da,ported,ShipFire.CanFire,"JMP 0a30, as 35c9."
-1000:35ea,50,blk_35ea,ported,ShipFire.Fire,"F fire: direction, find the target, damage rand | 0x20, then JMP 2c19; row 35c1."
+1000:35ea,50,blk_35ea,ported,ShipFire.Fire; PlayerAttack.Resolve,"After DIRECT- (35de): read direction (2362), 5eac tone, slot search (23e6), --MISS when none (2e09), else damage = random or 0x20 and the shared kill rules (jump to 2c19). Tone and disc are the host's."
 1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing
 1000:363b,3,cmd_G_get,ported,GetCommand.Run,"Maps 0-3 here; [4a] >= 4 jumps to 36c3, DungeonGet"
 1000:3642,24,blk_3642,ported,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?; maps 4 and 5 are DungeonGet"
@@ -437,14 +437,14 @@ address,size,name,status,port,note
 1000:4ae6,11,animate_tile_0,ported,TileAnimation.Rotate,Rotates tile 0 (water) up one row via 4afc; four calls per rotation at 0887-0890 and 08ea-08f3 (docs/exe/ULTIMAII-idle.md)
 1000:4af1,11,animate_tile_23,ported,TileAnimation.Rotate,Rotates tile 23 (force field) up one row via 4afc; one call per rotation at 0893 and 08f6
 1000:4afc,42,rotate_tile_rows,ported,TileAnimation; MapViewDrawer.Draw,Rotates the 16 rows of a bitmap up by one; the port keeps the row count and draws the bitmap rotated
-1000:4b26,15,FUN_1000_4b26,host,,Screen effect around the flash
-1000:4b35,25,FUN_1000_4b35,todo,,"Inverts rows 0-159 of one CGA bank (XOR 0xffff over 0x1900 bytes); 4b26 calls it for both banks, and the pairs of calls around a sound are the map flashes (special attacks, hits). No flash is drawn by the port."
+1000:4b26,15,FUN_1000_4b26,ported,ScreenFlash.Inversion; CgaVideo.InvertPlayfield; GameSession.ComposeWithFlashes; CombatCues.ForDungeonEvent,"Inverts the playfield (both banks through 4b35). Sites 0e84, 0ed6, 0f25, 0f59 (special attacks, around 5fc3), 1368 (dungeon hit, around 5ef2, CombatCues.ForDungeonEvent), 2c38 (surviving Minax, around 5fa6): CombatCues. The host shows it for the tone's busy time (U2-G12)."
+1000:4b35,25,FUN_1000_4b35,ported,CgaVideo.InvertPlayfield,Inverts rows 0-159 of one CGA bank (XOR 0xffff over 0x1900 bytes); 4b26 calls it for both banks.
 1000:4b4e,15,clear_cga_screen,ported,CgaVideo.ClearPlayfield,"0x1900 bytes of each bank (rows 0-159); the full-screen clear stays CgaVideo.Clear."
 1000:4b5d,25,FUN_1000_4b5d,ported,CgaVideo.ClearPlayfield,"Zeroes rows 0-159 of one CGA bank; 4b4e calls it for both banks."
 1000:4b76,52,FUN_1000_4b76,ported,CgaVideo.OrPixel,"Colour 3 OR plot."
 1000:4baa,54,FUN_1000_4baa,ported,CgaVideo.AndNotPixel,"Inverted mask AND: clears a pixel."
 1000:4be0,62,FUN_1000_4be0,ported,CgaVideo.FillBlock,"Four rows by one byte; a column of 80 or more is refused (D28)."
-1000:4c1e,55,FUN_1000_4c1e,todo,,"XORs a 16 x 16 bitmap on the CGA screen. It draws the disc CS:5288 through the tail 527f: on the player when a monster hits (5255, from 0bc6 and 0bcc) and on the target cell (523e: attacks, Minax, the ring field). The port draws neither."
+1000:4c1e,55,FUN_1000_4c1e,ported,CgaVideo.XorTile; ScreenFlash.DiscRows,"XORs a 16 x 16 bitmap on the CGA screen; used only for the disc CS:5288 through 527f (5255, 523e). Doing it twice restores the picture."
 1000:4f11,37,monster_offset_x4,ported,MonsterTurn.Offsets,"Scaled offsets (each difference x4, then sign)"
 1000:4f36,23,monster_offset,ported,MonsterTurn.Offsets,Raw offsets
 1000:4f4d,142,get_key,ported,"KeyReader.Read; GameSpeed.Faster; GameSpeed.Slower; BootSession.Step","INT 16h is the host window (BiosKeys). KeyReader: one key per call and the rest of the buffer dropped (4f69-4f74), Ctrl-E/N/W as key 0 (4f58-4f66), Ctrl-S flips the sound flag (4f77-4f7b), Ctrl+Right/Left change the speed (the wrap bug of row 10 is fixed), the arrow remap 48/50/4d/4b to 0e/19/05/17 (4fbb-4fcc), other extended keys as key 0, upper-casing (4fd3). U2-I (#211)"
@@ -468,8 +468,8 @@ address,size,name,status,port,note
 1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
 1000:51fd,26,set_cursor,host,,INT 10h AH=2 cursor
 1000:5217,39,random_byte,ported,OriginalRandom.Next,"The six-byte generator; the seed from the BIOS tick (0112-012c) is the caller's"
-1000:523e,23,FUN_1000_523e,host,,Flash at the target cell
-1000:5255,17,FUN_1000_5255,host,,Hit disc drawn at the target
+1000:523e,23,FUN_1000_523e,ported,ScreenFlash.DiscToward; CombatCues.ForStrike,"Ported; one site (2e96/2e9c, dungeon attack) draws the centre disc by owner decision because the original's cell is stale scratch bytes (U2-G12). Disc on the cell next to the player: [1a] = 1 south (0x90,0x60), -1 north (0x90,0x40), else [19] = 1 east (0xa0,0x50), -1 west (0x80,0x50), else the centre (5255). Sites 0fb2/0fb8, 2506/250c, 2be6, 2c2a, 2e03, 360b: CombatCues; 2e96/2e9c: CombatCues.ForStrike with no direction."
+1000:5255,17,FUN_1000_5255,ported,ScreenFlash.PlayerDisc,"Disc on the player's cell, pixel (0x90, 0x50). Sites 0bc6/0bcc: the disc around the 5ef2 tone of each monster hit."
 1000:52ca,84,file_io_fcb_inline,host,,DOS FCB file access (INT 21h 0Fh 1Ah 27h 28h 10h); replaced by .NET file IO; the file names and sizes are in docs/exe/ULTIMAII.EXE.md
 1000:5339,71,blk_5339,host,IPlayerFile.Read,"5339-5341 (10 bytes) is the WRONG DISK wait for ESC and retry at 530f: the port returns null from IPlayerFile.Read. 5343-537f (61 bytes) is the tail of the DOS file wrapper (set DTA AH=1A, read or write through [4f04], [4f05], [4f07], close AH=10): DOS file I/O, the host's."
 1000:538f,17,clear_caption_rows,ported,BootSession.Step,Rows 23 and 24 blanked between demo scenes (BootSession.NextScene clears the caption layer)
@@ -595,7 +595,7 @@ address,size,name,status,port,note
 1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw) and silence; only the draw and the counters are kept, the tone is the host's."
 1000:7276,19,speaker_on_if_off,partial,SpaceFlight.SpeakerOff,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
 1000:7289,19,speaker_off_if_on,partial,SpaceFlight.Finish,The speaker flag cs:6998 is kept; the port output is the host's (sound is U2-G).
-1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). The tones (5ed7 per pass, 5fa6 at 7335 and 734c) play (GameSession.Sound). Open: the real pass time and the flashes."
+1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). The tones (5ed7 per pass, 5fa6 at 7335 and 734c) play (GameSession.Sound). Open: the real pass time; the killed Minax's disc is removed by the ending's redraw (unverified)."
 1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).
 1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/exe/ULTIMAII-finalfight.md).

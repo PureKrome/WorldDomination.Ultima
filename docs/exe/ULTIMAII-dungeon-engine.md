@@ -2,7 +2,7 @@
 
 Status: **movement, traps, the monster turn, the torch, food, `D`/`K`, `G`, `I`, `X`, the attack and the nine spells are ported** in `WorldDomination.Ultima.Two.Domain` (`Dungeon`: `DungeonMove`, `DungeonTurn`,
 `DungeonState`, `DungeonLevels`, `DungeonGet`, `DungeonAttack`, `DungeonSpells`; `Commands`: `IgniteCommand`, `XitCommand`), tested without the game files. The host
-runs the entry, the movement keys, the turn, the view and all 26 letters ([host](#host)); flashes are not wired, see [not done](#not-done).
+runs the entry, the movement keys, the turn, the view and all 26 letters ([host](#host)); the flashes are in [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes) (the dungeon attack disc is drawn on the player's cell, U2-G12).
 Code addresses are `1000:xxxx`, variables `DS:xxxx` (`[xx]`). Read from the local Ghidra listing; texts from the restored `ULTIMAII.EXE` (read only). The first-person view and
 the cell flags are in [ULTIMAII-dungeon-render.md](ULTIMAII-dungeon-render.md).
 
@@ -75,7 +75,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
   `-FAILED!` (`3235`). A ladder spell that works prints `TO LEVEL nn` like `D` and `K` (`382a`), a kill prints the line of `A` without `HIT!` (`2ed1`), and the other spells print
   nothing. A spell that leaves goes on with the world's turn.
 - **`G`** prints the texts [below](#get). The chest is gone from the view that the same turn draws.
-- The sounds play ([call sites](ULTIMAII-sound.md#call-sites)); `G` and `M` have none. No flashes yet.
+- The sounds play ([call sites](ULTIMAII-sound.md#call-sites)); `G` and `M` have none. The flashes are drawn (the dungeon monster's hit inversion `1368`; the attack disc `2e96` on the player's cell by owner decision): see [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes), U2-G12.
 
 ## Level changes, `I` and `X`
 
@@ -212,7 +212,7 @@ loop's 2.2 s over land, which agrees with the 4.2 s counted under [host](#host) 
 
 ## Not done
 
-- Flashes.
+- Nothing of the flashes: all are drawn, see [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes) (U2-G12).
 
 ## Unverified
 

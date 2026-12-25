@@ -242,6 +242,7 @@ public sealed partial class GameSession
             return;
         }
 
+        TickFlashes(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
         try
         {
             switch (_stage)
@@ -493,6 +494,8 @@ public sealed partial class GameSession
     private void RestartAtTitle()
     {
         _world = null;
+        _flashes.Clear();
+        _pendingFlashes.Clear();
         _prompt = null;
         _pause = null;
         _ending = null;
@@ -540,7 +543,7 @@ public sealed partial class GameSession
                 }
 
                 ShowPeriod();
-                _composer.Compose(DisplayMode.Cga, _worldText, _video);
+                ComposeWithFlashes(DisplayMode.Cga, _worldText);
                 break;
             case Stage.Space:
             case Stage.Wreck:

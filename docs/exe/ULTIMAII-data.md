@@ -130,7 +130,7 @@ Together with the pub tips (the items match the list) this gives the item and cl
 | `48cd-4a1b` | 335 | CGA masks, fill bytes and the 160-word row table (above) | `4a89` and others |
 | `4f04-4f08` | 5 | Saved `AH`, `CX`, `DX` of the file call: `[4f04]` byte, `[4f05]` word, `[4f07]` word. Initial zero, written on every call, read back for the DOS call | `52d5-52df`, `5343-536a` |
 | `4f09-4f10` | 8 | **Arrow-key map**: four (scan code, code) pairs: `48 -> 0e`, `50 -> 19`, `4d -> 05`, `4b -> 17`. `get_key` scans BX = 6, 4, 2, 0 | `4fbb-4fcc` |
-| `5288-52c9` | 66 | One tile-format bitmap (`04 10` + 64 bytes), a solid 16 x 16 disc, drawn with `4c1e` (XOR) at pixel x `0xa0` or `0x80`, y `0x50` | `5270-527f` (`LEA CX,[0x5288]`) |
+| `5288-52c9` | 66 | One tile-format bitmap (`04 10` + 64 bytes), a solid 16 x 16 disc, drawn with `4c1e` (XOR) by the flashes of [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes) | `5270-527f` (`LEA CX,[0x5288]`) |
 | `5d5d-5d68` | 12 | **Sound sequences**: three records of 3-byte notes (duration byte, divisor word) ending in a zero duration: sequence 0 = `(5, 0x4000)`, sequences 1 and 2 = `(1, 0x0100)` | `5d09-5d58`: `BP = CS:[BX*2+0x5d9b]`, `BX = [BP+1]` divisor, `CH = [BP]` duration, `0xffff` divisor = rest |
 | `5d69-5d9a` | 50 | Zero padding | file |
 | `5d9b-5da0` | 6 | Pointer table: `5d5d`, `5d61`, `5d65` | `5d16` |

@@ -34,6 +34,7 @@ public sealed partial class GameSession
 
     private void FlushSounds()
     {
+        AnchorFlashes();
         if (_sounds.Count == 0)
         {
             return;
@@ -43,27 +44,38 @@ public sealed partial class GameSession
         _sounds.Clear();
     }
 
-    // A(2bc1, 2e17) and F(35ed) sound before the target is looked for; the hit sound (2bf8, 2e99, 360e) follows --HIT!!!; Minax struck and alive adds 5fa6 (2c3b).
-    private void SoundCombat(SpeakerSound swing, SpeakerSound hit, IReadOnlyList<CombatEvent> events)
+    // A sound with the flash the original draws around it (docs/exe/ULTIMAII-combat.md, "Flashes"): the flash shows from where the sound starts in this action's entry for
+    // the length of the routine's busy time, which is how long the original waits between drawing it and taking it away.
+    private void Cue(CombatCue cue)
     {
-        Sound(swing);
-        if (events.Any(e => e.Kind is CombatEventKind.MonsterHit or CombatEventKind.MonsterKilled or CombatEventKind.MinaxKilled))
+        var timeline = SpeakerRoutines.Play(cue.Sound, Conditions);
+        if (cue.Flash is ScreenFlash flash)
         {
-            Sound(hit);
+            _pendingFlashes.Add(new PendingFlash(flash, _sounds.Sum(sound => sound.TotalMicroseconds), timeline.TotalMicroseconds));
         }
 
-        if (events.Any(e => e.Kind == CombatEventKind.MinaxDisplaced))
+        Sound(timeline);
+    }
+
+    private void Cue(IEnumerable<CombatCue> cues)
+    {
+        foreach (var cue in cues)
         {
-            Sound(SpeakerSound.Sweep5fa6);
+            Cue(cue);
         }
     }
+
+    // A(2bc1, 2e17) and F(35ed) sound before the target is looked for; the hit sound (2bf8, 2e99, 360e) follows --HIT!!!; Minax struck and alive adds 5fa6 (2c3b).
+    // On maps 0-3 the hit also draws the disc on the target cell; the tower and dungeon attack passes no direction (see CombatCues.ForStrike).
+    private void SoundCombat(SpeakerSound swing, SpeakerSound hit, Direction? direction, IReadOnlyList<CombatEvent> events) =>
+        Cue(CombatCues.ForStrike(swing, hit, direction, events));
 
     // In the order the original calls them: the ring field (24da, 2509), the walk (2557-2596), the era gate (26a5, 26f2).
     private void SoundStep(OverworldState world, StepEffects effects)
     {
         if (effects.HasFlag(StepEffects.RingFieldCrossed) || effects.HasFlag(StepEffects.RingFieldBurned))
         {
-            Sound(SpeakerSound.Sweep5ef2);
+            Cue(CombatCues.ForRingField(effects.HasFlag(StepEffects.RingFieldBurned)));
         }
 
         if (effects.HasFlag(StepEffects.FootstepSound))
@@ -83,34 +95,8 @@ public sealed partial class GameSession
     }
 
     // The monsters' specials and Minax sound as they happen (0e87-0f5c, 0fb5); the attacks and hits are played after the loop (0bb2-0bcf), unless the player died in it.
-    private void SoundMonsterTurn(MonsterTurnResult turn)
-    {
-        foreach (var e in turn.Events)
-        {
-            if (e.Kind is CombatEventKind.SpecialAttack or CombatEventKind.SpecialResisted)
-            {
-                Sound(SpeakerSound.Sweep5fc3);
-            }
-            else if (e.Kind == CombatEventKind.MinaxStrike)
-            {
-                Sound(SpeakerSound.Sweep5ef2);
-            }
-        }
-
-        if (!turn.ReachedTail)
-        {
-            return;
-        }
-
-        for (int attack = 0; attack < turn.Attacks; attack++)
-        {
-            Sound(SpeakerSound.Sweep5eac);
-            if (attack < turn.Hits)
-            {
-                Sound(SpeakerSound.Sweep5ef2);
-            }
-        }
-    }
+    // The specials draw the inversion of the view around 5fc3 (4b26), Minax's strike and each hit the disc on the player around 5ef2 (523e, 5255).
+    private void SoundMonsterTurn(MonsterTurnResult turn) => Cue(CombatCues.ForMonsterTurn(turn));
 
     // 1354, 136b, 13cf, 13f9, 142e and, for a torch that burns out, 12ca.
     private void SoundDungeonTurn(DungeonTurnResult turn)
@@ -119,11 +105,8 @@ public sealed partial class GameSession
         {
             switch (e.Kind)
             {
-                case DungeonEventKind.Attacked:
-                    Sound(SpeakerSound.Sweep5eac);
-                    break;
-                case DungeonEventKind.Hit:
-                    Sound(SpeakerSound.Sweep5ef2);
+                case DungeonEventKind.Attacked or DungeonEventKind.Hit:
+                    Cue(CombatCues.ForDungeonEvent(e.Kind)); // 1354, then 1368-136e: the whole view inverted around 5ef2.
                     break;
                 case DungeonEventKind.TorchBlownOut or DungeonEventKind.FoodStolen or DungeonEventKind.StrongMagic:
                     Sound(SpeakerSound.Beep);

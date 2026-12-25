@@ -47,6 +47,39 @@ Draw order of the random numbers follows the original call order, so a seeded `O
 5. **Host wiring (done for maps 0-3):** `GameSession` runs `MonsterTurn` after every command and handles `A` and `F` with their direction key (the original gives up after 65536 empty polls; the port does the same, ignoring other keys), `M` with its digit and `C`. The `CombatEvent` texts are shown in the command text window ([ULTIMAII-textwindow.md](ULTIMAII-textwindow.md)). On maps 4 and 5 the letters have their own behaviour ([table](ULTIMAII-dungeon-engine.md#every-letter-on-maps-4-and-5)). The RNG is seeded from the clock (the original seeds from the BIOS tick, `0112`).
 6. `[2]`/`[3]` are the dungeon facing step ([engine](ULTIMAII-dungeon-engine.md#map-position-and-facing)).
 
+## Flashes
+
+Read from the local Ghidra listing (2026-12-25) and checked against the bytes of the restored EXE (`5238-52c9`). The original draws every flash by **XOR** straight into CGA memory, then calls a tone routine, which busy-waits, and draws the same flash again to take it away. So a flash is on the screen for the tone's busy time. Ported as `ScreenFlash`, `CombatCues` (Domain) and `GameSession.Flash.cs`, `CgaVideo.InvertPlayfield` and `CgaVideo.XorTile` (host).
+
+| Routine | What it draws |
+|---|---|
+| `4b26` (`4b35` for each bank, `B800` and `BA00`) | XOR `0xffff` over the first `0x1900` bytes of each bank: pixel rows 0 to 159 (the view, not the text window); colour `c` becomes `3 - c`. |
+| `5255` | the disc on the player: pixel x `0x90`, y `0x50` (view column 9, row 5), through `527f` and `4c1e` with the bitmap at `5288`. |
+| `523e` | tests `[1a]` then `[19]`: `[1a]` = 1 south, disc at (`0x90`, `0x60`) (`525e`); -1 north, (`0x90`, `0x40`) (`5267`); else `[19]` = 1 east, (`0xa0`, `0x50`) (`5270`); -1 west, (`0x80`, `0x50`) (`5279`); else falls into `5255`, the centre. |
+| `4c1e` | XORs a 16-row, 4-byte tile (`CS:[BX*2+48dc]` gives each row's segment, `x shr 2` the byte column), so a second call removes it. |
+
+The disc (`5288`, after its `04 10` header) is 16 rows: eight rows (`00 0f f0 00`, `00 ff ff 00`, `03 ff ff c0`, `0f ff ff f0` twice, `3f ff ff fc` three times), then the same eight in reverse order: a solid colour-3 circle, which turns each pixel it covers into `c xor 3`.
+
+| Site | Flash | Around | What |
+|---|---|---|---|
+| `0e84`-`0e8a`, `0ed6`-`0edc`, `0f25`-`0f2b`, `0f59`-`0f5f` | inversion | `5fc3` (1.30 s) | the four specials, after their text and before the protective item is tested (so also when it saves) |
+| `0fb2`-`0fb8` | disc at the centre (`[19]`, `[1a]` cleared at `0fac`) | `5ef2` (144 ms) | Minax's strike |
+| `0bc6`-`0bcc` | centre disc (`5255`) | `5ef2` | each monster hit in the tail, after `5eac` (36 ms) for each attack (`0bb9`) and after the view is drawn (`0baf`) |
+| `2be6` to `2c2a` / `2e03` | disc toward the direction read | `5ed7` (251 ms) | the player's hit (`A`): drawn before `--HIT!!!`, taken away at the end of the strike (surviving monster `2c2a`, kill after the texts `2e03`) |
+| `360b` to `2c2a` / `2e03` | disc toward the direction read | `5ed7` | `F`ire, which joins `2c19` |
+| `2c38`-`2c3e` | inversion | `5fa6` (1.54 s) | Minax struck and alive, before she jumps |
+| `2506`-`250c` | centre disc (`[19]`, `[1a]` cleared at `24fe`) | `5ef2` | the ring field crossed without the ring (the ring's `24da` sounds the tone with no flash) |
+| `1368`-`136e` | inversion | `5ef2` | a monster's hit in a tower or dungeon (`1354` sounds `5eac` for every swing) |
+| `2e96`-`2e9c` | disc, cell from `[19]`/`[1a]` as they were left | `5ed7` | the dungeon attack, only on a hit (`2e8d` is reached after the hit roll and the slot search; a miss or no target goes to `2f64`): drawn **on the player's cell** by owner decision, see below |
+
+Other facts. A killed Minax (`2ccd`) calls `72a0` and never takes the disc away; the ending's first redraw is where it goes (unverified). With the sound off (`[54d]`, Ctrl+S) every routine returns after 19 instructions, so the original draws and removes the flash within 40 microseconds and none is seen. The `A` target cell is `[0]`/`[1]` plus `[19]`/`[1a]`, which `2362` zeroes before the direction read (`23b9`, `23c7`, `23d4`, `23e1`).
+
+**Port.** `CombatCues` lists the tones in the original's call order, each with its flash. `GameSession` asks for the tones as before and, for a cue with a flash, shows the flash from where that tone starts in the action's sounds for the tone's busy time (`SpeakerTimeline.TotalMicroseconds`, counted at `cycles=500`, so an estimate like the other waits). The game does not wait ([U2-G2](../decisions/u2.md), [U2-G12](../decisions/u2.md)); a flash shorter than one 60 Hz frame is not shown. The XOR is applied to video memory only around each composed frame and removed again, so the view is never left changed.
+
+**The dungeon attack's disc (`2e96`, `2e9c`) is drawn on the player's cell (pixel 144, 80), by owner decision (U2-G12; a deviation).** In a tower or dungeon `A` does not read a direction, so `[19]` and `[1a]` hold what the last writer left: the town and dungeon monster code (`0b13`-`0b22`, `1093`-`10cb`, `11a7`-`11b2`, `152e` called from the dungeon monster loop at `1194`, which stores them at `153b`/`154a`), `2362`, `29dd` and `4f20`. In a dungeon that is probably the last processed monster's scaled offset, but the scratch bytes are not ported and nobody traced which writer runs last in play, so the original's cell is unknown; the derived cell was not chosen.
+
+**Differences in time and order.** The original draws the player-hit disc at `2be6`, before the `--HIT!!!` text, and keeps it up through the text and the `5ed7` tone until `2c2a`/`2e03`; the port shows it only for the `5ed7` tone from where that tone starts, so it shows shorter. The original prints each text between its flash and tone; the port prints the monster turn's texts after the whole turn is computed.
+
 ## Verified texts
 
 Read from the restored `ULTIMAII.EXE` (37,344 bytes) on 2026-12-21 with `tools/Find-U2InlineStrings.ps1 -ListText` writing to a temp folder (the call address is the text address minus 3; `\r` is byte `0x8d`). The mapping of each text to its rule matches the code in `0e70-0f8d`; nothing in the code depends on the wording (texts are host-side).

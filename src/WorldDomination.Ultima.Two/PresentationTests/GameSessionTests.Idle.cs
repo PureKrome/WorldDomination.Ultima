@@ -141,6 +141,7 @@ public sealed partial class GameSessionTests
         // Act.
         session.Press(BiosKeys.Character(' '));
         session.Advance(Frame);
+        Wait(session, 2_000_000); // Minax's strike flashes the disc on the player while its tone lasts (0fb2-0fb8).
 
         // Assert.
         Window(session).ShouldContain("A IS DEAD!");

@@ -248,7 +248,7 @@ public sealed partial class GameSession
             return;
         }
 
-        AskDirection(direction => Resolve(world, PlayerAttack.Attack(world, direction, _random), CombatTexts.Attack, SpeakerSound.Sweep5fe0));
+        AskDirection(direction => Resolve(world, PlayerAttack.Attack(world, direction, _random), direction, CombatTexts.Attack, SpeakerSound.Sweep5fe0));
     }
 
     // 35c1-3619: only the ship fires.
@@ -263,12 +263,12 @@ public sealed partial class GameSession
         }
 
         _window.Print(" DIRECT-");
-        AskDirection(direction => Resolve(world, ShipFire.Fire(world, direction, _random), CombatTexts.Fire, SpeakerSound.Sweep5eac));
+        AskDirection(direction => Resolve(world, ShipFire.Fire(world, direction, _random), direction, CombatTexts.Fire, SpeakerSound.Sweep5eac));
     }
 
-    private void Resolve(OverworldState world, CombatStep step, Func<CombatEvent, string> text, SpeakerSound swing)
+    private void Resolve(OverworldState world, CombatStep step, Direction direction, Func<CombatEvent, string> text, SpeakerSound swing)
     {
-        SoundCombat(swing, SpeakerSound.Sweep5ed7, step.Events);
+        SoundCombat(swing, SpeakerSound.Sweep5ed7, direction, step.Events);
         foreach (var e in step.Events)
         {
             _window.Print(text(e));
