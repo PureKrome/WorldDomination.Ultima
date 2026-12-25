@@ -9,7 +9,7 @@ using WorldDomination.Ultima.One.Domain.Options;
 namespace WorldDomination.Ultima.Launcher.Application;
 
 /// <summary>
-/// The options window for Ultima II (#285), laid out as Ultima I's: a short menu ("Edit character...", "Main game settings..." and "In-game settings...") and a page behind each button. The main page holds a labelled drop-down per window choice (size, scaling, pixel shape) and a check box for full screen; the in-game page holds one check box per fix switch and optional extra of the port's settings screen.
+/// The options window for Ultima II (#285), laid out as Ultima I's: a short menu ("Edit character...", "Main game settings..." and "In-game settings...") and a page behind each button, in two columns. The main page holds a labelled drop-down per window choice (size, scaling, pixel shape) and a check box for full screen; the in-game page holds one check box per fix switch and optional extra of the port's settings screen.
 /// Every change is saved at once to the port's <c>settings.json</c>, so there is no Save button, and the game reads it at its next start. The list scrolls and the window is kept
 /// inside the screen, so the Close button is always in view.
 /// </summary>
@@ -28,7 +28,7 @@ internal sealed class UltimaTwoOptionsWindow : Window
         _report = report;
         Title = $"Options - {title}";
         Icon = LauncherIcon.Window;
-        Width = 560;
+        Width = 1000;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -36,7 +36,7 @@ internal sealed class UltimaTwoOptionsWindow : Window
         var close = new Button { Content = "Close", IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
         close.Click += (_, _) => Close();
 
-        _pages = new OptionPages(CharacterButton());
+        _pages = new OptionPages(CharacterButton(), columns: 2);
         _pages.Host.Margin = new Thickness(0, 0, 12, 0);
         var scrolling = _pages.Host;
         var pinned = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0) };
