@@ -345,6 +345,10 @@ public sealed partial class GameSession
         _window.Reset();
         _window.DrawStatus(state!.ToPlayerRecord());
         _cells.Reset(); // 0850.
+        if ((_playerFile as SidecarPlayerFile)?.TakeRecreatedNotice() is { } notice)
+        {
+            _window.Print(notice); // U2-H5 (#274): PLAYER.json was unusable and has been replaced; said once, when the world starts.
+        }
         if (!InDungeon)
         {
             RedrawView(); // 0864.
