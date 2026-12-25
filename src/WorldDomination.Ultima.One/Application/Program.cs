@@ -16,7 +16,7 @@ internal static partial class Program
         --check prints one JSON object describing whether the game can start, then exits (0 ready, 1 not ready, 2 bad arguments). It opens no window.
 
         --game-dir is for assets only and applies to this run. Without it the game folder in settings.json is used, then the Steam default for this OS.
-        Saves default to the per-user local data folder, under WorldDomination.Ultima/One/Saves.
+        Saves default to the Windows Saved Games folder, under World-Domination\Ultima1 (elsewhere the per-user local data folder, under WorldDomination.Ultima/One/Saves).
         File names in the game folder are matched ignoring letter case.
         The save path must be writable and local, outside the game install, without symlink or junction traversal. There is no fallback.
         """;
@@ -203,13 +203,8 @@ internal static partial class Program
 
         if (saveDirectory is null)
         {
-            string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (!Path.IsPathFullyQualified(localData))
-            {
-                throw new IOException("The OS did not provide a per-user local application data directory. Specify --save-dir.");
-            }
-
-            saveDirectory = Path.Combine(localData, "WorldDomination.Ultima", "One", "Saves");
+            saveDirectory = SaveLocation.Current()
+                ?? throw new IOException("The OS did not provide a per-user saves directory. Specify --save-dir.");
         }
         return (directory, Path.GetFullPath(saveDirectory), adapter, originalArgument);
     }

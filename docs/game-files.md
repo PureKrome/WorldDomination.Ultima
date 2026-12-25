@@ -67,7 +67,7 @@ Stdout is one UTF-8 JSON object, `schemaVersion` 1. Names are camelCase. Later v
   "ready": false,
   "gameDirectory": "D:\\Games\\Ultima I",
   "gameDirectorySource": "settings",
-  "saveDirectory": "C:\\Users\\Me\\AppData\\Local\\WorldDomination.Ultima\\One\\Saves",
+  "saveDirectory": "C:\\Users\\Me\\Saved Games\\World-Domination\\Ultima1",
   "settingsPath": "C:\\Users\\Me\\Documents\\Games\\world-domination.ultima\\ultima1\\settings.json",
   "missingExecutables": ["MONDAIN.EXE"],
   "files": [
@@ -219,4 +219,4 @@ every name and size below is in [exe/ULTIMAII.EXE.md](exe/ULTIMAII.EXE.md#files-
   [formats.md](formats.md#map-files-mapx-monx-tlkx-and-the-g-planet-family)) and the game loads them as needed, but the evidence does not list which names must exist, so no list is guessed.
 - **`--check`** prints the same JSON shape as Ultima I with `"game": "ultima2"` (exit 0 ready, 1 not ready, 2 bad arguments).
 - **Settings:** `<root>/world-domination.ultima/ultima2/settings.json` with `gameDirectory` and `video` (only `cga` is accepted; see the open adapter question in the U2 tracker).
-- **Saves:** the per-user local data folder under `WorldDomination.Ultima/Two/Saves` (`SaveLocation`; the sidecar `PLAYER.json` beside `PLAYER`, [formats.md](formats.md#sidecar-playerjson-port-only); U2-02). The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched. The previous version is `PLAYER.bak`, and every saved file is replaced through a temporary file ([U2-G11](decisions/u2.md), proposed).
+- **Saves:** the Windows `Saved Games` known folder under `World-Domination\Ultima2` (elsewhere the per-user local data folder under `WorldDomination.Ultima/Two/Saves`; `SaveLocation`, [U1-20](decisions/epics.md#rules-for-every-epic); the sidecar `PLAYER.json` beside `PLAYER`, [formats.md](formats.md#sidecar-playerjson-port-only); U2-02). The record is one `PLAYER`: the first 0x100 bytes are read and written whole, and the 0x80-byte file tail is left untouched. The previous version is `PLAYER.bak`, and every saved file is replaced through a temporary file ([U2-G11](decisions/u2.md), proposed).

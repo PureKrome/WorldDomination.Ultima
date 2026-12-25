@@ -15,7 +15,7 @@ internal static partial class Program
         --check prints one JSON object describing whether the game can start, then exits (0 ready, 1 not ready, 2 bad arguments). It opens no window.
 
         --game-dir is for assets only and applies to this run. Without it the game folder in settings.json is used, then the Steam default for this OS.
-        Saves default to the per-user local data folder, under WorldDomination.Ultima/Two/Saves. The game folder is never written to.
+        Saves default to the Windows Saved Games folder, under World-Domination\Ultima2 (elsewhere the per-user local data folder, under WorldDomination.Ultima/Two/Saves). The game folder is never written to.
         File names in the game folder are matched ignoring letter case.
         """;
 
@@ -110,7 +110,7 @@ internal static partial class Program
     }
 
     private static string DefaultSaveDirectory() =>
-        SaveLocation.Current() ?? throw new IOException("The OS did not provide a per-user local application data directory. Specify --save-dir.");
+        SaveLocation.Current() ?? throw new IOException("The OS did not provide a per-user saves directory. Specify --save-dir.");
 
     // A WinExe started from a console without a redirect has no standard handles, even after AttachConsole, so .NET hands back Stream.Null.
     // Write straight to the attached console instead; with no console at all the text is dropped.

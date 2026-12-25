@@ -44,4 +44,35 @@ public sealed class SaveLocationTests
         Path.GetFileName(sidecar).ShouldBe(Path.GetFileName(player) + ".json");
         sidecar.ShouldStartWith(folder.Path);
     }
+
+    [Fact]
+    public void ResolveSavedGames_AbsoluteFolder_AppendsThePublisherAndGameFolders()
+    {
+        using var folder = new TempFolder();
+
+        SaveLocation.ResolveSavedGames(folder.Path).ShouldBe(Path.Combine(folder.Path, "World-Domination", "Ultima2"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("relative/folder")]
+    public void ResolveSavedGames_MissingOrRelativeFolder_IsNull(string? savedGames) => SaveLocation.ResolveSavedGames(savedGames).ShouldBeNull();
+
+    [Fact]
+    public void Current_OnWindows_IsUnderTheSavedGamesKnownFolder()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string? current = SaveLocation.Current();
+
+        current.ShouldNotBeNull();
+        Path.IsPathFullyQualified(current).ShouldBeTrue();
+        current.ShouldEndWith(Path.Combine("World-Domination", "Ultima2"));
+        current.ShouldNotContain("AppData");
+    }
 }

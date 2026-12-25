@@ -103,8 +103,8 @@ five original EXEs are in `--game-dir`, as proof of purchase, but never reads th
 their text, tables, artwork and palettes are ported into the source
 ([U1-16](decisions/epics.md#rules-for-every-epic)). It reads the data files from the
 same directory: `CASTLE.4` for CGA or `CASTLE.16` for EGA/Tandy, and the `.BIN` map, layout, tile,
-sprite and picture files ([game files](game-files.md)). The app does not execute DOS code or write to the install. The active save directory is shown
-in the window and defaults to `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`.
+sprite and picture files ([game files](game-files.md)). The app does not execute DOS code or write to the install. The active save directory is not shown in the window (only `--check` reports it)
+and it defaults to `Saved Games\World-Domination\Ultima1` in your user folder (usually `%USERPROFILE%\Saved Games`).
 Use `--save-dir` to override it. To import a DOS character, manually copy its
 save to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in that directory.
 Use a writable local directory outside the game install, without symlink or

@@ -29,7 +29,7 @@ These apply to every enhancement below.
 
 | Area | DOS behaviour | Port behaviour |
 |---|---|---|
-| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is `%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves` rather than the home directory itself ([U1-07](decisions/u1.md#u1-07-m1-save-storage)). |
+| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is the `Saved Games` known folder, `World-Domination\Ultima1` under it ([U1-20](decisions/epics.md#rules-for-every-epic), which replaced the `%LOCALAPPDATA%` default of [U1-07](decisions/u1.md#u1-07-m1-save-storage)). |
 
 ## Summary
 
@@ -338,7 +338,7 @@ and a folder per game:
     settings.json          launcher: port program per game; later last game chosen, preferences
     ultima1/
         settings.json      Ultima I options (faithful defaults)
-        PLAYER1.U1 …       save slots, plus their sidecar files (#6, #8)
+        PLAYER1.U1 …       save slots, plus their sidecar files (#6, #8); not on Windows, where saves live in Saved Games (U1-20)
     ultima2/ …             future games
 ```
 
@@ -346,7 +346,7 @@ and a folder per game:
 
 | OS | Root | Notes |
 |---|---|---|
-| Windows | `Documents\Games\` | Owner's choice. Common in practice (`Documents\My Games\…`). Microsoft's own designated folder for saves is `%USERPROFILE%\Saved Games`, rarely used. OneDrive may sync Documents; that risk is accepted. |
+| Windows | `Documents\Games\` | Owner's choice. Common in practice (`Documents\My Games\…`). Settings only. Saves are not here: they go to Microsoft's designated `%USERPROFILE%\Saved Games` folder ([U1-20](decisions/epics.md#rules-for-every-epic)). OneDrive may sync Documents; that risk is accepted. |
 | Linux | Saves: `$XDG_DATA_HOME` (default `~/.local/share/`). Settings: `$XDG_CONFIG_HOME` (default `~/.config/`). | Strict XDG convention, so the tree is split: the same `world-domination.ultima/…` layout appears under both roots, holding `settings.json` files under config and saves and sidecars under data. |
 | macOS | `~/Library/Application Support/` | Platform convention (owner, 2026-11-22). |
 
@@ -355,7 +355,7 @@ and a folder per game:
 
 This replaces [U1-04](decisions/u1.md)'s proposal of a JSON file next to the app, and changes
 [U1-07](decisions/u1.md#u1-07-m1-save-storage)'s default save directory
-(`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`).
+(`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`, since moved to Saved Games by [U1-20](decisions/epics.md#rules-for-every-epic)).
 
 ### Slot sidecar files
 
@@ -577,7 +577,7 @@ Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U
 | ID | Topic |
 |---|---|
 | U1-08 | MonoGame replaces WinForms; ship `win-x64`, `linux-x64`, `osx-arm64`, `osx-x64` (**M2**; revises U1-02) |
-| U1-09 | Per-user data root per OS convention (replaces U1-04; moves U1-07's default directory) |
+| U1-09 | Per-user data root per OS convention (replaces U1-04; moves U1-07's default directory; saves then moved again, U1-20) |
 | U1-10 | Shared launcher, per-game options menu with "skip this menu" and an "Options" action, separate game apps (revises U1-05) |
 | U1-11 | Live `~` overlay owned by the game; pauses play and the idle-pass counter |
 | U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
