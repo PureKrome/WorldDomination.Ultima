@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.One.Domain.Space;
+using WorldDomination.Ultima.Shared.Presentation;
 
 namespace WorldDomination.Ultima.One.Presentation;
 
@@ -11,10 +12,10 @@ namespace WorldDomination.Ultima.One.Presentation;
 public sealed partial class ConsolasGlyphSource : IGlyphSource
 {
     /// <summary>Gets the rows each mask keeps above and below the cell.</summary>
-    public const int Margin = 3;
+    public const int Margin = ConsolasMasks.Margin;
 
     /// <summary>Gets the number of rows in each mask.</summary>
-    public const int Rows = PixelBuffer.CellSize + 2 * Margin;
+    public const int Rows = ConsolasMasks.Rows;
 
     // Unicode for CP437 0x80-0xFF.
     private const string Cp437High =
@@ -42,7 +43,6 @@ public sealed partial class ConsolasGlyphSource : IGlyphSource
             return [];
         }
 
-        var mask = Masks.Slice(index * Rows, Rows);
-        return mask.ContainsAnyExcept((byte)0) ? mask : [];
+        return ConsolasMasks.Get(index);
     }
 }

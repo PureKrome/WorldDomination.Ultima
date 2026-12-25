@@ -4,6 +4,10 @@
     <Project Path="src/WorldDomination.Ultima.Launcher/Domain/WorldDomination.Ultima.Launcher.Domain.csproj" />
     <Project Path="src/WorldDomination.Ultima.Launcher/DomainTests/WorldDomination.Ultima.Launcher.DomainTests.csproj" />
   </Folder>
+  <Folder Name="/WorldDomination.Ultima.Shared/">
+    <Project Path="src/WorldDomination.Ultima.Shared/Presentation/WorldDomination.Ultima.Shared.Presentation.csproj" />
+    <Project Path="src/WorldDomination.Ultima.Shared/PresentationTests/WorldDomination.Ultima.Shared.PresentationTests.csproj" />
+  </Folder>
   <Folder Name="/WorldDomination.Ultima.Two/">
     <Project Path="src/WorldDomination.Ultima.Two/Application/WorldDomination.Ultima.Two.Application.csproj" />
     <Project Path="src/WorldDomination.Ultima.Two/Domain/WorldDomination.Ultima.Two.Domain.csproj" />

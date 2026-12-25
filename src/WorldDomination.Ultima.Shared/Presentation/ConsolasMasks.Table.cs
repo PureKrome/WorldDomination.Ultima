@@ -1,12 +1,12 @@
-namespace WorldDomination.Ultima.Two.Presentation;
+namespace WorldDomination.Ultima.Shared.Presentation;
 
-public sealed partial class ConsolasGlyphSource
+public static partial class ConsolasMasks
 {
     // One 14-row mask per PrintableCp437 character, in that order: three rows above the cell, the cell's eight, three
-    // below. Provenance: glyph masks generated once from the Consolas typeface (accepted decision U1-19); no font file or font library ships, only these pixels. Recipe: GDI DrawString of the character in Consolas at 10 px
+    // below. Provenance: generated once from the Consolas typeface (accepted decision U1-19); no font file or font library ships, only these pixels. Recipe (owner decision 2026-11-27): GDI DrawString of the character in Consolas at 10 px
     // (GraphicsUnit.Pixel), TextRenderingHint.SingleBitPerPixelGridFit, StringFormat.GenericTypographic centred both ways
     // with NoWrap | NoClip, into the 8 x 8 cell at row 3 of an 8 x 14 bitmap; any lit pixel is ink, bit 0x80 leftmost.
-    private static ReadOnlySpan<byte> Masks =>
+    private static ReadOnlySpan<byte> Table =>
     [
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // U+0020 space
         0x00, 0x00, 0x00, 0x10, 0x10, 0x10, 0x10, 0x10, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, // U+0021 !
