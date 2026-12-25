@@ -74,9 +74,9 @@ dotnet test --coverage --coverage-output-format cobertura
 
 Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
 `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
-launcher test project's report; PR CI gates all five Cobertura reports on Linux, including the two Ultima II ones). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
+launcher test project's report; PR CI gates all six Cobertura reports on Linux, including the two Ultima II ones and the Shared project's, `-AssemblyName WorldDomination.Ultima.Shared.Presentation`). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
 and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura`
-(its `coverage.settings.xml` leaves Domain out of that report). When the change
+(its `coverage.settings.xml` leaves Domain and the Shared project out of that report, so each report holds one assembly). When the change
 touches packaging or the host project, also run
 `./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`; the same script also cross-publishes `linux-x64`, `osx-arm64` and `osx-x64`, which the gate checks for file set and header only), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
 previous publish (a folder holding only that exe, `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`, or an empty one) and refuse any other existing folder.

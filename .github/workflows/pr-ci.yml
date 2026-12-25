@@ -82,11 +82,19 @@ jobs:
           dotnet test --no-build --project src/WorldDomination.Ultima.Two/PresentationTests/WorldDomination.Ultima.Two.PresentationTests.csproj --results-directory $results --coverage --coverage-output u2-presentation.cobertura.xml --coverage-output-format cobertura
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'u2-presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.Two.Presentation
+      - name: Test Shared Presentation and enforce line coverage
+        id: shared-coverage
+        shell: pwsh
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP 'shared-coverage'
+          dotnet test --no-build --project src/WorldDomination.Ultima.Shared/PresentationTests/WorldDomination.Ultima.Shared.PresentationTests.csproj --results-directory $results --coverage --coverage-output shared.cobertura.xml --coverage-output-format cobertura
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'shared.cobertura.xml') -AssemblyName WorldDomination.Ultima.Shared.Presentation
       # Paused: Actions storage allowance used up; re-enable after the reset around 2027-01-01 (#210).
       # To re-enable, delete `if: false` and restore the commented condition below it.
       # The test and coverage steps above still run and fail normally; only this upload is skipped.
       - name: Upload Cobertura reports
-        # if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped' || steps.u2-domain-coverage.outcome != 'skipped' || steps.u2-presentation-coverage.outcome != 'skipped') }}
+        # if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped' || steps.u2-domain-coverage.outcome != 'skipped' || steps.u2-presentation-coverage.outcome != 'skipped' || steps.shared-coverage.outcome != 'skipped') }}
         if: false
         uses: actions/upload-artifact@v7
         with:
@@ -97,5 +105,6 @@ jobs:
             ${{ runner.temp }}/presentation-coverage/presentation.cobertura.xml
             ${{ runner.temp }}/u2-domain-coverage/u2-domain.cobertura.xml
             ${{ runner.temp }}/u2-presentation-coverage/u2-presentation.cobertura.xml
+            ${{ runner.temp }}/shared-coverage/shared.cobertura.xml
           if-no-files-found: warn
           retention-days: 7
