@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.One.Presentation;
 /// <summary>
 /// The 256 x 400 pixel buffer of the side panel (the dungeon map and the quest log beside the game frame while it runs). It has the
 /// overlay's pixel scale (half a game pixel each way), so the host draws it at the frame's height and 256/640 of the frame's width
-/// (<see cref="FrameLayout.WithPanel"/>).
+/// (<see cref="SidePanelLayout.WithPanel"/>).
 /// </summary>
 public sealed class SidePanelBuffer() : CellCanvas(Width, Height)
 {

@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework.Input;
 using WorldDomination.Ultima.One.Presentation;
+using WorldDomination.Ultima.Shared.Presentation;
 
 namespace WorldDomination.Ultima.One.PresentationTests;
 
@@ -66,37 +67,6 @@ public sealed class MonoGameKeyMapTests
     [InlineData(Keys.VolumeUp)]
     [InlineData((Keys)9999)]
     public void Reports_none_for_keys_the_game_never_reads(Keys key) => MonoGameKeyMap.ToHostKey((int)key).ShouldBe(HostKey.None);
-}
-
-public sealed class FrameLayoutTests
-{
-    [Fact]
-    public void Fills_the_default_window_as_the_winforms_host_did()
-    {
-        FrameLayout.Frame(640, 480).ShouldBe(new PixelRect(0, 0, 640, 480)); // The whole window: there is no strip (#182).
-    }
-
-    [Fact]
-    public void Letterboxes_a_wide_window_and_pillarboxes_a_tall_one()
-    {
-        FrameLayout.Frame(1920, 1080).ShouldBe(new PixelRect(240, 0, 1440, 1080));
-        FrameLayout.Frame(800, 1000).ShouldBe(new PixelRect(0, 200, 800, 600));
-    }
-
-    [Fact]
-    public void Keeps_the_frame_four_by_three_at_the_minimum_size()
-    {
-        var frame = FrameLayout.Frame(FrameLayout.MinimumWidth, FrameLayout.MinimumHeight);
-        (frame.Width, frame.Height).ShouldBe((336, 252));
-        frame.Height.ShouldBeGreaterThanOrEqualTo(240);
-    }
-
-    [Fact]
-    public void Survives_a_tiny_or_empty_window()
-    {
-        FrameLayout.Frame(10, 10).ShouldBe(new PixelRect(0, 1, 10, 7));
-        FrameLayout.Frame(-1, -1).Width.ShouldBe(0);
-    }
 }
 
 public sealed class FrameUploadTests

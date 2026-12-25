@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.One.Domain.Options;
+using WorldDomination.Ultima.Shared.Presentation;
 
 namespace WorldDomination.Ultima.One.Presentation;
 
@@ -65,7 +66,7 @@ public sealed class DisplayAudioOptions
     /// <param name="clientHeight">The client height.</param>
     /// <returns>The frame and panel destinations.</returns>
     public (PixelRect Frame, PixelRect Panel) FrameWithPanel(int clientWidth, int clientHeight) =>
-        FrameLayout.WithPanel(clientWidth, clientHeight, Scaling, Aspect);
+        SidePanelLayout.WithPanel(clientWidth, clientHeight, Scaling, Aspect);
 
     /// <summary>Reads every option from the resolved settings. An option missing from the descriptor keeps its default.</summary>
     /// <param name="settings">The settings for this run, or null when there is no usable descriptor.</param>

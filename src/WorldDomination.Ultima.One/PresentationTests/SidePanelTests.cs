@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Presentation;
+using WorldDomination.Ultima.Shared.Presentation;
 
 namespace WorldDomination.Ultima.One.PresentationTests;
 
@@ -211,7 +212,7 @@ public sealed class SidePanelTests
     public void Layout_FitFullHd_SharesTheWidthAndCentresThePair()
     {
         // Act.
-        var (frame, panel) = FrameLayout.WithPanel(1920, 1080, FrameScaling.Fit, PixelAspect.Dos43);
+        var (frame, panel) = SidePanelLayout.WithPanel(1920, 1080, FrameScaling.Fit, PixelAspect.Dos43);
 
         // Assert. The frame gets 640/896 of the width and stays 4:3; the panel is as tall and 256/640 as wide, right beside it.
         frame.ShouldBe(new PixelRect(0, 26, 1371, 1028));
@@ -222,7 +223,7 @@ public sealed class SidePanelTests
     public void Layout_IntegerFullHd_KeepsWholeScalesForBoth()
     {
         // Act.
-        var (frame, panel) = FrameLayout.WithPanel(1920, 1080, FrameScaling.Integer, PixelAspect.Dos43);
+        var (frame, panel) = SidePanelLayout.WithPanel(1920, 1080, FrameScaling.Integer, PixelAspect.Dos43);
 
         // Assert. 4x: the frame is 1280 x 960 and the panel 128 x 4 = 512 wide; the pair (1792) is centred.
         frame.ShouldBe(new PixelRect(64, 60, 1280, 960));

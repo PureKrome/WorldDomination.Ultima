@@ -1,4 +1,4 @@
-namespace WorldDomination.Ultima.One.Presentation;
+namespace WorldDomination.Ultima.Shared.Presentation;
 
 /// <summary>A rectangle in window pixels.</summary>
 /// <param name="X">The left edge.</param>
@@ -78,18 +78,19 @@ public static class FrameLayout
     }
 
     /// <summary>
-    /// Gets the frame and the side panel to its right. The frame follows <see cref="Frame(int, int, FrameScaling, PixelAspect)"/> in its share of
-    /// the width (640/896), the panel is as tall as the frame and 256/640 of its width (the panel buffer at the overlay's scale), and the pair is
-    /// centred together.
+    /// Gets the frame and a side panel to its right. The frame follows <see cref="Frame(int, int, FrameScaling, PixelAspect)"/> in its share of
+    /// the width (<paramref name="frameUnits"/> out of <paramref name="frameUnits"/> + <paramref name="panelUnits"/>), the panel is as tall as the
+    /// frame and <paramref name="panelUnits"/> / <paramref name="frameUnits"/> of its width, and the pair is centred together.
     /// </summary>
     /// <param name="clientWidth">The client width.</param>
     /// <param name="clientHeight">The client height.</param>
     /// <param name="scaling">Fit or whole-number scaling.</param>
     /// <param name="aspect">4:3 or square pixels.</param>
+    /// <param name="frameUnits">The frame buffer's width, in the units the panel is measured in.</param>
+    /// <param name="panelUnits">The panel buffer's width, in the same units.</param>
     /// <returns>The destinations of the frame and the panel.</returns>
-    public static (PixelRect Frame, PixelRect Panel) WithPanel(int clientWidth, int clientHeight, FrameScaling scaling, PixelAspect aspect)
+    public static (PixelRect Frame, PixelRect Panel) WithPanel(int clientWidth, int clientHeight, FrameScaling scaling, PixelAspect aspect, int frameUnits, int panelUnits)
     {
-        const int frameUnits = OverlayBuffer.Width, panelUnits = SidePanelBuffer.Width;
         var frame = Frame(Math.Max(0, clientWidth) * frameUnits / (frameUnits + panelUnits), clientHeight, scaling, aspect);
         int panelWidth = frame.Width * panelUnits / frameUnits;
         int left = (clientWidth - frame.Width - panelWidth) / 2;
