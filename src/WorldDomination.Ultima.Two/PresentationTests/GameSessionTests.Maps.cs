@@ -114,6 +114,37 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
+    public void WorldMap_LShowsTheKeyOfPatterns_AnyKeyGoesBackToTheMap_AndTheNextKeyCloses()
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => StartedOnInEra(2));
+        PressAndAdvance(session, BiosKeys.Character(' '));
+        session.ShowWorldMap();
+        session.TextRow(4).ShouldStartWith("L:");
+
+        // Act and assert: the key page names the patterns and draws each one beside its name.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        session.MapOverlayOpen.ShouldBeTrue();
+        session.TextRow(0).TrimEnd().ShouldBe("WORLD MAP KEY: B.C.");
+        string[] names = ["BLANK: WATER, OR NOT SEEN YET", "MARSH", "GRASS", "WOODS", "MOUNTAINS", "VILLAGE, TOWN, TOWER,", "CASTLE, DUNGEON OR SIGN", "YOU"];
+        string page = string.Join('\n', Enumerable.Range(0, 25).Select(row => session.TextRow(row).Trim()));
+        names.ShouldAllBe(name => page.Contains(name, StringComparison.Ordinal));
+        session.TextRow(24).TrimEnd().ShouldBe("ANY KEY: BACK TO THE MAP");
+        int Lit(int row) => Enumerable.Range(16, 16).Sum(x => Enumerable.Range(0, 3).Count(dy => session.Pixels[((((row * 8) + 2) + dy) * 320) + x] == White));
+        Lit(5).ShouldBe(8); // Marsh: two pixels in each of four cells.
+        Lit(7).ShouldBe(8); // Grass.
+        Lit(9).ShouldBe(16); // Woods: four pixels in each cell.
+        Lit(11).ShouldBe(32); // Mountains: eight pixels in each cell.
+        Lit(3).ShouldBe(0); // Blank has no swatch.
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        session.MapOverlayOpen.ShouldBeTrue();
+        session.TextRow(0).ShouldStartWith("WORLD MAP: B.C.");
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        session.MapOverlayOpen.ShouldBeFalse();
+    }
+
+    [Fact]
     public void WorldMap_WithoutASidecarFile_StillWorksForTheRun()
     {
         // Arrange.

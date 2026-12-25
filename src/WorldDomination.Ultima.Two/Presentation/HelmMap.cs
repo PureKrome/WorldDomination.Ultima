@@ -104,6 +104,19 @@ public static class HelmMap
         }
     }
 
+    /// <summary>Draws <paramref name="cells"/> cells of the helm pattern of <paramref name="tile"/> side by side from (<paramref name="x"/>, <paramref name="y"/>), for the map key (U2-H3).</summary>
+    public static void DrawSwatch(CgaVideo video, byte tile, int x, int y, int cells)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        for (int cell = 0; cell < cells; cell++)
+        {
+            foreach (var (dx, dy) in Pixels(tile))
+            {
+                video.OrPixel(x + (cell * CellPixels) + dx, y + dy);
+            }
+        }
+    }
+
     // 2a05-2a26.
     private static (int X, int Y)[] Pixels(byte tile) => tile switch
     {
