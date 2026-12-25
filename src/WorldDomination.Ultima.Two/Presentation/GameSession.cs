@@ -1,6 +1,7 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
+using WorldDomination.Ultima.Two.Domain.Display;
 using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.FinalFight;
 using WorldDomination.Ultima.Two.Domain.Overworld;
@@ -32,6 +33,7 @@ public sealed partial class GameSession
     private readonly TileSet _tiles;
     private readonly Func<OriginalBugs, string?> _saveBugs;
     private readonly Func<GameEnhancements, string?> _saveEnhancements;
+    private readonly Func<GameDisplay, string?> _saveDisplay;
     private readonly CgaVideo _video = new();
     private readonly ScreenComposer _composer = new();
     private readonly TextScreen _worldText = new();
@@ -48,6 +50,7 @@ public sealed partial class GameSession
     private Stage _stage = Stage.Boot;
     private OriginalBugs _bugs;
     private GameEnhancements _enhancements;
+    private GameDisplay _display;
     private IRandomByte _random;
     private MinaxDeath? _ending;
     private byte[][] _endingFrames = [];
@@ -95,6 +98,8 @@ public sealed partial class GameSession
     /// <param name="random">The random source, or null for one seeded from the clock.</param>
     /// <param name="enhancements">The optional extras, or null for none.</param>
     /// <param name="saveEnhancements">Keeps the extras when the settings screen changes one, as <paramref name="saveBugs"/> does; null keeps them for this run only.</param>
+    /// <param name="display">The window options, or null for the defaults.</param>
+    /// <param name="saveDisplay">Keeps the window options when the settings screen changes one, as <paramref name="saveBugs"/> does; null keeps them for this run only.</param>
     public GameSession(
         IPlayerFile playerFile,
         IGameFileStore store,
@@ -104,7 +109,9 @@ public sealed partial class GameSession
         Func<OriginalBugs, string?> saveBugs,
         IRandomByte? random = null,
         GameEnhancements? enhancements = null,
-        Func<GameEnhancements, string?>? saveEnhancements = null)
+        Func<GameEnhancements, string?>? saveEnhancements = null,
+        GameDisplay? display = null,
+        Func<GameDisplay, string?>? saveDisplay = null)
     {
         _random = random ?? SeededRandom();
         _playerFile = playerFile ?? throw new ArgumentNullException(nameof(playerFile));
@@ -115,6 +122,8 @@ public sealed partial class GameSession
         _saveBugs = saveBugs ?? throw new ArgumentNullException(nameof(saveBugs));
         _enhancements = enhancements ?? GameEnhancements.None;
         _saveEnhancements = saveEnhancements ?? (_ => null);
+        _display = display ?? new GameDisplay();
+        _saveDisplay = saveDisplay ?? (_ => null);
         _keys = new KeyReader(_speed);
         _window = new CommandWindow(_worldText);
         _boot = new BootSession(playerFile, _speed, bugs);
@@ -129,6 +138,8 @@ public sealed partial class GameSession
         _tiles = null!;
         _saveBugs = null!;
         _saveEnhancements = null!;
+        _display = new GameDisplay();
+        _saveDisplay = null!;
         _enhancements = GameEnhancements.None;
         _bugs = OriginalBugs.Faithful;
         _random = SeededRandom();
@@ -183,6 +194,12 @@ public sealed partial class GameSession
         return new GameSession(lines);
     }
 
+    /// <summary>The window options as chosen; the window reads them at start and again when <see cref="DisplayChanged"/> is raised.</summary>
+    public GameDisplay Display => _display;
+
+    /// <summary>Raised when the settings screen changed (and kept) a window option, so the window can apply it at once.</summary>
+    public event EventHandler? DisplayChanged;
+
     /// <summary>Opens the settings screen, or closes it when it is open. The game is paused while it is open.</summary>
     public void ToggleSettings()
     {
@@ -194,7 +211,7 @@ public sealed partial class GameSession
         _overlay = MapOverlay.None;
         if (_settings is null)
         {
-            _settings = new SettingsScreen(_bugs, _saveBugs, _enhancements, _saveEnhancements);
+            _settings = new SettingsScreen(_bugs, _saveBugs, _enhancements, _saveEnhancements, _display, _saveDisplay);
         }
         else
         {
@@ -216,7 +233,9 @@ public sealed partial class GameSession
 
         if (_settings is not null)
         {
-            if (_settings.Press(key))
+            bool close = _settings.Press(key);
+            ApplyDisplay(_settings.Display);
+            if (close)
             {
                 CloseSettings();
             }
@@ -293,6 +312,15 @@ public sealed partial class GameSession
 
         FlushSounds();
         Render();
+    }
+
+    private void ApplyDisplay(GameDisplay display)
+    {
+        if (display != _display)
+        {
+            _display = display;
+            DisplayChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void CloseSettings()

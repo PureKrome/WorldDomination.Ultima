@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Display;
 using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
@@ -23,8 +24,10 @@ public sealed partial class GameSessionTests
     private readonly FakeStore _store = new();
     private readonly List<OriginalBugs> _saved = [];
     private readonly List<GameEnhancements> _savedExtras = [];
+    private readonly List<GameDisplay> _savedDisplay = [];
     private OriginalBugs _bugs = OriginalBugs.Faithful;
     private GameEnhancements _extras = GameEnhancements.None;
+    private GameDisplay _startDisplay = new();
     private string? _saveProblem;
     private SidecarPlayerFile? _sidecarFile;
 
@@ -665,6 +668,12 @@ public sealed partial class GameSessionTests
             extras =>
             {
                 _savedExtras.Add(extras);
+                return null;
+            },
+            _startDisplay,
+            display =>
+            {
+                _savedDisplay.Add(display);
                 return null;
             });
     }

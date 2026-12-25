@@ -291,15 +291,16 @@ public sealed partial class GameSessionTests
     [Fact]
     public void ToggleSettings_TheScrollExtraTurnedOn_AppliesAtOnceAndIsSaved()
     {
-        // Arrange: the extra is the fourth to last row, four Ups from the first.
+        // Arrange: the extra is the eighth to last row (the four window options come after the four extras), eight Ups from the first.
         var session = ViewingHelmMap();
 
         // Act.
         session.ToggleSettings();
-        session.Press(BiosKeys.Up);
-        session.Press(BiosKeys.Up);
-        session.Press(BiosKeys.Up);
-        session.Press(BiosKeys.Up);
+        for (int i = 0; i < 8; i++)
+        {
+            session.Press(BiosKeys.Up);
+        }
+
         session.Press(BiosKeys.Enter);
         session.Press(BiosKeys.Escape);
         PressAndAdvance(session, BiosKeys.Down);

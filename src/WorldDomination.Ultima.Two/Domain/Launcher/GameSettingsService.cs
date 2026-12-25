@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Display;
 using WorldDomination.Ultima.Two.Domain.Enhancements;
 
 namespace WorldDomination.Ultima.Two.Domain.Launcher;
@@ -55,6 +56,9 @@ public sealed class GameSettingsService
     /// <summary>The optional extras from the file: each is off unless switched on.</summary>
     public GameEnhancements Enhancements => new() { ScrollHelmMap = _settings.ScrollHelmMap == true, ShowTimePeriod = _settings.ShowTimePeriod == true, ShowMaps = _settings.ShowMaps == true, ConversationLog = _settings.ConversationLog == true };
 
+    /// <summary>The window, full screen, scaling and pixel shape from the file: each is the port's earlier behaviour unless the file names one of its choices.</summary>
+    public GameDisplay Display => GameDisplay.From(_settings.WindowSize, _settings.Fullscreen, _settings.Scaling, _settings.Aspect);
+
     /// <summary>
     /// Saves the fix switches next to the other settings. An existing file that could not be read is never replaced (its text would be lost); any other
     /// failure is reported as the message to show. Comments in a hand-edited file are not kept.
@@ -72,6 +76,14 @@ public sealed class GameSettingsService
     {
         ArgumentNullException.ThrowIfNull(enhancements);
         return TrySave(writer, path, _settings with { ScrollHelmMap = enhancements.ScrollHelmMap, ShowTimePeriod = enhancements.ShowTimePeriod, ShowMaps = enhancements.ShowMaps, ConversationLog = enhancements.ConversationLog });
+    }
+
+    /// <summary>Saves the window options next to the other settings, with the same rules as <see cref="TrySaveBugs"/>.</summary>
+    /// <returns>Null when saved, else why it was not.</returns>
+    public string? TrySaveDisplay(ISettingsWriter writer, string? path, GameDisplay display)
+    {
+        ArgumentNullException.ThrowIfNull(display);
+        return TrySave(writer, path, _settings with { WindowSize = display.WindowSize, Fullscreen = display.Fullscreen, Scaling = display.Scaling, Aspect = display.Aspect });
     }
 
     private string? TrySave(ISettingsWriter writer, string? path, GameSettings changed)

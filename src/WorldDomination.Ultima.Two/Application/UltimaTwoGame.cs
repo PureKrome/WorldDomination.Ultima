@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using WorldDomination.Ultima.Shared.Presentation;
 using WorldDomination.Ultima.Two.Presentation;
 using WorldDomination.Ultima.Two.Presentation.Sound;
 
@@ -12,14 +13,10 @@ namespace WorldDomination.Ultima.Two.Application;
 /// </summary>
 internal sealed class UltimaTwoGame : Game
 {
-    private const int StartWidth = 960;
-    private const int StartHeight = 720;
-    private const int AspectWidth = 4;
-    private const int AspectHeight = 3;
-
     private readonly GameSession _session;
     private readonly GraphicsDeviceManager _graphics;
     private readonly int[] _upload = new int[ScreenComposer.Width * ScreenComposer.Height];
+    private DisplayOptions _display;
     private SpriteBatch? _batch;
     private Texture2D? _frame;
     private MonoGameSpeakerDevice? _speakerDevice;
@@ -28,20 +25,30 @@ internal sealed class UltimaTwoGame : Game
     public UltimaTwoGame(GameStart start)
     {
         _session = start.Session;
+        _display = new DisplayOptions(start.Display);
         _graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = StartWidth,
-            PreferredBackBufferHeight = StartHeight,
+            IsFullScreen = _display.Fullscreen,
+            HardwareModeSwitch = false, // Borderless full screen: no display mode change.
+            PreferredBackBufferWidth = _display.Fullscreen ? DesktopWidth : _display.WindowWidth,
+            PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight,
             SynchronizeWithVerticalRetrace = true,
         };
         Window.Title = "Ultima II: The Revenge of the Enchantress";
         Window.AllowUserResizing = true;
         Window.KeyDown += OnKeyDown;
         Window.TextInput += OnTextInput;
+        _session.DisplayChanged += OnDisplayChanged;
         IsMouseVisible = true;
         IsFixedTimeStep = true;
         TargetElapsedTime = TimeSpan.FromMilliseconds(15);
         InactiveSleepTime = TimeSpan.Zero; // The game keeps its clock when the window is behind another.
+    }
+
+    protected override void Initialize()
+    {
+        base.Initialize();
+        SdlWindow.SetMinimumSize(Window.Handle, FrameLayout.MinimumWidth, FrameLayout.MinimumHeight);
     }
 
     protected override void LoadContent()
@@ -84,11 +91,10 @@ internal sealed class UltimaTwoGame : Game
         _frame.SetData(_upload);
         int width = GraphicsDevice.PresentationParameters.BackBufferWidth;
         int height = GraphicsDevice.PresentationParameters.BackBufferHeight;
-        int drawWidth = Math.Min(width, height * AspectWidth / AspectHeight);
-        int drawHeight = drawWidth * AspectHeight / AspectWidth;
+        var frame = _display.Frame(width, height);
         GraphicsDevice.Clear(Color.Black);
         _batch.Begin(samplerState: SamplerState.PointClamp);
-        _batch.Draw(_frame, new Rectangle((width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight), Color.White);
+        _batch.Draw(_frame, new Rectangle(frame.X, frame.Y, frame.Width, frame.Height), Color.White);
         _batch.End();
     }
 
@@ -96,10 +102,26 @@ internal sealed class UltimaTwoGame : Game
     {
         if (disposing)
         {
+            _session.DisplayChanged -= OnDisplayChanged;
             _speakerDevice?.Dispose();
         }
 
         base.Dispose(disposing);
+    }
+
+    private static int DesktopWidth => GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width;
+
+    private static int DesktopHeight => GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height;
+
+    // The settings screen kept a window option: size and full screen apply through the GraphicsDeviceManager (full screen is borderless at the desktop size, and leaving it returns to the chosen
+    // window size); scaling and pixel shape take effect on the next draw.
+    private void OnDisplayChanged(object? sender, EventArgs e)
+    {
+        _display = new DisplayOptions(_session.Display);
+        _graphics.IsFullScreen = _display.Fullscreen;
+        _graphics.PreferredBackBufferWidth = _display.Fullscreen ? DesktopWidth : _display.WindowWidth;
+        _graphics.PreferredBackBufferHeight = _display.Fullscreen ? DesktopHeight : _display.WindowHeight;
+        _graphics.ApplyChanges();
     }
 
     // Named keys come from KeyDown; printable characters come from TextInput, which knows the keyboard layout and Shift.

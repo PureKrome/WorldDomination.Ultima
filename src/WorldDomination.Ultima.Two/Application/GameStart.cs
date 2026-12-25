@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Display;
 using WorldDomination.Ultima.Two.Domain.Launcher;
 using WorldDomination.Ultima.Two.Presentation;
 
@@ -6,6 +7,9 @@ namespace WorldDomination.Ultima.Two.Application;
 /// <summary>What the window needs to start: the game session, or a screen of lines saying why it cannot.</summary>
 internal sealed record GameStart(GameSession Session)
 {
+    /// <summary>The window options the window starts with: the saved ones, also when the game cannot start and only a message shows.</summary>
+    public GameDisplay Display { get; init; } = new();
+
     private const string ExecutableName = "ULTIMAII.EXE";
 
     /// <summary>
@@ -16,13 +20,14 @@ internal sealed record GameStart(GameSession Session)
     {
         try
         {
-            return SaveOverlayStore.SaveIsInsideGame(gameDirectory, saveDirectory)
+            var start = SaveOverlayStore.SaveIsInsideGame(gameDirectory, saveDirectory)
                 ? Refuse("THE SAVE FOLDER IS INSIDE THE GAME FOLDER,", "WHICH THE GAME NEVER WRITES TO. USE --SAVE-DIR.")
                 : Build(gameDirectory, saveDirectory, settings, settingsPath);
+            return start with { Display = settings.Display };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmbiguousGameFileException)
         {
-            return Refuse(ex.Message, string.Empty);
+            return Refuse(ex.Message, string.Empty) with { Display = settings.Display };
         }
     }
 
@@ -59,7 +64,9 @@ internal sealed record GameStart(GameSession Session)
             settings.Bugs,
             bugs => settings.TrySaveBugs(store, settingsPath, bugs),
             enhancements: settings.Enhancements,
-            saveEnhancements: enhancements => settings.TrySaveEnhancements(store, settingsPath, enhancements));
+            saveEnhancements: enhancements => settings.TrySaveEnhancements(store, settingsPath, enhancements),
+            display: settings.Display,
+            saveDisplay: display => settings.TrySaveDisplay(store, settingsPath, display));
         return new GameStart(session);
     }
 

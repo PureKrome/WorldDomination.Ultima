@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Two.Domain.Bugs;
+using WorldDomination.Ultima.Two.Domain.Display;
 using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.Text;
 
@@ -34,6 +35,15 @@ public sealed class SettingsScreen
         new("EXTRA: CONVERSATION LOG", "F4 LISTS WHAT PEOPLE SAID", extras => extras.ConversationLog, (extras, on) => extras with { ConversationLog = on }),
     ];
 
+    /// <summary>One row per window option (#292), after the extras: the window size, full screen, scaling and pixel shape; a choice cycles on the key that flips a switch.</summary>
+    public static IReadOnlyList<DisplayChoice> Options { get; } =
+    [
+        new("WINDOW SIZE", "640X480, 960X720 OR 1280X960", display => display.WindowSize, display => display with { WindowSize = GameDisplay.Cycle(GameDisplay.WindowSizes, display.WindowSize) }, false),
+        new("FULL SCREEN", "BORDERLESS, AT THE DESKTOP SIZE", display => display.Fullscreen ? "ON" : "OFF", display => display with { Fullscreen = !display.Fullscreen }, true),
+        new("SCALING", "FIT, OR WHOLE-NUMBER PIXELS", display => display.Scaling, display => display with { Scaling = GameDisplay.Cycle(GameDisplay.ScalingModes, display.Scaling) }, false),
+        new("PIXEL SHAPE", "4:3 AS ON DOS, OR SQUARE", display => display.Aspect, display => display with { Aspect = GameDisplay.Cycle(GameDisplay.Aspects, display.Aspect) }, false),
+    ];
+
     private const int FirstRow = 7;
     private const int MessageRow = 22;
     private const int FooterRow = 24;
@@ -41,6 +51,8 @@ public sealed class SettingsScreen
 
     private readonly Func<OriginalBugs, string?> _save;
     private readonly Func<GameEnhancements, string?> _saveExtras;
+    private readonly Func<GameDisplay, string?> _saveDisplay;
+    private readonly IReadOnlyList<DisplayChoice> _options;
     private readonly IReadOnlyList<BugSwitch> _switches;
     private readonly IReadOnlyList<EnhancementSwitch> _extras;
 
@@ -50,7 +62,19 @@ public sealed class SettingsScreen
     /// <param name="enhancements">The extras as they are now.</param>
     /// <param name="saveEnhancements">Keeps the extras; returns null, or the message to show when they could not be kept.</param>
     public SettingsScreen(OriginalBugs bugs, Func<OriginalBugs, string?> save, GameEnhancements enhancements, Func<GameEnhancements, string?> saveEnhancements)
-        : this(bugs, save, Switches, enhancements, saveEnhancements, Extras)
+        : this(bugs, save, Switches, enhancements, saveEnhancements, Extras, new GameDisplay(), _ => null, [])
+    {
+    }
+
+    /// <summary>Opens the screen on the port's <see cref="Switches"/>, <see cref="Extras"/> and window <see cref="Options"/>.</summary>
+    /// <param name="bugs">The switches as they are now.</param>
+    /// <param name="save">Keeps the switches; returns null, or the message to show when they could not be kept.</param>
+    /// <param name="enhancements">The extras as they are now.</param>
+    /// <param name="saveEnhancements">Keeps the extras; returns null, or the message to show when they could not be kept.</param>
+    /// <param name="display">The window options as they are now.</param>
+    /// <param name="saveDisplay">Keeps the window options; returns null, or the message to show when they could not be kept.</param>
+    public SettingsScreen(OriginalBugs bugs, Func<OriginalBugs, string?> save, GameEnhancements enhancements, Func<GameEnhancements, string?> saveEnhancements, GameDisplay display, Func<GameDisplay, string?> saveDisplay)
+        : this(bugs, save, Switches, enhancements, saveEnhancements, Extras, display, saveDisplay, Options)
     {
     }
 
@@ -67,7 +91,7 @@ public sealed class SettingsScreen
     /// <param name="save">Keeps the switches; returns null, or the message to show when they could not be kept.</param>
     /// <param name="switches">The rows to show, at least one.</param>
     public SettingsScreen(OriginalBugs bugs, Func<OriginalBugs, string?> save, IReadOnlyList<BugSwitch> switches)
-        : this(bugs, save, switches, GameEnhancements.None, _ => null, [])
+        : this(bugs, save, switches, GameEnhancements.None, _ => null, [], new GameDisplay(), _ => null, [])
     {
     }
 
@@ -77,13 +101,18 @@ public sealed class SettingsScreen
         IReadOnlyList<BugSwitch> switches,
         GameEnhancements enhancements,
         Func<GameEnhancements, string?> saveEnhancements,
-        IReadOnlyList<EnhancementSwitch> extras)
+        IReadOnlyList<EnhancementSwitch> extras,
+        GameDisplay display,
+        Func<GameDisplay, string?> saveDisplay,
+        IReadOnlyList<DisplayChoice> options)
     {
         ArgumentNullException.ThrowIfNull(bugs);
         ArgumentNullException.ThrowIfNull(save);
         ArgumentNullException.ThrowIfNull(switches);
         ArgumentNullException.ThrowIfNull(enhancements);
         ArgumentNullException.ThrowIfNull(saveEnhancements);
+        ArgumentNullException.ThrowIfNull(display);
+        ArgumentNullException.ThrowIfNull(saveDisplay);
         ArgumentOutOfRangeException.ThrowIfZero(switches.Count);
         Bugs = bugs;
         _save = save;
@@ -91,6 +120,9 @@ public sealed class SettingsScreen
         _saveExtras = saveEnhancements;
         _switches = switches;
         _extras = extras;
+        Display = display;
+        _saveDisplay = saveDisplay;
+        _options = options;
         Draw();
     }
 
@@ -102,6 +134,9 @@ public sealed class SettingsScreen
 
     /// <summary>The extras as chosen.</summary>
     public GameEnhancements Enhancements { get; private set; }
+
+    /// <summary>The window options as chosen.</summary>
+    public GameDisplay Display { get; private set; }
 
     /// <summary>The highlighted row.</summary>
     public int Selected { get; private set; }
@@ -118,7 +153,7 @@ public sealed class SettingsScreen
     /// <summary>How many pages the switches need.</summary>
     public int PageCount => (RowCount + PageCapacity - 1) / PageCapacity;
 
-    private int RowCount => _switches.Count + _extras.Count;
+    private int RowCount => _switches.Count + _extras.Count + _options.Count;
 
     /// <summary>Handles a key: Up and Down move (across pages too), Page Up and Page Down change page, Enter or Space flip the switch, ESC closes. Returns true when the screen should close.</summary>
     public bool Press(ushort key)
@@ -153,6 +188,13 @@ public sealed class SettingsScreen
 
     private void Flip()
     {
+        int extraStart = _switches.Count;
+        if (Selected >= extraStart + _extras.Count)
+        {
+            ChangeOption(_options[Selected - extraStart - _extras.Count]);
+            return;
+        }
+
         if (Selected >= _switches.Count)
         {
             FlipExtra(_extras[Selected - _switches.Count]);
@@ -168,6 +210,16 @@ public sealed class SettingsScreen
         }
     }
 
+    private void ChangeOption(DisplayChoice row)
+    {
+        var changed = row.Next(Display);
+        Problem = _saveDisplay(changed);
+        if (Problem is null)
+        {
+            Display = changed;
+        }
+    }
+
     private void FlipExtra(EnhancementSwitch row)
     {
         var changed = row.Set(Enhancements, !row.Get(Enhancements));
@@ -178,17 +230,28 @@ public sealed class SettingsScreen
         }
     }
 
-    private (string Title, string Description, bool On) RowAt(int index)
+    // The box is [X] or [ ] for a switch; a choice has no box and shows its value after the title.
+    private (string Title, string Description, string Mark) RowAt(int index)
     {
         if (index < _switches.Count)
         {
             var bug = _switches[index];
-            return (bug.Title, bug.Description, bug.Get(Bugs));
+            return (bug.Title, bug.Description, Box(bug.Get(Bugs)));
         }
 
-        var extra = _extras[index - _switches.Count];
-        return (extra.Title, extra.Description, extra.Get(Enhancements));
+        index -= _switches.Count;
+        if (index < _extras.Count)
+        {
+            var extra = _extras[index];
+            return (extra.Title, extra.Description, Box(extra.Get(Enhancements)));
+        }
+
+        var option = _options[index - _extras.Count];
+        string value = option.Get(Display).ToUpperInvariant();
+        return option.IsSwitch ? (option.Title, option.Description, Box(value == "ON")) : ($"{option.Title}: {value}", option.Description, "   ");
     }
+
+    private static string Box(bool on) => on ? "[X]" : "[ ]";
 
     private void Draw()
     {
@@ -206,8 +269,8 @@ public sealed class SettingsScreen
         for (int i = first; i < Math.Min(RowCount, first + PageCapacity); i++)
         {
             int row = FirstRow + ((i - first) * RowsPerSwitch);
-            var (title, description, on) = RowAt(i);
-            Put(0, row, $"{(i == Selected ? '>' : ' ')} [{(on ? 'X' : ' ')}] {title}");
+            var (title, description, mark) = RowAt(i);
+            Put(0, row, $"{(i == Selected ? '>' : ' ')} {mark} {title}");
             Put(6, row + 1, description);
         }
 

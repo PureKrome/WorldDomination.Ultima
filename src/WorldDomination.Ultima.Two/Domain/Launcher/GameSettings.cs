@@ -73,6 +73,22 @@ public sealed record GameSettings
     [JsonPropertyName("conversationLog")]
     public bool? ConversationLog { get; init; }
 
+    /// <summary>The window size: <c>2x</c>, <c>3x</c> or <c>4x</c> times 320 x 240; <c>3x</c> (960 x 720) when absent or not one of those.</summary>
+    [JsonPropertyName("windowSize")]
+    public string? WindowSize { get; init; }
+
+    /// <summary>Whether the game fills the screen; windowed when absent.</summary>
+    [JsonPropertyName("fullscreen")]
+    public bool? Fullscreen { get; init; }
+
+    /// <summary>The scaling, <c>fit</c> or <c>integer</c>; <c>fit</c> when absent or not one of those.</summary>
+    [JsonPropertyName("scaling")]
+    public string? Scaling { get; init; }
+
+    /// <summary>The pixel shape, <c>4:3</c> or <c>square</c>; <c>4:3</c> when absent or not one of those.</summary>
+    [JsonPropertyName("aspect")]
+    public string? Aspect { get; init; }
+
     /// <summary>Parses the file text; null when the text is not a JSON object of the expected shape.</summary>
     public static GameSettings? TryParse(string json)
     {
