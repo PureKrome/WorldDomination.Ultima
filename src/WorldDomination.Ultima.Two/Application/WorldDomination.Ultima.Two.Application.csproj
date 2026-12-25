@@ -4,6 +4,8 @@
     <OutputType>WinExe</OutputType>
     <!-- Needed only by the generated P/Invoke stub for AttachConsole in check mode. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The exe icon Explorer shows (#290): used once Media\icon.ico exists (the owner's pick; see docs/u2-host.md). -->
+    <ApplicationIcon Condition="Exists('Media\icon.ico')">Media\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Two.Domain.csproj" />
@@ -14,5 +16,9 @@
   <ItemGroup>
     <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->
     <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('Media\icon.bmp')">
+    <!-- MonoGame takes the window and taskbar icon only from an embedded BMP named Icon.bmp (#181, #290); scripts/New-WindowIcon.ps1 makes it. -->
+    <EmbeddedResource Include="Media\icon.bmp" LogicalName="Icon.bmp" />
   </ItemGroup>
 </Project>
