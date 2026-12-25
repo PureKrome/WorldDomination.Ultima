@@ -28,16 +28,24 @@ public sealed class ConversationLogTests
     }
 
     [Fact]
-    public void Lines_AEntry_IsPersonThenIndentedWrappedTextThenBlank()
+    public void Lines_AnEntry_IsPersonAndWhatWasSaidOnOneLine_WithoutTheLeadLine_AndNoBlankLineAfter()
     {
         // Arrange.
-        Conversation[] heard = [new("GUARD", "A GUARD SAYS:\nPAY YOUR TAXES!\n\nmore")];
+        Conversation[] heard = [new("GUARD", "A GUARD SAYS:\nPAY YOUR TAXES!"), new("WIZARD", "A WIZARD SAYS:\nHEX-E-POO-HEX-ON-YOU!"), new("PERSON 3", "THE KING IS HERE.")];
 
         // Act.
         var lines = ConversationLog.Lines(heard);
 
         // Assert.
-        lines.ShouldBe(["GUARD:", "  A GUARD SAYS:", "  PAY YOUR TAXES!", string.Empty, "  MORE", string.Empty]);
+        lines.ShouldBe(["GUARD: PAY YOUR TAXES!", "WIZARD: HEX-E-POO-HEX-ON-YOU!", "PERSON 3: THE KING IS HERE."]);
+    }
+
+    [Fact]
+    public void Lines_ALeadLineIsOnlyDroppedWhenSomethingFollowsIt_AndMoreLinesRunTogether()
+    {
+        var lines = ConversationLog.Lines([new("A", "ONLY A LEAD:"), new("B", "WELCOME\nFIRST: ONE\n\nTHEN TWO")]);
+
+        lines.ShouldBe(["A: ONLY A LEAD:", "B: WELCOME FIRST: ONE THEN TWO"]);
     }
 
     [Fact]
@@ -56,7 +64,7 @@ public sealed class ConversationLogTests
         lines[0].ShouldBe(new string('P', 40));
         lines[1].ShouldBe("  ONE TWO THREE FOUR FIVE SIX SEVEN");
         lines[2].ShouldBe("  EIGHT NINE TEN");
-        lines.ShouldContain("  HI");
+        lines.ShouldContain("Q: HI");
         lines.ShouldContain("  " + new string('W', 38));
         lines.ShouldContain("  " + new string('W', 12) + " ?");
     }

@@ -67,7 +67,7 @@ public sealed partial class GameSessionTests
 
         // Assert.
         session.MapOverlayOpen.ShouldBeTrue();
-        session.TextRow(2).TrimEnd().ShouldBe("GUARD:");
+        session.TextRow(2).TrimEnd().ShouldBe("GUARD: PAY YOUR TAXES!");
     }
 
     [Fact]
@@ -102,9 +102,8 @@ public sealed partial class GameSessionTests
         // Assert.
         session.MapOverlayOpen.ShouldBeTrue();
         session.TextRow(0).TrimEnd().ShouldBe("CONVERSATION LOG");
-        session.TextRow(2).TrimEnd().ShouldBe("GUARD:");
-        session.TextRow(3).TrimEnd().ShouldBe("  A GUARD SAYS:");
-        session.TextRow(4).TrimEnd().ShouldBe("  PAY YOUR TAXES!");
+        session.TextRow(2).TrimEnd().ShouldBe("GUARD: PAY YOUR TAXES!");
+        session.TextRow(3).TrimEnd().ShouldBe(string.Empty);
         session.TextRow(24).TrimEnd().ShouldBe("UP/DOWN: SCROLL  ANY OTHER KEY: CLOSE");
         session.Pixels.ShouldNotBe(game);
         PressAndAdvance(session, BiosKeys.Character('A'));
@@ -116,7 +115,7 @@ public sealed partial class GameSessionTests
     [Fact]
     public void ConversationLog_TheArrowsScrollWithinTheLines()
     {
-        // Arrange: 30 people, each 4 lines, so the log is longer than the 21 rows.
+        // Arrange: 30 people, one line each, so the log is longer than the 21 rows.
         _extras = new GameEnhancements { ConversationLog = true };
         var session = WithSidecar(() => StartedWorld());
         var sidecar = _sidecarFile!.GetSidecar(session.World!.ToPlayerRecord());
@@ -127,21 +126,22 @@ public sealed partial class GameSessionTests
 
         // Act and assert.
         session.ShowConversationLog();
-        session.TextRow(2).TrimEnd().ShouldBe("PERSON 1:");
+        session.TextRow(2).TrimEnd().ShouldBe("PERSON 1: HELLO");
         session.Press(BiosKeys.Up);
-        session.TextRow(2).TrimEnd().ShouldBe("PERSON 1:");
+        session.TextRow(2).TrimEnd().ShouldBe("PERSON 1: HELLO");
         session.Press(BiosKeys.Down);
-        session.TextRow(2).TrimEnd().ShouldBe("  HELLO");
+        session.TextRow(2).TrimEnd().ShouldBe("PERSON 2: HELLO");
         for (int i = 0; i < 200; i++)
         {
             session.Press(BiosKeys.Down);
         }
 
         session.MapOverlayOpen.ShouldBeTrue();
-        session.TextRow(2 + 20).TrimEnd().ShouldBe(string.Empty);
-        session.TextRow(2 + 19).TrimEnd().ShouldBe("  HELLO");
+        session.TextRow(2).TrimEnd().ShouldBe("PERSON 10: HELLO");
+        session.TextRow(2 + 20).TrimEnd().ShouldBe("PERSON 30: HELLO");
         session.Press(BiosKeys.Up);
-        session.TextRow(2 + 20).TrimEnd().ShouldBe("  HELLO");
+        session.TextRow(2).TrimEnd().ShouldBe("PERSON 9: HELLO");
+        session.TextRow(2 + 20).TrimEnd().ShouldBe("PERSON 29: HELLO");
         session.Press(BiosKeys.Escape);
         session.MapOverlayOpen.ShouldBeFalse();
     }

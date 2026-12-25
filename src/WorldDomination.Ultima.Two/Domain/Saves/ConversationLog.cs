@@ -29,7 +29,7 @@ public static class ConversationLog
     }
 
     /// <summary>
-    /// The text lines of the log: for each conversation the person and a colon, then its text word-wrapped and indented, then a blank line. Characters the text screen cannot show
+    /// The text lines of the log: for each conversation one entry, the person and a colon and then what was said on the same line (<c>GUARD: PAY YOUR TAXES!</c>), word-wrapped with the continuation lines indented. The lead line such as "A GUARD SAYS:" is left out. Characters the text screen cannot show
     /// (outside the printable ASCII) become <c>?</c>; the text is shown in capitals like the rest of the game's screens. An empty log is one line saying so.
     /// </summary>
     /// <param name="conversations">The conversations, in any order.</param>
@@ -44,16 +44,23 @@ public static class ConversationLog
         List<string> lines = [];
         foreach (var entry in ordered)
         {
-            lines.Add(Fit(Printable(entry.Person) + ":"));
-            foreach (string paragraph in Printable(entry.Text).Split('\n'))
-            {
-                Wrap(paragraph, lines);
-            }
-
-            lines.Add(string.Empty);
+            Wrap(Printable(entry.Person) + ":", Spoken(Printable(entry.Text)), lines);
         }
 
         return lines;
+    }
+
+    // The words of what was said. The game opens many lines with a lead such as "A GUARD SAYS:" that repeats the person, so a first line that ends in a colon, with more after it, is left
+    // out; the paragraphs are then run together, as a person's reply reads as one sentence.
+    private static string[] Spoken(string text)
+    {
+        List<string> paragraphs = [.. text.Split('\n').Select(paragraph => paragraph.Trim()).Where(paragraph => paragraph.Length > 0)];
+        if (paragraphs.Count > 1 && paragraphs[0].EndsWith(':'))
+        {
+            paragraphs.RemoveAt(0);
+        }
+
+        return [.. string.Join(' ', paragraphs).Split(' ', StringSplitOptions.RemoveEmptyEntries)];
     }
 
     private static int? Number(string person) =>
@@ -73,46 +80,62 @@ public static class ConversationLog
 
     private static string Fit(string line) => line.Length > Width ? line[..Width] : line;
 
-    // Words are split at spaces; a word longer than the line is cut at the line's width. Empty paragraphs keep their blank line.
-    private static void Wrap(string paragraph, List<string> lines)
+    // One entry: the person and a colon, then the words, wrapped at the line's width. The lines after the first are indented two columns. A person too long to leave room for a word has the line
+    // to itself (cut at the width); a word longer than an indented line is cut at its width. No blank line follows an entry.
+    private static void Wrap(string prefix, string[] words, List<string> lines)
     {
         int room = Width - Indent.Length;
         StringBuilder current = new();
-        foreach (string word in paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        bool empty = false;
+        bool needSpace = true;
+        if (prefix.Length >= Width - 1)
+        {
+            lines.Add(Fit(prefix));
+            _ = current.Append(Indent);
+            empty = true;
+            needSpace = false;
+        }
+        else
+        {
+            _ = current.Append(prefix);
+        }
+
+        foreach (string word in words)
         {
             string rest = word;
             while (rest.Length > room)
             {
-                Flush(current, lines);
+                Flush();
                 lines.Add(Indent + rest[..room]);
                 rest = rest[room..];
             }
 
-            if (current.Length > 0 && current.Length + 1 + rest.Length > room)
+            if (!empty || needSpace)
             {
-                Flush(current, lines);
+                if (current.Length + (needSpace ? 1 : 0) + rest.Length > Width)
+                {
+                    Flush();
+                }
             }
 
-            _ = current.Length > 0 ? current.Append(' ') : current;
+            _ = needSpace ? current.Append(' ') : current;
             _ = current.Append(rest);
+            needSpace = true;
+            empty = false;
         }
 
-        if (current.Length > 0)
-        {
-            Flush(current, lines);
-        }
-        else
-        {
-            lines.Add(string.Empty);
-        }
-    }
+        Flush();
 
-    private static void Flush(StringBuilder current, List<string> lines)
-    {
-        if (current.Length > 0)
+        void Flush()
         {
-            lines.Add(Indent + current);
-            _ = current.Clear();
+            if (!empty || current.Length > Indent.Length)
+            {
+                lines.Add(current.ToString());
+            }
+
+            _ = current.Clear().Append(Indent);
+            empty = true;
+            needSpace = false;
         }
     }
 }
