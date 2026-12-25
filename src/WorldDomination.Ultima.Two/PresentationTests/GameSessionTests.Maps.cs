@@ -47,6 +47,9 @@ public sealed partial class GameSessionTests
         // Assert: a cell's first pixel is lit exactly when the cell was seen.
         session.MapOverlayOpen.ShouldBeTrue();
         session.TextRow(0).ShouldStartWith("WORLD MAP: B.C.");
+        session.TextRow(2).ShouldStartWith("YOU");
+        session.TextRow(2).TrimEnd().ShouldEndWith("DARK");
+        session.TextRow(6).TrimEnd().ShouldEndWith("SEEN");
         int seen = 0;
         for (int y = 0; y < 64; y++)
         {
@@ -251,6 +254,9 @@ public sealed partial class GameSessionTests
         session.Press(BiosKeys.PageDown);
         session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 01");
         Enumerable.Range(4, 16).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
+        session.TextRow(20).TrimEnd().ShouldBe("# WALL    + DOOR    . FLOOR   * MARKER");
+        session.TextRow(21).TrimEnd().ShouldBe("D LADDER DOWN  K LADDER UP  X BOTH");
+        session.TextRow(22).ShouldStartWith("^ YOU:");
         session.Press(BiosKeys.PageUp);
         session.Press(BiosKeys.PageUp);
 

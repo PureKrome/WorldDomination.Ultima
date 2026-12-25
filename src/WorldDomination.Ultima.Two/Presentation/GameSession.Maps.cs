@@ -28,6 +28,9 @@ public sealed partial class GameSession
     private const byte MarkerColour = 0x0d;
     private const byte FloorColour = 0x08;
     private const byte PlayerColour = 0x0f;
+    private const int DungeonLegendRow = 20;
+    private const int WorldLegendRow = 2;
+    private const int PlayerBlockX = 24;
 
     private PlayerSidecar _sidecar = PlayerSidecar.Create(string.Empty);
     private MapOverlay _overlay;
@@ -158,6 +161,7 @@ public sealed partial class GameSession
             _overlayText.Print($"WORLD MAP: {TimePeriodSymbols.Names[era]}");
             _overlayText.SetCursor(TextScreen.Columns - "ANY KEY: CLOSE".Length, 0);
             _overlayText.Print("ANY KEY: CLOSE");
+            DrawWorldLegend(player is not null);
             _composer.Compose(DisplayMode.Cga, _overlayText, _overlayVideo);
             return;
         }
@@ -189,8 +193,51 @@ public sealed partial class GameSession
             PutOverlay(DungeonGridColumn + (px * 2), DungeonGridRow + py, FacingGlyph(world).ToString(), PlayerColour);
         }
 
+        DrawDungeonLegend();
         PutOverlay(0, DungeonFooterRow, "PGUP/PGDN: LEVEL", WallColour);
         PutOverlay(0, DungeonFooterRow + 1, "ANY OTHER KEY: CLOSE", WallColour);
+    }
+
+    // The margins either side of the world map are four columns wide: the player block on the left, what a blank cell means on the right. The helm draws water blank, so a blank cell is
+    // water or a cell not seen yet. The terrain patterns are the helm's own and are not named here.
+    private void DrawWorldLegend(bool playerShown)
+    {
+        if (playerShown)
+        {
+            PutOverlay(0, WorldLegendRow, "YOU", WallColour);
+            for (int dy = 0; dy < HelmMap.OverlayRowPixels; dy++)
+            {
+                for (int dx = 0; dx < 4; dx++)
+                {
+                    _overlayVideo.OrPixel(PlayerBlockX + dx, (WorldLegendRow * 8) + 2 + dy);
+                }
+            }
+        }
+
+        string[] blank = ["DARK", "=SEA", "OR", "NOT", "SEEN"];
+        for (int i = 0; i < blank.Length; i++)
+        {
+            PutOverlay(TextScreen.Columns - 4, WorldLegendRow + i, blank[i], WallColour);
+        }
+    }
+
+    // What each glyph of the level means, in its own colour, under the grid.
+    private void DrawDungeonLegend()
+    {
+        LegendItem(0, 0, '#', WallColour, "WALL");
+        LegendItem(10, 0, '+', DoorColour, "DOOR");
+        LegendItem(20, 0, '.', FloorColour, "FLOOR");
+        LegendItem(30, 0, '*', MarkerColour, "MARKER");
+        LegendItem(0, 1, 'D', LadderColour, "LADDER DOWN");
+        LegendItem(15, 1, 'K', LadderColour, "LADDER UP");
+        LegendItem(28, 1, 'X', LadderColour, "BOTH");
+        LegendItem(0, 2, '^', PlayerColour, "YOU: ^ V < > SHOW WHICH WAY YOU FACE");
+    }
+
+    private void LegendItem(int column, int row, char glyph, byte colour, string label)
+    {
+        PutOverlay(column, DungeonLegendRow + row, glyph.ToString(), colour);
+        PutOverlay(column + 2, DungeonLegendRow + row, label, WallColour);
     }
 
     private void PutOverlay(int column, int row, string text, byte colour)
