@@ -9,7 +9,7 @@ using WorldDomination.Ultima.One.Domain.Options;
 namespace WorldDomination.Ultima.Launcher.Application;
 
 /// <summary>
-/// The options window for Ultima II (#285), laid out as Ultima I's: one check box per fix switch and optional extra of the port's settings screen, the window and display choices (a list each), then "Edit character...".
+/// The options window for Ultima II (#285), laid out as Ultima I's: a short menu ("Edit character...", "Main game settings..." and "In-game settings...") and a page behind each button. The main page holds a labelled drop-down per window choice (size, scaling, pixel shape) and a check box for full screen; the in-game page holds one check box per fix switch and optional extra of the port's settings screen.
 /// Every change is saved at once to the port's <c>settings.json</c>, so there is no Save button, and the game reads it at its next start. The list scrolls and the window is kept
 /// inside the screen, so the Close button is always in view.
 /// </summary>
@@ -17,7 +17,7 @@ internal sealed class UltimaTwoOptionsWindow : Window
 {
     private readonly UltimaTwoGame _game;
     private readonly Func<GameCheckReport?> _report;
-    private readonly StackPanel _options = new() { Spacing = 8 };
+    private readonly OptionPages _pages;
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
     private OptionsMenu? _menu;
     private bool _reverting;
@@ -32,14 +32,13 @@ internal sealed class UltimaTwoOptionsWindow : Window
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        _options.Children.Add(new TextBlock { Text = "Loading..." });
 
         var close = new Button { Content = "Close", IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
         close.Click += (_, _) => Close();
 
-        var scrolling = new StackPanel { Spacing = 12, Margin = new Thickness(0, 0, 12, 0) };
-        scrolling.Children.Add(_options);
-        scrolling.Children.Add(CharacterButton());
+        _pages = new OptionPages(CharacterButton());
+        _pages.Host.Margin = new Thickness(0, 0, 12, 0);
+        var scrolling = _pages.Host;
         var pinned = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0) };
         pinned.Children.Add(new TextBlock { Text = "Changes are saved at once and apply the next time the game starts.", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
         pinned.Children.Add(_error);
@@ -114,15 +113,20 @@ internal sealed class UltimaTwoOptionsWindow : Window
 
     private void Build(OptionsMenu menu)
     {
-        _options.Children.Clear();
-        foreach (var option in menu.Options)
-        {
-            _options.Children.Add(option.Kind == OptionKind.Choice ? ChoiceRow(menu, option) : SwitchBox(menu, option));
-        }
+        _pages.SetRows(menu.Options.Select(option => (OptionGroups.Of(option.Id), Row(menu, option))));
     }
 
-    private CheckBox SwitchBox(OptionsMenu menu, OptionDescriptor option)
+    // A switch is a check box that carries its own label; a choice is a label above a combo box, as in Ultima I's options window.
+    private Control Row(OptionsMenu menu, OptionDescriptor option)
     {
+        if (option.Kind == OptionKind.Choice)
+        {
+            var row = new StackPanel { Spacing = 4 };
+            row.Children.Add(new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold });
+            row.Children.Add(ChoiceEditor(menu, option));
+            return row;
+        }
+
         var box = new CheckBox { Content = option.Label, IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true } };
         box.IsCheckedChanged += (_, _) =>
         {
@@ -134,8 +138,7 @@ internal sealed class UltimaTwoOptionsWindow : Window
         return box;
     }
 
-    // A choice (window size, scaling, pixel shape): its label above a list of the labelled values, as in the Ultima I window.
-    private StackPanel ChoiceRow(OptionsMenu menu, OptionDescriptor option)
+    private ComboBox ChoiceEditor(OptionsMenu menu, OptionDescriptor option)
     {
         var choices = option.Choices ?? [];
         int IndexOfSaved() => choices.ToList().FindIndex(choice => menu.ValueOf(option.Id) is OptionValue.Text text && choice.Value == text.Value);
@@ -147,9 +150,7 @@ internal sealed class UltimaTwoOptionsWindow : Window
                 Save(menu, option, new OptionValue.Text(choices[combo.SelectedIndex].Value), () => combo.SelectedIndex = IndexOfSaved());
             }
         };
-        var row = new StackPanel { Spacing = 4 };
-        row.Children.AddRange([new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold }, combo]);
-        return row;
+        return combo;
     }
 
     private void Save(OptionsMenu menu, OptionDescriptor option, OptionValue value, Action revert)
@@ -160,7 +161,7 @@ internal sealed class UltimaTwoOptionsWindow : Window
         {
             _error.Text = failed.Reason;
 
-            // Puts the control back to the saved value, without that change saving again.
+            // Puts the editor back to the saved value, without that change saving again.
             _reverting = true;
             try
             {
