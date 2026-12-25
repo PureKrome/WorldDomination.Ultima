@@ -140,6 +140,24 @@ public sealed class SettingsScreenTests
     }
 
     [Fact]
+    public void Draw_ShowsTheIntroOnPageOneOnly()
+    {
+        // Arrange.
+        var screen = Open();
+
+        // Assert: page 1 says what the switches are for.
+        screen.Screen.RowText(2).ShouldContain("SELECT NON-CRASHING BUGS OR NEW");
+        screen.Screen.RowText(3).ShouldContain("OPTIONAL ENHANCEMENTS.");
+
+        // Act.
+        screen.Press(BiosKeys.PageDown);
+
+        // Assert: the next page starts with its rows, not the intro.
+        screen.Screen.RowText(2).ShouldNotContain("SELECT");
+        screen.Screen.RowText(3).ShouldNotContain("OPTIONAL");
+    }
+
+    [Fact]
     public void Press_DownThenEnter_FlipsTheSecondSwitch()
     {
         // Arrange.
