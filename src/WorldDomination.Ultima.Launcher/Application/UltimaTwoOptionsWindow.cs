@@ -9,7 +9,7 @@ using WorldDomination.Ultima.One.Domain.Options;
 namespace WorldDomination.Ultima.Launcher.Application;
 
 /// <summary>
-/// The options window for Ultima II (#285), laid out as Ultima I's: one check box per fix switch and optional extra of the port's settings screen, then "Edit character...".
+/// The options window for Ultima II (#285), laid out as Ultima I's: one check box per fix switch and optional extra of the port's settings screen, a labelled drop-down per window choice (size, scaling, pixel shape) and a check box for full screen, then "Edit character...".
 /// Every change is saved at once to the port's <c>settings.json</c>, so there is no Save button, and the game reads it at its next start. The list scrolls and the window is kept
 /// inside the screen, so the Close button is always in view.
 /// </summary>
@@ -117,31 +117,60 @@ internal sealed class UltimaTwoOptionsWindow : Window
         _options.Children.Clear();
         foreach (var option in menu.Options)
         {
-            var box = new CheckBox { Content = option.Label, IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true } };
-            box.IsCheckedChanged += (_, _) =>
-            {
-                if (!_reverting)
-                {
-                    Save(menu, option, box);
-                }
-            };
-            _options.Children.Add(box);
+            _options.Children.Add(Row(menu, option));
         }
     }
 
-    private void Save(OptionsMenu menu, OptionDescriptor option, CheckBox box)
+    // A switch is a check box that carries its own label; a choice is a label above a combo box, as in Ultima I's options window.
+    private Control Row(OptionsMenu menu, OptionDescriptor option)
+    {
+        if (option.Kind == OptionKind.Choice)
+        {
+            var row = new StackPanel { Spacing = 4 };
+            row.Children.Add(new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold });
+            row.Children.Add(ChoiceEditor(menu, option));
+            return row;
+        }
+
+        var box = new CheckBox { Content = option.Label, IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true } };
+        box.IsCheckedChanged += (_, _) =>
+        {
+            if (!_reverting)
+            {
+                Save(menu, option, new OptionValue.Bool(box.IsChecked == true), () => box.IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true });
+            }
+        };
+        return box;
+    }
+
+    private ComboBox ChoiceEditor(OptionsMenu menu, OptionDescriptor option)
+    {
+        var choices = option.Choices ?? [];
+        int IndexOfSaved() => choices.ToList().FindIndex(choice => menu.ValueOf(option.Id) is OptionValue.Text text && choice.Value == text.Value);
+        var combo = new ComboBox { ItemsSource = choices.Select(choice => choice.Label).ToList(), SelectedIndex = IndexOfSaved() };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (!_reverting && combo.SelectedIndex >= 0)
+            {
+                Save(menu, option, new OptionValue.Text(choices[combo.SelectedIndex].Value), () => combo.SelectedIndex = IndexOfSaved());
+            }
+        };
+        return combo;
+    }
+
+    private void Save(OptionsMenu menu, OptionDescriptor option, OptionValue value, Action revert)
     {
         _error.Text = string.Empty;
-        var result = menu.Set(option.Id, new OptionValue.Bool(box.IsChecked == true));
+        var result = menu.Set(option.Id, value);
         if (result is SaveResult.Failed failed)
         {
             _error.Text = failed.Reason;
 
-            // Puts the box back to the saved value, without that change saving again.
+            // Puts the editor back to the saved value, without that change saving again.
             _reverting = true;
             try
             {
-                box.IsChecked = menu.ValueOf(option.Id) is OptionValue.Bool { Value: true };
+                revert();
             }
             finally
             {
