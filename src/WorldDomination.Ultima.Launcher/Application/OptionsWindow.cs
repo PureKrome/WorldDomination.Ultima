@@ -56,7 +56,16 @@ internal sealed class OptionsWindow : Window
         content.Children.Add(pinned);
         content.Children.Add(new ScrollViewer { Content = scrolling, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
         Content = content;
-        Opened += (_, _) => LimitHeightToScreen();
+        Opened += (_, _) => KeepOnScreen();
+
+        // The window changes size when the options load, so it is kept on the screen after every size change.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ClientSizeProperty)
+            {
+                KeepOnScreen();
+            }
+        };
 
         // Reading the descriptor and the files can block, so it is done off the UI thread after the window opens.
         Opened += async (_, _) =>
@@ -76,11 +85,21 @@ internal sealed class OptionsWindow : Window
     }
 
     // Keeps the window inside the screen's usable area (#284); the options list then scrolls instead of the window running off the screen.
-    private void LimitHeightToScreen()
+    // Keeps the window inside the screen's usable area: its height is capped and, when it opens centred on its owner, it is moved up so no part of it sits under the taskbar.
+    private void KeepOnScreen()
     {
-        if (Screens.ScreenFromWindow(this) is { } screen)
+        if (Screens.ScreenFromWindow(this) is not { } screen)
         {
-            MaxHeight = Math.Max(300, screen.WorkingArea.Height / screen.Scaling * 0.95);
+            return;
+        }
+
+        var area = screen.WorkingArea;
+        MaxHeight = Math.Max(300, area.Height / screen.Scaling * 0.95);
+        int height = (int)((FrameSize?.Height ?? Height) * screen.Scaling);
+        int top = Math.Max(area.Y, Math.Min(Position.Y, area.Bottom - height));
+        if (top != Position.Y)
+        {
+            Position = new PixelPoint(Position.X, top);
         }
     }
 
