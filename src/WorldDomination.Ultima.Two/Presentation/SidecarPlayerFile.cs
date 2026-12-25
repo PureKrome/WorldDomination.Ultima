@@ -9,8 +9,9 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// </summary>
 /// <remarks>
 /// The name in <c>PLAYER</c> is the identity: a changed name (a new character) starts from an empty sidecar, and a blank <c>PLAYER</c> (no name) holds an empty one under the empty name.
-/// A missing file loads empty. An unreadable or invalid file (not JSON in the expected shape, too large, a newer schema, locked, a directory, an ambiguous name) gives an empty
-/// in-memory sidecar, is never overwritten and never stops the game. A file of another valid character is replaced by the next save.
+/// A missing file loads empty. A file whose content cannot be used (not JSON in the expected shape, too large, a newer schema) is renamed to <c>PLAYER.json.bad</c> (an older one is replaced),
+/// a new empty one is created and <see cref="TakeRecreatedNotice"/> says so once (owner decision, #274). A file that cannot be opened at all (locked, a directory, an ambiguous name) gives an
+/// empty in-memory sidecar, is never overwritten and never stops the game. A file of another valid character is replaced by the next save.
 /// A failure to write the sidecar, after <c>PLAYER</c> was saved, is reported in <see cref="SidecarProblem"/> and not thrown.
 /// </remarks>
 /// <param name="player">The <c>PLAYER</c> file.</param>
@@ -21,6 +22,18 @@ public sealed class SidecarPlayerFile(IPlayerFile player, string saveDirectory, 
     private readonly IGameFileResolver _resolver = resolver ?? GameFileResolver.Default;
     private PlayerSidecar? _sidecar;
     private bool _protected;
+    private bool _recreated;
+
+    /// <summary>The text of the game's note that the sidecar was unusable and has been replaced (the lines are 29 columns or fewer for the command window).</summary>
+    public const string RecreatedNotice = "PLAYER.JSON WAS CORRUPT.\rA NEW ONE WAS CREATED.\rOLD SAVED EXTRAS ARE LOST.\r";
+
+    /// <summary>The note to show once when the world starts, or null: set when the last load had to replace an unusable <c>PLAYER.json</c>; taking it clears it.</summary>
+    public string? TakeRecreatedNotice()
+    {
+        bool recreated = _recreated;
+        _recreated = false;
+        return recreated ? RecreatedNotice : null;
+    }
 
     /// <summary>Why the last write of <c>PLAYER.json</c> did not happen, or null.</summary>
     public string? SidecarProblem { get; private set; }
@@ -68,22 +81,56 @@ public sealed class SidecarPlayerFile(IPlayerFile player, string saveDirectory, 
                 return;
             }
 
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (stream.Length > PlayerSidecar.MaximumBytes)
+            bool unusable;
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
-                _protected = true;
-                return;
+                if (stream.Length > PlayerSidecar.MaximumBytes)
+                {
+                    unusable = true;
+                }
+                else
+                {
+                    var bytes = new byte[(int)stream.Length];
+                    stream.ReadExactly(bytes);
+                    unusable = PlayerSidecar.Parse(bytes, name, out var parsed) == SidecarStatus.Unreadable;
+                    _sidecar = parsed ?? _sidecar;
+                }
             }
 
-            var bytes = new byte[(int)stream.Length];
-            stream.ReadExactly(bytes);
-            var status = PlayerSidecar.Parse(bytes, name, out var parsed);
-            _protected = status == SidecarStatus.Unreadable;
-            _sidecar = parsed ?? _sidecar;
+            if (unusable)
+            {
+                Recreate(path);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or AmbiguousGameFileException)
         {
             _protected = true; // Not readable, so not ours to replace.
+        }
+    }
+
+    // The unusable file is kept as PLAYER.json.bad (nothing is deleted but an older .bad) and a new empty sidecar is written. If the rename fails the file is left as it was; if only the
+    // write of the new file fails, the next save tries again.
+    private void Recreate(string path)
+    {
+        try
+        {
+            File.Move(path, path + ".bad", overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _protected = true;
+            return;
+        }
+
+        _sidecar = PlayerSidecar.Create(_sidecar!.Name);
+        _recreated = true;
+        try
+        {
+            SaveFile.Replace(path, _sidecar.ToUtf8());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SidecarProblem = ex.Message;
         }
     }
 
