@@ -253,7 +253,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. A banner sits above the list (see below).
-- Row buttons run in this order: settings cog, then the game's own button (Options for Ultima I, "Edit character..." for Ultima II), then Start.
+- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284).
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
@@ -322,7 +322,7 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 | Audio volume (0 to 100) and mute (#162, stage 2 of #7) | Yes | Yes (live) | Scale the sink's samples; mute gives zeros. `cmd_noise` keeps its own in-game toggle, independent of mute (U1-13) |
 | Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
 | Character editing (U1-18, [#143](https://github.com/PureKrome/WorldDomination.Ultima/issues/143), built in #165) | "Edit character..." in the options menu: pick a slot, change values, Save (staged write, sidecar kept) | "Edit character" page (Tab, only while OUT runs with a character): changes the running session in memory, written on the next OUT `Q` | Opt-in; nothing changes until the player edits. Fields and bounds: [formats.md](formats.md#editable-fields-and-their-bounds-port-only). Name and seed word are never edited. One apply function (`CharacterEditor`) serves both. Close the game before using the launcher: a running game's next `Q` is refused (the slot changed), so the edit stays on disk. No quit warning, because the original has no quit command. |
-| Character editing, Ultima II ([U2-L1](decisions.md)) | "Edit character..." on the Ultima II row: the one `PLAYER` character, its name, values and items, Save (staged write, `PLAYER.bak` kept) | None | Opt-in; launcher only. Fields and bounds: [formats.md](formats.md#editable-fields-ultima-ii-port-only). A save is refused when `PLAYER` changed since it was loaded; close the game first. |
+| Character editing, Ultima II ([U2-L1](decisions.md)) | "Edit character..." in the Ultima II Options window (#285): the one `PLAYER` character, its name, values and items, Save (staged write, `PLAYER.bak` kept) | None | Opt-in; launcher only. Fields and bounds: [formats.md](formats.md#editable-fields-ultima-ii-port-only). A save is refused when `PLAYER` changed since it was loaded; close the game first. |
 
 CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
 saved settings for that run without overwriting them.

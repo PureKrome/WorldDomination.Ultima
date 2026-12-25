@@ -19,6 +19,9 @@
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterEditorTests.cs" LinkBase="Shared" />
     <!-- The same for the Ultima II character editor. -->
     <Compile Include="..\..\WorldDomination.Ultima.Two\DomainTests\PlayerEditorTests.cs" LinkBase="Shared" />
+    <!-- The port's settings, so a test keeps the launcher's Ultima II options list in step with them (#285). -->
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\GameSettings.cs" Link="Shared\Two\GameSettings.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\GameSettingsJsonContext.cs" Link="Shared\Two\GameSettingsJsonContext.cs" />
     <None Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="Shouldly" />

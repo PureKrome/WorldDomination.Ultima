@@ -40,6 +40,9 @@ public sealed class OptionsMenu
     public static string DescriptorPathFor(string portProgramPath) =>
         Path.Combine(Path.GetDirectoryName(portProgramPath) ?? string.Empty, OptionsDescriptor.UltimaOneFileName);
 
+    /// <summary>The menu for a descriptor the launcher itself holds (Ultima II, #285): the current values are read from <paramref name="file"/>.</summary>
+    public static OptionsMenu ForDescriptor(OptionsDescriptor descriptor, SettingsFile file) => new(file, descriptor);
+
     /// <summary>Reads the descriptor and the current values. Never throws; a problem becomes <see cref="DisabledReason"/>.</summary>
     public static OptionsMenu Load(string descriptorPath, SettingsFile file)
     {

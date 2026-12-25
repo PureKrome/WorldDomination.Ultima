@@ -114,7 +114,7 @@ dotnet run --project src/WorldDomination.Ultima.Two/Application -- --game-dir "C
 
 Without `--game-dir` the game folder in `settings.json`, then the Steam default, is used. Saves go to `%LOCALAPPDATA%\WorldDomination.Ultima\Two\Saves` unless `--save-dir` says otherwise.
 Keys: Esc skips the intro; D, P, C at the title; arrows move; F1 settings; Ctrl+S sound flag; Ctrl+Left/Right game speed.
-The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`. The row also has "Edit character..." ([U2-L1](decisions.md), [formats.md](formats.md#editable-fields-ultima-ii-port-only)).
+The launcher starts the exe beside it, or the path set under `games.ultima2.executablePath` in the launcher's `settings.json`. The row's Options button opens the fix switches and optional extras (saved at once to the port's `settings.json`, read at the game's next start; no window size or volume, the port has none) and "Edit character..." ([U2-L1](decisions.md), [formats.md](formats.md#editable-fields-ultima-ii-port-only)).
 
 **Unverified:** the Linux and macOS save and settings paths follow .NET and the settings rule but have not been run on those systems.
 
