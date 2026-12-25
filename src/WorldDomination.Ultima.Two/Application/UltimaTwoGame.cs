@@ -111,6 +111,7 @@ internal sealed class UltimaTwoGame : Game
             Keys.F1 => null,
             Keys.F2 => null,
             Keys.F3 => null,
+            Keys.F4 => null,
             Keys.Escape => BiosKeys.Escape,
             Keys.Enter => BiosKeys.Enter,
             Keys.Back => BiosKeys.Backspace,
@@ -135,6 +136,10 @@ internal sealed class UltimaTwoGame : Game
         else if (e.Key == Keys.F3)
         {
             _session.ShowDungeonMap();
+        }
+        else if (e.Key == Keys.F4)
+        {
+            _session.ShowConversationLog();
         }
         else if (key is { } value)
         {
