@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Measure Presentation alone: PresentationTests reference Domain, which DomainTests already gate. -->
+<!-- Measure Presentation alone: PresentationTests reference Domain, which DomainTests already gate, and the Shared project, which has its own tests and gate. -->
 <Configuration>
   <CodeCoverage>
     <ModulePaths>
       <Exclude>
         <ModulePath>.*WorldDomination\.Ultima\.One\.Domain\.dll$</ModulePath>
+        <ModulePath>.*WorldDomination\.Ultima\.Shared\.Presentation\.dll$</ModulePath>
       </Exclude>
     </ModulePaths>
   </CodeCoverage>
