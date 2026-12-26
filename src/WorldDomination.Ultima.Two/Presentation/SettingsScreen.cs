@@ -261,18 +261,12 @@ public sealed class SettingsScreen
     {
         Screen.Reset();
         Put(9, 0, "ULTIMA II SETTINGS");
-        if (Selected >= _switches.Count + _extras.Count)
+        if (Page == 0)
         {
-            Put(0, 2, "WINDOW AND DISPLAY. SPACE CHANGES A");
-            Put(0, 3, "CHOICE AND IT TAKES EFFECT AT ONCE.");
-            Put(0, 4, "FIT WINDOW AND 4:3 ARE THE DOS LOOK.");
+            Put(0, 2, "SELECT NON-CRASHING BUGS OR NEW");
+            Put(0, 3, "OPTIONAL ENHANCEMENTS.");
         }
-        else
-        {
-            Put(0, 2, "OFF IS THE ORIGINAL. ON FIXES A BUG");
-            Put(0, 3, "OR ADDS AN EXTRA. CRASH AND HANG BUGS");
-            Put(0, 4, "ARE ALWAYS FIXED AND HAVE NO SWITCH.");
-        }
+
         if (PageCount > 1)
         {
             Put(31, 0, $"PAGE {Page + 1}/{PageCount}");

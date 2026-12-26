@@ -67,13 +67,25 @@ public sealed class SettingsScreenDisplayTests
         fourth.ShouldContain(row => row.Contains("FULL SCREEN: OFF", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("SCALING: FIT WINDOW", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("PIXEL SHAPE: 4:3 (DOS)", StringComparison.Ordinal));
-        fourth.ShouldContain(row => row.Contains("CHOICE AND IT TAKES EFFECT AT ONCE.", StringComparison.Ordinal));
+        fourth.ShouldNotContain(row => row.Contains("SELECT NON-CRASHING", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Screen_ForASwitchRow_KeepsTheSwitchIntroduction()
+    public void Screen_ShowsTheIntroductionOnThePageOneOnly()
     {
-        Rows(Open()).ShouldContain(row => row.Contains("OFF IS THE ORIGINAL", StringComparison.Ordinal));
+        // Arrange.
+        var screen = Open();
+
+        // Act.
+        var first = Rows(screen);
+        screen.Press(BiosKeys.PageDown);
+        var second = Rows(screen);
+
+        // Assert.
+        first.ShouldContain(row => row.Contains("SELECT NON-CRASHING BUGS OR NEW", StringComparison.Ordinal));
+        first.ShouldContain(row => row.Contains("OPTIONAL ENHANCEMENTS.", StringComparison.Ordinal));
+        second.ShouldNotContain(row => row.Contains("SELECT NON-CRASHING", StringComparison.Ordinal));
+        second.ShouldNotContain(row => row.Contains("OPTIONAL ENHANCEMENTS.", StringComparison.Ordinal));
     }
 
     [Fact]
