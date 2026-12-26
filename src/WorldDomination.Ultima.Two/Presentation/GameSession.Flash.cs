@@ -1,5 +1,7 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Combat;
+using WorldDomination.Ultima.Two.Domain.Overworld;
+using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Domain.Text;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -96,6 +98,20 @@ public sealed partial class GameSession
         _heldView ??= new CgaVideo();
         _holdUntilMicroseconds = 0;
         _heldView.CopyFrom(_video);
+    }
+
+    // The combat sounds and flashes of an attack or a ship's shot. The original draws the disc over the view that still shows the monster (dungeon 2e96, world 2be6, ship 360b) and does not redraw the screen until the disc is gone; the dungeon takes it away (2e9c) and only
+    // then removes the monster (2ed1-2f00), so the picture drawn before the action is held for the length of the disc (U2-G12 part 5). In the world the view is drawn again every
+    // frame, so the picture in video memory is the one the last frame showed.
+    private void SoundCombatHoldingView(SpeakerSound swing, SpeakerSound hit, Direction? direction, IReadOnlyList<CombatEvent> events)
+    {
+        HoldView();
+        int cued = _pendingFlashes.Count;
+        SoundCombat(swing, hit, direction, events);
+        for (int i = cued; i < _pendingFlashes.Count; i++)
+        {
+            _pendingFlashes[i] = _pendingFlashes[i] with { HoldsView = _pendingFlashes[i].Flash.Shape == FlashShape.Disc };
+        }
     }
 
     private void XorShowing(CgaVideo video)

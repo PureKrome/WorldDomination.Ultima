@@ -102,14 +102,8 @@ public sealed partial class GameSession
     private void AttackAhead(OverworldState world)
     {
         _window.Print(AttackText);
-        HoldView();
-        int cued = _pendingFlashes.Count;
         var events = DungeonAttack.Attack(world, _random).Events;
-        SoundCombat(SpeakerSound.Sweep5fe0, SpeakerSound.Sweep5ed7, null, events);
-        for (int i = cued; i < _pendingFlashes.Count; i++)
-        {
-            _pendingFlashes[i] = _pendingFlashes[i] with { HoldsView = _pendingFlashes[i].Flash.Shape == FlashShape.Disc };
-        }
+        SoundCombatHoldingView(SpeakerSound.Sweep5fe0, SpeakerSound.Sweep5ed7, null, events);
 
         foreach (var e in events)
         {

@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Combat;
+using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Sound;
 using WorldDomination.Ultima.Two.Presentation;
@@ -170,6 +171,120 @@ public sealed partial class GameSessionTests
 
         // Assert.
         session.ActiveFlashes.ShouldBeEmpty();
+    }
+
+    private const int FrigateItem = 0xa0 + 12; // PLAYER offset.
+    private const byte FrigateTile = 0x48; // Terrain 0x24.
+
+    // A monster on the cell east of the start (21, 20) that one blow or shot kills; the rolls are a hit (0x00), the gold, the experience and a quiet rest.
+    private GameSession StartedWithAMonsterToTheEast(bool ship = false, bool soundOff = false, byte health = 0x08, params byte[] rolls)
+    {
+        var session = StartedWorld(random: new RandomScript(rolls.Length == 0 ? [0x00, 0x06, 0x01, 0xff] : rolls), edit: bytes => bytes[FrigateItem] = 1);
+        var world = session.World!;
+        world.Monsters[0, 4] = 21;
+        world.Monsters[1, 4] = 20;
+        world.Monsters[2, 4] = health;
+        world.Monsters[3, 4] = 0x30;
+        world.Map.SetTile(21, 20, 0x30);
+        if (ship)
+        {
+            BoardTheFrigate(session);
+        }
+
+        if (soundOff)
+        {
+            PressAndAdvance(session, BiosKeys.CtrlS);
+        }
+
+        return session;
+    }
+
+    private static void BoardTheFrigate(GameSession session)
+    {
+        var world = session.World!;
+        world.Map.SetTile(world.X, world.Y, FrigateTile);
+        world.RefreshView();
+        BoardCommand.Run(world);
+    }
+
+    // The view before the swing, while the disc shows, and after it is taken away.
+    private static (int[] Before, int[] During, int[] After, int Discs) ShootEast(GameSession session, char command, SpeakerSound swing)
+    {
+        PressAndAdvance(session, BiosKeys.Character(command));
+        int[] before = ViewArea(session);
+        PressAndAdvance(session, BiosKeys.Right);
+        Wait(session, ToneMicroseconds(swing) + 50_000);
+        int[] during = ViewArea(session);
+        int discs = session.ActiveFlashes.Count;
+        Wait(session, ToneMicroseconds(SpeakerSound.Sweep5ed7) + 100_000);
+        return (before, during, ViewArea(session), discs);
+    }
+
+    // The pixels the eastern disc changes on a black screen: with the picture held, exactly these differ between the screen during the disc and the view before the swing.
+    private static HashSet<int> EastDiscPixels()
+    {
+        var flash = ScreenFlash.DiscToward(Direction.East);
+        var video = new CgaVideo();
+        video.XorTile(flash.X, flash.Y, ScreenFlash.DiscRows);
+        return [.. Enumerable.Range(0, CgaVideo.Width * 160).Where(i => video.PixelAt(i % CgaVideo.Width, i / CgaVideo.Width) != 0)];
+    }
+
+    private static HashSet<int> Differences(int[] a, int[] b) => [.. Enumerable.Range(0, a.Length).Where(i => a[i] != b[i])];
+
+    [Theory]
+    [InlineData('A', false, SpeakerSound.Sweep5fe0)]
+    [InlineData('F', true, SpeakerSound.Sweep5eac)]
+    public void Press_AInTheWorldOrFOnTheShip_AKill_ShowsTheMonsterUnderTheDiscAndRemovesItWhenTheDiscGoes(char command, bool ship, SpeakerSound swing)
+    {
+        // Arrange: 2e96 draws the disc over the view that still has the monster, 2e9c takes it away and then 2ed1-2f00 clear the monster (the world attack and the ship's fire clear it before 2e03 takes the disc away, but the screen is not redrawn until after, so the picture is the same).
+        var session = StartedWithAMonsterToTheEast(ship);
+
+        // Act.
+        var (before, during, after, discs) = ShootEast(session, command, swing);
+
+        // Assert.
+        discs.ShouldBe(1);
+        Window(session)[2].ShouldContain("KILLED");
+        before.ShouldNotBe(after);
+        Differences(during, before).ShouldBe(EastDiscPixels(), ignoreOrder: true);
+        session.ActiveFlashes.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData('A', false, SpeakerSound.Sweep5fe0)]
+    [InlineData('F', true, SpeakerSound.Sweep5eac)]
+    public void Press_AInTheWorldOrFOnTheShip_AKillWithTheSoundOff_ShowsTheLiveViewAtOnce(char command, bool ship, SpeakerSound swing)
+    {
+        // Arrange: no disc is shown, so nothing is held and the monster is gone from the view as soon as the live view is drawn.
+        var session = StartedWithAMonsterToTheEast(ship, soundOff: true);
+
+        // Act.
+        var (before, during, after, discs) = ShootEast(session, command, swing);
+
+        // Assert.
+        discs.ShouldBe(0);
+        during.ShouldNotBe(before);
+        before.ShouldNotBe(after);
+    }
+
+    [Theory]
+    [InlineData('A', false, SpeakerSound.Sweep5fe0)]
+    [InlineData('F', true, SpeakerSound.Sweep5eac)]
+    public void Press_AInTheWorldOrFOnTheShip_AMiss_ShowsNoDiscAndNoHeldView(char command, bool ship, SpeakerSound swing)
+    {
+        // Arrange: nobody to the east.
+        var session = StartedWorld(edit: bytes => bytes[FrigateItem] = 1);
+        if (ship)
+        {
+            BoardTheFrigate(session);
+        }
+
+        // Act.
+        var (_, during, after, discs) = ShootEast(session, command, swing);
+
+        // Assert.
+        discs.ShouldBe(0);
+        during.ShouldBe(after);
     }
 
     // The monster of the lit view: one sprite block (stream of kind 1 at 0x100: x 8, row 1, colour 0, then the end), pixels 48 to 51 of rows 20 to 23 in colour 3.

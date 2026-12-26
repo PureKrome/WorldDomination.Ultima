@@ -268,7 +268,7 @@ public sealed partial class GameSession
 
     private void Resolve(OverworldState world, CombatStep step, Direction direction, Func<CombatEvent, string> text, SpeakerSound swing)
     {
-        SoundCombat(swing, SpeakerSound.Sweep5ed7, direction, step.Events);
+        SoundCombatHoldingView(swing, SpeakerSound.Sweep5ed7, direction, step.Events);
         foreach (var e in step.Events)
         {
             _window.Print(text(e));

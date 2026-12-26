@@ -225,7 +225,7 @@ address,size,name,status,port,note
 1000:2e09,3,print_inline_text,ported,CombatTexts.Attack,"Prints --MISS and ends the turn (0a33); shown by GameSession for A and F"
 1000:2e13,3,blk_2e13,ported,CombatTexts.Attack,"JMP 0a33 after --MISS; continues row 2e09."
 1000:2e16,122,FUN_1000_2e16,ported,DungeonAttack.Attack,Attack the cell ahead; slot search and hit roll
-1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,"Damage and kill test; the sound is the host's. The flash 523e around 5ed7 (2e96, 2e9c) is drawn on the player's cell by owner decision (U2-G12): the original takes its cell from the scratch bytes [19]/[1a], which the dungeon attack does not set itself; which writer ran last was not traced (combat.md#flashes). Only a hit reaches it. The disc is over the pre-kill view (monster still drawn) for the flash's length, then the view without the monster shows, as 2e96/2e9c come before 2ed1-2f00 (GameSession.AttackAhead, U2-G12 part 5; #289)."
+1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,"Damage and kill test; the sound is the host's. The flash 523e around 5ed7 (2e96, 2e9c) is drawn on the player's cell by owner decision (U2-G12): the original takes its cell from the scratch bytes [19]/[1a], which the dungeon attack does not set itself; which writer ran last was not traced (combat.md#flashes). Only a hit reaches it. The disc is over the pre-kill view for the flash's length (GameSession.AttackAhead; combat.md#flashes, U2-G12 part 5; #289)."
 1000:2ed1,52,FUN_1000_2ed1,ported,DungeonMonsters.Kill,Clear the slot and the cell; shared with the spells
 1000:2f14,37,blk_2f14,ported,DungeonMonsters.Kill,Gold reward
 1000:2f41,35,blk_2f41,ported,DungeonMonsters.Kill,Experience reward
