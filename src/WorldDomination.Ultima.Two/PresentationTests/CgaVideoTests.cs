@@ -106,6 +106,23 @@ public sealed class CgaVideoTests
     }
 
     [Fact]
+    public void CopyFrom_AnotherScreen_TakesItsMemoryAndLaterDrawsDoNotFollow()
+    {
+        // Arrange.
+        var source = new CgaVideo();
+        source.DrawTile(0, 0, Enumerable.Repeat((byte)0xff, TileSet.PixelBytes).ToArray());
+        var copy = new CgaVideo();
+
+        // Act.
+        copy.CopyFrom(source);
+        source.Clear();
+
+        // Assert.
+        copy.PixelAt(0, 0).ShouldBe(3);
+        source.PixelAt(0, 0).ShouldBe(0);
+    }
+
+    [Fact]
     public void Clear_AfterADraw_BlanksTheScreen()
     {
         // Arrange.

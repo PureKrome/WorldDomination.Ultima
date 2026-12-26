@@ -23,7 +23,7 @@ public sealed class DungeonRendererTests
     private static byte[] Memory(CgaVideo video) => video.Memory.ToArray();
 
     [Fact]
-    public void Render_OpenCorridor_DrawsTheOutlineOfPlanes0And1()
+    public void Render_OpenCorridor_DrawsPlane0AndNoPlaneOfItsOwnForAnOpenDepth()
     {
         // Arrange.
         var map = DungeonMap.Empty;
@@ -31,16 +31,15 @@ public sealed class DungeonRendererTests
         // Act.
         var video = Draw(map);
 
-        // Assert: plane 0 is the whole 256 x 128 view, plane 1 the box x 0x40-0xbf, y 0x20-0x5f; the corners are drawn by the last lines.
+        // Assert: plane 0 is the whole 256 x 128 view, drawn once before the loop (614c; the corners are drawn by the last lines). The loop jumps back to 614f, after that call, so an open depth draws
+        // no plane of its own: the box of plane 1 (x 0x40-0xbf, y 0x20-0x5f) is absent (#289, the DOSBox corridor has only the outer frame and the converging slants).
         Lit(video, 1, 0).ShouldBeTrue();
         Lit(video, 255, 0).ShouldBeTrue();
         Lit(video, 255, 0x7f).ShouldBeTrue();
         Lit(video, 0, 0x7f).ShouldBeTrue();
         Lit(video, 0, 0).ShouldBeTrue();
-        Lit(video, 0x40, 0x20).ShouldBeTrue();
-        Lit(video, 0xbf, 0x5f).ShouldBeTrue();
-        Lit(video, 0x80, 0x20).ShouldBeTrue();
-        Lit(video, 0x80, 0x5f).ShouldBeTrue();
+        Lit(video, 0x80, 0x20).ShouldBeFalse();
+        Lit(video, 0x80, 0x5f).ShouldBeFalse();
         Lit(video, 0x80, 0x50).ShouldBeFalse();
     }
 
@@ -85,7 +84,7 @@ public sealed class DungeonRendererTests
     }
 
     [Fact]
-    public void Render_NoWall_DrawsTheFarPlanesUpToPlane6()
+    public void Render_NoWall_DrawsNoFarPlanes()
     {
         // Arrange.
         var map = DungeonMap.Empty;
@@ -93,9 +92,24 @@ public sealed class DungeonRendererTests
         // Act.
         var video = Draw(map);
 
-        // Assert: plane 3 top at y 0x38 and plane 6 top at y 0x3f (x 0x7e-0x81) are drawn.
-        Lit(video, 0x80, 0x38).ShouldBeTrue();
-        Lit(video, 0x80, 0x3f).ShouldBeTrue();
+        // Assert: plane 3 top at y 0x38 (x 0x7e-0x81) belongs to a depth that is open, so nothing draws it (#289).
+        Lit(video, 0x80, 0x38).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Render_WallTwoCellsAhead_DrawsThePlaneOfThatWall()
+    {
+        // Arrange: the cell two ahead of the player (5, 3) is a wall; the view stops there and its near plane (plane 2, x 0x60-0x9f, y 0x30-0x4f) is drawn (615f).
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 5, 3, 0x80);
+
+        // Act.
+        var video = Draw(map);
+
+        // Assert: the top edge of plane 2 is lit, and plane 1 (an open depth) has no box of its own.
+        Lit(video, 0x80, 0x30).ShouldBeTrue();
+        Lit(video, 0x80, 0x4f).ShouldBeTrue();
+        Lit(video, 0x80, 0x20).ShouldBeFalse();
     }
 
     [Fact]

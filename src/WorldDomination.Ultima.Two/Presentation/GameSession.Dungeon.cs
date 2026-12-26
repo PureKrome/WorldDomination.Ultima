@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Commands;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
@@ -96,12 +97,20 @@ public sealed partial class GameSession
         }
     }
 
-    // 2b9b to 2e16-2f61: the cell ahead, so no direction read, and no paralysis test.
+    // 2b9b to 2e16-2f61: the cell ahead, so no direction read, and no paralysis test. The original draws the disc (2e96) over the view that still shows the monster, takes it away
+    // (2e9c) and only then clears the monster (2ed1-2f00); the view is redrawn by the turn that follows. So the view as it is now is held for the length of the disc (U2-G12 part 5).
     private void AttackAhead(OverworldState world)
     {
         _window.Print(AttackText);
+        HoldView();
+        int cued = _pendingFlashes.Count;
         var events = DungeonAttack.Attack(world, _random).Events;
         SoundCombat(SpeakerSound.Sweep5fe0, SpeakerSound.Sweep5ed7, null, events);
+        for (int i = cued; i < _pendingFlashes.Count; i++)
+        {
+            _pendingFlashes[i] = _pendingFlashes[i] with { HoldsView = _pendingFlashes[i].Flash.Shape == FlashShape.Disc };
+        }
+
         foreach (var e in events)
         {
             _window.Print(CombatTexts.DungeonAttack(e));

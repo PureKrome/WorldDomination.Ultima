@@ -56,8 +56,7 @@ alias other cells of the level; reads never leave the 256-byte page.
 
 ## Drawing (`6144`)
 
-The playfield is cleared (`4b4e`: 0x1900 bytes of each CGA bank, rows 0 to 159; the text rows below stay). The viewport origin is (16, 16) (`DS:04bf`, `04c1`, constant). Depth d = 0 to 6:
-`6425` draws plane d (a rectangle, colour 3); the centre cell decides as in the table; then the left cell (wall: `6377` slant lines, plus `64e2` for a door; open: `6291` recess) and the
+The playfield is cleared (`4b4e`: 0x1900 bytes of each CGA bank, rows 0 to 159; the text rows below stay). The viewport origin is (16, 16) (`DS:04bf`, `04c1`, constant). `6425` first draws plane 0 once (`614c`); the loop then jumps back to `614f`, after that call, so an open depth draws no plane of its own. Depth d = 0 to 6: the centre cell decides as in the table (a wall or a door draws its own plane d with `6425`, `615f`); then the left cell (wall: `6377` slant lines, plus `64e2` for a door; open: `6291` recess) and the
 right cell likewise. The view ends at a wall or at the end of depth 6. The planes are 8-bit coordinates from the tables below; plane 0 is the whole 256 x 128 view, plane 1 is x 0x40-0xbf, y 0x20-0x5f,
 plane 2 x 0x60-0x9f, y 0x30-0x4f and so on, converging on (0x80, 0x40).
 

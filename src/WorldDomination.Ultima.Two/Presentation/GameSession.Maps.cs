@@ -203,6 +203,7 @@ public sealed partial class GameSession
         var cells = DungeonState.Cells(world);
         _overlayText.Reset();
         PutOverlay(0, DungeonTitleRow, $"{(world.MapNumber == TowerMapNumber ? "TOWER" : "DUNGEON")} MAP   LEVEL {_overlayLevel:00}", PlayerColour);
+        HashSet<(char, byte, string)> shown = [];
         for (int y = 0; y < PlayerSidecar.LevelSide; y++)
         {
             for (int x = 0; x < PlayerSidecar.LevelSide; x++)
@@ -211,17 +212,20 @@ public sealed partial class GameSession
                 {
                     var (glyph, colour) = Glyph(cells.CellAt((byte)_overlayLevel, (byte)x, (byte)y));
                     PutOverlay(DungeonGridColumn + (x * 2), DungeonGridRow + y, glyph.ToString(), colour);
+                    shown.Add((glyph, colour, GlyphNames[glyph]));
                 }
             }
         }
 
+        char? you = null;
         if (_overlayLevel == world.DungeonLevel)
         {
             var (px, py) = DungeonSeen.Locate(world.X, world.Y);
-            PutOverlay(DungeonGridColumn + (px * 2), DungeonGridRow + py, FacingGlyph(world).ToString(), PlayerColour);
+            you = FacingGlyph(world);
+            PutOverlay(DungeonGridColumn + (px * 2), DungeonGridRow + py, you.Value.ToString(), PlayerColour);
         }
 
-        DrawDungeonLegend();
+        DrawDungeonLegend(shown, you);
         PutOverlay(0, DungeonFooterRow, "PGUP/PGDN: LEVEL", WallColour);
         PutOverlay(0, DungeonFooterRow + 1, "ANY OTHER KEY: CLOSE", WallColour);
     }
@@ -284,23 +288,47 @@ public sealed partial class GameSession
         PutOverlay(0, 24, "ANY KEY: BACK TO THE MAP", WallColour);
     }
 
-    // What each glyph of the level means, in its own colour, under the grid.
-    private void DrawDungeonLegend()
+    private static readonly Dictionary<char, string> GlyphNames = new()
     {
-        LegendItem(0, 0, '#', WallColour, "WALL");
-        LegendItem(10, 0, '+', DoorColour, "DOOR");
-        LegendItem(20, 0, '.', FloorColour, "FLOOR");
-        LegendItem(30, 0, '*', MarkerColour, "MARKER");
-        LegendItem(0, 1, 'D', LadderColour, "LADDER DOWN");
-        LegendItem(15, 1, 'K', LadderColour, "LADDER UP");
-        LegendItem(28, 1, 'X', LadderColour, "BOTH");
-        LegendItem(0, 2, '^', PlayerColour, "YOU: ^ V < > SHOW WHICH WAY YOU FACE");
-    }
+        ['#'] = "WALL",
+        ['+'] = "DOOR",
+        ['.'] = "FLOOR",
+        ['*'] = "MARKER",
+        ['D'] = "LADDER DOWN",
+        ['K'] = "LADDER UP",
+        ['X'] = "LADDER BOTH"
+    };
 
-    private void LegendItem(int column, int row, char glyph, byte colour, string label)
+    private const string LegendOrder = "#+.*DKX";
+    private const int LegendColumns = 40;
+    private const int LegendGap = 2;
+
+    // As Ultima I's map legend: one "letter name" entry for each kind of cell on the level shown (the letter in its own colour, the name in the text colour), packed into rows two
+    // spaces apart; the player's arrow comes last with the way the player faces. Nothing is listed that the level does not show.
+    private void DrawDungeonLegend(HashSet<(char Glyph, byte Colour, string Name)> shown, char? you)
     {
-        PutOverlay(column, DungeonLegendRow + row, glyph.ToString(), colour);
-        PutOverlay(column + 2, DungeonLegendRow + row, label, WallColour);
+        List<(char Glyph, byte Colour, string Name)> entries = [.. shown.OrderBy(e => LegendOrder.IndexOf(e.Glyph, StringComparison.Ordinal))];
+        if (you is { } arrow)
+        {
+            entries.Add((arrow, PlayerColour, "YOU"));
+        }
+
+        int row = DungeonLegendRow;
+        int used = 0;
+        foreach (var (glyph, colour, name) in entries)
+        {
+            int width = 2 + name.Length;
+            int start = used == 0 ? 0 : used + LegendGap;
+            if (start + width > LegendColumns)
+            {
+                row++;
+                start = 0;
+            }
+
+            PutOverlay(start, row, glyph.ToString(), colour);
+            PutOverlay(start + 2, row, name, WallColour);
+            used = start + width;
+        }
     }
 
     private void PutOverlay(int column, int row, string text, byte colour)

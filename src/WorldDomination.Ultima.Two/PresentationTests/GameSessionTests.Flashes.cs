@@ -171,4 +171,94 @@ public sealed partial class GameSessionTests
         // Assert.
         session.ActiveFlashes.ShouldBeEmpty();
     }
+
+    // The monster of the lit view: one sprite block (stream of kind 1 at 0x100: x 8, row 1, colour 0, then the end), pixels 48 to 51 of rows 20 to 23 in colour 3.
+    private const int SpriteX = 48;
+    private const int SpriteY = 20;
+
+    private GameSession LitWithAMonsterAboutToDie(byte[] rolls)
+    {
+        var sprites = new byte[0x800];
+        sprites[0x100] = 8;
+        sprites[0x101] = 0x01;
+        var random = new ArmedRandom();
+        var session = InTheDungeon(random: random, edit: bytes => bytes[Torches] = 1);
+        _store.Files["MONSTERS"] = sprites;
+        PlaceMonster(session, 6, 5, kind: 1);
+        PressAndAdvance(session, BiosKeys.Character('I')); // The monster is in the view the torch draws; nothing happens in that turn (0xff).
+        session.World!.Monsters[2, 4] = 1; // Nearly dead after the turn in which it stayed: it would flee from the torch turn at this health.
+        random.Arm(rolls);
+        return session;
+    }
+
+    private static bool MonsterShows(GameSession session) => session.Pixels[(SpriteY * 320) + SpriteX] == CgaColors.Palette1[3];
+
+    [Fact]
+    public void Press_AInADungeon_AKill_ShowsTheMonsterUnderTheDiscAndRemovesItWhenTheDiscGoes()
+    {
+        // Arrange: a lit view with the monster ahead and a hit that kills it (2e96 draws the disc before 2ed1 clears the monster).
+        var session = LitWithAMonsterAboutToDie([0x00, 0x11, 0x01]);
+        MonsterShows(session).ShouldBeTrue();
+        PressAndAdvance(session, BiosKeys.Character('A'));
+
+        // Act: during the swing and the disc.
+        Wait(session, ToneMicroseconds(SpeakerSound.Sweep5fe0) + 50_000);
+        bool during = MonsterShows(session);
+        bool disc = session.ActiveFlashes.Count == 1;
+        Wait(session, ToneMicroseconds(SpeakerSound.Sweep5ed7));
+
+        // Assert.
+        disc.ShouldBeTrue();
+        during.ShouldBeTrue();
+        session.ActiveFlashes.ShouldBeEmpty();
+        MonsterShows(session).ShouldBeFalse();
+        session.World!.Monsters[3, 4].ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void Press_AInADungeon_AKill_DoesNotWait_TheNextKeyIsTakenAtOnce()
+    {
+        // Arrange.
+        var session = LitWithAMonsterAboutToDie([0x00, 0x11, 0x01]);
+        PressAndAdvance(session, BiosKeys.Character('A'));
+        Wait(session, ToneMicroseconds(SpeakerSound.Sweep5fe0) + 50_000);
+        session.ActiveFlashes.Count.ShouldBe(1);
+
+        // Act: a key while the disc is still showing is answered in the same frame.
+        PressAndAdvance(session, BiosKeys.Character(' '));
+
+        // Assert.
+        Window(session)[2].ShouldBe("CMD: PASS");
+    }
+
+    [Fact]
+    public void Press_AInADungeon_AMiss_HoldsNothing()
+    {
+        // Arrange: a miss draws no disc, so the view is the live one at once.
+        var session = LitWithAMonsterAboutToDie([0xff]);
+        session.World!.Monsters[2, 4] = 0x40; // Healthy, so it stays in the cell after the miss.
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('A'));
+
+        // Assert.
+        session.ActiveFlashes.ShouldBeEmpty();
+        MonsterShows(session).ShouldBeTrue();
+    }
+}
+
+// Rolls 0xff (nothing happens, every strike misses) until armed, then the given bytes and 0xff again.
+internal sealed class ArmedRandom : WorldDomination.Ultima.Two.Domain.Talk.IRandomByte
+{
+    private readonly Queue<byte> _rolls = new();
+
+    public void Arm(params byte[] rolls)
+    {
+        foreach (byte roll in rolls)
+        {
+            _rolls.Enqueue(roll);
+        }
+    }
+
+    public byte Next() => _rolls.TryDequeue(out byte roll) ? roll : (byte)0xff;
 }

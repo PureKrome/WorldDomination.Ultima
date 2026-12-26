@@ -75,7 +75,7 @@ The host draws the view and the status (`50f9`). A death (`0c62`) stops the turn
   `-FAILED!` (`3235`). A ladder spell that works prints `TO LEVEL nn` like `D` and `K` (`382a`), a kill prints the line of `A` without `HIT!` (`2ed1`), and the other spells print
   nothing. A spell that leaves goes on with the world's turn.
 - **`G`** prints the texts [below](#get). The chest is gone from the view that the same turn draws.
-- The sounds play ([call sites](ULTIMAII-sound.md#call-sites)); `G` and `M` have none. The flashes are drawn (the dungeon monster's hit inversion `1368`; the attack disc `2e96` on the player's cell by owner decision): see [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes), U2-G12.
+- The sounds play ([call sites](ULTIMAII-sound.md#call-sites)); `G` and `M` have none. The flashes are drawn (the dungeon monster's hit inversion `1368`; the attack disc `2e96` on the player's cell by owner decision, over the view that still shows the monster until the flash ends): see [ULTIMAII-combat.md](ULTIMAII-combat.md#flashes), U2-G12.
 
 ## Level changes, `I` and `X`
 

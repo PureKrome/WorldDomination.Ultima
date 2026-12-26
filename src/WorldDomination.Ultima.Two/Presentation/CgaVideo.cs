@@ -34,6 +34,13 @@ public sealed class CgaVideo
     /// <summary>The raw video memory.</summary>
     public ReadOnlySpan<byte> Memory => _memory;
 
+    /// <summary>Copies the whole video memory of <paramref name="other"/> into this one.</summary>
+    public void CopyFrom(CgaVideo other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        other._memory.CopyTo(_memory, 0);
+    }
+
     /// <summary>Sets every pixel to colour 0, as the mode change does (<c>4a3e</c>).</summary>
     public void Clear() => Array.Clear(_memory);
 

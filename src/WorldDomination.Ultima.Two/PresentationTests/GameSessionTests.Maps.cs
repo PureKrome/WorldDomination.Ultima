@@ -281,13 +281,16 @@ public sealed partial class GameSessionTests
         session.TextRow(4 + y)[4 + ((x + 9) * 2)].ShouldBe(' ');
         session.TextRow(4 + 12)[4 + (6 * 2)].ShouldBe(' ');
 
+        // The legend is Ultima I's: only the kinds of cell the level shows, as "letter name", the player's arrow last.
+        session.TextRow(20).ShouldContain(". FLOOR");
+        session.TextRow(20).ShouldNotContain("MARKER");
+        session.TextRow(20).ShouldContain("> YOU");
+
         // Act: down one level, which nothing has seen yet, then up again.
         session.Press(BiosKeys.PageDown);
         session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 01");
         Enumerable.Range(4, 16).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
-        session.TextRow(20).TrimEnd().ShouldBe("# WALL    + DOOR    . FLOOR   * MARKER");
-        session.TextRow(21).TrimEnd().ShouldBe("D LADDER DOWN  K LADDER UP  X BOTH");
-        session.TextRow(22).ShouldStartWith("^ YOU:");
+        Enumerable.Range(20, 3).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
         session.Press(BiosKeys.PageUp);
         session.Press(BiosKeys.PageUp);
 

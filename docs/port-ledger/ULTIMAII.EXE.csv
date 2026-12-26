@@ -225,7 +225,7 @@ address,size,name,status,port,note
 1000:2e09,3,print_inline_text,ported,CombatTexts.Attack,"Prints --MISS and ends the turn (0a33); shown by GameSession for A and F"
 1000:2e13,3,blk_2e13,ported,CombatTexts.Attack,"JMP 0a33 after --MISS; continues row 2e09."
 1000:2e16,122,FUN_1000_2e16,ported,DungeonAttack.Attack,Attack the cell ahead; slot search and hit roll
-1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,"Damage and kill test; the sound is the host's. The flash 523e around 5ed7 (2e96, 2e9c) is drawn on the player's cell by owner decision (U2-G12): the original takes its cell from the scratch bytes [19]/[1a], which the dungeon attack does not set itself; which writer ran last was not traced (combat.md#flashes). Only a hit reaches it."
+1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,"Damage and kill test; the sound is the host's. The flash 523e around 5ed7 (2e96, 2e9c) is drawn on the player's cell by owner decision (U2-G12): the original takes its cell from the scratch bytes [19]/[1a], which the dungeon attack does not set itself; which writer ran last was not traced (combat.md#flashes). Only a hit reaches it. The disc is over the pre-kill view (monster still drawn) for the flash's length, then the view without the monster shows, as 2e96/2e9c come before 2ed1-2f00 (GameSession.AttackAhead, U2-G12 part 5; #289)."
 1000:2ed1,52,FUN_1000_2ed1,ported,DungeonMonsters.Kill,Clear the slot and the cell; shared with the spells
 1000:2f14,37,blk_2f14,ported,DungeonMonsters.Kill,Gold reward
 1000:2f41,35,blk_2f41,ported,DungeonMonsters.Kill,Experience reward
@@ -522,7 +522,7 @@ address,size,name,status,port,note
 1000:5fe0,29,FUN_1000_5fe0,ported,SpeakerRoutines.Play (Sweep5fe0),"tone_sweep(0x400, 0x1000, 1, 0x200, 0x80). Model; the audio is the host's."
 1000:6000,120,FUN_1000_6000,ported,DungeonRenderer.Render; DungeonFlags.Read,"Light test [26], scene, then [14], [15], [16] (6029-6074). Writes of [483], [484] are scratch."
 1000:6078,204,FUN_1000_6078,ported,DungeonSight.Sample,"Samples left, ahead, right and the monster number for depths 0-7."
-1000:6144,198,FUN_1000_6144,ported,DungeonRenderer.DrawWalls,"Clear, then the depth walk 0-6; returns [482]."
+1000:6144,198,FUN_1000_6144,ported,DungeonRenderer.DrawWalls,"Clear, draw plane 0 once (614c), then the depth walk 0-6 (the loop re-enters at 614f, so an open depth draws no plane; a wall or door draws its own at 615f); returns [482]."
 1000:6291,115,FUN_1000_6291,ported,DungeonRenderer.OpenLeft,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
 1000:6304,115,FUN_1000_6304,ported,DungeonRenderer.OpenRight,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."
 1000:6377,87,FUN_1000_6377,ported,DungeonRenderer.LeftWall,"Generated one for one from the listing; geometry in docs/exe/ULTIMAII-dungeon-render.md."

@@ -56,9 +56,9 @@ public sealed partial class DungeonRenderer
     {
         _video.ClearPlayfield();
         int depth = 0;
+        NearPlane(depth); // 614c: once, for plane 0. The loop jumps back to 614f, after this call, so an open depth draws no plane of its own.
         while (true)
         {
-            NearPlane(depth);
             byte centre = sight.Center[depth];
             if ((centre & DungeonCell.Solid) != 0)
             {
