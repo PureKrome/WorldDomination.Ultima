@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.Launcher.DomainTests;
 public sealed class UltimaTwoOptionsTests
 {
     [Fact]
-    public void Descriptor_IsValid_AndEverySwitchIsOff_AndEveryChoiceIsTheFaithfulLook()
+    public void Descriptor_IsValid_AndEverySwitchIsOffExceptSteadySound_AndEveryChoiceIsTheFaithfulLook()
     {
         // Act.
         var parsed = OptionsDescriptor.Parse(UltimaTwoOptions.Descriptor.ToJson());
@@ -19,7 +19,7 @@ public sealed class UltimaTwoOptionsTests
         // Assert.
         var valid = parsed.ShouldBeOfType<DescriptorResult.Valid>();
         var switches = valid.Descriptor.Options.Where(option => option.Kind == OptionKind.Bool).ToList();
-        switches.ShouldAllBe(option => Equals(option.Default, new OptionValue.Bool(false)));
+        switches.ShouldAllBe(option => Equals(option.Default, new OptionValue.Bool(option.Id == "steadySound")));
         valid.Descriptor.Options.Where(option => option.Kind == OptionKind.Choice).OrderBy(option => option.Id, StringComparer.Ordinal).Select(option => (option.Id, option.Default))
             .ShouldBe([("aspect", new OptionValue.Text("4:3")), ("scaling", new OptionValue.Text("fit")), ("windowSize", new OptionValue.Text("3x"))]);
         valid.Descriptor.Options.ShouldAllBe(option => option.Kind == OptionKind.Bool || option.Kind == OptionKind.Choice);

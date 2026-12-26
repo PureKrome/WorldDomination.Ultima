@@ -44,6 +44,19 @@ public sealed class GameSpeed
     /// <summary>The speed word <c>[74]</c>.</summary>
     public ushort Value { get; set; }
 
+    /// <summary>The number of speed levels <see cref="Level"/> counts: one per Ctrl+Left step from <see cref="Floor"/> up to <see cref="Ceiling"/>, plus the delay-free level (U2-H7).</summary>
+    public const int LevelCount = (Ceiling - Floor) / Step + 2;
+
+    /// <summary>
+    /// A friendly reading of <see cref="Value"/> for the optional speed text (U2-H7, #300): 1 is the slowest (the Ctrl+Left ceiling) and <see cref="LevelCount"/> the fastest, where the delay
+    /// table is all zero (<see cref="Value"/> below <see cref="Floor"/>, including the start value 0xff). Each level is one <see cref="Step"/>; the words 0x3a01 and above, which a saved
+    /// game may carry, read as 1. It does not change <see cref="Value"/>.
+    /// </summary>
+    public int Level => Value < Floor ? LevelCount : Value >= Ceiling ? 1 : (Ceiling - Value) / Step + 1;
+
+    /// <summary>How many times Ctrl+Right or Ctrl+Left were pressed, whether or not the speed moved (U2-H7): the host shows the speed after a press.</summary>
+    public int Presses { get; private set; }
+
     /// <summary><c>reset_timer</c> (<c>06ac</c>): sets <see cref="Value"/> to <see cref="ResetValue"/>.</summary>
     public void Reset() => Value = ResetValue;
 
@@ -84,6 +97,7 @@ public sealed class GameSpeed
     /// </summary>
     public bool Faster()
     {
+        Presses++;
         int next = Value - Step;
         if (next < Floor)
         {
@@ -101,6 +115,7 @@ public sealed class GameSpeed
     /// </summary>
     public bool Slower()
     {
+        Presses++;
         int next = Value + Step;
         if (next > Ceiling)
         {

@@ -7,10 +7,10 @@ namespace WorldDomination.Ultima.Two.Domain.Sound;
 /// <param name="DelayWord">The word <c>[58c]</c>, the delay table entry at byte offset <see cref="SpeakerTiming.SpinDelayIndex"/>; 0 at the start speed.</param>
 public readonly record struct SpeakerConditions(bool SoundOff, ushort DelayWord)
 {
-    /// <summary>Reads <c>[58c]</c> from the game speed's delay table.</summary>
-    public static SpeakerConditions From(GameSpeed speed, bool soundOff)
+    /// <summary>Reads <c>[58c]</c> from the game speed's delay table; <paramref name="steady"/> (U2-H8, #301) reads it as 0, the value at the fastest speed, whatever the speed.</summary>
+    public static SpeakerConditions From(GameSpeed speed, bool soundOff, bool steady = false)
     {
         ArgumentNullException.ThrowIfNull(speed);
-        return new SpeakerConditions(soundOff, (ushort)speed.DelayRounds(SpeakerTiming.SpinDelayIndex));
+        return new SpeakerConditions(soundOff, steady ? (ushort)0 : (ushort)speed.DelayRounds(SpeakerTiming.SpinDelayIndex));
     }
 }

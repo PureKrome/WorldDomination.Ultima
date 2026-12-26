@@ -103,6 +103,8 @@ Port: `SpaceFlight` records each call as a `FlightSpeakerEvent` (action, divisor
 
 ### The walking sound
 
+**Optional steady timing (U2-H8, #301, on by default):** `steadySound` makes the tones, the flashes that follow them and these waits use the fastest speed whatever the game speed; see [enhancements.md](../enhancements.md#17-ultima-ii-steady-sound). The description below is the original, which is what the switch off gives.
+
 `SpeakerRoutines.Footsteps` adds the waits the code puts between the calls, as silence: 255 passes of a 32-count loop and `delay_loop(0x10)` after a `5ec7` (`255a-2572`, `2578-258e`), and `delay_loop(0x12)` after the last (`2593-2599`). At the start speed the gap is 37 ms, so a step on foot is two ticks and a step on the horse three. A horse or plane pays food once before the walk (`2627-264b`): if that kills, the horse has sounded only its first footstep and the plane none.
 
 ### One action, one entry
@@ -111,7 +113,7 @@ The original plays every sound because it waits; the host's queue drops the olde
 
 ### The ending
 
-`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (accepted, [U2-G10](../decisions/u2.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled.
+`72df` sounds `5ed7` at the start of each of the 64 passes, before the stamping, and `7335` and `734c` sound `5fa6` around the reload of `MAPX30`. The original waits for each, so the port's pass lasts the tone plus its `delay_loop` part (at least a frame), the fight's closing text waits for the two warbles, and the first pass waits for the swing's sounds (accepted, [U2-G10](../decisions/u2.md)). With the sound off nothing waits. The stamping and redraw time is still not modelled. With steadySound on the tone that is played is fixed at the fastest speed, but these waits still follow the speed ([enhancements section 17](../enhancements.md#17-ultima-ii-steady-sound)).
 
 ## The model (`Two.Domain/Sound`)
 

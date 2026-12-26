@@ -42,6 +42,9 @@ public sealed class KeyReader(GameSpeed speed)
     /// <summary>The sound-off flag <c>[54d]</c>, flipped by Ctrl+S. The speaker routines test it: with it set they are silent.</summary>
     public bool SoundOff { get; private set; }
 
+    /// <summary>How many times Ctrl+S was pressed (U2-H7): the host shows the new state after a press.</summary>
+    public int SoundPresses { get; private set; }
+
     /// <summary>Puts a key in the buffer unless it is full.</summary>
     public void Enqueue(ushort key)
     {
@@ -73,6 +76,7 @@ public sealed class KeyReader(GameSpeed speed)
         if (ascii == CtrlSAscii)
         {
             SoundOff = !SoundOff;
+            SoundPresses++;
             return null;
         }
 

@@ -10,10 +10,11 @@ entry in [decisions.md](decisions.md) before implementation (see [workflow.md](w
 
 These apply to every enhancement below.
 
-1. **Faithful by default.** The game starts as a 1:1 port. Each enhancement is an opt-in setting,
+1. **Faithful by default.** The game starts as a 1:1 port. Each enhancement is an opt-in setting
+   (the one exception is `steadySound`, [section 17](#17-ultima-ii-steady-sound), on by default),
    so faithful play stays available and testable.
 2. **Domain rules stay untouched.** Enhancements read Domain state; they do not change game rules,
-   formulas, RNG use or timing. A feature that would change gameplay, such as a wider view, is
+   formulas, RNG use or timing (the one exception is `steadySound`, which times the sound as at the fastest speed). A feature that would change gameplay, such as a wider view, is
    called out as such.
 3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
    goes in a per-slot sidecar file next to the slot in the game's data folder
@@ -50,6 +51,8 @@ These apply to every enhancement below.
 | 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Built (U2-H3) |
 | 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Built (U2-H4) |
 | 15 | [Ultima II window and display settings](#15-ultima-ii-window-and-display-settings) | No (defaults are the faithful look) | Ultima I options (shared `FrameFit`) | Built (U2-H6) |
+| 16 | [Ultima II speed text](#16-ultima-ii-speed-text) | No | Game speed `[74]` (done) | Built (U2-H7) |
+| 17 | [Ultima II steady sound](#17-ultima-ii-steady-sound) | Sound timing only (on by default; untick for the original) | Speaker model (done) | Built (U2-H8) |
 
 ---
 
@@ -254,7 +257,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. A banner sits above the list (see below).
-- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras, the window and display choices (window size, full screen, scaling, pixel shape; #292) and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284). Each Options window is a short menu, not one long list: "Edit character...", "Main game settings..." (game folder, video, window, volume) and "In-game settings..." (fixes and extras), with a Back button on each page; `OptionGroups` says which page an option is on, and an option it does not list goes to In-game settings. Ultima II's pages are two columns wide (its in-game page has 14 options); Ultima I's are one.
+- Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras, the window and display choices (window size, full screen, scaling, pixel shape; #292) and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284). Each Options window is a short menu, not one long list: "Edit character...", "Main game settings..." (game folder, video, window, volume) and "In-game settings..." (fixes and extras), with a Back button on each page; `OptionGroups` says which page an option is on, and an option it does not list goes to In-game settings. Ultima II's pages are two columns wide (its in-game page has 17 options: 11 fix switches and 6 extras); Ultima I's are one.
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
@@ -572,6 +575,14 @@ Built (owner, 2026-12-25, [U2-H4](decisions/u2.md), #269). Switch `conversationL
 ## 15. Ultima II window and display settings
 
 Built (owner-approved 2026-12-25, [U2-H6](decisions/u2.md), #292). The same four display options Ultima I has, for Ultima II: window size (640 x 480, 960 x 720, 1280 x 960), full screen, scaling (fit window or whole-number steps) and pixel shape (4:3 as on DOS or square pixels). The defaults are the faithful look the port always had (960 x 720 window, windowed, fit, 4:3), so nothing changes until a player chooses. They are `windowSize`, `fullscreen`, `scaling` and `aspect` in `settings.json`, on the F1 settings screen (after the extras, applied to the window at once) and in the launcher's Ultima II Options window (read at the game's next start). The frame rule is Ultima I's, moved to the shared project (`FrameFit`). Volume and mute are not part of it: the port has no volume setting. Changes no rule.
+
+## 16. Ultima II speed text
+
+Built (owner, 2026-12-27; U2-H7, #300). Switch `showSpeed`, off by default, on the F1 settings screen and in the launcher's Ultima II Options window. It shows the game speed as `  SPEED n` (two leading spaces, lining up with the panel labels) on row 24 from column 30, where the original draws nothing, wherever Ctrl+Left and Ctrl+Right work: in the rocket flight it stays on all the time and follows each press; on every other screen (the world, towns, castles, towers, dungeons, the plane, the touchdown) a press shows it for 3 seconds of game time and then row 24 goes back to what it showed before (the time period when `showTimePeriod` is on, else empty). While it shows it takes priority over the time period. A press the game refuses (Ctrl+Right at the fastest) still shows the current speed. `n` runs from 1 (the slowest speed Ctrl+Left allows) to 27 (the fastest: the delay table is all zero, as at the start speed `0xff`); each press that changes the speed moves it one level, and the first Ctrl+Left presses from the start leave it at 27 until the speed word passes `0x068a`. The same switch also shows the sound state: Ctrl+S (the original's sound on and off key, which shows nothing) puts ` SOUND ON` or ` SOUND OFF` on row 24 the same way, for 3 seconds, on every screen the key works on, a later message replacing an earlier one (in the rocket flight the speed comes back after it). It only reads the speed word: the pace, the panel and every original text are untouched. With the switch off nothing changes. A persistent mark while the sound is off is not built: row 24 is already shared by the time period and the speed text, so it would need its own cell (for example a one-character mark at column 39 of row 24, which the 10-character texts reach); proposed for the owner to decide. The name `showSpeed` is now too narrow; renaming it to a neutral `showStatus` is proposed for the owner and not done.
+
+## 17. Ultima II steady sound
+
+Built (owner, 2026-12-27; U2-H8, #301). Switch `steadySound`, **on by default** (the one extra that is: a deliberate deviation from the original), on the F1 settings screen and in the launcher's Ultima II Options window; unticking it restores the original timing. The original's speaker routines are busy loops whose length grows with the game-speed word through `[58c]` (entry 6 of the delay table, 0 up to level 27, the fastest, and about 7 times longer at level 10), so at a slow speed every tone is long. The port plays tones in the background through a short queue ([U2-G2](decisions/u2.md)), so at a slow speed repeated sounds (bumping into a wall) queue up and play late. With the switch on every tone, and the flash that follows a combat tone ([U2-G12](decisions/u2.md)), is timed as at the fastest speed, whatever the game speed, and so are the silent waits the walking sound adds between its tones (they are in the same timeline and delay the next sound in the queue). Game pace is not changed: the walk, the idle poll, the plane's round (which keeps the sound's original length, U2-F3) and the flight's star passes (whose tone is tied to the pass) still follow the speed. With the switch off every timeline is byte-identical to the faithful one at every speed level. See [ULTIMAII-sound.md](exe/ULTIMAII-sound.md#the-walking-sound).
 
 ---
 

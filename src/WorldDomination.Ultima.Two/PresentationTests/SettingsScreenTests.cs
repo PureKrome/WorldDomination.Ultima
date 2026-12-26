@@ -29,31 +29,35 @@ public sealed class SettingsScreenTests
         changed.ShouldBe(properties);
     }
 
+    private static readonly GameEnhancements AllOff = new() { SteadySound = false };
+
     [Fact]
-    public void Extras_HaveExactlyOneRowPerEnhancementAndAreOffByDefault()
+    public void Extras_HaveExactlyOneRowPerEnhancementAndAreOffByDefaultExceptTheSteadySound()
     {
         // Arrange.
         var flags = typeof(GameEnhancements).GetProperties().Where(property => property.PropertyType == typeof(bool)).ToList();
 
         // Act.
         var changed = SettingsScreen.Extras
-            .Select(row => flags.Where(p => (bool)p.GetValue(row.Set(GameEnhancements.None, true))!).Select(p => p.Name).Single());
+            .Select(row => flags.Where(p => (bool)p.GetValue(row.Set(AllOff, true))!).Select(p => p.Name).Single());
 
         // Assert.
         changed.Order().ShouldBe(flags.Select(p => p.Name).Order());
-        SettingsScreen.Extras.ShouldAllBe(row => !row.Get(GameEnhancements.None));
+        SettingsScreen.Extras.ShouldAllBe(row => row.Get(GameEnhancements.None) == (row.Title == "EXTRA: STEADY SOUND"));
     }
 
     [Fact]
     public void Press_EnterOnAnExtra_FlipsItAloneAndShowsIt()
     {
-        // Arrange: the extras follow the fix switches (the scroll extra is four Ups from the first row).
+        // Arrange: the extras follow the fix switches (the scroll extra is six Ups from the first row).
         var saved = new List<GameEnhancements>();
         var screen = OpenWithExtras(extras =>
         {
             saved.Add(extras);
             return null;
         });
+        screen.Press(BiosKeys.Up);
+        screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
@@ -71,10 +75,12 @@ public sealed class SettingsScreenTests
     }
 
     [Fact]
-    public void Press_EnterOnTheLastRow_FlipsTheConversationLog()
+    public void Press_EnterOnTheSecondLastExtra_FlipsTheConversationLog()
     {
-        // Arrange: Up from the first row wraps to the last, the conversation log.
+        // Arrange: Up from the first row wraps to the steady sound extra, a second to the speed extra, a third reaches the conversation log.
         var screen = OpenWithExtras(_ => null);
+        screen.Press(BiosKeys.Up);
+        screen.Press(BiosKeys.Up);
         screen.Press(BiosKeys.Up);
 
         // Act.
@@ -255,7 +261,7 @@ public sealed class SettingsScreenTests
     [Fact]
     public void Screen_RealRows_PageThroughToTheTimePeriodExtraWithinTheScreen()
     {
-        // Arrange: eleven fix switches and four extras are three pages of five (the last holds the eleventh switch and the four extras).
+        // Arrange: eleven fix switches and five extras are four pages of five (the third holds the eleventh switch and the first four extras, the fourth the speed extra).
         var saved = new List<GameEnhancements>();
         var screen = OpenWithExtras(extras =>
         {
@@ -272,8 +278,8 @@ public sealed class SettingsScreenTests
         var rows = Rows(screen);
 
         // Assert.
-        screen.PageCount.ShouldBe(3);
-        rows.ShouldContain(row => row.Contains("PAGE 3/3", StringComparison.Ordinal));
+        screen.PageCount.ShouldBe(4);
+        rows.ShouldContain(row => row.Contains("PAGE 3/4", StringComparison.Ordinal));
         rows.ShouldContain(row => row.Contains("> [X] EXTRA: SHOW TIME PERIOD", StringComparison.Ordinal));
         rows.ShouldContain(row => row.Contains("ROW 24 SHOWS THE TIME PERIOD", StringComparison.Ordinal));
         rows.ShouldAllBe(row => row.Length == 40);

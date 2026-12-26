@@ -49,24 +49,27 @@ public sealed class SettingsScreenDisplayTests
     [Fact]
     public void Screen_ListsTheDisplayRowsAfterTheExtras_OnTheLastPages()
     {
-        // Arrange: 11 switches + 4 extras + 4 display rows = 19 rows, 5 to a page.
+        // Arrange: 11 switches + 6 extras + 4 display rows = 21 rows, 5 to a page.
         var screen = Open();
 
-        // Act: the third page holds the last switch and the four extras; the fourth the four display rows.
+        // Act: the third page holds the last switch and the first four extras; the fourth the speed and steady sound extras and the first display rows; the fifth the rest.
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.PageDown);
         var third = Rows(screen);
         screen.Press(BiosKeys.PageDown);
         var fourth = Rows(screen);
+        screen.Press(BiosKeys.PageDown);
+        var fifth = Rows(screen);
 
         // Assert.
-        screen.PageCount.ShouldBe(4);
-        third.ShouldContain(row => row.Contains("PAGE 3/4", StringComparison.Ordinal));
+        screen.PageCount.ShouldBe(5);
+        third.ShouldContain(row => row.Contains("PAGE 3/5", StringComparison.Ordinal));
         third.ShouldContain(row => row.Contains("[ ] EXTRA: CONVERSATION LOG", StringComparison.Ordinal));
+        fourth.ShouldContain(row => row.Contains("[X] EXTRA: STEADY SOUND", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("WINDOW SIZE: 960 X 720", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("FULL SCREEN: OFF", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("SCALING: FIT WINDOW", StringComparison.Ordinal));
-        fourth.ShouldContain(row => row.Contains("PIXEL SHAPE: 4:3 (DOS)", StringComparison.Ordinal));
+        fifth.ShouldContain(row => row.Contains("PIXEL SHAPE: 4:3 (DOS)", StringComparison.Ordinal));
         fourth.ShouldNotContain(row => row.Contains("SELECT NON-CRASHING", StringComparison.Ordinal));
     }
 

@@ -31,6 +31,8 @@ public static class UltimaTwoOptions
             Switch("showTimePeriod", "Extra: show the time period (row 24 shows the era)"),
             Switch("showMaps", "Extra: show maps (F2 world map, F3 tower and dungeon map)"),
             Switch("conversationLog", "Extra: conversation log (F4 lists what people said)"),
+            Switch("showSpeed", "Extra: show the speed (row 24 shows it in the rocket flight)"),
+            Switch("steadySound", "Extra: steady sound (sounds keep the fastest-speed timing; untick for the original)", defaultOn: true),
             Choice("windowSize", "Window size", "3x", ("2x", "640 x 480"), ("3x", "960 x 720"), ("4x", "1280 x 960")),
             Switch("fullscreen", "Full screen"),
             Choice("scaling", "Scaling", "fit", ("fit", "Fit window"), ("integer", "Whole-number steps")),
@@ -48,12 +50,12 @@ public static class UltimaTwoOptions
         Choices = [.. choices.Select(choice => new OptionChoice { Value = choice.Value, Label = choice.Label })]
     };
 
-    private static OptionDescriptor Switch(string id, string label) => new()
+    private static OptionDescriptor Switch(string id, string label, bool defaultOn = false) => new()
     {
         Id = id,
         Label = label,
         Kind = OptionKind.Bool,
         Scope = OptionScope.LiveWithReload,
-        Default = new OptionValue.Bool(false)
+        Default = new OptionValue.Bool(defaultOn)
     };
 }

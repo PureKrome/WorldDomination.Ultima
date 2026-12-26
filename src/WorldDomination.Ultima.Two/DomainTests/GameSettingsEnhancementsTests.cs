@@ -29,6 +29,27 @@ public sealed class GameSettingsEnhancementsTests
         new GameSettingsService(new Store(json), "settings.json").Enhancements.ShowTimePeriod.ShouldBe(expected);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("{ \"video\": \"cga\" }", true)]
+    [InlineData("{ \"steadySound\": true }", true)]
+    [InlineData("{ \"steadySound\": false }", false)]
+    public void Enhancements_SteadySound_IsOnUnlessTheFileTurnsItOff(string? json, bool expected)
+    {
+        new GameSettingsService(new Store(json), "settings.json").Enhancements.SteadySound.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void TrySaveEnhancements_KeepsSteadySoundOff()
+    {
+        var store = new Store(null);
+        var service = new GameSettingsService(store, "settings.json");
+
+        service.TrySaveEnhancements(store, "settings.json", new GameEnhancements { SteadySound = false }).ShouldBeNull();
+
+        new GameSettingsService(new Store(store.Written), "settings.json").Enhancements.SteadySound.ShouldBeFalse();
+    }
+
     [Fact]
     public void TrySaveEnhancements_KeepsShowTimePeriod()
     {

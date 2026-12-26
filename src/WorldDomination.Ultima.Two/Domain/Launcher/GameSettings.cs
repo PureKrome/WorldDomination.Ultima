@@ -77,6 +77,14 @@ public sealed record GameSettings
     [JsonPropertyName("conversationLog")]
     public bool? ConversationLog { get; init; }
 
+    /// <summary>The optional extra that shows the game speed on the rocket flight screen; off when absent.</summary>
+    [JsonPropertyName("showSpeed")]
+    public bool? ShowSpeed { get; init; }
+
+    /// <summary>The extra that times every sound as at the fastest speed; on when absent, off only when the file says false.</summary>
+    [JsonPropertyName("steadySound")]
+    public bool? SteadySound { get; init; }
+
     /// <summary>The window size: <c>2x</c>, <c>3x</c> or <c>4x</c> times 320 x 240 (U2-H6); absent or unknown means <c>3x</c>.</summary>
     [JsonPropertyName("windowSize")]
     public string? WindowSize { get; init; }

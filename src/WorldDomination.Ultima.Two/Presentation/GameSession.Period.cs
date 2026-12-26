@@ -9,6 +9,13 @@ public sealed partial class GameSession
     // ShowTimePeriod extra is on.
     private bool[] _periods = new bool[PlayerSidecar.EraCount];
 
+    // U2-H7 (#300): the speed text shows for this long after a Ctrl+Left or Ctrl+Right off the rocket flight (the flight shows it all the time).
+    private const double SpeedTextMicroseconds = 3_000_000;
+    private double _speedTextLeft;
+    private int _speedPressesSeen;
+    private int _soundPressesSeen;
+    private bool _rowMessageIsSound;
+
     // The sidecar is kept by the player file when the host gave one (SidecarPlayerFile); without it the periods last for the run only.
     private void LoadPeriods(OverworldState world)
     {
@@ -40,13 +47,40 @@ public sealed partial class GameSession
         }
     }
 
-    // Row 24 under GOLD: the symbol and name, a ? before the sign has been read, and nothing when the extra is off, in space, on a planet, or on any screen but the world.
+    // Called every frame: a Ctrl+Left or Ctrl+Right (a refused one too) starts the speed text and a Ctrl+S the sound text, the later one replacing the earlier, except on the title and the other
+    // text screens, which have no row 24 to show them on.
+    private void NoteSpeedPresses()
+    {
+        bool speed = _speed.Presses != _speedPressesSeen;
+        bool sound = _keys.SoundPresses != _soundPressesSeen;
+        if (!speed && !sound)
+        {
+            return;
+        }
+
+        _speedPressesSeen = _speed.Presses;
+        _soundPressesSeen = _keys.SoundPresses;
+        _rowMessageIsSound = sound;
+        _speedTextLeft = _stage == Stage.Boot ? 0 : SpeedTextMicroseconds;
+    }
+
+    // Row 24 under GOLD: on the world screen the symbol and name, a ? before the sign has been read, and nothing when the extra is off or on a planet; in the rocket flight (Stage.Space)
+    // the speed (U2-H7, #300) when that extra is on; nothing on any other screen.
     private void ShowPeriod()
     {
         string? text = null;
         if (_enhancements.ShowTimePeriod && _stage == Stage.World && _world is { } world && CurrentPeriod(world) is { } era)
         {
             text = TimePeriodSymbols.RowText(era, _periods[era]);
+        }
+
+        if (_enhancements.ShowSpeed && _speedTextLeft > 0 && _rowMessageIsSound)
+        {
+            text = _keys.SoundOff ? " SOUND OFF" : " SOUND ON";
+        }
+        else if (_enhancements.ShowSpeed && (_stage == Stage.Space || _speedTextLeft > 0))
+        {
+            text = $"  SPEED {_speed.Level}";
         }
 
         _window.ShowPeriodRow(text);

@@ -256,6 +256,7 @@ public sealed partial class GameSession
             return;
         }
 
+        _speedTextLeft = Math.Max(0, _speedTextLeft - elapsed.TotalMicroseconds);
         TickFlashes(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
         try
         {
@@ -305,6 +306,7 @@ public sealed partial class GameSession
             ShowMessage("COULD NOT SAVE THE CHARACTER:", ex.Message, "PRESS ANY KEY");
         }
 
+        NoteSpeedPresses();
         FlushSounds();
         Render();
     }
@@ -385,7 +387,7 @@ public sealed partial class GameSession
         _endingScrolling = false;
         _endingAnnounced = false;
         _endingToneWait = null;
-        _budget = -_sounds.Sum(sound => sound.TotalMicroseconds); // The original waits for the swing's sounds before the fight's text.
+        _budget = -_soundsPaceMicroseconds; // The original waits for the swing's sounds before the fight's text.
         _stage = Stage.Ending;
         _prompt = null;
         _worldText.Width = TextScreen.Columns; // 72a1: [31] = 0x28, so the status panel scrolls away with the text.
@@ -488,7 +490,9 @@ public sealed partial class GameSession
             Sound(tone);
         }
 
-        return tone.Notes.Count > 0 ? times * tone.TotalMicroseconds : 0;
+        // The wait is the game's pace: it keeps the original length at a slow speed whatever steadySound does to the sound (U2-H8).
+        var original = SpeakerRoutines.Play(sound, OriginalConditions);
+        return original.Notes.Count > 0 ? times * original.TotalMicroseconds : 0;
     }
 
     private void ShowFault(OverworldFault fault) => ShowMessage(BootScript.WrongDisk.TrimStart('\r', ' '), fault.FileName, "PRESS ANY KEY");

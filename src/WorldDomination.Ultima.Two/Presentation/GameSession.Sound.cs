@@ -21,15 +21,23 @@ public sealed partial class GameSession
     /// <summary>Where the sounds go; null (the default) is silent.</summary>
     public ISpeakerOutput? Speaker { get; set; }
 
-    private SpeakerConditions Conditions => SpeakerConditions.From(_speed, _keys.SoundOff);
+    private SpeakerConditions Conditions => SpeakerConditions.From(_speed, _keys.SoundOff, _enhancements.SteadySound);
 
-    private void Sound(SpeakerSound sound) => Sound(SpeakerRoutines.Play(sound, Conditions));
+    // What the queued sounds take as the game's pace (the ending waits for them): the original length, which steadySound does not shorten (U2-H8).
+    private double _soundsPaceMicroseconds;
 
-    private void Sound(SpeakerTimeline timeline)
+    private SpeakerConditions OriginalConditions => SpeakerConditions.From(_speed, _keys.SoundOff);
+
+    private void Sound(SpeakerSound sound) => Sound(SpeakerRoutines.Play(sound, Conditions), SpeakerRoutines.Play(sound, OriginalConditions).TotalMicroseconds);
+
+    private void Sound(SpeakerTimeline timeline) => Sound(timeline, timeline.TotalMicroseconds);
+
+    private void Sound(SpeakerTimeline timeline, double paceMicroseconds)
     {
         if (timeline.Notes.Count > 0)
         {
             _sounds.Add(timeline);
+            _soundsPaceMicroseconds += paceMicroseconds;
         }
     }
 
@@ -43,6 +51,7 @@ public sealed partial class GameSession
 
         Speaker?.Play([.. _sounds]);
         _sounds.Clear();
+        _soundsPaceMicroseconds = 0;
     }
 
     // A sound with the flash the original draws around it (docs/exe/ULTIMAII-combat.md, "Flashes"): the flash shows from where the sound starts in this action's entry for
@@ -55,7 +64,7 @@ public sealed partial class GameSession
             _pendingFlashes.Add(new PendingFlash(flash, _sounds.Sum(sound => sound.TotalMicroseconds), timeline.TotalMicroseconds));
         }
 
-        Sound(timeline);
+        Sound(timeline, SpeakerRoutines.Play(cue.Sound, OriginalConditions).TotalMicroseconds);
     }
 
     private void Cue(IEnumerable<CombatCue> cues)
@@ -81,7 +90,7 @@ public sealed partial class GameSession
 
         if (effects.HasFlag(StepEffects.FootstepSound))
         {
-            Sound(SpeakerRoutines.Footsteps(_speed, _keys.SoundOff, horse: world.AvatarTile == HorseAvatar));
+            Sound(SpeakerRoutines.Footsteps(_speed, _keys.SoundOff, horse: world.AvatarTile == HorseAvatar, _enhancements.SteadySound));
         }
         else if (effects.HasFlag(StepEffects.HorseFootstepOnly))
         {

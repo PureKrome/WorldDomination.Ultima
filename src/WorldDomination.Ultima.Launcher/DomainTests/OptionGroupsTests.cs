@@ -1,4 +1,5 @@
 using WorldDomination.Ultima.Launcher.Domain;
+using WorldDomination.Ultima.One.Domain.Options;
 
 namespace WorldDomination.Ultima.Launcher.DomainTests;
 
@@ -27,7 +28,7 @@ public sealed class OptionGroupsTests
         var byGroup = UltimaTwoOptions.Descriptor.Options.GroupBy(option => OptionGroups.Of(option.Id)).ToDictionary(g => g.Key, g => g.Select(o => o.Id).ToList());
 
         byGroup[OptionGroup.MainGame].ShouldBe(["windowSize", "fullscreen", "scaling", "aspect"]);
-        byGroup[OptionGroup.InGame].Count.ShouldBe(15);
+        byGroup[OptionGroup.InGame].Count.ShouldBe(17);
     }
 
     [Fact]
@@ -37,5 +38,12 @@ public sealed class OptionGroupsTests
         OptionGroups.Title(OptionGroup.InGame).ShouldBe("In-game settings");
         OptionGroups.Summary(OptionGroup.MainGame).ShouldNotBeNullOrWhiteSpace();
         OptionGroups.Summary(OptionGroup.InGame).ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public void UltimaTwoOptions_SteadySoundIsOnByDefault_AndShowSpeedIsOff()
+    {
+        UltimaTwoOptions.Descriptor.Find("steadySound")!.Default.ShouldBe(new OptionValue.Bool(true));
+        UltimaTwoOptions.Descriptor.Find("showSpeed")!.Default.ShouldBe(new OptionValue.Bool(false));
     }
 }

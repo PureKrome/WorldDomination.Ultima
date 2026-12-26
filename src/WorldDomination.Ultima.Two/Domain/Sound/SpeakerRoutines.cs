@@ -43,19 +43,19 @@ public static class SpeakerRoutines
 
     /// <summary>
     /// The walking sounds of one step (<c>2557-2599</c>): <c>5ec7</c>, a wait, <c>5ec7</c> and a short <c>delay_loop</c>. A horse (<paramref name="horse"/>) plays <c>5ec7</c> and the wait once
-    /// more first (<c>2557-2572</c>), then the walk (<c>264e</c> calls <c>2575</c>). Empty when the sound is off.
+    /// more first (<c>2557-2572</c>), then the walk (<c>264e</c> calls <c>2575</c>). Empty when the sound is off. <paramref name="steady"/> (U2-H8, #301) times the tones and the waits as at the fastest speed.
     /// </summary>
-    public static SpeakerTimeline Footsteps(GameSpeed speed, bool soundOff, bool horse)
+    public static SpeakerTimeline Footsteps(GameSpeed speed, bool soundOff, bool horse, bool steady = false)
     {
         ArgumentNullException.ThrowIfNull(speed);
-        SpeakerConditions conditions = SpeakerConditions.From(speed, soundOff);
+        SpeakerConditions conditions = SpeakerConditions.From(speed, soundOff, steady);
         if (soundOff)
         {
             return Sequence5ec7(conditions);
         }
 
-        long wait = FootstepWaitPrelude + (FootstepWaitPasses * (long)(FootstepWaitPassBase + DelayLoop(speed, FootstepWaitDelayIndex)));
-        long tail = FootstepTailBase + DelayLoop(speed, FootstepTailDelayIndex);
+        long wait = FootstepWaitPrelude + (FootstepWaitPasses * (long)(FootstepWaitPassBase + DelayLoop(speed, FootstepWaitDelayIndex, steady)));
+        long tail = FootstepTailBase + DelayLoop(speed, FootstepTailDelayIndex, steady);
         SpeakerTimeline step = Sequence5ec7(conditions);
         var parts = new List<(SpeakerTimeline Sound, long Silence)> { (step, wait), (step, tail) };
         if (horse)
@@ -75,7 +75,7 @@ public static class SpeakerRoutines
         return new SpeakerTimeline(notes, total);
     }
 
-    private static int DelayLoop(GameSpeed speed, int index) => DelayLoopBase + (BootTiming.DelayLoopInstructionsPerCount * speed.DelayRounds(index));
+    private static int DelayLoop(GameSpeed speed, int index, bool steady) => DelayLoopBase + (steady ? 0 : BootTiming.DelayLoopInstructionsPerCount * speed.DelayRounds(index));
 
     /// <summary>Plays one of the named sounds with the given flag and speed word.</summary>
     public static SpeakerTimeline Play(SpeakerSound sound, SpeakerConditions conditions) => sound switch

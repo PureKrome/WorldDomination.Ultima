@@ -34,6 +34,8 @@ public sealed class SettingsScreen
         new("EXTRA: SHOW TIME PERIOD", "ROW 24 SHOWS THE TIME PERIOD", extras => extras.ShowTimePeriod, (extras, on) => extras with { ShowTimePeriod = on }),
         new("EXTRA: SHOW MAPS", "F2 WORLD MAP, F3 TOWER MAP", extras => extras.ShowMaps, (extras, on) => extras with { ShowMaps = on }),
         new("EXTRA: CONVERSATION LOG", "F4 LISTS WHAT PEOPLE SAID", extras => extras.ConversationLog, (extras, on) => extras with { ConversationLog = on }),
+        new("EXTRA: SHOW SPEED", "ROW 24 SHOWS THE ROCKET SPEED", extras => extras.ShowSpeed, (extras, on) => extras with { ShowSpeed = on }),
+        new("EXTRA: STEADY SOUND", "SOUNDS KEEP FASTEST-SPEED TIMING", extras => extras.SteadySound, (extras, on) => extras with { SteadySound = on }),
     ];
 
     /// <summary>One row per window or display choice (U2-H6): window size, full screen, scaling and pixel shape. They come after the extras and take effect at once.</summary>
