@@ -15,7 +15,7 @@ namespace WorldDomination.Ultima.Launcher.Application;
 internal sealed class OptionsWindow : Window
 {
     private readonly UltimaOneGame _game;
-    private readonly StackPanel _options = new() { Spacing = 12 };
+    private readonly OptionPages _pages;
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
     private readonly CheckBox _skip = new() { Content = "Skip this menu", IsEnabled = false };
     private OptionsMenu? _menu;
@@ -32,7 +32,6 @@ internal sealed class OptionsWindow : Window
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        _options.Children.Add(new TextBlock { Text = "Loading..." });
 
         var start = new Button { Content = "Start", IsDefault = true, IsEnabled = canStart };
         start.Click += (_, _) => Close(true);
@@ -43,9 +42,9 @@ internal sealed class OptionsWindow : Window
 
         // The options and the character button scroll; the check box, notes, error and buttons stay in view at the bottom (#284), so a short screen
         // never pushes Start and Close off the window.
-        var scrolling = new StackPanel { Spacing = 12, Margin = new Thickness(0, 0, 12, 0) };
-        scrolling.Children.Add(_options);
-        scrolling.Children.Add(CharacterButton());
+        _pages = new OptionPages(CharacterButton());
+        _pages.Host.Margin = new Thickness(0, 0, 12, 0);
+        var scrolling = _pages.Host;
         var pinned = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0) };
         pinned.Children.Add(_skip);
         pinned.Children.Add(new TextBlock { Text = "To see this menu again, use Options on the game list.", Foreground = Brushes.Gray });
@@ -133,24 +132,25 @@ internal sealed class OptionsWindow : Window
 
     private void Build(OptionsMenu menu)
     {
-        _options.Children.Clear();
         if (menu.DisabledReason is not null)
         {
-            _options.Children.Add(new TextBlock { Text = menu.DisabledReason, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap });
+            _pages.ShowMessage(new TextBlock { Text = menu.DisabledReason, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap });
             return;
         }
 
-        foreach (var option in menu.Options)
-        {
-            var row = new StackPanel { Spacing = 4 };
-            if (option.Kind != OptionKind.Bool)
-            {
-                row.Children.Add(new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold });
-            }
+        _pages.SetRows(menu.Options.Select(option => (OptionGroups.Of(option.Id), Row(menu, option))));
+    }
 
-            row.Children.Add(Editor(menu, option));
-            _options.Children.Add(row);
+    private Control Row(OptionsMenu menu, OptionDescriptor option)
+    {
+        var row = new StackPanel { Spacing = 4 };
+        if (option.Kind != OptionKind.Bool)
+        {
+            row.Children.Add(new TextBlock { Text = option.Label, FontWeight = FontWeight.Bold });
         }
+
+        row.Children.Add(Editor(menu, option));
+        return row;
     }
 
     private Control Editor(OptionsMenu menu, OptionDescriptor option)
