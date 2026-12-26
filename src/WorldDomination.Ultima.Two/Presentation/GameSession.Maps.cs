@@ -24,6 +24,7 @@ public sealed partial class GameSession
     {
         Wall,
         Door,
+        SecretDoor,
         Floor,
         Marker,
         LadderDown,
@@ -157,12 +158,47 @@ public sealed partial class GameSession
         }
 
         var view = DungeonState.Viewpoint(world);
-        foreach (var (x, y) in DungeonSeen.Cells(DungeonState.Cells(world), view))
+        var cells = DungeonState.Cells(world);
+        var here = DungeonSeen.Locate(world.X, world.Y);
+        foreach (var (x, y) in DungeonSeen.Cells(cells, view))
         {
             _sidecar.MarkMapCellSeen(MapKey(world), view.Level, x, y);
+
+            // A secret door joins the map as a door once the Avatar stands in it or a monster (the cell's monster nibble) is seen in it.
+            byte cell = cells.CellAt((byte)view.Level, (byte)x, (byte)y);
+            if ((cell & SecretDoor) == SecretDoor && ((x, y) == here || (cell & DungeonCell.MonsterNibbleMask) != 0))
+            {
+                _sidecar.MarkDoorKnown(MapKey(world), view.Level, x, y);
+            }
         }
     }
 
+    private const byte SecretDoor = DungeonCell.Solid | DungeonCell.Door | DungeonCell.Hidden;
+
+    private bool IsKnownSecretDoor(OverworldState world, byte cell, int x, int y) =>
+        (cell & SecretDoor) == SecretDoor && _sidecar.IsDoorKnown(MapKey(world), _overlayLevel, x, y);
+
+    private const int StrikeColour = 0xffffff;
+
+    // A known secret door: a door with a white S on it and a line through the S. The S is the screen font's, one font pixel to a share of the cell.
+    private static void DrawStruckS(DungeonMapArt.FillRect fill, int x, int y, int cell)
+    {
+        var mask = ScreenFont.Glyph((byte)'S', out int top);
+        int size = ScreenFont.CellSize;
+        for (int row = 0; row < mask.Length; row++)
+        {
+            for (int column = 0; column < size; column++)
+            {
+                if ((mask[row] & (0x80 >> column)) != 0)
+                {
+                    int left = column * cell / size, upper = (top + row) * cell / size;
+                    fill(x + left, y + upper, Math.Max(1, ((column + 1) * cell / size) - left), Math.Max(1, ((top + row + 1) * cell / size) - upper), StrikeColour);
+                }
+            }
+        }
+
+        fill(x, y + (cell / 2), cell, 1, StrikeColour);
+    }
     // The helm's map shows the whole world map, so the era's cells all count as explored and are written at once.
     private void RevealWorld(OverworldState world)
     {
@@ -225,11 +261,14 @@ public sealed partial class GameSession
         HashSet<MapCellKind> shown = [];
         for (int y = 0; y < PlayerSidecar.LevelSide; y++)
         {
-            for (int x = 0; x < PlayerSidecar.LevelSide; x++)
+            // Column 16 is the east wall: the game reads x = 16 as cell (0, y + 1), wrapping from the last row to the first (DungeonSeen.Locate).
+            for (int x = 0; x <= PlayerSidecar.LevelSide; x++)
             {
-                if (_sidecar.IsMapCellSeen(MapKey(world), _overlayLevel, x, y))
+                var (cx, cy) = DungeonSeen.Locate((byte)x, (byte)y);
+                if (_sidecar.IsMapCellSeen(MapKey(world), _overlayLevel, cx, cy))
                 {
-                    var kind = KindOf(cells.CellAt((byte)_overlayLevel, (byte)x, (byte)y));
+                    byte cell = cells.CellAt((byte)_overlayLevel, (byte)cx, (byte)cy);
+                    var kind = IsKnownSecretDoor(world, cell, cx, cy) ? MapCellKind.SecretDoor : KindOf(cell);
                     _mapArt.Add((kind, DungeonGridX + (x * DungeonCellPixels), DungeonGridY + (y * DungeonCellPixels), DungeonCellPixels, null));
                     shown.Add(kind);
                 }
@@ -273,6 +312,10 @@ public sealed partial class GameSession
                     break;
                 case MapCellKind.Door:
                     DungeonMapArt.DrawDoor(Fill, x, y, cell);
+                    break;
+                case MapCellKind.SecretDoor:
+                    DungeonMapArt.DrawDoor(Fill, x, y, cell);
+                    DrawStruckS(Fill, x, y, cell);
                     break;
                 case MapCellKind.Floor:
                     DungeonMapArt.DrawOpen(Fill, x, y, cell);
@@ -360,6 +403,7 @@ public sealed partial class GameSession
     {
         [MapCellKind.Wall] = "WALL",
         [MapCellKind.Door] = "DOOR",
+        [MapCellKind.SecretDoor] = "SECRET DOOR",
         [MapCellKind.Floor] = "FLOOR",
         [MapCellKind.Marker] = "MARKER",
         [MapCellKind.LadderDown] = "LADDER DOWN",

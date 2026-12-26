@@ -420,6 +420,44 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
+    public void DungeonMap_SecretDoorWithAMonsterInIt_IsShownAsAStruckS()
+    {
+        // Arrange: a secret door ahead with a monster standing in it.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        int x = session.World!.X;
+        int y = session.World.Y;
+        SetCell(session, x + 1, y, 0xe1);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.ShowDungeonMap();
+
+        // Assert.
+        CellHas(session, x + 1, y, unchecked((int)0xFFFFFFFF)).ShouldBeTrue();
+        string.Join('|', Enumerable.Range(21, 3).Select(session.TextRow)).ShouldContain("SECRET DOOR");
+    }
+
+    [Fact]
+    public void DungeonMap_EastWall_IsDrawnInColumnSixteen()
+    {
+        // Arrange: the east wall of the player's row is the level's cell (0, y + 1), as the game reads x = 16; it has been seen.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = WithSidecar(() => InTheDungeon(edit: bytes => bytes[Torches] = 1));
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        int y = session.World!.Y;
+        int below = (y + 1) % 16;
+        SetCell(session, 0, below, 0x80);
+        _sidecarFile!.GetSidecar(session.World.ToPlayerRecord()).MarkMapCellSeen(DungeonMapKey, 0, 0, below);
+
+        // Act.
+        session.ShowDungeonMap();
+
+        // Assert.
+        CellHas(session, 16, y, unchecked((int)0xFFAAAAAA)).ShouldBeTrue();
+    }
+
+    [Fact]
     public void DungeonMap_InATower_PageUpGoesToTheHigherLevel()
     {
         // Arrange.

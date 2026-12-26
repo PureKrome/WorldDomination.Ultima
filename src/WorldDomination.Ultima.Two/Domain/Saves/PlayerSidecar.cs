@@ -36,7 +36,7 @@ public sealed class PlayerSidecar
 
     private const string SchemaVersionName = "schemaVersion", IdentityName = "identity", NameName = "name", KnownPeriodsName = "knownPeriods",
         WorldCellsName = "worldCells", MapCellsName = "mapCells", MapName = "map", LevelName = "level", CellsName = "cells",
-        ConversationsName = "conversations", PersonName = "person", TextName = "text";
+        ConversationsName = "conversations", PersonName = "person", TextName = "text", DoorCellsName = "doorCells";
     private const int WorldBytes = WorldSide * WorldSide / 8;
     private const int LevelBytes = LevelSide * LevelSide / 8;
     private const int MaximumText = 4096;
@@ -47,6 +47,7 @@ public sealed class PlayerSidecar
     private readonly bool[] _known = new bool[EraCount];
     private readonly byte[][] _world = new byte[EraCount][];
     private readonly SortedDictionary<(int Map, int Level), byte[]> _levels = [];
+    private readonly SortedDictionary<(int Map, int Level), byte[]> _doors = [];
     private readonly List<Conversation> _conversations = [];
     private readonly HashSet<Conversation> _conversationSet = [];
     private readonly JsonObject _unknown;
@@ -120,17 +121,27 @@ public sealed class PlayerSidecar
         && _levels.TryGetValue((map, level), out var bits) && Get(bits, (y * LevelSide) + x);
 
     /// <summary>Marks a tower or dungeon cell seen. Returns whether anything changed.</summary>
-    public bool MarkMapCellSeen(int map, int level, int x, int y)
+    public bool MarkMapCellSeen(int map, int level, int x, int y) => MarkLevelCell(_levels, map, level, x, y);
+
+    /// <summary>Whether a secret door of a tower or dungeon level is known: the Avatar or a monster has been seen in it, so the map shows it as a door.</summary>
+    public bool IsDoorKnown(int map, int level, int x, int y) =>
+        InMap(map, level) && InSide(x, LevelSide) && InSide(y, LevelSide)
+        && _doors.TryGetValue((map, level), out var bits) && Get(bits, (y * LevelSide) + x);
+
+    /// <summary>Marks a secret door known. Returns whether anything changed.</summary>
+    public bool MarkDoorKnown(int map, int level, int x, int y) => MarkLevelCell(_doors, map, level, x, y);
+
+    private static bool MarkLevelCell(SortedDictionary<(int Map, int Level), byte[]> levels, int map, int level, int x, int y)
     {
         if (!InMap(map, level) || !InSide(x, LevelSide) || !InSide(y, LevelSide))
         {
             return false;
         }
 
-        if (!_levels.TryGetValue((map, level), out var bits))
+        if (!levels.TryGetValue((map, level), out var bits))
         {
             bits = new byte[LevelBytes];
-            _levels[(map, level)] = bits;
+            levels[(map, level)] = bits;
         }
 
         return Set(bits, (y * LevelSide) + x);
@@ -204,7 +215,7 @@ public sealed class PlayerSidecar
 
         foreach (var property in root.ToArray())
         {
-            if (property.Key is not (SchemaVersionName or IdentityName or KnownPeriodsName or WorldCellsName or MapCellsName or ConversationsName))
+            if (property.Key is not (SchemaVersionName or IdentityName or KnownPeriodsName or WorldCellsName or MapCellsName or DoorCellsName or ConversationsName))
             {
                 _ = root.Remove(property.Key);
                 result._unknown[property.Key] = property.Value;
@@ -228,7 +239,8 @@ public sealed class PlayerSidecar
             writer.WriteEndObject();
             WriteKnownPeriods(writer);
             WriteWorldCells(writer);
-            WriteMapCells(writer);
+            WriteMapCells(writer, MapCellsName, _levels);
+            WriteMapCells(writer, DoorCellsName, _doors);
             WriteConversations(writer);
             foreach (var section in _unknown)
             {
@@ -307,7 +319,8 @@ public sealed class PlayerSidecar
     private static bool IsHex(string text) => text.All(char.IsAsciiHexDigit);
 
     private bool ReadKnownSections(JsonObject root) =>
-        ReadKnownPeriods(root[KnownPeriodsName]) && ReadWorldCells(root[WorldCellsName]) && ReadMapCells(root[MapCellsName]) && ReadConversations(root[ConversationsName]);
+        ReadKnownPeriods(root[KnownPeriodsName]) && ReadWorldCells(root[WorldCellsName]) && ReadMapCells(root[MapCellsName], _levels) && ReadMapCells(root[DoorCellsName], _doors)
+        && ReadConversations(root[ConversationsName]);
 
     private bool ReadKnownPeriods(JsonNode? node)
     {
@@ -360,7 +373,7 @@ public sealed class PlayerSidecar
         return true;
     }
 
-    private bool ReadMapCells(JsonNode? node)
+    private static bool ReadMapCells(JsonNode? node, SortedDictionary<(int Map, int Level), byte[]> levels)
     {
         if (node is null)
         {
@@ -376,7 +389,7 @@ public sealed class PlayerSidecar
         {
             if (item is not JsonObject entry || entry[MapName] is not JsonValue map || !map.TryGetValue(out int mapNumber)
                 || entry[LevelName] is not JsonValue level || !level.TryGetValue(out int levelNumber) || !InMap(mapNumber, levelNumber)
-                || !TryHex(entry[CellsName], LevelBytes, out var bits) || !_levels.TryAdd((mapNumber, levelNumber), bits))
+                || !TryHex(entry[CellsName], LevelBytes, out var bits) || !levels.TryAdd((mapNumber, levelNumber), bits))
             {
                 return false;
             }
@@ -446,15 +459,15 @@ public sealed class PlayerSidecar
         writer.WriteEndObject();
     }
 
-    private void WriteMapCells(Utf8JsonWriter writer)
+    private static void WriteMapCells(Utf8JsonWriter writer, string section, SortedDictionary<(int Map, int Level), byte[]> levels)
     {
-        var used = _levels.Where(level => level.Value.Any(b => b != 0)).ToArray();
+        var used = levels.Where(level => level.Value.Any(b => b != 0)).ToArray();
         if (used.Length == 0)
         {
             return;
         }
 
-        writer.WriteStartArray(MapCellsName);
+        writer.WriteStartArray(section);
         foreach (var level in used)
         {
             writer.WriteStartObject();

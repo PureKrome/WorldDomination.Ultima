@@ -40,6 +40,7 @@ public sealed class PlayerSidecarTests
         sidecar.MarkWorldCellSeen(2, 0, 0).ShouldBeTrue();
         sidecar.MarkMapCellSeen(7, 15, 15, 15).ShouldBeTrue();
         sidecar.MarkMapCellSeen(7, 0, 1, 2).ShouldBeTrue();
+        sidecar.MarkDoorKnown(7, 3, 4, 5).ShouldBeTrue();
         sidecar.AddConversation("GUARD", "HALT!").ShouldBeTrue();
         sidecar.AddConversation("JESTER", "HA \"HA\" \u00e9").ShouldBeTrue();
 
@@ -58,6 +59,9 @@ public sealed class PlayerSidecarTests
         loaded.IsMapCellSeen(7, 0, 1, 2).ShouldBeTrue();
         loaded.IsMapCellSeen(7, 0, 2, 1).ShouldBeFalse();
         loaded.IsMapCellSeen(8, 0, 1, 2).ShouldBeFalse();
+        loaded.IsDoorKnown(7, 3, 4, 5).ShouldBeTrue();
+        loaded.IsDoorKnown(7, 3, 5, 4).ShouldBeFalse();
+        loaded.IsDoorKnown(7, 0, 4, 5).ShouldBeFalse();
         loaded.Conversations.ShouldBe([new Conversation("GUARD", "HALT!"), new Conversation("JESTER", "HA \"HA\" \u00e9")]);
     }
 
