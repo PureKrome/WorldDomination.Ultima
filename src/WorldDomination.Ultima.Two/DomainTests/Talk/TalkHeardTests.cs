@@ -78,6 +78,42 @@ public sealed class TalkHeardTests
     }
 
     [Theory]
+    [InlineData('3', 0x06, 0x99, "BUT DISPELLING MEANS\nTHAT YOU MUST HAVE THE RING.")]
+    [InlineData('0', 0x09, 0x99, "ASK ME NO QUESTIONS,\nI'LL TELL YOU NO LIES.")]
+    public void Heard_ClueSellerAfterThePriceIsAnswered_IsTheOracleAndTheClueBought(char digit, int high, int low, string clue)
+    {
+        // Arrange.
+        var fixture = new TalkFixture(1, 10, 10);
+        fixture.WithShopEast();
+        fixture.SetGold(0x09, 0x99);
+        var session = fixture.Talk();
+        session.Heard.ShouldBeNull();
+
+        // Act.
+        TalkFixture.Type(session, digit.ToString());
+
+        // Assert.
+        session.Heard.ShouldBe(new Conversation("ORACLE", clue));
+        fixture.Gold.ShouldBe(((byte)high, (byte)low));
+    }
+
+    [Fact]
+    public void Heard_ClueSellerWithTooLittleGold_IsNothing()
+    {
+        // Arrange.
+        var fixture = new TalkFixture(1, 10, 10);
+        fixture.WithShopEast();
+        fixture.SetGold(0x02, 0x00);
+        var session = fixture.Talk();
+
+        // Act.
+        TalkFixture.Type(session, "3");
+
+        // Assert.
+        session.Heard.ShouldBeNull();
+    }
+
+    [Theory]
     [InlineData(2, 10, 10)]
     [InlineData(1, 10, 10)]
     [InlineData(2, 10, 40)]

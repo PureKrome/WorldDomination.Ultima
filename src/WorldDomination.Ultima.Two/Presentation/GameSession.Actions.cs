@@ -64,12 +64,12 @@ public sealed partial class GameSession
             RememberConversation(world, talk);
             // The session's text starts with the two words already on the screen.
             _window.Print(talk.TakeText()[(TalkTexts.Command.Length + DirectionWord(direction).Length)..]);
-            ContinueTalk(talk);
+            ContinueTalk(world, talk);
         });
     }
 
-    // Waits for the key of a question, or ends the command as the session says.
-    private void ContinueTalk(TalkSession talk)
+    // Waits for the key of a question, or ends the command as the session says; what a question brings out (the clue seller's clue) is kept for the conversation log.
+    private void ContinueTalk(OverworldState world, TalkSession talk)
     {
         if (talk.Prompt != TalkPrompt.None)
         {
@@ -77,8 +77,9 @@ public sealed partial class GameSession
             _prompt = key =>
             {
                 talk.Answer(key);
+                RememberConversation(world, talk);
                 _window.Print(talk.TakeText());
-                ContinueTalk(talk);
+                ContinueTalk(world, talk);
             };
             return;
         }

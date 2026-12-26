@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Saves;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 
 namespace WorldDomination.Ultima.Two.Domain.Talk;
@@ -89,6 +90,7 @@ public sealed partial class TalkSession
             }
 
             Append(TalkTexts.Clues[digit]);
+            Heard = new Conversation(TalkPeople.ClueSeller, TalkTexts.Clues[digit]);
             Finish(TalkEnd.Normal);
         });
     }

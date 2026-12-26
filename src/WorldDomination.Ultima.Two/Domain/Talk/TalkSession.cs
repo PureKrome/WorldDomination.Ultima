@@ -63,7 +63,7 @@ public sealed partial class TalkSession
 
     /// <summary>
     /// The conversation this command held, for the host's conversation log (U2-H4): the person and the text they said, or null when the command was not a conversation (a shop, the pub,
-    /// the hint seller, a direction with no one in it). The person is the game's role (<see cref="TalkPeople"/>) or <c>PERSON n</c> for string <c>n</c> of the map's talk file.
+    /// a direction with no one in it); the clue seller counts once a clue is bought (after the digit is answered). The person is the game's role (<see cref="TalkPeople"/>) or <c>PERSON n</c> for string <c>n</c> of the map's talk file.
     /// </summary>
     public Conversation? Heard { get; private set; }
 

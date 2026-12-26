@@ -40,6 +40,36 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
+    public void Talk_ToTheClueSeller_RecordsTheClueOnceThePriceIsAnswered()
+    {
+        // Arrange: the clue seller's shop is the north-west quarter of a village, over the counter; the Avatar starts in the south-west.
+        _extras = new GameEnhancements { ConversationLog = true };
+        var session = WithSidecar(() => InTheVillage(edit: bytes => { bytes[0x22] = 0x09; }));
+        var world = session.World!;
+        for (int i = 0; i < 40 && world.Y >= 30; i++)
+        {
+            PressAndAdvance(session, BiosKeys.Up);
+            Run(session, 20);
+        }
+
+        world.Y.ShouldBeLessThan((byte)30);
+        world.Map.SetTile((byte)(world.X + 1), world.Y, 0x7c);
+        world.Map.SetTile((byte)(world.X + 2), world.Y, 0x68);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('T'));
+        PressAndAdvance(session, BiosKeys.Right);
+        Run(session, 200);
+        var before = _sidecarFile!.GetSidecar(world.ToPlayerRecord()).Conversations.Count;
+        PressAndAdvance(session, BiosKeys.Character('3'));
+        Run(session, 20);
+
+        // Assert.
+        before.ShouldBe(0);
+        _sidecarFile!.GetSidecar(world.ToPlayerRecord()).Conversations.ShouldBe([new Conversation("ORACLE", "BUT DISPELLING MEANS\nTHAT YOU MUST HAVE THE RING.")]);
+    }
+
+    [Fact]
     public void Talk_ToNobody_RecordsNothing()
     {
         // Arrange.

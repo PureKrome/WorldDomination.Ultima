@@ -11,6 +11,9 @@ public static class TalkPeople
     /// <summary>The hit-point priest (tile <c>0x6c</c>), who asks for 50 gold and raises the hit points.</summary>
     public const string HitPointPriest = "HIT-POINT PRIEST";
 
+    /// <summary>The clue seller (north-west outside towns), who sells a clue for the hundreds of gold paid; the player knows the person as the oracle.</summary>
+    public const string ClueSeller = "ORACLE";
+
     private const byte GuardTile = 0x60;
     private const byte JesterTile = 0x64;
     private const byte MerchantTile = 0x68;
