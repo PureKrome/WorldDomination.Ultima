@@ -162,18 +162,24 @@ public sealed class PlayerSidecarTests
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"mapCells":[1]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"mapCells":[{"map":1,"level":16,"cells":"00"}]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"mapCells":[{"map":1,"level":1,"cells":"zz"}]}""")]
+    [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":{}}""")]
+    [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":[1]}""")]
+    [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":[{"map":1,"level":16,"cells":"00"}]}""")]
+    [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":[{"map":1,"level":1,"cells":"zz"}]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":{}}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":[1]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":[{"person":"A"}]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":[{"person":null,"text":"x"}]}""")]
     public void Parse_BadShape_IsUnreadable(string json) => Parse(json).ShouldBe(SidecarStatus.Unreadable);
 
-    [Fact]
-    public void Parse_RepeatedMapLevel_IsUnreadable()
+    [Theory]
+    [InlineData("mapCells")]
+    [InlineData("doorCells")]
+    public void Parse_RepeatedMapLevel_IsUnreadable(string section)
     {
         // Arrange.
         string cells = new('0', 64);
-        string json = $$"""{"schemaVersion":1,"identity":{"name":"AVATAR"},"mapCells":[{"map":1,"level":1,"cells":"{{cells}}"},{"map":1,"level":1,"cells":"{{cells}}"}]}""";
+        string json = $$"""{"schemaVersion":1,"identity":{"name":"AVATAR"},"{{section}}":[{"map":1,"level":1,"cells":"{{cells}}"},{"map":1,"level":1,"cells":"{{cells}}"}]}""";
 
         // Act and assert.
         Parse(json).ShouldBe(SidecarStatus.Unreadable);

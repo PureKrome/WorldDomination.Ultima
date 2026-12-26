@@ -439,6 +439,26 @@ public sealed partial class GameSessionTests
     }
 
     [Fact]
+    public void DungeonMap_SecretDoorNobodyHasBeenIn_IsStillDrawnAsAWall()
+    {
+        // Arrange: a secret door ahead, with no monster in it and the Avatar not in it.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        int x = session.World!.X;
+        int y = session.World.Y;
+        SetCell(session, x + 1, y, 0xe0);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.ShowDungeonMap();
+
+        // Assert: grey wall art, no white S, and no SECRET DOOR in the legend.
+        CellHas(session, x + 1, y, unchecked((int)0xFFAAAAAA)).ShouldBeTrue();
+        CellHas(session, x + 1, y, unchecked((int)0xFFFFFFFF)).ShouldBeFalse();
+        string.Join('|', Enumerable.Range(21, 3).Select(session.TextRow)).ShouldNotContain("SECRET DOOR");
+    }
+
+    [Fact]
     public void DungeonMap_EastWall_IsDrawnInColumnSixteen()
     {
         // Arrange: the east wall of the player's row is the level's cell (0, y + 1), as the game reads x = 16; it has been seen.
