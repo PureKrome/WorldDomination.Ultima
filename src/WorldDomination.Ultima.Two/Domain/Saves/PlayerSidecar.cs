@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Saves;
 
 /// <summary>
 /// The companion file <c>PLAYER.json</c> beside <c>PLAYER</c> (decision U2-H1, port only): data the 0x180-byte original file has no room for. It holds the five periods the
-/// player knows, the world-map cells seen in each era, the tower and dungeon cells seen per map and level, and the conversations heard. Other top-level sections are kept
+/// player knows, the world-map cells seen in each era, the tower and dungeon cells seen per map and level, the secret doors known per map and level, and the conversations heard. Other top-level sections are kept
 /// verbatim on rewrite. This type only holds and (de)serialises the data; the features that fill and show it are separate.
 /// </summary>
 /// <remarks>
