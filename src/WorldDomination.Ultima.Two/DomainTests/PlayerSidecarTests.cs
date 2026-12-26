@@ -41,6 +41,7 @@ public sealed class PlayerSidecarTests
         sidecar.MarkMapCellSeen(7, 15, 15, 15).ShouldBeTrue();
         sidecar.MarkMapCellSeen(7, 0, 1, 2).ShouldBeTrue();
         sidecar.MarkDoorKnown(7, 3, 4, 5).ShouldBeTrue();
+        sidecar.MarkEastWallSeen(7, 2, 9).ShouldBeTrue();
         sidecar.AddConversation("GUARD", "HALT!").ShouldBeTrue();
         sidecar.AddConversation("JESTER", "HA \"HA\" \u00e9").ShouldBeTrue();
 
@@ -62,6 +63,10 @@ public sealed class PlayerSidecarTests
         loaded.IsDoorKnown(7, 3, 4, 5).ShouldBeTrue();
         loaded.IsDoorKnown(7, 3, 5, 4).ShouldBeFalse();
         loaded.IsDoorKnown(7, 0, 4, 5).ShouldBeFalse();
+        loaded.IsEastWallSeen(7, 2, 9).ShouldBeTrue();
+        loaded.IsEastWallSeen(7, 2, 8).ShouldBeFalse();
+        loaded.IsEastWallSeen(7, 3, 9).ShouldBeFalse();
+        loaded.IsMapCellSeen(7, 2, 15, 9).ShouldBeFalse();
         loaded.Conversations.ShouldBe([new Conversation("GUARD", "HALT!"), new Conversation("JESTER", "HA \"HA\" \u00e9")]);
     }
 
@@ -166,6 +171,8 @@ public sealed class PlayerSidecarTests
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":[1]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":[{"map":1,"level":16,"cells":"00"}]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"doorCells":[{"map":1,"level":1,"cells":"zz"}]}""")]
+    [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"eastWalls":{}}""")]
+    [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"eastWalls":[{"map":1,"level":16,"cells":"00"}]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":{}}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":[1]}""")]
     [InlineData("""{"schemaVersion":1,"identity":{"name":"AVATAR"},"conversations":[{"person":"A"}]}""")]

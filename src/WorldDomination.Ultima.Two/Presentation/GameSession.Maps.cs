@@ -162,13 +162,21 @@ public sealed partial class GameSession
         var here = DungeonSeen.Locate(world.X, world.Y);
         foreach (var (x, y) in DungeonSeen.Cells(cells, view))
         {
-            _sidecar.MarkMapCellSeen(MapKey(world), view.Level, x, y);
+            if (x == PlayerSidecar.LevelSide)
+            {
+                _sidecar.MarkEastWallSeen(MapKey(world), view.Level, y);
+            }
+            else
+            {
+                _sidecar.MarkMapCellSeen(MapKey(world), view.Level, x, y);
+            }
 
             // A secret door joins the map as a door once the Avatar stands in it or a monster (the cell's monster nibble) is seen in it.
             byte cell = cells.CellAt((byte)view.Level, (byte)x, (byte)y);
             if ((cell & SecretDoor) == SecretDoor && ((x, y) == here || (cell & DungeonCell.MonsterNibbleMask) != 0))
             {
-                _sidecar.MarkDoorKnown(MapKey(world), view.Level, x, y);
+                var (dx, dy) = DungeonSeen.Locate((byte)x, (byte)y);
+                _sidecar.MarkDoorKnown(MapKey(world), view.Level, dx, dy);
             }
         }
     }
@@ -261,13 +269,17 @@ public sealed partial class GameSession
         HashSet<MapCellKind> shown = [];
         for (int y = 0; y < PlayerSidecar.LevelSide; y++)
         {
-            // Column 16 is the east wall: the game reads x = 16 as cell (0, y + 1), wrapping from the last row to the first (DungeonSeen.Locate).
+            // Column 16 is the east wall. The game reads x = 16 as cell (0, y + 1), the west wall of the next row (DungeonSeen.Locate), but it is a different face: it has its own memory, so
+            // seeing the east wall does not draw the west wall.
             for (int x = 0; x <= PlayerSidecar.LevelSide; x++)
             {
                 var (cx, cy) = DungeonSeen.Locate((byte)x, (byte)y);
-                if (_sidecar.IsMapCellSeen(MapKey(world), _overlayLevel, cx, cy))
+                bool seenHere = x == PlayerSidecar.LevelSide
+                    ? _sidecar.IsEastWallSeen(MapKey(world), _overlayLevel, y)
+                    : _sidecar.IsMapCellSeen(MapKey(world), _overlayLevel, cx, cy);
+                if (seenHere)
                 {
-                    byte cell = cells.CellAt((byte)_overlayLevel, (byte)cx, (byte)cy);
+                    byte cell = cells.CellAt((byte)_overlayLevel, (byte)x, (byte)y);
                     var kind = IsKnownSecretDoor(world, cell, cx, cy) ? MapCellKind.SecretDoor : KindOf(cell);
                     _mapArt.Add((kind, DungeonGridX + (x * DungeonCellPixels), DungeonGridY + (y * DungeonCellPixels), DungeonCellPixels, null));
                     shown.Add(kind);

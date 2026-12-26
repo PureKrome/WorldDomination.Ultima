@@ -25,7 +25,7 @@ public static class DungeonSeen
         {
             byte centreX = (byte)((view.X + (depth * fx)) & CoordinateMask);
             byte centreY = (byte)((view.Y + (depth * fy)) & CoordinateMask);
-            seen.Add(Locate(centreX, centreY));
+            seen.Add(Place(centreX, centreY));
             byte centre = map.CellAt(view.Level, centreX, centreY);
             if ((centre & DungeonCell.Solid) != 0)
             {
@@ -52,9 +52,12 @@ public static class DungeonSeen
 
     private static void AddSides(HashSet<(int X, int Y)> seen, int fx, int fy, byte centreX, byte centreY)
     {
-        seen.Add(Locate((byte)((centreX + fy) & CoordinateMask), (byte)((centreY - fx) & CoordinateMask)));
-        seen.Add(Locate((byte)((centreX - fy) & CoordinateMask), (byte)((centreY + fx) & CoordinateMask)));
+        seen.Add(Place((byte)((centreX + fy) & CoordinateMask), (byte)((centreY - fx) & CoordinateMask)));
+        seen.Add(Place((byte)((centreX - fy) & CoordinateMask), (byte)((centreY + fx) & CoordinateMask)));
     }
+
+    /// <summary>Where a cell of the view is on the map: the level cell the renderer reads (<see cref="Locate"/>), except that the wall just past the east edge (x = 16) is its own place, column 16, because it is a different face from the west wall of the next row, which is the same cell of the data.</summary>
+    public static (int X, int Y) Place(byte x, byte y) => x == LevelSide && y < LevelSide ? (LevelSide, y) : Locate(x, y);
 
     // The same byte arithmetic as DungeonMap.CellAt, turned back into a column and a row of the level.
     public static (int X, int Y) Locate(byte x, byte y)

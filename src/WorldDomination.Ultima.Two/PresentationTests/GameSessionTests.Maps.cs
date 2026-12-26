@@ -468,13 +468,14 @@ public sealed partial class GameSessionTests
         int y = session.World!.Y;
         int below = (y + 1) % 16;
         SetCell(session, 0, below, 0x80);
-        _sidecarFile!.GetSidecar(session.World.ToPlayerRecord()).MarkMapCellSeen(DungeonMapKey, 0, 0, below);
+        _sidecarFile!.GetSidecar(session.World.ToPlayerRecord()).MarkEastWallSeen(DungeonMapKey, 0, y);
 
         // Act.
         session.ShowDungeonMap();
 
         // Assert.
         CellHas(session, 16, y, unchecked((int)0xFFAAAAAA)).ShouldBeTrue();
+        CellHas(session, 0, below, unchecked((int)0xFFAAAAAA)).ShouldBeFalse(); // the same cell seen from the west is a different sighting
     }
 
     [Fact]

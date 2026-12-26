@@ -174,6 +174,17 @@ public sealed class ExploredMapsTests
     }
 
     [Fact]
+    public void DungeonSeen_TheWallPastTheEastEdge_IsItsOwnPlace_NotTheWestWallOfTheNextRow()
+    {
+        // Arrange: facing east from (14, 5) in an open level: the view runs to x = 15, 16 and 17.
+        var cells = DungeonSeen.Cells(DungeonMap.Empty, new DungeonViewpoint(0, 14, 5, 1, 0));
+
+        // Assert: x = 16 is column 16 of row 5, and the west wall of row 6 is not in the view.
+        cells.ShouldContain((16, 5));
+        cells.ShouldNotContain((0, 6));
+    }
+
+    [Fact]
     public void DungeonSeen_PastTheEdge_UsesTheCellTheRendererReads()
     {
         // Arrange: facing west from (1, 0): the cells at x = -1 and beyond alias others, as DungeonMap.CellAt does.

@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Saves;
 
 /// <summary>
 /// The companion file <c>PLAYER.json</c> beside <c>PLAYER</c> (decision U2-H1, port only): data the 0x180-byte original file has no room for. It holds the five periods the
-/// player knows, the world-map cells seen in each era, the tower and dungeon cells seen per map and level, the secret doors known per map and level, and the conversations heard. Other top-level sections are kept
+/// player knows, the world-map cells seen in each era, the tower and dungeon cells seen per map and level, the secret doors known and the east walls seen per map and level, and the conversations heard. Other top-level sections are kept
 /// verbatim on rewrite. This type only holds and (de)serialises the data; the features that fill and show it are separate.
 /// </summary>
 /// <remarks>
@@ -36,8 +36,9 @@ public sealed class PlayerSidecar
 
     private const string SchemaVersionName = "schemaVersion", IdentityName = "identity", NameName = "name", KnownPeriodsName = "knownPeriods",
         WorldCellsName = "worldCells", MapCellsName = "mapCells", MapName = "map", LevelName = "level", CellsName = "cells",
-        ConversationsName = "conversations", PersonName = "person", TextName = "text", DoorCellsName = "doorCells";
+        ConversationsName = "conversations", PersonName = "person", TextName = "text", DoorCellsName = "doorCells", EastWallsName = "eastWalls";
     private const int WorldBytes = WorldSide * WorldSide / 8;
+    private const int EastColumn = LevelSide - 1;
     private const int LevelBytes = LevelSide * LevelSide / 8;
     private const int MaximumText = 4096;
 
@@ -48,6 +49,7 @@ public sealed class PlayerSidecar
     private readonly byte[][] _world = new byte[EraCount][];
     private readonly SortedDictionary<(int Map, int Level), byte[]> _levels = [];
     private readonly SortedDictionary<(int Map, int Level), byte[]> _doors = [];
+    private readonly SortedDictionary<(int Map, int Level), byte[]> _east = [];
     private readonly List<Conversation> _conversations = [];
     private readonly HashSet<Conversation> _conversationSet = [];
     private readonly JsonObject _unknown;
@@ -127,6 +129,13 @@ public sealed class PlayerSidecar
     public bool IsDoorKnown(int map, int level, int x, int y) =>
         InMap(map, level) && InSide(x, LevelSide) && InSide(y, LevelSide)
         && _doors.TryGetValue((map, level), out var bits) && Get(bits, (y * LevelSide) + x);
+
+    /// <summary>Whether the wall past the east edge of a row of a tower or dungeon level has been seen (the game reads it as the west wall of the next row, which is a different sighting).</summary>
+    public bool IsEastWallSeen(int map, int level, int y) =>
+        InMap(map, level) && InSide(y, LevelSide) && _east.TryGetValue((map, level), out var bits) && Get(bits, (y * LevelSide) + EastColumn);
+
+    /// <summary>Marks the east wall of a row seen. Returns whether anything changed.</summary>
+    public bool MarkEastWallSeen(int map, int level, int y) => MarkLevelCell(_east, map, level, EastColumn, y);
 
     /// <summary>Marks a secret door known. Returns whether anything changed.</summary>
     public bool MarkDoorKnown(int map, int level, int x, int y) => MarkLevelCell(_doors, map, level, x, y);
@@ -215,7 +224,7 @@ public sealed class PlayerSidecar
 
         foreach (var property in root.ToArray())
         {
-            if (property.Key is not (SchemaVersionName or IdentityName or KnownPeriodsName or WorldCellsName or MapCellsName or DoorCellsName or ConversationsName))
+            if (property.Key is not (SchemaVersionName or IdentityName or KnownPeriodsName or WorldCellsName or MapCellsName or DoorCellsName or EastWallsName or ConversationsName))
             {
                 _ = root.Remove(property.Key);
                 result._unknown[property.Key] = property.Value;
@@ -241,6 +250,7 @@ public sealed class PlayerSidecar
             WriteWorldCells(writer);
             WriteMapCells(writer, MapCellsName, _levels);
             WriteMapCells(writer, DoorCellsName, _doors);
+            WriteMapCells(writer, EastWallsName, _east);
             WriteConversations(writer);
             foreach (var section in _unknown)
             {
@@ -319,7 +329,7 @@ public sealed class PlayerSidecar
     private static bool IsHex(string text) => text.All(char.IsAsciiHexDigit);
 
     private bool ReadKnownSections(JsonObject root) =>
-        ReadKnownPeriods(root[KnownPeriodsName]) && ReadWorldCells(root[WorldCellsName]) && ReadMapCells(root[MapCellsName], _levels) && ReadMapCells(root[DoorCellsName], _doors)
+        ReadKnownPeriods(root[KnownPeriodsName]) && ReadWorldCells(root[WorldCellsName]) && ReadMapCells(root[MapCellsName], _levels) && ReadMapCells(root[DoorCellsName], _doors) && ReadMapCells(root[EastWallsName], _east)
         && ReadConversations(root[ConversationsName]);
 
     private bool ReadKnownPeriods(JsonNode? node)
