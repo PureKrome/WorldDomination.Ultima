@@ -30,7 +30,11 @@ Repeat until the epic is complete. Each pass is short; skip anything unchanged s
 1. **Refresh.** Read `git log main`, the epic's register and its open issues (all GitHub access, reads
    included, goes through `scripts/gh_bot.ps1`; see [github-app.md](../github-app.md)). Keep pass state (last
    digest time, issue numbers already triaged and their `updatedAt`) in `work/orchestrator-state.json`,
-   which is git-ignored.
+   which is git-ignored. Also read the latest "PR CI" run on `main` (`run list --branch main --limit 1`).
+   A failed run is a *ready* item: read its failed log (`run view <id> --log-failed`), reproduce the failure
+   locally, and fix it through the normal slice and final checks. Record the run id in the state file so a
+   failure is handled once. Only the human pushes `main`, so a failed run on a commit that is not yet on
+   `origin` cannot be seen; mention unpushed commits in the digest.
 2. **Intake.** Triage new or updated public issues (below). Labels only; no replies.
 3. **Classify** every open item: *ready* (accepted scope, blockers closed), *waiting on a worker*,
    *blocked on another item*, *blocked on the human*, or *done*. A done item needs its acceptance checks

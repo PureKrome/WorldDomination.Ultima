@@ -72,7 +72,7 @@ dotnet build
 dotnet test --coverage --coverage-output-format cobertura
 ```
 
-Both must pass with no warnings. Check Domain line coverage (minimum 90%) with
+Both must pass with no warnings. Check line coverage of every gated assembly, not only the ones the change touches: CI gates them all on Linux, and its figure can sit a little below the Windows one (Launcher Domain once failed at 89.93% on Linux), so treat anything under 90.5% as at risk. Check Domain line coverage (minimum 90%) with
 `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
 launcher test project's report; PR CI gates all six Cobertura reports on Linux, including the two Ultima II ones and the Shared project's, `-AssemblyName WorldDomination.Ultima.Shared.Presentation`). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
 and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura`
