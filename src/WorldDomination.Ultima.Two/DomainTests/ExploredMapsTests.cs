@@ -140,6 +140,24 @@ public sealed class ExploredMapsTests
         cells.ShouldNotContain((5, 5));
     }
 
+    [Theory]
+    [InlineData((byte)(DungeonCell.Solid | DungeonCell.Door))]
+    [InlineData((byte)(DungeonCell.Solid | DungeonCell.Door | DungeonCell.Hidden))]
+    public void DungeonSeen_StandingInADoor_ShowsTheCellsEitherSide_ButASecretDoorStillStopsTheView(byte door)
+    {
+        // Arrange: the player at (2, 5) facing east, in a door.
+        var map = DungeonMap.Empty;
+        map.SetCell(0, 2, 5, door);
+
+        // Act.
+        var cells = DungeonSeen.Cells(map, new DungeonViewpoint(0, 2, 5, 1, 0));
+
+        // Assert.
+        cells.ShouldContain((2, 4));
+        cells.ShouldContain((2, 6));
+        cells.Contains((4, 5)).ShouldBe((door & DungeonCell.Hidden) == 0);
+    }
+
     [Fact]
     public void DungeonSeen_AHiddenDoor_IsAWall()
     {

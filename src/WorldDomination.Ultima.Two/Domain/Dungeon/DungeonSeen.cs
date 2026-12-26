@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>
 /// The cells of a tower or dungeon level that the first-person view shows from a viewpoint (<c>6144</c>, <see cref="DungeonSight"/>): the cell ahead at each depth, and the cells to its left
-/// and right while the view is open. The view stops at a wall, at a door that is not the cell the player stands in, and at depth 7. The result is in level coordinates 0 to 15 (the aliasing of
+/// and right while the view is open (and, port only, either side of the cell the player stands in when that is a door, a secret door too). The view stops at a wall, at a door that is not the cell the player stands in, and at depth 7. The result is in level coordinates 0 to 15 (the aliasing of
 /// <see cref="DungeonMap.CellAt"/> is applied), for the explored-cell memory of U2-H3.
 /// </summary>
 public static class DungeonSeen
@@ -29,6 +29,12 @@ public static class DungeonSeen
             byte centre = map.CellAt(view.Level, centreX, centreY);
             if ((centre & DungeonCell.Solid) != 0)
             {
+                // The player stands in this door (a secret door too): the cells either side of it are seen, though the view ahead of a secret door still stops.
+                if (depth == 0)
+                {
+                    AddSides(seen, fx, fy, centreX, centreY);
+                }
+
                 bool passable = (centre & DungeonCell.Door) != 0 && (centre & DungeonCell.Hidden) == 0 && depth == 0;
                 if (!passable)
                 {
@@ -38,11 +44,16 @@ public static class DungeonSeen
                 continue;
             }
 
-            seen.Add(Locate((byte)((centreX + fy) & CoordinateMask), (byte)((centreY - fx) & CoordinateMask)));
-            seen.Add(Locate((byte)((centreX - fy) & CoordinateMask), (byte)((centreY + fx) & CoordinateMask)));
+            AddSides(seen, fx, fy, centreX, centreY);
         }
 
         return [.. seen];
+    }
+
+    private static void AddSides(HashSet<(int X, int Y)> seen, int fx, int fy, byte centreX, byte centreY)
+    {
+        seen.Add(Locate((byte)((centreX + fy) & CoordinateMask), (byte)((centreY - fx) & CoordinateMask)));
+        seen.Add(Locate((byte)((centreX - fy) & CoordinateMask), (byte)((centreY + fx) & CoordinateMask)));
     }
 
     // The same byte arithmetic as DungeonMap.CellAt, turned back into a column and a row of the level.
