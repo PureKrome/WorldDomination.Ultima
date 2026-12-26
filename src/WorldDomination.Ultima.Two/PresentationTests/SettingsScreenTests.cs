@@ -221,6 +221,8 @@ public sealed class SettingsScreenTests
         var rows = Enumerable.Range(0, 25).Select(screen.Screen.RowText).ToList();
         screen.Press(BiosKeys.PageDown);
         rows.AddRange(Enumerable.Range(0, 25).Select(screen.Screen.RowText));
+        screen.Press(BiosKeys.PageDown);
+        rows.AddRange(Enumerable.Range(0, 25).Select(screen.Screen.RowText));
 
         // Assert: nothing was cut at column 40.
         foreach (var row in SettingsScreen.Switches)
@@ -253,7 +255,7 @@ public sealed class SettingsScreenTests
     [Fact]
     public void Screen_RealRows_PageThroughToTheTimePeriodExtraWithinTheScreen()
     {
-        // Arrange: ten fix switches and three extras are three pages of five (the last holds three of the extras).
+        // Arrange: eleven fix switches and four extras are three pages of five (the last holds the eleventh switch and the four extras).
         var saved = new List<GameEnhancements>();
         var screen = OpenWithExtras(extras =>
         {
@@ -261,9 +263,10 @@ public sealed class SettingsScreenTests
             return null;
         });
 
-        // Act: Page Down twice, then flip the second extra (the middle row).
+        // Act: Page Down twice, then flip the second extra (the third row: the eleventh switch, the first extra, then this one).
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.PageDown);
+        screen.Press(BiosKeys.Down);
         screen.Press(BiosKeys.Down);
         screen.Press(BiosKeys.Enter);
         var rows = Rows(screen);

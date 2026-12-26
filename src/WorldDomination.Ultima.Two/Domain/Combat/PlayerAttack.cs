@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Talk;
@@ -39,7 +40,7 @@ public static class PlayerAttack
     private const byte KeyTile = 0x60;
 
     /// <summary>Attacks towards <paramref name="direction"/> (the key <c>2362</c> read).</summary>
-    public static CombatStep Attack(OverworldState state, Direction direction, IRandomByte random)
+    public static CombatStep Attack(OverworldState state, Direction direction, IRandomByte random, OriginalBugs? bugs = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
@@ -61,9 +62,10 @@ public static class PlayerAttack
         byte targetX = (byte)(state.X + dx);
         byte targetY = (byte)(state.Y + dy);
         int slot = FindSlot(state.Monsters, targetX, targetY);
+        bool found = slot != 0 || ((bugs ?? OriginalBugs.Faithful).FixAttackSlotZero && IsAt(state.Monsters, 0, targetX, targetY));
 
         // 2bc9-2be3: nobody there, or the swing misses; the chance is half a random byte against agility, compared as plain bytes (agility is BCD).
-        if (slot == 0 || (random.Next() >> 1) >= state.PlayerBytes[AgilityOffset])
+        if (!found || (random.Next() >> 1) >= state.PlayerBytes[AgilityOffset])
         {
             events.Add(new CombatEvent(CombatEventKind.PlayerMissed));
             return new CombatStep(events);
@@ -134,6 +136,10 @@ public static class PlayerAttack
 
         return 0;
     }
+
+    // Bugs row 27: the search 23e6 stops at slot 1, so slot 0 is only reachable with the fix.
+    private static bool IsAt(MonsterBlock monsters, int slot, byte x, byte y) =>
+        monsters[TileArray, slot] != 0 && monsters[XArray, slot] == x && monsters[YArray, slot] == y;
 
     // 113a-115d: in a sub-map the first eight slots and the slot hit turn hostile.
     private static void MakeHostile(MonsterBlock monsters, int slot)

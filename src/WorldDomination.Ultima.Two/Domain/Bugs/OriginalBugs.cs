@@ -70,4 +70,10 @@ public sealed record OriginalBugs
     /// level takes the gold.
     /// </summary>
     public bool FixDungeonOfferLevel { get; init; }
+
+    /// <summary>
+    /// Bugs row 27 (<c>23e6</c>, called at <c>2bc9</c>): when true, <c>A</c>ttack on the world and in villages, towns and castles can hit the monster in slot 0; when false, the slot search
+    /// stops at slot 1, so a monster in slot 0 (a balron at the start of Minax's map) can strike the player but never be struck back.
+    /// </summary>
+    public bool FixAttackSlotZero { get; init; }
 }

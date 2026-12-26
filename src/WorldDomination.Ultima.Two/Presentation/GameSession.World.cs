@@ -248,7 +248,7 @@ public sealed partial class GameSession
             return;
         }
 
-        AskDirection(direction => Resolve(world, PlayerAttack.Attack(world, direction, _random), direction, CombatTexts.Attack, SpeakerSound.Sweep5fe0));
+        AskDirection(direction => Resolve(world, PlayerAttack.Attack(world, direction, _random, _bugs), direction, CombatTexts.Attack, SpeakerSound.Sweep5fe0));
     }
 
     // 35c1-3619: only the ship fires.

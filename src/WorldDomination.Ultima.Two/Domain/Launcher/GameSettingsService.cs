@@ -50,7 +50,7 @@ public sealed class GameSettingsService
     public DisplayAdapter Video => DisplayAdapters.TryParse(_settings.Video, out var adapter) ? adapter : DisplayAdapters.Default;
 
     /// <summary>The original-bug switches from the file: every bug stays faithful unless its fix is switched on.</summary>
-    public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true, FixShopCounterWrap = _settings.FixShopCounterWrap == true, FixClericSisterTitle = _settings.FixClericSisterTitle == true, FixPubBuyGossipRoll = _settings.FixPubBuyGossipRoll == true, FixDungeonDamageSum = _settings.FixDungeonDamageSum == true, FixDungeonSpawnOnPlayer = _settings.FixDungeonSpawnOnPlayer == true, FixDungeonFrozenTimers = _settings.FixDungeonFrozenTimers == true, FixDungeonLadderSpell = _settings.FixDungeonLadderSpell == true, FixDungeonOfferLevel = _settings.FixDungeonOfferLevel == true };
+    public OriginalBugs Bugs => new() { FixRaceShift = _settings.FixRaceShift == true, FixNameFirstByte = _settings.FixNameFirstByte == true, FixShopCounterWrap = _settings.FixShopCounterWrap == true, FixClericSisterTitle = _settings.FixClericSisterTitle == true, FixPubBuyGossipRoll = _settings.FixPubBuyGossipRoll == true, FixDungeonDamageSum = _settings.FixDungeonDamageSum == true, FixDungeonSpawnOnPlayer = _settings.FixDungeonSpawnOnPlayer == true, FixDungeonFrozenTimers = _settings.FixDungeonFrozenTimers == true, FixDungeonLadderSpell = _settings.FixDungeonLadderSpell == true, FixDungeonOfferLevel = _settings.FixDungeonOfferLevel == true, FixAttackSlotZero = _settings.FixAttackSlotZero == true };
 
     /// <summary>The optional extras from the file: each is off unless switched on.</summary>
     public GameEnhancements Enhancements => new() { ScrollHelmMap = _settings.ScrollHelmMap == true, ShowTimePeriod = _settings.ShowTimePeriod == true, ShowMaps = _settings.ShowMaps == true, ConversationLog = _settings.ConversationLog == true };
@@ -66,7 +66,7 @@ public sealed class GameSettingsService
     public string? TrySaveBugs(ISettingsWriter writer, string? path, OriginalBugs bugs)
     {
         ArgumentNullException.ThrowIfNull(bugs);
-        return TrySave(writer, path, _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers, FixDungeonLadderSpell = bugs.FixDungeonLadderSpell, FixDungeonOfferLevel = bugs.FixDungeonOfferLevel });
+        return TrySave(writer, path, _settings with { FixRaceShift = bugs.FixRaceShift, FixNameFirstByte = bugs.FixNameFirstByte, FixShopCounterWrap = bugs.FixShopCounterWrap, FixClericSisterTitle = bugs.FixClericSisterTitle, FixPubBuyGossipRoll = bugs.FixPubBuyGossipRoll, FixDungeonDamageSum = bugs.FixDungeonDamageSum, FixDungeonSpawnOnPlayer = bugs.FixDungeonSpawnOnPlayer, FixDungeonFrozenTimers = bugs.FixDungeonFrozenTimers, FixDungeonLadderSpell = bugs.FixDungeonLadderSpell, FixDungeonOfferLevel = bugs.FixDungeonOfferLevel, FixAttackSlotZero = bugs.FixAttackSlotZero });
     }
 
     /// <summary>Saves the optional extras next to the other settings, with the same rules as <see cref="TrySaveBugs"/>.</summary>

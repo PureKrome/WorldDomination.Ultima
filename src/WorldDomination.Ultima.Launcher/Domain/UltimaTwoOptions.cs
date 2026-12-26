@@ -26,6 +26,7 @@ public static class UltimaTwoOptions
             Switch("fixDungeonFrozenTimers", "Fix dungeon timers (block timers pause in dungeons)"),
             Switch("fixDungeonLadderSpell", "Fix ladder spells (they test the cell behind you)"),
             Switch("fixDungeonOfferLevel", "Fix dungeon offer (monsters on other levels take gold)"),
+            Switch("fixAttackSlotZero", "Fix attack slot 0 (one balron in Minax's map cannot be hit)"),
             Switch("scrollHelmMap", "Extra: scroll the helm map (up and down scroll the V)iew map)"),
             Switch("showTimePeriod", "Extra: show the time period (row 24 shows the era)"),
             Switch("showMaps", "Extra: show maps (F2 world map, F3 tower and dungeon map)"),

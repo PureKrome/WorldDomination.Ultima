@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.DomainTests.Overworld;
@@ -328,6 +329,68 @@ public sealed class CombatTests
         // (2 * 8 + 0x10) / 4 = 8.
         state.Monsters[Health, 5].ShouldBe((byte)0x38);
         step.Events.ShouldBe([new CombatEvent(CombatEventKind.MonsterHit, 5, 0x30)]);
+    }
+
+    [Fact]
+    public void Attack_MonsterInSlotZero_IsNeverFoundAndEveryAttackMisses()
+    {
+        // Arrange: bugs row 27, the slot search stops at slot 1; agility 0x50 and a random 0 would hit anything it found.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        Place(state, 0, 21, 20, 0x3c, 0x40);
+
+        // Act.
+        var step = PlayerAttack.Attack(state, Direction.East, new FixedRandom(0));
+
+        // Assert.
+        step.Events.ShouldBe([new CombatEvent(CombatEventKind.PlayerMissed)]);
+        state.Monsters[Health, 0].ShouldBe((byte)0x40);
+    }
+
+    [Fact]
+    public void Attack_MonsterInSlotZeroWithTheFix_TakesTheHit()
+    {
+        // Arrange.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x10;
+        state.PlayerBytes[0x2b] = 2;
+        Place(state, 0, 21, 20, 0x3c, 0x40);
+
+        // Act.
+        var step = PlayerAttack.Attack(state, Direction.East, new FixedRandom(0), new OriginalBugs { FixAttackSlotZero = true });
+
+        // Assert: (2 * 8 + 0x10) / 4 = 8.
+        step.Events.ShouldBe([new CombatEvent(CombatEventKind.MonsterHit, 0, 0x3c)]);
+        state.Monsters[Health, 0].ShouldBe((byte)0x38);
+    }
+
+    [Fact]
+    public void Attack_MonsterInSlotZeroWithTheFix_CanBeKilled()
+    {
+        // Arrange.
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        state.PlayerBytes[0x15] = 0x10;
+        Place(state, 0, 21, 20, 0x3c, 0x03);
+
+        // Act.
+        PlayerAttack.Attack(state, Direction.East, new FixedRandom(0, 0, 0), new OriginalBugs { FixAttackSlotZero = true });
+
+        // Assert.
+        state.Monsters[Tile, 0].ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void Attack_NobodyThereWithTheFix_StillMisses()
+    {
+        var state = StartWorld(new WorldFixture());
+        state.PlayerBytes[0x16] = 0x50;
+        Place(state, 0, 30, 30, 0x3c, 0x40);
+
+        var step = PlayerAttack.Attack(state, Direction.East, new FixedRandom(0), new OriginalBugs { FixAttackSlotZero = true });
+
+        step.Events.ShouldBe([new CombatEvent(CombatEventKind.PlayerMissed)]);
     }
 
     [Fact]

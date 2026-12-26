@@ -49,10 +49,10 @@ public sealed class SettingsScreenDisplayTests
     [Fact]
     public void Screen_ListsTheDisplayRowsAfterTheExtras_OnTheLastPages()
     {
-        // Arrange: 10 switches + 4 extras + 4 display rows = 18 rows, 5 to a page.
+        // Arrange: 11 switches + 4 extras + 4 display rows = 19 rows, 5 to a page.
         var screen = Open();
 
-        // Act: the third page holds the last extra and the first display row.
+        // Act: the third page holds the last switch and the four extras; the fourth the four display rows.
         screen.Press(BiosKeys.PageDown);
         screen.Press(BiosKeys.PageDown);
         var third = Rows(screen);
@@ -63,7 +63,7 @@ public sealed class SettingsScreenDisplayTests
         screen.PageCount.ShouldBe(4);
         third.ShouldContain(row => row.Contains("PAGE 3/4", StringComparison.Ordinal));
         third.ShouldContain(row => row.Contains("[ ] EXTRA: CONVERSATION LOG", StringComparison.Ordinal));
-        third.ShouldContain(row => row.Contains("WINDOW SIZE: 960 X 720", StringComparison.Ordinal));
+        fourth.ShouldContain(row => row.Contains("WINDOW SIZE: 960 X 720", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("FULL SCREEN: OFF", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("SCALING: FIT WINDOW", StringComparison.Ordinal));
         fourth.ShouldContain(row => row.Contains("PIXEL SHAPE: 4:3 (DOS)", StringComparison.Ordinal));

@@ -27,7 +27,7 @@ public sealed class OptionGroupsTests
         var byGroup = UltimaTwoOptions.Descriptor.Options.GroupBy(option => OptionGroups.Of(option.Id)).ToDictionary(g => g.Key, g => g.Select(o => o.Id).ToList());
 
         byGroup[OptionGroup.MainGame].ShouldBe(["windowSize", "fullscreen", "scaling", "aspect"]);
-        byGroup[OptionGroup.InGame].Count.ShouldBe(14);
+        byGroup[OptionGroup.InGame].Count.ShouldBe(15);
     }
 
     [Fact]

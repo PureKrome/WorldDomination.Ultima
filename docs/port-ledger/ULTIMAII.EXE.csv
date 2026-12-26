@@ -177,7 +177,7 @@ address,size,name,status,port,note
 1000:23c7,5,blk_23c7,ported,GameSession.AskDirection,"Direction step [1a]++."
 1000:23d4,5,blk_23d4,ported,GameSession.AskDirection,"Direction step [19]++."
 1000:23e1,5,blk_23e1,ported,GameSession.AskDirection,"Direction step [19]--."
-1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1. The same search is used by ShipFire and PlayerAttack (PlayerAttack.FindSlot)"
+1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1. The same search is used by ShipFire and PlayerAttack (PlayerAttack.FindSlot); slot 0 is never found, `A`ttack can find it with the fix (bugs row 27, FixAttackSlotZero)"
 1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
 1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
 1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe is not ported (the disc is the centre one); the sound 5ef2 and the 523e disc are CombatCues.ForRingField.
