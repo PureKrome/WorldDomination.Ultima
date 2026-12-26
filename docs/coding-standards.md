@@ -31,7 +31,7 @@ src\
     Presentation\      WorldDomination.Ultima.One.Presentation.csproj       (portable: frame composition, input, game clocks, speaker queue)
     PresentationTests\ WorldDomination.Ultima.One.PresentationTests.csproj
   WorldDomination.Ultima.Shared\
-    Presentation\      WorldDomination.Ultima.Shared.Presentation.csproj    (neutral: the Consolas glyph masks both games draw)
+    Presentation\      WorldDomination.Ultima.Shared.Presentation.csproj    (neutral: the Consolas glyph masks, frame fit and dungeon map art both games draw)
     PresentationTests\ WorldDomination.Ultima.Shared.PresentationTests.csproj
   WorldDomination.Ultima.Launcher\
     Application\       WorldDomination.Ultima.Launcher.Application.csproj   (Avalonia, code-only UI, thin)

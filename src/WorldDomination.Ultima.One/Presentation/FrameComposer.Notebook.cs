@@ -1,5 +1,6 @@
 using WorldDomination.Ultima.One.Domain.Out;
 using WorldDomination.Ultima.One.Domain.Saves;
+using WorldDomination.Ultima.Shared.Presentation;
 
 namespace WorldDomination.Ultima.One.Presentation;
 
@@ -11,7 +12,8 @@ public sealed partial class FrameComposer
 
     // The map is drawn as pixels on a grid of CellPixels squares; MapLines is the number of text rows it covers.
     private const int CellPixels = 16, MapPixels = DungeonMap.Size * CellPixels, MapLines = MapPixels / PixelBuffer.CellSize;
-    private const int FloorColor = 0x000066, WallColor = 0xaaaaaa, DoorColor = 0xaa5500, LadderColor = 0x55ff55, PlayerColor = 0xffff55;
+    // The cell art (floor, wall, door, ladder, player) is shared with Ultima II's F3 map: DungeonMapArt.
+    private const int FloorColor = DungeonMapArt.FloorColor, DoorColor = DungeonMapArt.DoorColor;
 
     // A secret door is an S (host-only, D3): grey on dark grey while hidden (shown only when the map reveals), white on the door colour once found.
     private const char SecretLetter = 'S';
@@ -84,14 +86,13 @@ public sealed partial class FrameComposer
 
     private void DrawMapCell(CellCanvas target, DungeonMapFeature feature, bool reveal, int x, int y)
     {
-        const int gap = 1, size = CellPixels - 2 * gap;
         switch (ShownFeature(feature, reveal))
         {
             case DungeonMapFeature.Open:
-                target.FillRect(x + gap, y + gap, size, size, FloorColor);
+                DungeonMapArt.DrawOpen(target.FillRect, x, y, CellPixels);
                 break;
             case DungeonMapFeature.Wall:
-                target.FillRect(x + gap, y + gap, size, size, WallColor);
+                DungeonMapArt.DrawWall(target.FillRect, x, y, CellPixels);
                 break;
             case DungeonMapFeature.SecretDoor:
                 DrawMapLetter(target, SecretLetter, HiddenSecretColor, HiddenSecretFill, x, y);
@@ -103,55 +104,22 @@ public sealed partial class FrameComposer
                 DrawMapLetter(target, FieldLetter, FieldColor, FieldFill, x, y);
                 break;
             case DungeonMapFeature.Door:
-                target.FillRect(x + gap, y + gap, size, size, DoorColor);
-                target.FillRect(x + 5, y + 5, CellPixels - 10, CellPixels - 10, FloorColor);
+                DungeonMapArt.DrawDoor(target.FillRect, x, y, CellPixels);
                 break;
             case DungeonMapFeature.LadderUp or DungeonMapFeature.LadderDown:
-                DrawLadder(target, x, y, feature == DungeonMapFeature.LadderUp);
+                bool up = feature == DungeonMapFeature.LadderUp;
+                DungeonMapArt.DrawLadder(target.FillRect, x, y, CellPixels, up, !up);
                 break;
         }
     }
 
-    // A ladder (two rails and three rungs) on open floor, with a small triangle at its top for up and at its foot for down.
-    private static void DrawLadder(CellCanvas target, int x, int y, bool up)
-    {
-        target.FillRect(x + 1, y + 1, CellPixels - 2, CellPixels - 2, FloorColor);
-        target.FillRect(x + 4, y + 4, 2, 8, LadderColor);
-        target.FillRect(x + 10, y + 4, 2, 8, LadderColor);
-        foreach (int rung in new[] { 5, 8, 11 })
+    // The player's arrow: north is up, as the grid's y grows southwards.
+    private static void DrawPlayer(CellCanvas target, int x, int y, OutDirection facing) =>
+        DungeonMapArt.DrawPlayer(target.FillRect, x, y, CellPixels, facing switch
         {
-            target.FillRect(x + 6, y + rung, 4, 1, LadderColor);
-        }
-
-        for (int i = 0; i < 3; i++)
-        {
-            int row = up ? y + 1 + i : y + 14 - i;
-            target.FillRect(x + 8 - (i + 1), row, 2 * (i + 1), 1, LadderColor);
-        }
-    }
-
-    // A filled triangle that points the way the player faces: north is up, as the grid's y grows southwards.
-    private static void DrawPlayer(CellCanvas target, int x, int y, OutDirection facing)
-    {
-        const int half = 5;
-        for (int i = 0; i <= 2 * half; i++)
-        {
-            int span = i / 2 + 1;
-            switch (facing)
-            {
-                case OutDirection.North:
-                    target.FillRect(x + 8 - span, y + 3 + i, 2 * span, 1, PlayerColor);
-                    break;
-                case OutDirection.South:
-                    target.FillRect(x + 8 - span, y + 13 - i, 2 * span, 1, PlayerColor);
-                    break;
-                case OutDirection.West:
-                    target.FillRect(x + 3 + i, y + 8 - span, 1, 2 * span, PlayerColor);
-                    break;
-                default:
-                    target.FillRect(x + 13 - i, y + 8 - span, 1, 2 * span, PlayerColor);
-                    break;
-            }
-        }
-    }
+            OutDirection.North => MapFacing.North,
+            OutDirection.South => MapFacing.South,
+            OutDirection.West => MapFacing.West,
+            _ => MapFacing.East
+        });
 }

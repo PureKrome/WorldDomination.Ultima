@@ -10,6 +10,21 @@ public sealed partial class GameSessionTests
 {
     private const int DungeonMapKey = (2 * 8) + 5; // Era 2, map 5.
     private static readonly int White = CgaColors.Palette1[3];
+    private const int UltimaOneFloor = unchecked((int)0xFF000066);
+    private const int UltimaOneWall = unchecked((int)0xFFAAAAAA);
+    private const int UltimaOneDoor = unchecked((int)0xFFAA5500);
+    private const int UltimaOneLadder = unchecked((int)0xFF55FF55);
+    private const int UltimaOnePlayer = unchecked((int)0xFFFFFF55);
+    private const int UltimaOneMarker = unchecked((int)0xFFFF55FF);
+
+    // Whether any pixel of grid cell (cx, cy) of the F3 map has the colour: the grid is 10 pixel cells from (80, 8).
+    private static bool CellHas(GameSession session, int cx, int cy, int colour) => Region(session, 80 + (cx * 10), 8 + (cy * 10), 10, colour);
+
+    // The legend swatch at a text row and column is an 8 x 8 cell.
+    private static bool SwatchHas(GameSession session, int row, int column, int colour) => Region(session, column * 8, row * 8, 8, colour);
+
+    private static bool Region(GameSession session, int left, int top, int side, int colour) =>
+        Enumerable.Range(top, side).Any(py => Enumerable.Range(left, side).Any(px => session.Pixels[(py * 320) + px] == colour));
 
     [Fact]
     public void WorldMap_SwitchOff_TheKeyDoesNothing_ButCellsAreRemembered()
@@ -275,28 +290,30 @@ public sealed partial class GameSessionTests
 
         // Assert: the title, the player's arrow on its cell, floor cells ahead and nothing where it has not looked.
         session.MapOverlayOpen.ShouldBeTrue();
-        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 00");
-        session.TextRow(4 + y)[4 + (x * 2)].ShouldBe('>');
-        session.TextRow(4 + y)[4 + ((x + 3) * 2)].ShouldBe('.');
-        session.TextRow(4 + y)[4 + ((x + 9) * 2)].ShouldBe(' ');
-        session.TextRow(4 + 12)[4 + (6 * 2)].ShouldBe(' ');
+        session.TextRow(0).ShouldStartWith("DUNGEON MAP   LEVEL 00");
+        CellHas(session, x, y, UltimaOnePlayer).ShouldBeTrue();
+        CellHas(session, x + 3, y, UltimaOneFloor).ShouldBeTrue();
+        CellHas(session, x + 9, y, UltimaOneFloor).ShouldBeFalse();
+        CellHas(session, 6, 12, UltimaOneFloor).ShouldBeFalse();
 
-        // The legend is Ultima I's: only the kinds of cell the level shows, as "letter name", the player's arrow last.
-        session.TextRow(20).ShouldContain(". FLOOR");
-        session.TextRow(20).ShouldNotContain("MARKER");
-        session.TextRow(20).ShouldContain("> YOU");
+        // The legend is Ultima I's: only the kinds of cell the level shows, a swatch and a name, the player's arrow last.
+        session.TextRow(21).ShouldContain("FLOOR");
+        session.TextRow(21).ShouldNotContain("MARKER");
+        session.TextRow(21).ShouldContain("YOU");
+        SwatchHas(session, 21, 0, UltimaOneFloor).ShouldBeTrue();
+        session.TextRow(24).ShouldStartWith("PGUP/PGDN: LEVEL");
 
         // Act: down one level, which nothing has seen yet, then up again.
         session.Press(BiosKeys.PageDown);
-        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 01");
-        Enumerable.Range(4, 16).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
-        Enumerable.Range(20, 3).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
+        session.TextRow(0).ShouldStartWith("DUNGEON MAP   LEVEL 01");
+        Enumerable.Range(0, 16).ShouldAllBe(cx => Enumerable.Range(0, 16).All(cy => !CellHas(session, cx, cy, UltimaOneFloor)));
+        Enumerable.Range(21, 3).ShouldAllBe(row => session.TextRow(row).Trim().Length == 0);
         session.Press(BiosKeys.PageUp);
         session.Press(BiosKeys.PageUp);
 
         // Assert: level 0 is the lowest, the memory is still there, and any other key closes without a turn.
-        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 00");
-        session.TextRow(4 + y)[4 + (x * 2)].ShouldBe('>');
+        session.TextRow(0).ShouldStartWith("DUNGEON MAP   LEVEL 00");
+        CellHas(session, x, y, UltimaOnePlayer).ShouldBeTrue();
         session.Press(BiosKeys.Character('Z'));
         session.MapOverlayOpen.ShouldBeFalse();
         session.World.ToPlayerRecord().ToBytes()[Food].ShouldBe(food);
@@ -318,19 +335,20 @@ public sealed partial class GameSessionTests
         }
 
         // Assert.
-        session.TextRow(1).ShouldStartWith("DUNGEON MAP   LEVEL 15");
+        session.TextRow(0).ShouldStartWith("DUNGEON MAP   LEVEL 15");
     }
 
+    // Each cell kind is drawn with Ultima I's map art: a grey wall (a hidden door too), a brown door, blue floor, a green ladder, a magenta marker on floor.
     [Theory]
-    [InlineData((byte)0x00, '.')]
-    [InlineData((byte)0x20, 'D')]
-    [InlineData((byte)0x10, 'K')]
-    [InlineData((byte)0x30, 'X')]
-    [InlineData((byte)0x40, '*')]
-    [InlineData((byte)0x80, '#')]
-    [InlineData((byte)0xc0, '+')]
-    [InlineData((byte)0xe0, '#')]
-    public void DungeonMap_CellKinds_AreDrawnWithTheirOwnGlyphs(byte kind, char glyph)
+    [InlineData((byte)0x00, UltimaOneFloor)]
+    [InlineData((byte)0x20, UltimaOneLadder)]
+    [InlineData((byte)0x10, UltimaOneLadder)]
+    [InlineData((byte)0x30, UltimaOneLadder)]
+    [InlineData((byte)0x40, UltimaOneMarker)]
+    [InlineData((byte)0x80, UltimaOneWall)]
+    [InlineData((byte)0xc0, UltimaOneDoor)]
+    [InlineData((byte)0xe0, UltimaOneWall)]
+    public void DungeonMap_CellKinds_AreDrawnWithUltimaOnesArt(byte kind, int colour)
     {
         // Arrange: the cell ahead of the player is of the kind.
         _extras = new GameEnhancements { ShowMaps = true };
@@ -344,7 +362,61 @@ public sealed partial class GameSessionTests
         session.ShowDungeonMap();
 
         // Assert.
-        session.TextRow(4 + y)[4 + ((x + 1) * 2)].ShouldBe(glyph);
+        CellHas(session, x + 1, y, colour).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void DungeonMap_LegendNamesEveryKindShown()
+    {
+        // Arrange: one of each kind in the corridor ahead.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        int x = session.World!.X;
+        int y = session.World.Y;
+        byte[] kinds = [0x00, 0x40, 0x20, 0x10, 0x30, 0x00, 0xc0, 0x80];
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            SetCell(session, x + 1 + i, y, kinds[i]);
+            if (i < 6)
+            {
+                SetCell(session, x + 1 + i, y - 1, i == 3 ? (byte)0xc0 : (byte)0x80);
+                SetCell(session, x + 1 + i, y + 1, 0x80);
+            }
+        }
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.ShowDungeonMap();
+
+        // Assert: the legend runs to three rows of swatch and name, in the legend order.
+        string legend = string.Join('|', Enumerable.Range(21, 3).Select(session.TextRow));
+        foreach (string name in new[] { "WALL", "DOOR", "FLOOR", "MARKER", "LADDER DOWN", "LADDER UP", "LADDER BOTH", "YOU" })
+        {
+            legend.ShouldContain(name);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void DungeonMap_PlayerArrow_IsDrawnWhateverWayThePlayerFaces(int turns)
+    {
+        // Arrange.
+        _extras = new GameEnhancements { ShowMaps = true };
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        for (int i = 0; i < turns; i++)
+        {
+            PressAndAdvance(session, BiosKeys.Left);
+        }
+
+        // Act.
+        session.ShowDungeonMap();
+
+        // Assert.
+        CellHas(session, session.World!.X, session.World.Y, UltimaOnePlayer).ShouldBeTrue();
     }
 
     [Fact]
@@ -364,7 +436,7 @@ public sealed partial class GameSessionTests
         session.Press(BiosKeys.PageUp);
 
         // Assert.
-        session.TextRow(1).ShouldStartWith("TOWER MAP   LEVEL 01");
+        session.TextRow(0).ShouldStartWith("TOWER MAP   LEVEL 01");
     }
 
     [Fact]

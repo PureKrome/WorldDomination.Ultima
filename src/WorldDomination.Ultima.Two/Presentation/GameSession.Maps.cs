@@ -2,6 +2,7 @@ using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Dungeon;
 using WorldDomination.Ultima.Two.Domain.Overworld;
 using WorldDomination.Ultima.Two.Domain.Saves;
+using WorldDomination.Ultima.Shared.Presentation;
 using WorldDomination.Ultima.Two.Domain.Text;
 
 namespace WorldDomination.Ultima.Two.Presentation;
@@ -18,18 +19,30 @@ public sealed partial class GameSession
         Conversations
     }
 
+    // The kinds of cell the F3 map draws, in legend order (the player last).
+    private enum MapCellKind
+    {
+        Wall,
+        Door,
+        Floor,
+        Marker,
+        LadderDown,
+        LadderUp,
+        LadderBoth,
+        Player
+    }
+
     private const int EraMapStride = 8;
-    private const int DungeonGridColumn = 4;
-    private const int DungeonGridRow = 4;
-    private const int DungeonTitleRow = 1;
-    private const int DungeonFooterRow = 23;
+    private const int DungeonTitleRow = 0;
+    private const int DungeonFooterRow = 24;
+    private const int DungeonCellPixels = 10;
+    private const int DungeonGridX = (ScreenComposer.Width - (PlayerSidecar.LevelSide * DungeonCellPixels)) / 2;
+    private const int DungeonGridY = 8;
+    private const int MarkerInset = 6;
+    private const int MarkerArtColour = 0xff55ff;
     private const byte WallColour = 0x07;
-    private const byte DoorColour = 0x0e;
-    private const byte LadderColour = 0x0a;
-    private const byte MarkerColour = 0x0d;
-    private const byte FloorColour = 0x08;
     private const byte PlayerColour = 0x0f;
-    private const int DungeonLegendRow = 20;
+    private const int DungeonLegendRow = 21;
     private const int WorldLegendRow = 2;
     private const int PlayerBlockX = 24;
     private const int KeySwatchX = 16;
@@ -42,6 +55,7 @@ public sealed partial class GameSession
     private (int Era, byte X, byte Y)? _markedAt;
     private readonly CgaVideo _overlayVideo = new();
     private readonly TextScreen _overlayText = new();
+    private readonly List<(MapCellKind Kind, int X, int Y, int Cell, MapFacing? Facing)> _mapArt = [];
 
     /// <summary>True while the world map or the tower and dungeon map is open.</summary>
     public bool MapOverlayOpen => _overlay != MapOverlay.None;
@@ -196,6 +210,10 @@ public sealed partial class GameSession
         }
 
         _composer.Compose(DisplayMode.Text, _overlayText, _overlayVideo);
+        if (_overlay == MapOverlay.Dungeon)
+        {
+            PaintDungeonMap();
+        }
     }
 
     private void DrawDungeonOverlay(OverworldState world)
@@ -203,31 +221,81 @@ public sealed partial class GameSession
         var cells = DungeonState.Cells(world);
         _overlayText.Reset();
         PutOverlay(0, DungeonTitleRow, $"{(world.MapNumber == TowerMapNumber ? "TOWER" : "DUNGEON")} MAP   LEVEL {_overlayLevel:00}", PlayerColour);
-        HashSet<(char, byte, string)> shown = [];
+        _mapArt.Clear();
+        HashSet<MapCellKind> shown = [];
         for (int y = 0; y < PlayerSidecar.LevelSide; y++)
         {
             for (int x = 0; x < PlayerSidecar.LevelSide; x++)
             {
                 if (_sidecar.IsMapCellSeen(MapKey(world), _overlayLevel, x, y))
                 {
-                    var (glyph, colour) = Glyph(cells.CellAt((byte)_overlayLevel, (byte)x, (byte)y));
-                    PutOverlay(DungeonGridColumn + (x * 2), DungeonGridRow + y, glyph.ToString(), colour);
-                    shown.Add((glyph, colour, GlyphNames[glyph]));
+                    var kind = KindOf(cells.CellAt((byte)_overlayLevel, (byte)x, (byte)y));
+                    _mapArt.Add((kind, DungeonGridX + (x * DungeonCellPixels), DungeonGridY + (y * DungeonCellPixels), DungeonCellPixels, null));
+                    shown.Add(kind);
                 }
             }
         }
 
-        char? you = null;
+        MapFacing? you = null;
         if (_overlayLevel == world.DungeonLevel)
         {
             var (px, py) = DungeonSeen.Locate(world.X, world.Y);
-            you = FacingGlyph(world);
-            PutOverlay(DungeonGridColumn + (px * 2), DungeonGridRow + py, you.Value.ToString(), PlayerColour);
+            you = Facing(world);
+            _mapArt.Add((MapCellKind.Player, DungeonGridX + (px * DungeonCellPixels), DungeonGridY + (py * DungeonCellPixels), DungeonCellPixels, you));
         }
 
         DrawDungeonLegend(shown, you);
-        PutOverlay(0, DungeonFooterRow, "PGUP/PGDN: LEVEL", WallColour);
-        PutOverlay(0, DungeonFooterRow + 1, "ANY OTHER KEY: CLOSE", WallColour);
+        PutOverlay(0, DungeonFooterRow, "PGUP/PGDN: LEVEL  ANY OTHER KEY: CLOSE", WallColour);
+    }
+
+    // The map is painted over the composed frame: the Ultima I map art (DungeonMapArt) is true colour, which the text screen cannot draw.
+    private void PaintDungeonMap()
+    {
+        int[] pixels = _composer.Pixels;
+        void Fill(int x, int y, int width, int height, int colour)
+        {
+            int left = Math.Max(x, 0), right = Math.Min(x + width, ScreenComposer.Width);
+            for (int row = Math.Max(y, 0); row < Math.Min(y + height, ScreenComposer.Height); row++)
+            {
+                for (int column = left; column < right; column++)
+                {
+                    pixels[(row * ScreenComposer.Width) + column] = unchecked((int)0xFF000000) | colour;
+                }
+            }
+        }
+
+        foreach (var (kind, x, y, cell, facing) in _mapArt)
+        {
+            switch (kind)
+            {
+                case MapCellKind.Wall:
+                    DungeonMapArt.DrawWall(Fill, x, y, cell);
+                    break;
+                case MapCellKind.Door:
+                    DungeonMapArt.DrawDoor(Fill, x, y, cell);
+                    break;
+                case MapCellKind.Floor:
+                    DungeonMapArt.DrawOpen(Fill, x, y, cell);
+                    break;
+                case MapCellKind.Marker:
+                    DungeonMapArt.DrawOpen(Fill, x, y, cell);
+                    int inset = cell * MarkerInset / DungeonMapArt.DesignCell;
+                    Fill(x + inset, y + inset, cell - (2 * inset), cell - (2 * inset), MarkerArtColour);
+                    break;
+                case MapCellKind.LadderDown:
+                    DungeonMapArt.DrawLadder(Fill, x, y, cell, up: false, down: true);
+                    break;
+                case MapCellKind.LadderUp:
+                    DungeonMapArt.DrawLadder(Fill, x, y, cell, up: true, down: false);
+                    break;
+                case MapCellKind.LadderBoth:
+                    DungeonMapArt.DrawLadder(Fill, x, y, cell, up: true, down: true);
+                    break;
+                default:
+                    DungeonMapArt.DrawPlayer(Fill, x, y, cell, facing!.Value);
+                    break;
+            }
+        }
     }
 
     // The margins either side of the world map are four columns wide: the player block on the left, what a blank cell means on the right. The helm draws water blank, so a blank cell is
@@ -288,34 +356,33 @@ public sealed partial class GameSession
         PutOverlay(0, 24, "ANY KEY: BACK TO THE MAP", WallColour);
     }
 
-    private static readonly Dictionary<char, string> GlyphNames = new()
+    private static readonly Dictionary<MapCellKind, string> KindNames = new()
     {
-        ['#'] = "WALL",
-        ['+'] = "DOOR",
-        ['.'] = "FLOOR",
-        ['*'] = "MARKER",
-        ['D'] = "LADDER DOWN",
-        ['K'] = "LADDER UP",
-        ['X'] = "LADDER BOTH"
+        [MapCellKind.Wall] = "WALL",
+        [MapCellKind.Door] = "DOOR",
+        [MapCellKind.Floor] = "FLOOR",
+        [MapCellKind.Marker] = "MARKER",
+        [MapCellKind.LadderDown] = "LADDER DOWN",
+        [MapCellKind.LadderUp] = "LADDER UP",
+        [MapCellKind.LadderBoth] = "LADDER BOTH"
     };
 
-    private const string LegendOrder = "#+.*DKX";
     private const int LegendColumns = 40;
     private const int LegendGap = 2;
 
-    // As Ultima I's map legend: one "letter name" entry for each kind of cell on the level shown (the letter in its own colour, the name in the text colour), packed into rows two
-    // spaces apart; the player's arrow comes last with the way the player faces. Nothing is listed that the level does not show.
-    private void DrawDungeonLegend(HashSet<(char Glyph, byte Colour, string Name)> shown, char? you)
+    // As Ultima I's map legend: one entry for each kind of cell on the level shown, packed in rows two spaces apart, the swatch in the map's own art (an 8 x 8 cell) and the name in
+    // the text colour; the player's arrow comes last. Nothing is listed that the level does not show.
+    private void DrawDungeonLegend(HashSet<MapCellKind> shown, MapFacing? you)
     {
-        List<(char Glyph, byte Colour, string Name)> entries = [.. shown.OrderBy(e => LegendOrder.IndexOf(e.Glyph, StringComparison.Ordinal))];
-        if (you is { } arrow)
+        List<(MapCellKind Kind, string Name)> entries = [.. shown.OrderBy(k => k).Select(k => (k, KindNames[k]))];
+        if (you is not null)
         {
-            entries.Add((arrow, PlayerColour, "YOU"));
+            entries.Add((MapCellKind.Player, "YOU"));
         }
 
         int row = DungeonLegendRow;
         int used = 0;
-        foreach (var (glyph, colour, name) in entries)
+        foreach (var (kind, name) in entries)
         {
             int width = 2 + name.Length;
             int start = used == 0 ? 0 : used + LegendGap;
@@ -325,7 +392,7 @@ public sealed partial class GameSession
                 start = 0;
             }
 
-            PutOverlay(start, row, glyph.ToString(), colour);
+            _mapArt.Add((kind, start * ScreenFont.CellSize, row * ScreenFont.CellSize, ScreenFont.CellSize, kind == MapCellKind.Player ? you : null));
             PutOverlay(start + 2, row, name, WallColour);
             used = start + width;
         }
@@ -338,29 +405,29 @@ public sealed partial class GameSession
         _overlayText.Print(text);
     }
 
-    // # a wall (a hidden door looks the same), + a door, D a ladder down, K a ladder up, X both, * a marker, . open floor.
-    private static (char Glyph, byte Colour) Glyph(byte cell)
+    // A hidden door looks like the wall it is in, as the game draws it.
+    private static MapCellKind KindOf(byte cell)
     {
         if ((cell & DungeonCell.Solid) != 0)
         {
-            return (cell & DungeonCell.Door) != 0 && (cell & DungeonCell.Hidden) == 0 ? ('+', DoorColour) : ('#', WallColour);
+            return (cell & DungeonCell.Door) != 0 && (cell & DungeonCell.Hidden) == 0 ? MapCellKind.Door : MapCellKind.Wall;
         }
 
         bool down = (cell & DungeonCell.LadderDown) != 0;
         bool up = (cell & DungeonCell.LadderUp) != 0;
         if (down || up)
         {
-            return (down && up ? 'X' : down ? 'D' : 'K', LadderColour);
+            return down && up ? MapCellKind.LadderBoth : down ? MapCellKind.LadderDown : MapCellKind.LadderUp;
         }
 
-        return (cell & DungeonCell.Marker) != 0 ? ('*', MarkerColour) : ('.', FloorColour);
+        return (cell & DungeonCell.Marker) != 0 ? MapCellKind.Marker : MapCellKind.Floor;
     }
 
-    private static char FacingGlyph(OverworldState world) => (unchecked((sbyte)world.FacingX), unchecked((sbyte)world.FacingY)) switch
+    private static MapFacing Facing(OverworldState world) => (unchecked((sbyte)world.FacingX), unchecked((sbyte)world.FacingY)) switch
     {
-        (1, _) => '>',
-        (-1, _) => '<',
-        (_, 1) => 'V',
-        _ => '^'
+        (1, _) => MapFacing.East,
+        (-1, _) => MapFacing.West,
+        (_, 1) => MapFacing.South,
+        _ => MapFacing.North
     };
 }
