@@ -88,7 +88,7 @@ Builds between releases are available as artifacts of the
 (signed-in GitHub users only). Those lose the execute bit, so on Linux and macOS run
 `chmod +x` on the launcher and the game (`WorldDomination.Ultima.Launcher.Application`, `WorldDomination.Ultima.One.Application`, `WorldDomination.Ultima.Two.Application`) after unzipping.
 
-**Linux requirements.** glibc, an X11 or Wayland session and OpenGL drivers. The launcher (Avalonia) also needs `libICE` and `libSM`, which are usually present on a desktop Linux. No ICU package is needed: all three programs run with invariant globalization.
+**Linux requirements.** glibc, an X11 or Wayland session and OpenGL drivers. **The launcher also needs `libICE` and `libSM`.** A desktop Linux has them; a minimal install or WSL does not, and the launcher then stops at start-up with `Unable to load shared library 'libICE.so.6'`. On Debian and Ubuntu install them with `sudo apt install libice6 libsm6`. The two games do not need them. No ICU package is needed: all three programs run with invariant globalization. On WSL the games may print `pw.conf` or `ALSOFT` messages about PipeWire; they come from the audio library and do not stop the game.
 
 ## Getting started
 
