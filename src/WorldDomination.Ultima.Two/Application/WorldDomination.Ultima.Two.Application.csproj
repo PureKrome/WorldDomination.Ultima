@@ -14,8 +14,8 @@
     <InternalsVisibleTo Include="WorldDomination.Ultima.Two.PresentationTests" />
   </ItemGroup>
   <ItemGroup>
-    <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->
-    <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- GPL-3.0: the licence travels inside the exe (one file, nothing beside it). -->
+    <EmbeddedResource Include="..\..\..\LICENSE;..\..\..\NOTICE" LogicalName="%(Filename)" />
   </ItemGroup>
   <ItemGroup Condition="Exists('Media\icon.bmp')">
     <!-- MonoGame takes the window and taskbar icon only from an embedded BMP named Icon.bmp (#181, #290); scripts/New-WindowIcon.ps1 makes it. -->

@@ -70,18 +70,23 @@ Each release has these downloads:
 | Download | Contents |
 |---|---|
 | `ultima-launcher-win-x64.zip` | The launcher, for Windows |
+| `ultima-launcher-linux-x64.zip` | The launcher, for Linux |
+| `ultima-launcher-osx-arm64.zip` / `ultima-launcher-osx-x64.zip` | The launcher, for macOS (Apple silicon / Intel) |
 | `ultima-one-win-x64.zip` | Ultima I, for Windows |
 | `ultima-one-linux-x64.zip` | Ultima I, for Linux |
 | `ultima-one-osx-arm64.zip` / `ultima-one-osx-x64.zip` | Ultima I, for macOS (Apple silicon / Intel) |
+| `ultima-two-win-x64.zip` | Ultima II, for Windows |
+| `ultima-two-linux-x64.zip` | Ultima II, for Linux |
+| `ultima-two-osx-arm64.zip` / `ultima-two-osx-x64.zip` | Ultima II, for macOS (Apple silicon / Intel) |
 
-Each zip holds a single self-contained executable with `LICENSE` and `NOTICE`; no .NET install is needed. Unzip
+Each zip holds one self-contained executable and nothing else (the licence files are inside it); no .NET install is needed. Unzip
 the launcher and the game into the **same folder** so the launcher finds the game (or pick the game's exe in the
 launcher's settings). The builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper may warn.
 
 Builds between releases are available as artifacts of the
 [Release workflow](https://github.com/PureKrome/WorldDomination.Ultima/actions/workflows/release.yml) runs
 (signed-in GitHub users only). Those lose the execute bit, so on Linux and macOS run
-`chmod +x WorldDomination.Ultima.One.Application` after unzipping.
+`chmod +x` on the launcher and the game (`WorldDomination.Ultima.Launcher.Application`, `WorldDomination.Ultima.One.Application`, `WorldDomination.Ultima.Two.Application`) after unzipping.
 
 ## Getting started
 
@@ -106,8 +111,8 @@ These scripts (PowerShell 7) build the same single-file executables as the Relea
 # Ultima II: the same runtimes (docs/u2-host.md)
 .\scripts\publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory .\work\ultima-two
 
-# The launcher (Windows only)
-.\scripts\publish_launcher_win_x64.ps1 -OutputDirectory .\work\launcher
+# The launcher (the same four runtimes)
+.\scripts\publish_launcher.ps1 -Runtime win-x64 -OutputDirectory .\work\launcher
 ```
 
 Each output folder must be new or a previous publish. Copy the launcher's exe next to the game's to run them together.

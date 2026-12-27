@@ -20,7 +20,8 @@ internal sealed class App : Avalonia.Application
                 LauncherSettingsFile.ForCurrentUser(),
                 new RegistryInstallSources(),
                 new ProcessCommandRunner(),
-                new ProcessStarter());
+                new ProcessStarter(),
+                embeddedDescriptor: ReadEmbeddedDescriptor());
             var two = new UltimaTwoGame(
                 UltimaTwoGame.LocateExecutable(AppContext.BaseDirectory, OperatingSystem.IsWindows()),
                 SettingsFile.ForUltimaTwo(),
@@ -32,5 +33,17 @@ internal sealed class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static string? ReadEmbeddedDescriptor()
+    {
+        using var stream = typeof(App).Assembly.GetManifestResourceStream("ultima1.options.json");
+        if (stream is null)
+        {
+            return null;
+        }
+
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 }

@@ -142,7 +142,7 @@ The launcher starts the exe beside it, or the path set under `games.ultima2.exec
 ./scripts/publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory .\work\ultima-two
 ```
 
-The folder holds `WorldDomination.Ultima.Two.Application.exe` (self-contained single file, no game assets) with `LICENSE` and `NOTICE`. `linux-x64`, `osx-arm64` and `osx-x64` publish
+The folder holds `WorldDomination.Ultima.Two.Application.exe` (self-contained single file, no game assets; `LICENSE` and `NOTICE` are embedded in it). `linux-x64`, `osx-arm64` and `osx-x64` publish
 `WorldDomination.Ultima.Two.Application`. The [Release workflow](pr-automation.md#release-workflow) publishes all four. A launcher starts it with the game folder as an argument:
 
 ```text

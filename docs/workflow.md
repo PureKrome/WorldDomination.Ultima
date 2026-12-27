@@ -78,8 +78,8 @@ launcher test project's report; PR CI gates all six Cobertura reports on Linux, 
 and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura`
 (its `coverage.settings.xml` leaves Domain and the Shared project out of that report, so each report holds one assembly). When the change
 touches packaging or the host project, also run
-`./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher_win_x64.ps1`; the same script also cross-publishes `linux-x64`, `osx-arm64` and `osx-x64`, which the gate checks for file set and header only), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
-previous publish (a folder holding only that exe, `LICENSE`, `NOTICE` and, for the game, `ultima1.options.json`, or an empty one) and refuse any other existing folder.
+`./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher.ps1 -Runtime win-x64 -OutputDirectory <directory>`; `publish_launcher.ps1` also cross-publishes `linux-x64`, `osx-arm64` and `osx-x64`, which the gate checks for file set and header only), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
+previous publish (a folder holding only that exe, or an empty one) and refuse any other existing folder.
 
 **Ultima II ([U2-P5](decisions/u2.md)):** Security runs whenever a change touches files or paths (`PLAYER`, `PLAYER.json` or any other file the port creates, parsing, finding or choosing game, save and settings folders, the launcher's pickers). Performance runs whenever a change touches graphics, UX or UI (drawing, screens, overlays, input, audio, startup). Anything else skips them, and the issue comment says so.
 

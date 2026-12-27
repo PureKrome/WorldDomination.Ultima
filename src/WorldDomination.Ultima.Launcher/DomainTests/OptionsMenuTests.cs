@@ -218,6 +218,34 @@ public sealed class OptionsMenuTests
         File.Exists(rig.SettingsPath).ShouldBeFalse();
     }
 
+    [Fact]
+    public void Load_NoDescriptorFileButEmbeddedCopy_UsesTheEmbeddedCopy()
+    {
+        // Arrange.
+        using var rig = new Rig(descriptor: null);
+
+        // Act.
+        var menu = OptionsMenu.Load(rig.DescriptorPath, rig.Settings, Descriptor);
+
+        // Assert.
+        menu.DisabledReason.ShouldBeNull();
+        menu.Options.Select(option => option.Id).ShouldBe(["gameDirectory", "video", "scale", "sound"]);
+    }
+
+    [Fact]
+    public void Load_DescriptorFileAndEmbeddedCopy_TheFileOnDiskWins()
+    {
+        // Arrange.
+        const string OnDisk = """{ "schemaVersion": 1, "game": "ultima1", "options": [ { "id": "sound", "label": "Sound", "kind": "bool", "scope": "live", "default": true } ] }""";
+        using var rig = new Rig(descriptor: OnDisk);
+
+        // Act.
+        var menu = OptionsMenu.Load(rig.DescriptorPath, rig.Settings, Descriptor);
+
+        // Assert.
+        menu.Options.Select(option => option.Id).ShouldBe(["sound"]);
+    }
+
     [Theory]
     [InlineData("{ not json")]
     [InlineData("""{ "schemaVersion": 9, "game": "ultima1", "options": [] }""")]

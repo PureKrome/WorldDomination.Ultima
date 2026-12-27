@@ -3,9 +3,8 @@
 These rules are **strict**. Deviations require an explicit note in the commit message.
 
 **Ultima I:** Use the layout in section 2. M2 replaced the WinForms host with MonoGame DesktopGL (#155). The M1
-release is a Windows x64 single file (still published for win-x64 only; the other RIDs wait for #157); cross-platform verification applies to
-Domain, Presentation and their tests, not the MonoGame executable. The launcher is built (win-x64
-only); the portable packaging rules still describe future work. See the [decision register](decisions.md).
+release is a self-contained single file per RID (win-x64, linux-x64, osx-arm64 and osx-x64, for the games and the launcher); cross-platform verification applies to
+Domain, Presentation and their tests, not the MonoGame executable. The launcher is built and published for all four RIDs. See the [decision register](decisions.md).
 
 ## 1. Workspace and naming
 
@@ -146,14 +145,14 @@ if (problem is not null)
 
 ## 6. Packaging and publishing
 
-- Goal: **a single published asset that runs on Windows, Linux and macOS** (portable, RID-agnostic, framework-dependent). No per-OS builds unless a dependency makes it impossible; if so, record that in the commit message.
+- Goal: **a single published asset that runs on Windows, Linux and macOS** (one self-contained single file per RID). No per-OS builds unless a dependency makes it impossible; if so, record that in the commit message.
 - Native/UI dependencies must be cross-platform.
-- The launcher (Avalonia) is currently published win-x64 only, as a trimmed, compressed, self-contained single file
-  (`scripts/publish_launcher_win_x64.ps1`). Trim warnings are errors, so it must stay trim-clean: code-only UI, source-generated JSON, no
+- The launcher (Avalonia) is published for `win-x64`, `linux-x64`, `osx-arm64` and `osx-x64` as a trimmed, compressed, self-contained single file
+  (`scripts/publish_launcher.ps1 -Runtime <rid>`). Trim warnings are errors, so it must stay trim-clean: code-only UI, source-generated JSON, no
   reflection bindings.
-- **Version.** The real version is the tag of a release (`v0.1.0` gives `0.1.0`), set by release CI and never committed (L-01, owner 2026-12-27). `<Version>0.0.0</Version>` in `Directory.Build.props` is only the placeholder, so a dev build shows `Version 0.0.0`. `release.yml` turns the pushed tag into the version with `scripts/get_release_version.ps1` (shape `v` + MAJOR.MINOR.PATCH, optional `-prerelease`, else the run fails) and passes it to `publish_game.ps1` and `publish_launcher_win_x64.ps1` as `-Version`, which adds `-p:Version=`; a manual run without a tag publishes `0.0.0-manual`. At run time `ProductVersion` in `Shared/Presentation` reads the assembly informational version (the `+commit` suffix is dropped) and the launcher, Ultima I and Ultima II show it.
+- **Version.** The real version is the tag of a release (`v0.1.0` gives `0.1.0`), set by release CI and never committed (L-01, owner 2026-12-27). `<Version>0.0.0</Version>` in `Directory.Build.props` is only the placeholder, so a dev build shows `Version 0.0.0`. `release.yml` turns the pushed tag into the version with `scripts/get_release_version.ps1` (shape `v` + MAJOR.MINOR.PATCH, optional `-prerelease`, else the run fails) and passes it to `publish_game.ps1` and `publish_launcher.ps1` as `-Version`, which adds `-p:Version=`; a manual run without a tag publishes `0.0.0-manual`. At run time `ProductVersion` in `Shared/Presentation` reads the assembly informational version (the `+commit` suffix is dropped) and the launcher, Ultima I and Ultima II show it.
 - Games and the launcher are separate exes published into one folder; by default the launcher finds a game's exe beside itself (the player can choose another in its settings). Any game can be dropped from the folder later.
-- The project is GPL-3.0, so every published app ships `LICENSE` and `NOTICE` as loose files beside its exe. Each app project copies them on publish, outside the single-file bundle, and the publish scripts check for them.
+- The project is GPL-3.0, so every published app carries `LICENSE` and `NOTICE` inside its exe as embedded resources, so each of the launcher, Ultima I and Ultima II is one file with nothing beside it. Each app project embeds them, and the publish scripts fail on any other file in the output.
 - **Original game assets are never committed or bundled** (copyright). Users supply their own game files; the `.BIN` data is read from them, while EXE text and data are ported into source ([U1-16](decisions/epics.md#rules-for-every-epic)); the launcher configures the location per game (see `docs\game-files.md`). The launcher's banner art (`src/WorldDomination.Ultima.Launcher/Application/Media/<Game>`) is the one exception: it is the game's Steam Library artwork, which the owner chose to commit and bundle (2026-11-28), credited in `NOTICE` as not GPL-licensed ([launcher](enhancements.md#launcher-finding-games)).
 
 ## 7. Process

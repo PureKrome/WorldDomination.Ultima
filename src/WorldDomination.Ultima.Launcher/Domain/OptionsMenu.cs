@@ -43,18 +43,27 @@ public sealed class OptionsMenu
     /// <summary>The menu for a descriptor the launcher itself holds (Ultima II, #285): the current values are read from <paramref name="file"/>.</summary>
     public static OptionsMenu ForDescriptor(OptionsDescriptor descriptor, SettingsFile file) => new(file, descriptor);
 
-    /// <summary>Reads the descriptor and the current values. Never throws; a problem becomes <see cref="DisabledReason"/>.</summary>
-    public static OptionsMenu Load(string descriptorPath, SettingsFile file)
+    /// <summary>
+    /// Reads the descriptor and the current values. A descriptor file at <paramref name="descriptorPath"/> wins; without one the
+    /// <paramref name="embeddedDescriptor"/> text (the copy built into the launcher) is used. Never throws; a problem becomes <see cref="DisabledReason"/>.
+    /// </summary>
+    public static OptionsMenu Load(string descriptorPath, SettingsFile file, string? embeddedDescriptor = null)
     {
         string text;
         try
         {
-            if (!File.Exists(descriptorPath))
+            if (File.Exists(descriptorPath))
+            {
+                text = File.ReadAllText(descriptorPath);
+            }
+            else if (embeddedDescriptor is not null)
+            {
+                text = embeddedDescriptor;
+            }
+            else
             {
                 return new OptionsMenu($"Options are not available: {OptionsDescriptor.UltimaOneFileName} was not found beside the port program.");
             }
-
-            text = File.ReadAllText(descriptorPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -19,8 +19,10 @@
     <ProjectReference Include="..\..\WorldDomination.Ultima.Shared\Presentation\WorldDomination.Ultima.Shared.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->
-    <None Include="..\..\..\LICENSE;..\..\..\NOTICE" Link="%(Filename)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- GPL-3.0: the licence travels inside the exe (one file, nothing beside it). -->
+    <EmbeddedResource Include="..\..\..\LICENSE;..\..\..\NOTICE" LogicalName="%(Filename)" />
+    <!-- Ultima I's options descriptor: the menu uses this copy when none sits beside the port program (the game is a separate single file). -->
+    <EmbeddedResource Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" LogicalName="ultima1.options.json" />
     <!-- The window icon (#181): ApplicationIcon only sets the exe icon Explorer shows. -->
     <EmbeddedResource Include="..\..\..\assets\branding\icon.ico" LogicalName="LauncherIcon.ico" />
     <!-- Game banners above the list: Banner.{game id}.hero and .logo (see GameBanner). -->
