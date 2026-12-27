@@ -26,7 +26,7 @@ them, not suppress them. No content pipeline package is needed.
 
 ## Single-file publish
 
-Flags used for every RID (trimming off):
+Flags used for every RID in this spike (trimming off; the release publish has since been trimmed and compressed, about 15 MB, see [coding standards](coding-standards.md)):
 
 ```powershell
 dotnet publish -c Release -r <rid> --self-contained `
@@ -42,7 +42,7 @@ dotnet publish -c Release -r <rid> --self-contained `
 
 The Linux and macOS bundles contain their natives (`libSDL2-2.0.so.0` and `libopenal.so`, or
 `libSDL2-2.0.0.dylib` and `libopenal.dylib`; found by string search in the file). Compression
-(`EnableCompressionInSingleFile`) was not tried.
+(`EnableCompressionInSingleFile`) was not tried here (added in #309).
 
 ### The known pitfall is real
 

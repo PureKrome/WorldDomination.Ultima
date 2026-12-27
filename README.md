@@ -88,6 +88,8 @@ Builds between releases are available as artifacts of the
 (signed-in GitHub users only). Those lose the execute bit, so on Linux and macOS run
 `chmod +x` on the launcher and the game (`WorldDomination.Ultima.Launcher.Application`, `WorldDomination.Ultima.One.Application`, `WorldDomination.Ultima.Two.Application`) after unzipping.
 
+**Linux requirements.** glibc, an X11 or Wayland session and OpenGL drivers. The launcher (Avalonia) also needs `libICE` and `libSM`, which are usually present on a desktop Linux. No ICU package is needed: all three programs run with invariant globalization.
+
 ## Getting started
 
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download). From the repository root:

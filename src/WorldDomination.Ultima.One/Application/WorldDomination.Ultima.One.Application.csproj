@@ -4,6 +4,12 @@
     <OutputType>WinExe</OutputType>
     <!-- Needed only by the generated P/Invoke stubs (AttachConsole in check mode, SDL). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Published trimmed (publish_game.ps1): the game reads JSON only through source-generated metadata, so the trimmer needs no hints. -->
+    <TrimMode>full</TrimMode>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- No culture-specific formatting or comparison anywhere (all invariant or ordinal); also removes the libicu requirement on Linux. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <ApplicationIcon>Media\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

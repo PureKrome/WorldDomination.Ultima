@@ -184,7 +184,7 @@ The launcher's "Edit character..." action (U1-18, #165) rewrites a slot record i
 `win-x64`, `linux-x64`, `osx-arm64` or `osx-x64` (cross-publishing from Windows works; the script checks the file
 header and refuses a foreign output folder). On Linux and macOS the file has no extension. It is the only file in the output: `LICENSE`, `NOTICE` and
 `ultima1.options.json` are embedded in it. The first run extracts the native SDL2 and OpenAL libraries to a
-temporary folder (`DOTNET_BUNDLE_EXTRACT_BASE_DIR` overrides it).
+temporary folder (`DOTNET_BUNDLE_EXTRACT_BASE_DIR` overrides it). The file is trimmed and compressed (about 15 MB for Ultima I and 14 MB for Ultima II), with invariant globalization (no libicu needed on Linux).
 
 **Linux (x86-64).** `chmod +x WorldDomination.Ultima.One.Application` if the copy lost the executable bit. The
 target needs glibc, an X11 or Wayland session, and OpenGL drivers (Mesa on most distributions); the bundled
