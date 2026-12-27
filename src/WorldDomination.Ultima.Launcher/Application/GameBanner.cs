@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using WorldDomination.Ultima.Launcher.Domain;
+using ShapePath = Avalonia.Controls.Shapes.Path;
 
 namespace WorldDomination.Ultima.Launcher.Application;
 
@@ -59,12 +60,12 @@ internal sealed class GameBanner : Panel
         return slides.Count == 0 ? null : new GameBanner(slides);
     }
 
-    // A small round button over the banner's top right corner: pause shows ⏸ while it rotates, play shows ▶ while it is paused.
+    // A small round button over the banner's top right corner: pause bars while it rotates, a play triangle while it is paused (drawn, so no font is needed).
     private Button PauseButton()
     {
         var button = new Button
         {
-            Content = "⏸",
+            Content = Symbol(false),
             Width = 32,
             Height = 32,
             Padding = new Thickness(0),
@@ -81,11 +82,23 @@ internal sealed class GameBanner : Panel
         button.Click += (_, _) =>
         {
             bool paused = _rotation.TogglePause();
-            button.Content = paused ? "▶" : "⏸";
+            button.Content = Symbol(paused);
             ToolTip.SetTip(button, paused ? "Resume the banner rotation" : "Pause the banner rotation");
         };
         return button;
     }
+
+    // Two bars (pause) or a triangle (play), 12 high, in the button's white foreground.
+    private static ShapePath Symbol(bool play) => new()
+    {
+        Data = Geometry.Parse(play ? "M1,0 L12,6 L1,12 Z" : "M0,0 H4 V12 H0 Z M7,0 H11 V12 H7 Z"),
+        Fill = Brushes.White,
+        Width = 12,
+        Height = 12,
+        Stretch = Stretch.Fill,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center
+    };
 
     private void Show(string? id)
     {
