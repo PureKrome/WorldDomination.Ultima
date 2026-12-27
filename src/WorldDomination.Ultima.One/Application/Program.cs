@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Shared.Presentation;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using WorldDomination.Ultima.One.Domain.Launcher;
@@ -58,7 +59,7 @@ internal static partial class Program
                 ? new Dictionary<string, OptionValue> { [OverlaySetup.VideoId] = new OptionValue.Text(adapter.ToString().ToLowerInvariant()) }
                 : null;
             var setup = OverlaySetup.Load(AppContext.BaseDirectory, settingsPath, commandLine);
-            var session = new LauncherSession(setup.Video() ?? adapter, originalArgument);
+            var session = new LauncherSession(setup.Video() ?? adapter, originalArgument, ProductVersion.Current);
             return RunGame(session, directory, storage, setup);
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)

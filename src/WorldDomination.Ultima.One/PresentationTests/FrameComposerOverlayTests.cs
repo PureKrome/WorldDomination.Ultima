@@ -106,7 +106,7 @@ public sealed class FrameComposerOverlayTests
         map.ShouldBe(
         [
             "################################################################",
-            "#.TTTTTTT......................................................#",
+            "#.TTTTTTT........................................nnnnnnn.nnnnn.#",
             "#..............................................................#",
             "#.gggg.ggggggggg........ggggggggggg...nnnnnn.nnnn.nnn.nnnnnnnn.#",
             "#=TTTTT=TTTTTTT=========T=TTTTT=T=====nnnnnnn=nn=nnnnnnn======.#",

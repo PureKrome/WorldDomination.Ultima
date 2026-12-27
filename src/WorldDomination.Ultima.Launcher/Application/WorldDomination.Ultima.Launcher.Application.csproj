@@ -16,6 +16,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Launcher.Domain.csproj" />
+    <ProjectReference Include="..\..\WorldDomination.Ultima.Shared\Presentation\WorldDomination.Ultima.Shared.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- GPL-3.0: ship the licence beside the published exe, outside the single-file bundle. -->

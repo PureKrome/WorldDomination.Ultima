@@ -62,6 +62,15 @@ public static class BootScript
         new TextLine(0x05, 0x13, "CHOICE:"),
     ];
 
+    /// <summary>The port's version footer on the title screen (port addition, #307): row 24, centred, drawn before <see cref="Title"/> so the cursor still ends after <c>CHOICE:</c>.</summary>
+    /// <param name="version">The release version, such as <c>0.1.0</c> (the release tag without its v).</param>
+    /// <returns>The line.</returns>
+    public static TextLine VersionFooter(string version)
+    {
+        string text = $"VERSION {version}".ToUpperInvariant();
+        return new TextLine(Math.Max(0, (40 - text.Length) / 2), 0x18, text);
+    }
+
     /// <summary>
     /// The five demo scenes, <c>03af-0685</c>. A sixth scene (<c>PICCAS</c>, <c>04a8-0518</c>) is jumped over by <c>04a6</c> and no file for it exists: it is dead code
     /// and is not ported.

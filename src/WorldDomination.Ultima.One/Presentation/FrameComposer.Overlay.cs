@@ -1,3 +1,5 @@
+using WorldDomination.Ultima.Shared.Presentation;
+
 namespace WorldDomination.Ultima.One.Presentation;
 
 public sealed partial class FrameComposer
@@ -77,7 +79,7 @@ public sealed partial class FrameComposer
             return CreationLines(overlay);
         }
 
-        var lines = new List<PanelLine> { Plain(0, Title, TitleColor), Plain(0, string.Empty, TextColor) };
+        var lines = new List<PanelLine> { TitleLine(), Plain(0, string.Empty, TextColor) };
         if (overlay.Unavailable is { } reason)
         {
             lines.AddRange(Wrap(reason, InnerColumns).Select(text => Plain(0, text, GreyColor)));
@@ -101,6 +103,13 @@ public sealed partial class FrameComposer
 
         lines.Add(Plain(0, Fit(overlay.Status, InnerColumns), overlay.StatusIsError ? BadColor : GoodColor));
         return lines;
+    }
+
+    // The options page title, with the port's release version at the right edge (port addition, #307).
+    private static PanelLine TitleLine()
+    {
+        string version = ProductVersion.Label(ProductVersion.Current);
+        return new PanelLine(false, [(0, Title, TitleColor), (InnerColumns - version.Length, version, NoteColor)]);
     }
 
     private static PanelLine Plain(int offset, string text, int color) => new(false, [(offset, text, color)]);

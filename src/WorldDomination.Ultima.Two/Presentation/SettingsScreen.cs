@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Shared.Presentation;
 using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Enhancements;
 using WorldDomination.Ultima.Two.Domain.Launcher;
@@ -276,6 +277,7 @@ public sealed class SettingsScreen
     {
         Screen.Reset();
         Put(9, 0, "ULTIMA II SETTINGS");
+        Put(9, 1, ProductVersion.Label(ProductVersion.Current));
         if (Page == 0)
         {
             Put(0, 2, "SELECT NON-CRASHING BUGS OR NEW");

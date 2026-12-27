@@ -3,7 +3,9 @@
 param(
     [Parameter(Mandatory)][ValidateSet('win-x64', 'linux-x64', 'osx-arm64', 'osx-x64')][string]$Runtime,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [ValidateSet('One', 'Two')][string]$Game = 'One'
+    [ValidateSet('One', 'Two')][string]$Game = 'One',
+    # The release version (from the tag, see get_release_version.ps1); empty keeps the placeholder in Directory.Build.props.
+    [ValidatePattern('^[0-9A-Za-z.-]*$')][string]$Version = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,9 +31,10 @@ if (Test-Path -LiteralPath $output) {
 }
 
 $project = Join-Path (Split-Path $PSScriptRoot -Parent) "src/WorldDomination.Ultima.$Game/Application/$baseName.csproj"
+[string[]]$versionArgument = if ($Version) { @("-p:Version=$Version") } else { @() }
 dotnet publish $project --configuration Release --runtime $Runtime --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:DebugType=None -p:DebugSymbols=false --output $output
+    -p:DebugType=None -p:DebugSymbols=false @versionArgument --output $output
 
 $entries = @(Get-ChildItem -LiteralPath $output -Force)
 $unexpected = @($entries | Where-Object {

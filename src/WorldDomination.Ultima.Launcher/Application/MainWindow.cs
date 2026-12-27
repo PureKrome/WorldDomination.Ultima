@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using WorldDomination.Ultima.Shared.Presentation;
 using WorldDomination.Ultima.Launcher.Domain;
 
 namespace WorldDomination.Ultima.Launcher.Application;
@@ -46,6 +47,7 @@ internal sealed class MainWindow : Window
                 : entry.IsPlayable ? PlayableRow(entry) : ComingSoonRow(entry));
         }
 
+        list.Children.Add(new TextBlock { Text = ProductVersion.Label(ProductVersion.Current), Foreground = Brushes.Gray, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right });
         Content = list;
         Opened += async (_, _) => await Task.WhenAll(RefreshAsync(), _two.RefreshAsync());
     }

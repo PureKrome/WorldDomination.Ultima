@@ -1,6 +1,9 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$OutputDirectory)
+param(
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    # The release version (from the tag, see get_release_version.ps1); empty keeps the placeholder in Directory.Build.props.
+    [ValidatePattern('^[0-9A-Za-z.-]*$')][string]$Version = '')
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -25,9 +28,10 @@ if (Test-Path -LiteralPath $output) {
 
 # Trimmed, compressed, self-contained single file. Trim warnings are errors (Directory.Build.props), so a dirty trim fails here.
 $project = Join-Path (Split-Path $PSScriptRoot -Parent) 'src/WorldDomination.Ultima.Launcher/Application/WorldDomination.Ultima.Launcher.Application.csproj'
+[string[]]$versionArgument = if ($Version) { @("-p:Version=$Version") } else { @() }
 dotnet publish $project --configuration Release --runtime win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:PublishTrimmed=true -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:DebugType=None -p:DebugSymbols=false --output $output
+    -p:DebugType=None -p:DebugSymbols=false @versionArgument --output $output
 
 $entries = @(Get-ChildItem -LiteralPath $output -Force)
 $unexpected = @($entries | Where-Object {

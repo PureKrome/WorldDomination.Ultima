@@ -1,3 +1,4 @@
+using WorldDomination.Ultima.Shared.Presentation;
 using WorldDomination.Ultima.Two.Domain.Boot;
 using WorldDomination.Ultima.Two.Domain.Bugs;
 using WorldDomination.Ultima.Two.Domain.Combat;
@@ -126,7 +127,7 @@ public sealed partial class GameSession
         _saveDisplay = saveDisplay ?? (_ => null);
         _keys = new KeyReader(_speed);
         _window = new CommandWindow(_worldText);
-        _boot = new BootSession(playerFile, _speed, bugs);
+        _boot = new BootSession(playerFile, _speed, bugs, ProductVersion.Current);
         Render();
     }
 
@@ -525,7 +526,7 @@ public sealed partial class GameSession
         _stage = Stage.Boot;
         _budget = 0;
         _keys.Clear();
-        _boot = new BootSession(_playerFile, _speed, _bugs);
+        _boot = new BootSession(_playerFile, _speed, _bugs, ProductVersion.Current);
         _boot.Step(BootSession.Escape);
     }
 

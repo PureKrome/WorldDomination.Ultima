@@ -52,7 +52,7 @@ manual runs) and a newer run cancels the older one, to save free-plan minutes.
 
 ## Release workflow
 
-[Release](../.github/workflows/release.yml) runs when a `v*` tag is pushed, or manually (`workflow_dispatch`).
+[Release](../.github/workflows/release.yml) runs when a `v*` tag is pushed, or manually (`workflow_dispatch`). After checkout, a tag push runs `scripts/get_release_version.ps1`, which fails the run unless the tag is `v` + MAJOR.MINOR.PATCH (optional `-prerelease`); the result (the tag without the v) goes to the publish scripts as `-Version` and so into every build (L-01). `Directory.Build.props` keeps the placeholder `0.0.0` and the build and test steps use it. A manual run has no tag and publishes `0.0.0-manual`.
 It is the only place Windows and macOS run, so a platform may break here rather than on a PR; the owner accepts
 that risk. A matrix runs `dotnet build` and `dotnet test` (asset-free) on each system, then publishes
 single-file, self-contained builds with the scripts that verify the file set and header:

@@ -18,6 +18,7 @@ public sealed class LauncherSession
     private static readonly TimeSpan TickDuration = TimeSpan.FromSeconds(1 / TicksPerSecond);
 
     private readonly string? _originalArgument;
+    private readonly string? _version;
     private readonly byte[] _pixels = new byte[Width * Height];
     private readonly List<ScreenText> _text = [];
     private byte[]? _castle;
@@ -38,7 +39,8 @@ public sealed class LauncherSession
     private byte IntroColor => IsCga ? (byte)3 : (byte)11;
     private byte TextColor => IsCga ? (byte)3 : (byte)15;
 
-    public LauncherSession(VideoAdapter adapter, string? originalArgument = null)
+    // version: the port's release version, shown as a footer on the first and last title screens (port addition, #307); null shows none.
+    public LauncherSession(VideoAdapter adapter, string? originalArgument = null, string? version = null)
     {
         if (adapter is not (VideoAdapter.Cga or VideoAdapter.Ega or VideoAdapter.Tandy))
         {
@@ -46,6 +48,7 @@ public sealed class LauncherSession
         }
 
         _originalArgument = originalArgument;
+        _version = version;
         _randomSeed = LauncherData.InitialRandomSeed;
         Adapter = originalArgument is ['C' or 'c', ..] ? VideoAdapter.Cga : adapter;
         Text = _text.AsReadOnly();
@@ -57,6 +60,7 @@ public sealed class LauncherSession
             _pixels.AsSpan((74 + y) * Width + 112, 89).Fill(bandColor);
         }
         Write(LauncherData.Loading, TextColor);
+        WriteVersion();
     }
 
     public void Start(ReadOnlySpan<byte> castleFile)
@@ -213,6 +217,7 @@ public sealed class LauncherSession
         }
 
         Write(LauncherData.Credits, TextColor);
+        WriteVersion();
         Enter(LauncherPhase.Credits, 60);
         return true;
     }
@@ -309,6 +314,16 @@ public sealed class LauncherSession
         foreach (var line in lines)
         {
             _text.Add(new(line.Column, line.Row, line.Value, color));
+        }
+    }
+
+    // The port's footer line: row 24, centred in the 40 columns, in the text colour of the screen it is on.
+    private void WriteVersion()
+    {
+        if (_version is not null)
+        {
+            string text = $"Version {_version}";
+            _text.Add(new((40 - text.Length) / 2, 24, text, TextColor));
         }
     }
 

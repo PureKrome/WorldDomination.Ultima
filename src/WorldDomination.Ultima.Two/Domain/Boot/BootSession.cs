@@ -30,18 +30,21 @@ public sealed class BootSession
     private readonly IPlayerFile _playerFile;
     private int _rounds;
     private int _scene;
+    private readonly string? _version;
 
     /// <summary>Runs <c>start</c> (<c>0100</c>-<c>013b</c>) and draws the first intro page.</summary>
     /// <param name="playerFile">The <c>PLAYER</c> file.</param>
     /// <param name="speed">The game speed, which <c>start</c> resets (<c>06ac</c>) and the file reads overwrite.</param>
     /// <param name="bugs">Which original bugs are fixed; null keeps the fixable ones faithful (<see cref="OriginalBugs.Faithful"/>).</param>
-    public BootSession(IPlayerFile playerFile, GameSpeed speed, OriginalBugs? bugs = null)
+    /// <param name="version">The port's release version, shown as a footer on the title screen (port addition, #307); null shows none.</param>
+    public BootSession(IPlayerFile playerFile, GameSpeed speed, OriginalBugs? bugs = null, string? version = null)
     {
         ArgumentNullException.ThrowIfNull(playerFile);
         ArgumentNullException.ThrowIfNull(speed);
         _playerFile = playerFile;
         Speed = speed;
         Bugs = bugs ?? OriginalBugs.Faithful;
+        _version = version;
         Start();
     }
 
@@ -247,6 +250,11 @@ public sealed class BootSession
     private void ShowTitle()
     {
         SetMode(DisplayMode.Text);
+        if (_version is not null)
+        {
+            Draw([BootScript.VersionFooter(_version)]);
+        }
+
         Draw(BootScript.Title);
         Phase = BootPhase.Title;
     }

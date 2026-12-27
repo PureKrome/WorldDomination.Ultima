@@ -54,6 +54,7 @@ These apply to every enhancement below.
 | 16 | [Ultima II speed text](#16-ultima-ii-speed-text) | No | Game speed `[74]` (done) | Built (U2-H7) |
 | 17 | [Ultima II steady sound](#17-ultima-ii-steady-sound) | Sound timing only (on by default; untick for the original) | Speaker model (done) | Built (U2-H8) |
 | 18 | [Ultima II no-sound notice](#18-ultima-ii-no-sound-notice) | No (shown only on a failure) | Speaker sink (done) | Built (U2-H9); the switch is proposed, not built |
+| 19 | [Release version](#19-release-version) | No | None | Built (L-01) |
 
 ---
 
@@ -589,11 +590,15 @@ Built (owner, 2026-12-27; U2-H8, #301). Switch `steadySound`, **on by default** 
 
 Built (owner approved the two displays, 2026-12-27; U2-H9, #302). When the sound device cannot start or fails later, row 24 shows `NO SOUND DEVICE` for 3 seconds (a start-up failure waits until the first frame past the title screen) (columns 25 to 39, over the period or speed text) and the F1 screen shows a constant line, `AUDIO: OK` or `AUDIO: FAILED (SEE AUDIO.LOG)`, on row 5. There is no switch: both appear only on a failure (proposed; the owner decides whether to put them behind one). The device failure itself is written to `audio.log` and retried ([u2-host.md](u2-host.md#speaker-sink-accepted-u2-g2)).
 
+## 19. Release version
+
+Built (owner, 2026-12-27; [L-01](decisions/launcher.md), #307). A port addition: neither original shows a version. The version is the tag of the release (`v0.1.0` gives `0.1.0`, the first release), set by release CI and never committed (owner change, 2026-12-27): `Directory.Build.props` holds the placeholder `<Version>0.0.0</Version>`, so a dev build shows `Version 0.0.0`. `release.yml` runs `scripts/get_release_version.ps1` on a tag push (after checkout and setup-dotnet), which fails the run unless the tag is `v` + MAJOR.MINOR.PATCH with an optional `-prerelease`, and passes the result to the publish scripts as `-Version` (`-p:Version=`); a manual run without a tag publishes `0.0.0-manual`. Every assembly carries it as its informational version and `ProductVersion` (`Shared/Presentation`) reads it, dropping any `+commit` suffix. Where it shows: the launcher (grey `Version 0.1.0`, right-aligned under the game list); Ultima I (the options overlay, which is its settings screen: `Version 0.1.0` at the right of the `OPTIONS` title line, and on both title screens, the loading screen and the credits screen, as a centred footer on text row 24 in the screen's text colour); Ultima II (F1 settings screen row 1, column 9, `VERSION 0.1.0`, under the title; the title screen row 24, centred at column 13). Nothing else on any screen changes and no timing changes.
+
 ---
 
 ## Decisions
 
-Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U1-13), [launcher.md](decisions/launcher.md) (U1-09, U1-10, U1-11, U1-14, U1-18) and [u1.md](decisions/u1.md) (U1-15). U1-08 is M2; the rest are M3.
+Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U1-13), [launcher.md](decisions/launcher.md) (U1-09, U1-10, U1-11, U1-14, U1-18, L-01) and [u1.md](decisions/u1.md) (U1-15). U1-08 is M2; the rest are M3.
 
 | ID | Topic |
 |---|---|
