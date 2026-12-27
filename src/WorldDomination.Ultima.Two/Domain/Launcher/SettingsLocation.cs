@@ -6,6 +6,7 @@ public static class SettingsLocation
     public const string ApplicationFolder = "world-domination.ultima";
     public const string GameFolder = "ultima2";
     public const string FileName = "settings.json";
+    public const string AudioLogFileName = "audio.log";
 
     /// <summary>
     /// The full path of the game's <c>settings.json</c>, or null when the OS gives no usable per-user folder (settings are then not persisted).
@@ -16,6 +17,13 @@ public static class SettingsLocation
     {
         string? root = ResolveRoot(environment);
         return root is null ? null : Path.Combine(root, ApplicationFolder, GameFolder, FileName);
+    }
+
+    /// <summary>The full path of <c>audio.log</c>, beside <c>settings.json</c> (never in the game folder), or null when there is no settings folder.</summary>
+    public static string? ResolveAudioLog(SettingsEnvironment environment)
+    {
+        string? root = ResolveRoot(environment);
+        return root is null ? null : Path.Combine(root, ApplicationFolder, GameFolder, AudioLogFileName);
     }
 
     /// <summary>The per-user data root the settings live under, or null when the OS gives no usable per-user folder.</summary>

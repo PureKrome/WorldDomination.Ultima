@@ -208,7 +208,7 @@ public sealed partial class GameSession
         _overlay = MapOverlay.None;
         if (_settings is null)
         {
-            _settings = new SettingsScreen(_bugs, _saveBugs, _enhancements, _saveEnhancements, _display, _saveDisplay);
+            _settings = new SettingsScreen(_bugs, _saveBugs, _enhancements, _saveEnhancements, _display, _saveDisplay) { AudioWorking = Speaker?.IsWorking ?? true };
         }
         else
         {
@@ -257,6 +257,7 @@ public sealed partial class GameSession
         }
 
         _speedTextLeft = Math.Max(0, _speedTextLeft - elapsed.TotalMicroseconds);
+        _noSoundLeft = Math.Max(0, _noSoundLeft - elapsed.TotalMicroseconds);
         TickFlashes(Math.Min(elapsed.TotalMicroseconds, MaximumCatchUpMicroseconds));
         try
         {
@@ -308,6 +309,7 @@ public sealed partial class GameSession
 
         NoteSpeedPresses();
         SaveExploredOnLeaving();
+        NoteSpeakerState();
         FlushSounds();
         Render();
     }

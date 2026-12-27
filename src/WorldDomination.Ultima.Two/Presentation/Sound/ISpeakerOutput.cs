@@ -7,4 +7,7 @@ public interface ISpeakerOutput
 {
     /// <summary>Plays all the sounds of one action, in order, as one entry (decision U2-G8).</summary>
     void Play(params ReadOnlySpan<SpeakerTimeline> action);
+
+    /// <summary>False while the sound device has failed and is not running (#302); the session shows it. True by default.</summary>
+    bool IsWorking => true;
 }

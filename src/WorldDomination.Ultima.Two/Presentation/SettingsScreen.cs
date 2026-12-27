@@ -53,6 +53,7 @@ public sealed class SettingsScreen
 
     private const int FirstRow = 7;
     private const int MessageRow = 22;
+    private const int AudioRow = 5;
     private const int FooterRow = 24;
     private const int RowsPerSwitch = 3;
 
@@ -150,6 +151,17 @@ public sealed class SettingsScreen
 
     /// <summary>The window and display choices as chosen.</summary>
     public DisplaySettings Display { get; private set; }
+
+    /// <summary>Whether the sound device runs (#302); shown as the constant line <c>AUDIO: OK</c> or <c>AUDIO: FAILED (SEE AUDIO.LOG)</c>.</summary>
+    public bool AudioWorking
+    {
+        get;
+        init
+        {
+            field = value;
+            Draw();
+        }
+    } = true;
 
     /// <summary>The highlighted row.</summary>
     public int Selected { get; private set; }
@@ -269,6 +281,8 @@ public sealed class SettingsScreen
             Put(0, 2, "SELECT NON-CRASHING BUGS OR NEW");
             Put(0, 3, "OPTIONAL ENHANCEMENTS.");
         }
+
+        Put(0, AudioRow, AudioWorking ? "AUDIO: OK" : "AUDIO: FAILED (SEE AUDIO.LOG)");
 
         if (PageCount > 1)
         {

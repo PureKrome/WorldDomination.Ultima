@@ -23,6 +23,18 @@ public sealed class SettingsAndSteamTests
     }
 
     [Fact]
+    public void ResolveAudioLog_IsBesideTheSettings_AndNullWithoutAFolder()
+    {
+        // Arrange.
+        var windows = new SettingsEnvironment(SettingsPlatform.Windows, Root, null, null);
+        var none = new SettingsEnvironment(SettingsPlatform.Windows, "", null, null);
+
+        // Act and assert.
+        SettingsLocation.ResolveAudioLog(windows).ShouldBe(Path.Combine(Root, "Games", "world-domination.ultima", "ultima2", "audio.log"));
+        SettingsLocation.ResolveAudioLog(none).ShouldBeNull();
+    }
+
+    [Fact]
     public void Resolve_NoUsableFolder_ReturnsNull()
     {
         // Arrange.

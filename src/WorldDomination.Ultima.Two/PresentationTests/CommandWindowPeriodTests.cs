@@ -31,6 +31,20 @@ public sealed class CommandWindowPeriodTests
     }
 
     [Fact]
+    public void ShowNoticeRow_FifteenCharacters_FillsColumn25To39AndClearsAgain()
+    {
+        // Act.
+        _window.ShowNoticeRow("NO SOUND DEVICE");
+        string shown = _screen.RowText(24);
+        _window.ShowNoticeRow(null);
+
+        // Assert.
+        shown.ShouldBe(new string(' ', 25) + "NO SOUND DEVICE");
+        _screen.RowText(24).Trim().ShouldBeEmpty();
+        Should.Throw<ArgumentOutOfRangeException>(() => _window.ShowNoticeRow(new string('X', 16)));
+    }
+
+    [Fact]
     public void ShowPeriodRow_Null_ClearsALineAndLeavesAnEmptyRowAlone()
     {
         // Arrange.

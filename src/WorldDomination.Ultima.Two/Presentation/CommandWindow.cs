@@ -19,6 +19,7 @@ public sealed class CommandWindow(TextScreen screen)
 
     private const int FlightWidth = 0x1f;
     private const int StatusColumn = 0x1e;
+    private const int NoticeColumn = 25;
     private const int HitPointsRow = 0x14;
     private const int FoodRow = 0x15;
     private const int ExperienceRow = 0x16;
@@ -86,15 +87,22 @@ public sealed class CommandWindow(TextScreen screen)
     /// ten characters and ends at column 39, so it never wraps, and row 24 is past the scroll window; the cursor, colour and width are put back as they were. Cells that already hold the text are
     /// not written again.
     /// </summary>
-    public void ShowPeriodRow(string? text)
+    public void ShowPeriodRow(string? text) => ShowRow(text, StatusColumn);
+
+    /// <summary>
+    /// The short notice (#302): row 24 from column 25, at most fifteen characters, over the period line while it shows. Pass null to clear it; the period line can then draw again.
+    /// </summary>
+    public void ShowNoticeRow(string? text) => ShowRow(text, NoticeColumn);
+
+    private void ShowRow(string? text, int startColumn)
     {
         int length = text?.Length ?? 0;
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, TextScreen.Columns - StatusColumn);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, TextScreen.Columns - startColumn);
         bool same = true;
-        for (int i = 0; i < TextScreen.Columns - StatusColumn; i++)
+        for (int i = 0; i < TextScreen.Columns - startColumn; i++)
         {
             byte expected = i < length ? (byte)text![i] : (byte)0;
-            byte actual = _screen.CharacterAt(StatusColumn + i, PeriodRow);
+            byte actual = _screen.CharacterAt(startColumn + i, PeriodRow);
             same &= (actual == (byte)' ' ? (byte)0 : actual) == (expected == (byte)' ' ? (byte)0 : expected);
         }
 
@@ -106,8 +114,8 @@ public sealed class CommandWindow(TextScreen screen)
         var (column, row, width, attribute) = (_screen.Column, _screen.Row, _screen.Width, _screen.Attribute);
         _screen.Width = TextScreen.Columns;
         _screen.Attribute = TextScreen.WhiteAttribute;
-        _screen.SetCursor(StatusColumn, PeriodRow);
-        for (int i = 0; i < TextScreen.Columns - StatusColumn; i++)
+        _screen.SetCursor(startColumn, PeriodRow);
+        for (int i = 0; i < TextScreen.Columns - startColumn; i++)
         {
             _screen.PutChar(i < length ? (byte)text![i] : (byte)' ');
         }

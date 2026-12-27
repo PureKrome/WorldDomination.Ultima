@@ -53,6 +53,7 @@ These apply to every enhancement below.
 | 15 | [Ultima II window and display settings](#15-ultima-ii-window-and-display-settings) | No (defaults are the faithful look) | Ultima I options (shared `FrameFit`) | Built (U2-H6) |
 | 16 | [Ultima II speed text](#16-ultima-ii-speed-text) | No | Game speed `[74]` (done) | Built (U2-H7) |
 | 17 | [Ultima II steady sound](#17-ultima-ii-steady-sound) | Sound timing only (on by default; untick for the original) | Speaker model (done) | Built (U2-H8) |
+| 18 | [Ultima II no-sound notice](#18-ultima-ii-no-sound-notice) | No (shown only on a failure) | Speaker sink (done) | Built (U2-H9); the switch is proposed, not built |
 
 ---
 
@@ -583,6 +584,10 @@ Built (owner, 2026-12-27; U2-H7, #300). Switch `showSpeed`, off by default, on t
 ## 17. Ultima II steady sound
 
 Built (owner, 2026-12-27; U2-H8, #301). Switch `steadySound`, **on by default** (the one extra that is: a deliberate deviation from the original), on the F1 settings screen and in the launcher's Ultima II Options window; unticking it restores the original timing. The original's speaker routines are busy loops whose length grows with the game-speed word through `[58c]` (entry 6 of the delay table, 0 up to level 27, the fastest, and about 7 times longer at level 10), so at a slow speed every tone is long. The port plays tones in the background through a short queue ([U2-G2](decisions/u2.md)), so at a slow speed repeated sounds (bumping into a wall) queue up and play late. With the switch on every tone, and the flash that follows a combat tone ([U2-G12](decisions/u2.md)), is timed as at the fastest speed, whatever the game speed, and so are the silent waits the walking sound adds between its tones (they are in the same timeline and delay the next sound in the queue). Game pace is not changed: the walk, the idle poll, the plane's round (which keeps the sound's original length, U2-F3) and the flight's star passes (whose tone is tied to the pass) still follow the speed. With the switch off every timeline is byte-identical to the faithful one at every speed level. See [ULTIMAII-sound.md](exe/ULTIMAII-sound.md#the-walking-sound).
+
+## 18. Ultima II no-sound notice
+
+Built (owner approved the two displays, 2026-12-27; U2-H9, #302). When the sound device cannot start or fails later, row 24 shows `NO SOUND DEVICE` for 3 seconds (a start-up failure waits until the first frame past the title screen) (columns 25 to 39, over the period or speed text) and the F1 screen shows a constant line, `AUDIO: OK` or `AUDIO: FAILED (SEE AUDIO.LOG)`, on row 5. There is no switch: both appear only on a failure (proposed; the owner decides whether to put them behind one). The device failure itself is written to `audio.log` and retried ([u2-host.md](u2-host.md#speaker-sink-accepted-u2-g2)).
 
 ---
 

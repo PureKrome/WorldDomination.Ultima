@@ -4,8 +4,8 @@ using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.Application;
 
-/// <summary>The MonoGame side of the speaker: one dynamic sound instance that keeps running. Without audio hardware, or when it fails later, the game stays silent.</summary>
-internal sealed class MonoGameSpeakerDevice : ISpeakerDevice, IDisposable
+/// <summary>The MonoGame side of the speaker: one dynamic sound instance that keeps running. Any failure of the backend leaves as a <see cref="SpeakerDeviceException"/>, which <see cref="RecoveringSpeakerDevice"/> logs.</summary>
+internal sealed class MonoGameSpeakerDevice : ISpeakerStream
 {
     private DynamicSoundEffectInstance? _instance;
 
@@ -16,38 +16,51 @@ internal sealed class MonoGameSpeakerDevice : ISpeakerDevice, IDisposable
             _instance = new DynamicSoundEffectInstance(SpeakerSampleRenderer.SampleRate, AudioChannels.Mono);
             _instance.Play();
         }
-        catch (Exception ex) when (IsAudioFailure(ex))
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Dispose();
+            throw new SpeakerDeviceException("The audio instance could not start.", ex);
         }
     }
 
-    public int PendingChunks => _instance?.PendingBufferCount ?? 0;
-
-    public bool TrySubmit(ReadOnlySpan<short> samples)
+    public int PendingChunks
     {
-        if (_instance is null)
+        get
         {
-            return false;
+            try
+            {
+                return _instance?.PendingBufferCount ?? 0;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                throw new SpeakerDeviceException("The audio instance failed.", ex);
+            }
         }
+    }
 
+    public void Submit(ReadOnlySpan<short> samples)
+    {
         try
         {
-            _instance.SubmitBuffer(MemoryMarshal.AsBytes(samples).ToArray());
-            return true;
+            _instance?.SubmitBuffer(MemoryMarshal.AsBytes(samples).ToArray());
         }
-        catch (Exception ex) when (IsAudioFailure(ex))
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            Dispose();
-            return false;
+            throw new SpeakerDeviceException("The audio instance failed.", ex);
         }
     }
 
     public void Dispose()
     {
-        _instance?.Dispose();
+        try
+        {
+            _instance?.Dispose();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NoAudioHardwareException)
+        {
+            // Already failed; the failure that matters has been or will be reported.
+        }
+
         _instance = null;
     }
-
-    private static bool IsAudioFailure(Exception ex) => ex is NoAudioHardwareException or InvalidOperationException or DllNotFoundException;
 }

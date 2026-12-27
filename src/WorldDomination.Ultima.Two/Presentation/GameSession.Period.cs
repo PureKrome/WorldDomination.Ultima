@@ -16,6 +16,13 @@ public sealed partial class GameSession
     private int _soundPressesSeen;
     private bool _rowMessageIsSound;
 
+    // #302: NO SOUND DEVICE shows on row 24 for this long after the speaker device is seen failing (at start, or later). Not behind a setting: it appears only on a failure.
+    private const double NoSoundTextMicroseconds = 3_000_000;
+    private double _noSoundLeft;
+    private bool _speakerWasWorking = true;
+    private bool _noticeShown;
+    private bool _noSoundPending;
+
     // The sidecar is kept by the player file when the host gave one (SidecarPlayerFile); without it the periods last for the run only.
     private void LoadPeriods(OverworldState world)
     {
@@ -64,6 +71,27 @@ public sealed partial class GameSession
         _speedTextLeft = _stage == Stage.Boot ? 0 : SpeedTextMicroseconds;
     }
 
+    // Called every frame: the first frame that finds the device failed (a working one that fails, or one that never started) is held until the first frame past the title screen, which has no row 24, and then starts the notice.
+    private void NoteSpeakerState()
+    {
+        bool working = Speaker?.IsWorking ?? true;
+        if (!working && _speakerWasWorking)
+        {
+            _noSoundPending = true;
+        }
+        else if (working)
+        {
+            _noSoundPending = false;
+        }
+
+        _speakerWasWorking = working;
+        if (_noSoundPending && _stage != Stage.Boot)
+        {
+            _noSoundPending = false;
+            _noSoundLeft = NoSoundTextMicroseconds;
+        }
+    }
+
     // Row 24 under GOLD: on the world screen the symbol and name, a ? before the sign has been read, and nothing when the extra is off or on a planet; in the rocket flight (Stage.Space)
     // the speed (U2-H7, #300) when that extra is on; nothing on any other screen.
     private void ShowPeriod()
@@ -81,6 +109,19 @@ public sealed partial class GameSession
         else if (_enhancements.ShowSpeed && (_stage == Stage.Space || _speedTextLeft > 0))
         {
             text = $"  SPEED {_speed.Level}";
+        }
+
+        if (_noSoundLeft > 0)
+        {
+            _window.ShowNoticeRow("NO SOUND DEVICE");
+            _noticeShown = true;
+            return;
+        }
+
+        if (_noticeShown)
+        {
+            _window.ShowNoticeRow(null);
+            _noticeShown = false;
         }
 
         _window.ShowPeriodRow(text);

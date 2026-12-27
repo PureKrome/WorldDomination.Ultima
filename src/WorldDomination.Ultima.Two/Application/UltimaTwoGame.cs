@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using WorldDomination.Ultima.Shared.Presentation;
+using WorldDomination.Ultima.Two.Domain.Launcher;
 using WorldDomination.Ultima.Two.Presentation;
 using WorldDomination.Ultima.Two.Presentation.Sound;
 
@@ -18,7 +19,7 @@ internal sealed class UltimaTwoGame : Game
     private readonly int[] _upload = new int[ScreenComposer.Width * ScreenComposer.Height];
     private SpriteBatch? _batch;
     private Texture2D? _frame;
-    private MonoGameSpeakerDevice? _speakerDevice;
+    private RecoveringSpeakerDevice? _speakerDevice;
     private SpeakerSoundPlayer? _speaker;
     private int _appliedScale;
     private bool _appliedFullscreen;
@@ -51,7 +52,7 @@ internal sealed class UltimaTwoGame : Game
         base.LoadContent();
         _batch = new SpriteBatch(GraphicsDevice);
         _frame = new Texture2D(GraphicsDevice, ScreenComposer.Width, ScreenComposer.Height, false, SurfaceFormat.Color);
-        _speakerDevice = new MonoGameSpeakerDevice();
+        _speakerDevice = new RecoveringSpeakerDevice(() => new MonoGameSpeakerDevice(), new FileAudioLog(SettingsLocation.ResolveAudioLog(SettingsEnvironment.Current())), TimeProvider.System);
         _speaker = new SpeakerSoundPlayer(_speakerDevice);
         _session.Speaker = _speaker;
     }

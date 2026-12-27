@@ -29,8 +29,16 @@ public sealed class SpeakerSoundPlayer(ISpeakerDevice device) : ISpeakerOutput
             samples.AddRange(SpeakerSampleRenderer.Render(timeline));
         }
 
+        if (samples.Count > 0)
+        {
+            device.SoundQueued();
+        }
+
         _queue.Add([.. samples]);
     }
+
+    /// <inheritdoc />
+    public bool IsWorking => device.IsWorking;
 
     /// <summary>Tops the device up. Without a working device one chunk is read and lost per call, so old sounds do not pile up.</summary>
     public void Feed()
