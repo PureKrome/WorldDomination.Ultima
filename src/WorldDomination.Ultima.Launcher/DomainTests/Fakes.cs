@@ -6,7 +6,7 @@ internal sealed class TempDirectory : IDisposable
 {
     public TempDirectory()
     {
-        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wdu-launcher-" + Guid.NewGuid().ToString("N"));
+        Path = System.IO.Path.Combine(ScratchFolder.Resolve(new DirectoryInfo(System.IO.Path.GetTempPath())), "wdu-launcher-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path);
     }
 

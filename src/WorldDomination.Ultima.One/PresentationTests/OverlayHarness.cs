@@ -27,7 +27,7 @@ internal sealed class OverlayHarness : IInputHost, IGameHost, IDisposable
         }
         """;
 
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-overlay-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-overlay-");
 
     internal OverlayHarness(
         string? descriptorJson = DescriptorJson,

@@ -11,7 +11,7 @@ public sealed class GameRunnerGenTests : IDisposable
 {
     private const VideoAdapter Adapter = VideoAdapter.Ega;
     private const double TickSeconds = 65_536.0 / 1_193_182;
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-presentation-gen-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-presentation-gen-");
     private readonly FakeTime _time = new();
     private readonly Host _host;
     private readonly FrameScene _scene = new(new LauncherSession(Adapter));

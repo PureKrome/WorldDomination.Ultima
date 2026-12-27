@@ -13,7 +13,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// </summary>
 public sealed class CharacterEditParityTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-char-parity-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-char-parity-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

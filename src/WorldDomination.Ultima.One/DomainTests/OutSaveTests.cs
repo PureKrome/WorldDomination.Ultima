@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class OutSaveTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-out-save-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-out-save-");
 
     [Fact]
     public void Save_EarnedGem_WritesAndReloadsFourGemWordsInSelectedSlot()

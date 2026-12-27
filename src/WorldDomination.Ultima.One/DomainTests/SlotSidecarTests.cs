@@ -12,7 +12,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 public sealed class SlotSidecarTests : IDisposable
 {
     private const string Name = "QA Walker";
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-sidecar-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-sidecar-");
 
     [Fact]
     public void ReadSidecar_NoFile_LoadsEmpty()

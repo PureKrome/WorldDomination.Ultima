@@ -15,7 +15,7 @@ namespace WorldDomination.Ultima.One.PresentationTests;
 /// </summary>
 public sealed class FrameComposerTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-presentation-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-presentation-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

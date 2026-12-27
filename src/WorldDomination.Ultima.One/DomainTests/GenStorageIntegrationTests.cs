@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class GenStorageIntegrationTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-gen-flow-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-gen-flow-");
 
     [Fact]
     public void PressKey_GenerateWithMalformedFirstSlot_CreatesNextAndContinuesReadOnly()

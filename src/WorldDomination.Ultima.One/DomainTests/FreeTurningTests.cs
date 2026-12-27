@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>The free turning option (U1-12, opt-in): after a turn in a dungeon the monsters wait; every other command, and the default, keep the DOS rule.</summary>
 public sealed class FreeTurningTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-free-turning-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-free-turning-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

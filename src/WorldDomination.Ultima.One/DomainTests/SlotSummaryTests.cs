@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>The read-only save slot decoding (#163): synthetic records only, in temp folders.</summary>
 public sealed class SlotSummaryTests : IDisposable
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("u1-summary-");
+    private readonly DirectoryInfo _root = ScratchFolder.Create("u1-summary-");
 
     private string Active => Path.Combine(_root.FullName, "Saves");
 

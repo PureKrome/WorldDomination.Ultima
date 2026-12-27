@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.PresentationTests;
 public sealed class GameRunnerTests : IDisposable
 {
     private const VideoAdapter Adapter = VideoAdapter.Ega;
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-presentation-runner-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-presentation-runner-");
     private readonly FakeTime _time = new();
     private readonly Host _host;
     private readonly LauncherSession _session = new(Adapter);

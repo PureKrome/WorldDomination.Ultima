@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 
 public sealed class PlayerSlotStorageTests : IDisposable
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("u1-slots-");
+    private readonly DirectoryInfo _root = ScratchFolder.Create("u1-slots-");
     private string Root => ResolveTestPath(_root);
     private string Active => Path.Combine(Root, "Saves");
     private string Install => Path.Combine(Root, "Install");

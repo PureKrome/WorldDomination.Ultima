@@ -12,6 +12,7 @@
     <!-- The shipped options descriptor, so a test can check it without the Windows host. -->
     <None Include="..\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
+    <Using Include="WorldDomination.Ultima.TestSupport" />
     <Using Include="Shouldly" />
   </ItemGroup>
 </Project>

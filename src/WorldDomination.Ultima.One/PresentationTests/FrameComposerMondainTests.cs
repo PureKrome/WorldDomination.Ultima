@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.PresentationTests;
 public sealed class FrameComposerMondainTests : IDisposable
 {
     private const VideoAdapter Adapter = VideoAdapter.Ega;
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-presentation-mondain-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-presentation-mondain-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

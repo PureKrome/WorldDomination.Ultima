@@ -18,7 +18,7 @@ public sealed class CharacterSlotEditorTests : IDisposable
         }
         """;
 
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-char-edit-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-char-edit-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

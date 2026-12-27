@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.One.PresentationTests;
 public sealed class InputRouterTests : IDisposable
 {
     private const HostModifiers Shift = HostModifiers.Shift, Ctrl = HostModifiers.Control, Alt = HostModifiers.Alt;
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-presentation-input-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-presentation-input-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

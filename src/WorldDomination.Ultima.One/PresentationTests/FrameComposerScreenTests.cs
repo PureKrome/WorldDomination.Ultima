@@ -9,7 +9,7 @@ namespace WorldDomination.Ultima.One.PresentationTests;
 /// <summary>More composer screens: OUT interaction cells and dungeon labels, SPACE scan, Ztats and front view.</summary>
 public sealed class FrameComposerScreenTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-presentation-screens-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-presentation-screens-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 

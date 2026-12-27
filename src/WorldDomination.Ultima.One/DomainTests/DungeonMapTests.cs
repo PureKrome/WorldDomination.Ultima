@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>The dungeon map recorder (#164, enhancements 6): what a drawn view marks, what it never stores, and how the map persists.</summary>
 public sealed class DungeonMapTests : IDisposable
 {
-    private readonly DirectoryInfo _scratch = Directory.CreateTempSubdirectory("u1-dungeon-map-");
+    private readonly DirectoryInfo _scratch = ScratchFolder.Create("u1-dungeon-map-");
 
     public void Dispose() => _scratch.Delete(recursive: true);
 
