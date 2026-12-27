@@ -9,8 +9,11 @@ public enum CharacterFieldGroup
     /// <summary>The six attributes.</summary>
     Attributes,
 
-    /// <summary>Gold and food.</summary>
+    /// <summary>Hit points, gold and food.</summary>
     Supplies,
+
+    /// <summary>The counts of the four gems carried.</summary>
+    Gems,
 
     /// <summary>The counts of armour, weapons and spells owned.</summary>
     Owned,

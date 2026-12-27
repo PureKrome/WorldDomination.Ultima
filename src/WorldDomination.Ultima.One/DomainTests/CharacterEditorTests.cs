@@ -134,7 +134,7 @@ public sealed class CharacterEditorTests
     [Theory]
     [InlineData("name")]
     [InlineData("seed")]
-    [InlineData("hitPoints")]
+    [InlineData("experience")]
     [InlineData("weapon.0")]
     [InlineData("armour.6")]
     public void Apply_AFieldThatIsNotOffered_IsRejectedAndNothingChanges(string id)
@@ -148,6 +148,54 @@ public sealed class CharacterEditorTests
 
         // Assert.
         result.ShouldBeOfType<CharacterEditResult.Rejected>().Errors[0].ShouldContain(id);
+        record.ShouldBe(original);
+    }
+
+    [Fact]
+    public void Apply_HitPointsAndGems_WriteTheirWordsAndKeepEveryOtherByte()
+    {
+        // Arrange.
+        byte[] record = Opaque();
+        byte[] original = record.ToArray();
+        var edit = CharacterEdit.Empty.With("hitPoints", 1234).With("gem.0", 1).With("gem.1", 0).With("gem.2", 99).With("gem.3", 3);
+
+        // Act.
+        var result = CharacterEditor.Apply(record, edit);
+
+        // Assert.
+        result.ShouldBeOfType<CharacterEditResult.Applied>();
+        BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(0x16)).ShouldBe((short)1234);
+        BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(0x4c)).ShouldBe((short)1);
+        BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(0x4e)).ShouldBe((short)0);
+        BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(0x50)).ShouldBe((short)99);
+        BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(0x52)).ShouldBe((short)3);
+        for (int i = 0; i < record.Length; i++)
+        {
+            if (i is (>= 0x16 and < 0x18) or (>= 0x4c and < 0x54))
+            {
+                continue;
+            }
+
+            record[i].ShouldBe(original[i], $"byte 0x{i:x2}");
+        }
+    }
+
+    [Theory]
+    [InlineData("hitPoints", 0)]
+    [InlineData("hitPoints", 10_000)]
+    [InlineData("gem.0", -1)]
+    [InlineData("gem.3", 100)]
+    public void Apply_HitPointsOrGemsOutOfRange_AreRejectedAndNothingChanges(string id, int value)
+    {
+        // Arrange.
+        byte[] record = Opaque();
+        byte[] original = record.ToArray();
+
+        // Act.
+        var result = CharacterEditor.Apply(record, CharacterEdit.Empty.With(id, value));
+
+        // Assert.
+        result.ShouldBeOfType<CharacterEditResult.Rejected>();
         record.ShouldBe(original);
     }
 

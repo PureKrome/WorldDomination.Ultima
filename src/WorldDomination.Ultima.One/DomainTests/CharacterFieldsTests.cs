@@ -12,7 +12,8 @@ public sealed class CharacterFieldsTests
         ("race", 0x10, 0, 3), ("class", 0x12, 0, 3), ("sex", 0x14, 0, 1),
         ("strength", 0x18, 5, 99), ("agility", 0x1a, 10, 99), ("stamina", 0x1c, 10, 99),
         ("charisma", 0x1e, 10, 99), ("wisdom", 0x20, 5, 99), ("intelligence", 0x22, 10, 99),
-        ("coins", 0x24, 0, 9999), ("food", 0x28, 1, 9999),
+        ("hitpoints", 0x16, 1, 9999), ("coins", 0x24, 0, 9999), ("food", 0x28, 1, 9999),
+        ("gem.0", 0x4c, 0, 99), ("gem.1", 0x4e, 0, 99), ("gem.2", 0x50, 0, 99), ("gem.3", 0x52, 0, 99),
         ("armour.1", 0x56, 0, 255), ("armour.5", 0x5e, 0, 255),
         ("weapon.1", 0x62, 0, 255), ("weapon.15", 0x7e, 0, 255),
         ("spell.1", 0x82, 0, 255), ("spell.10", 0x94, 0, 255),
@@ -23,7 +24,7 @@ public sealed class CharacterFieldsTests
     public void All_OffersExactlyTheTracedFieldsAndBounds()
     {
         // Arrange.
-        int expectedCount = 3 + 6 + 2 + 5 + 15 + 10 + 3;
+        int expectedCount = 3 + 6 + 3 + 4 + 5 + 15 + 10 + 3;
 
         // Act.
         var all = CharacterFields.All;
@@ -55,6 +56,8 @@ public sealed class CharacterFieldsTests
         CharacterFields.Find("coins")!.Source.ShouldContain("1000:0774");
         CharacterFields.Find("food")!.Source.ShouldContain("max 9999");
         CharacterFields.Find("weapon.2")!.Source.ShouldContain("max 255");
+        CharacterFields.Find("hitpoints")!.Source.ShouldContain("1000:bc8f");
+        CharacterFields.Find("gem.3")!.Source.ShouldContain("1000:7738");
     }
 
     [Fact]
@@ -104,6 +107,9 @@ public sealed class CharacterFieldsTests
         // Assert.
         ids.Distinct(StringComparer.OrdinalIgnoreCase).Count().ShouldBe(ids.Count);
         weapon.ShouldBe("Axe owned");
+        CharacterFields.Find("hitpoints")!.Label.ShouldBe("Hit points");
+        CharacterFields.Find("gem.0")!.Label.ShouldBe("Red Gem");
+        CharacterFields.Find("gem.3")!.Label.ShouldBe("White Gem");
         race.ShouldBe("Bobbit");
         sex.ShouldBe("Female");
         number.ShouldBe("250");

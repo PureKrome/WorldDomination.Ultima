@@ -440,9 +440,11 @@ Implements #143 after the option a pick above. Every bound was traced in the loc
 | Spells owned 1 to 10 (`0x82..0x94`) | 0 to 255 | max: OUT `6daa`; min: `1a6d..1a98` |
 | Readied weapon `0x2a` / spell `0x2c` / armour `0x2e` | 0 to 15 / 0 to 10 / 0 to 5, and owned | OUT `ba63` (`cmd_ready`): an index inside the list (`bb4a..bb51`) whose count is not 0 (`bb6a`); callers `bb99`, `bbf3`, `bbc6` |
 
-**Not offered.** Hit points and experience: the owner's Q1 answer names stats (read as the six attributes), race, class, sex, gold, food and inventory, so
-these were not asked for (their clamps exist: HP, food, experience and coins are drawn through 0 to 9999 at OUT `bc8f`, `bcfa`, `bd65`, `bdb0`; adding
-them is a one-line catalog change if wanted). Vehicles owned and the readied vehicle, gems, quests, position, the sound flag, the object table and the
+**Added 2026-12-27 (owner request).** Hit points (`0x16`, 1 to 9999: OUT `bc8f` clamps and stores 9999, below 1 is death) and the four gem counts (`0x4c..0x52`, 0 to 99). The game has no cap on gems (a bare `INC` at `7738`), so 99 is the owner's choice (2026-12-27).
+
+**Not offered.** Experience: the owner's Q1 answer names stats (read as the six attributes), race, class, sex, gold, food and inventory, so
+experience was not asked for (its clamp exists: HP, food, experience and coins are drawn through 0 to 9999 at OUT `bc8f`, `bcfa`, `bd65`, `bdb0`; adding
+it is a one-line catalog change if wanted). Vehicles owned and the readied vehicle (the owner judged them too hard: they tie to the map), quests (the quest log is enough), position, the sound flag, the object table and the
 turn counter: not in Q1, and the vehicle and object table tie to the map. Element 0 of the armour, weapon and spell lists (skin, hands, Prayer): `-1` in
 a real save, always available, no bound. The name and the seed word: fixed (Q3, U1-15 identity). Every other byte is kept as it was.
 

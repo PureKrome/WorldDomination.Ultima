@@ -192,12 +192,14 @@ The in-game overlay and the launcher may change only these words of the record (
 |---|---|---|---|
 | `0x10` / `0x12` / `0x14` | Race, class, sex | 0 to 3, 0 to 3, 0 or 1 | GEN `08bc..08c4`, `0b53..0b5b`, `0a21..0a3d` |
 | `0x18`..`0x22` | Six attributes | 5 to 99 (Strength, Wisdom), 10 to 99 (the others) | max OUT `1b75`, `51e9`, `76a3`; min GEN `0e32`, `0933`, OUT `6324..6330` |
+| `0x16` | Hit points | 1 to 9999 | max OUT `bc8f` (clamps and stores 9999); min 1: below 1 is death |
 | `0x24` | Coins | 0 to 9999 | OUT `0774`, `bdc3`, `1c10`; SPACE `640c`; MONDAIN `4573` |
 | `0x28` | Food | 1 to 9999 | OUT `bd2b`, `8e96`; SPACE `6374`; MONDAIN `44d3` |
 | `0x56`..`0x5e`, `0x62`..`0x7e`, `0x82`..`0x94` | Armour, weapons, spells owned (index 1 up) | 0 to 255 | OUT `5da0`, `6b73`, `1b9e`, `5ca9`, `67b8`, `6daa` |
+| `0x4c`..`0x52` | Gem counts: red, green, blue, white | 0 to 99 (owner choice, 2026-12-27: the game adds with a bare `INC` at `7738` and has no cap) | OUT `7738`, `bee7`, `bf22` |
 | `0x2a` / `0x2c` / `0x2e` | Readied weapon, spell, armour | an owned index, 0 to 15 / 10 / 5 | OUT `ba63` (`bb4a..bb51`, `bb6a`) |
 
-Never edited: the name (`0x00`), the seed word (`0x32`), the first item of each list (always `-1`), hit points, experience, vehicles, gems, quests, position and the object table. Bytes outside the edited words are kept exactly.
+Never edited: the name (`0x00`), the seed word (`0x32`), the first item of each list (always `-1`), experience, vehicles, quests, position and the object table. Bytes outside the edited words are kept exactly.
 
 #### The seed word is written only at creation (trace)
 
