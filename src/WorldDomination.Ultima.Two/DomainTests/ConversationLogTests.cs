@@ -28,24 +28,24 @@ public sealed class ConversationLogTests
     }
 
     [Fact]
-    public void Lines_AnEntry_IsPersonAndWhatWasSaidOnOneLine_WithoutTheLeadLine_AndNoBlankLineAfter()
+    public void Lines_AnEntry_IsTheLeadLineAsTheSpeakerAndWhatWasSaidOnOneLine_WithABlankLineBetweenEntries()
     {
         // Arrange.
-        Conversation[] heard = [new("GUARD", "A GUARD SAYS:\nPAY YOUR TAXES!"), new("WIZARD", "A WIZARD SAYS:\nHEX-E-POO-HEX-ON-YOU!"), new("PERSON 3", "THE KING IS HERE.")];
+        Conversation[] heard = [new("GUARD", "A GUARD SAYS:\nPAY YOUR TAXES!"), new("PERSON 2", "A clerk states:\nWelcome to the Hotel California!"), new("PERSON 3", "THE KING IS HERE.")];
 
         // Act.
         var lines = ConversationLog.Lines(heard);
 
         // Assert.
-        lines.ShouldBe(["GUARD: PAY YOUR TAXES!", "WIZARD: HEX-E-POO-HEX-ON-YOU!", "PERSON 3: THE KING IS HERE."]);
+        lines.ShouldBe(["A GUARD SAYS: PAY YOUR TAXES!", string.Empty, "A CLERK STATES: WELCOME TO THE HOTEL", "  CALIFORNIA!", string.Empty, "PERSON 3: THE KING IS HERE."]);
     }
 
     [Fact]
-    public void Lines_ALeadLineIsOnlyDroppedWhenSomethingFollowsIt_AndMoreLinesRunTogether()
+    public void Lines_ALeadLineIsOnlyTheSpeakerWhenSomethingFollowsIt_AndMoreLinesRunTogether()
     {
         var lines = ConversationLog.Lines([new("A", "ONLY A LEAD:"), new("B", "WELCOME\nFIRST: ONE\n\nTHEN TWO")]);
 
-        lines.ShouldBe(["A: ONLY A LEAD:", "B: WELCOME FIRST: ONE THEN TWO"]);
+        lines.ShouldBe(["A: ONLY A LEAD:", string.Empty, "B: WELCOME FIRST: ONE THEN TWO"]);
     }
 
     [Fact]
