@@ -17,6 +17,8 @@ internal sealed class UltimaTwoRow(UltimaTwoGame game)
     private int _refreshId;
     private bool _canStart;
     private GameCheckReport? _report;
+    private readonly LauncherFlow _flow = new(_ => game.SkipOptionsMenu);
+    private bool _busy;
 
     public Border Create(string title)
     {
@@ -30,30 +32,69 @@ internal sealed class UltimaTwoRow(UltimaTwoGame game)
                 await RefreshAsync();
             }
         };
-        _options.Click += async (_, _) =>
-        {
-            if (TopLevel.GetTopLevel(_options) is Window owner)
-            {
-                await new UltimaTwoOptionsWindow(game, title, () => _report).ShowDialog(owner);
-            }
-        };
-        _start.Click += async (_, _) =>
-        {
-            if (!_canStart)
-            {
-                return;
-            }
+        _options.Click += async (_, _) => await RunFlowAsync(title, openOptions: true);
 
-            _start.IsEnabled = false;
-            string? error = await Task.Run(game.Start);
-            if (error is not null)
-            {
-                _status.Text = error;
-            }
-
-            _start.IsEnabled = _canStart;
-        };
+        // Skip set: straight to starting. Otherwise the options menu opens first, as for Ultima I.
+        _start.Click += async (_, _) => await RunFlowAsync(title, openOptions: false);
         return MainWindow.Row(title, _status, _info, _settings, _options, _start);
+    }
+
+    // Runs the flow from the game list to its end; the buttons stay off meanwhile so no click reaches the flow out of order.
+    private async Task RunFlowAsync(string title, bool openOptions)
+    {
+        if (_busy || _flow.Step != FlowStep.GameList || TopLevel.GetTopLevel(_start) is not Window owner)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            if (openOptions)
+            {
+                _flow.OpenOptions(GameCatalog.UltimaTwoId);
+            }
+            else
+            {
+                _flow.Choose(GameCatalog.UltimaTwoId);
+            }
+
+            if (_flow.Step == FlowStep.OptionsMenu && await new UltimaTwoOptionsWindow(game, title, _canStart, () => _report).ShowDialog<bool>(owner))
+            {
+                _flow.StartFromMenu();
+            }
+
+            if (_flow.Step == FlowStep.Starting)
+            {
+                string? error = _canStart ? await Task.Run(game.Start) : "The game is not ready to start.";
+                if (error is not null)
+                {
+                    _status.Text = error;
+                }
+            }
+        }
+        finally
+        {
+            switch (_flow.Step)
+            {
+                case FlowStep.OptionsMenu:
+                    _flow.CloseMenu();
+                    break;
+                case FlowStep.Starting:
+                    _flow.Finish();
+                    break;
+            }
+
+            SetBusy(false);
+        }
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        _options.IsEnabled = !busy;
+        _settings.IsEnabled = !busy;
+        _start.IsEnabled = !busy && _canStart;
     }
 
     public async Task RefreshAsync()

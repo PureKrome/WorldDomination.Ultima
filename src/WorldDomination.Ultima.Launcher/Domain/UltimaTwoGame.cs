@@ -110,6 +110,18 @@ public sealed class UltimaTwoGame(
             : launcherSettingsFile.Save(launcher.WithExecutablePath(GameCatalog.UltimaTwoId, port));
     }
 
+    /// <summary>True when "Skip this menu" is on for this game (the launcher's own settings).</summary>
+    public bool SkipOptionsMenu => launcherSettingsFile.Read().SkipOptionsMenuOf(GameCatalog.UltimaTwoId);
+
+    /// <summary>Saves "Skip this menu" to the launcher's settings; other keys are kept, and an unreadable file is never overwritten.</summary>
+    public SaveResult SaveSkipOptionsMenu(bool skip)
+    {
+        var (launcher, unreadable) = launcherSettingsFile.ReadChecked();
+        return unreadable
+            ? new SaveResult.Failed("Launcher settings file can't be read. Fix or delete it, then try again.")
+            : launcherSettingsFile.Save(launcher.WithSkipOptionsMenu(GameCatalog.UltimaTwoId, skip));
+    }
+
     /// <summary>The options menu for the port's fix switches and extras, read from and written to the port's <c>settings.json</c> (#285).</summary>
     public OptionsMenu LoadOptionsMenu() => OptionsMenu.ForDescriptor(UltimaTwoOptions.Descriptor, settingsFile);
 

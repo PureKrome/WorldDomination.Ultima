@@ -306,6 +306,7 @@ the game. An **Options** button on the game's row always opens the menu, skipped
   "Skip this menu" and Start still work.
 - Below the options, a **Skip this menu** check box is saved at once to the launcher's own `settings.json` as `games.ultima1.skipOptionsMenu` (`true`; off removes the key; unknown keys kept).
   A note says to use Options on the game list to see the menu again. Start in the menu is off when the game is not ready.
+- Ultima II works the same way: its Options window has the **Skip this menu** check box (saved as `games.ultima2.skipOptionsMenu`) and Start and Close buttons, and Start on the game list opens that window first unless it is skipped.
 - The cog's Settings dialog stays (game folder and port program); its game-folder save now also goes through `SettingsWriter`.
 - Published as a trimmed, compressed, self-contained single file with `scripts/publish_launcher.ps1 -Runtime <rid>` (win-x64, linux-x64, osx-arm64, osx-x64). It expects the game exe
   (`WorldDomination.Ultima.One.Application.exe` on Windows) in the same folder.
