@@ -6,19 +6,28 @@ namespace WorldDomination.Ultima.Two.DomainTests;
 public sealed class ConversationLogTests
 {
     [Fact]
-    public void Ordered_IsByPersonThenText_RolesBeforeNumberedPeopleInNumberOrder()
+    public void Lines_AreOrderedByTheNameShown_ThenByText_NumbersByValue()
     {
-        // Arrange.
+        // Arrange: the person labels would sort differently from the names shown.
         Conversation[] heard =
         [
-            new("PERSON 10", "A"), new("THIEF", "B"), new("PERSON 2", "Z"), new("GUARD", "B"), new("PERSON 2", "A"), new("GUARD", "A"), new("PERSON X", "Q"),
+            new("PERSON 10", "A"), new("THIEF", "B"), new("PERSON 2", "an old man mumbles:\nI'm old."), new("GUARD", "A GUARD SAYS:\nB"), new("PERSON 2", "A"), new("PERSON 1", "A clerk states:\nHi"), new("GUARD", "A GUARD SAYS:\nA"),
         ];
 
         // Act.
-        var ordered = ConversationLog.Ordered(heard);
+        var lines = ConversationLog.Lines(heard);
 
         // Assert.
-        ordered.ShouldBe([new("GUARD", "A"), new("GUARD", "B"), new("PERSON X", "Q"), new("THIEF", "B"), new("PERSON 2", "A"), new("PERSON 2", "Z"), new("PERSON 10", "A")]);
+        lines.ShouldBe(
+        [
+            "A CLERK STATES: HI", string.Empty,
+            "A GUARD SAYS: A", string.Empty,
+            "A GUARD SAYS: B", string.Empty,
+            "AN OLD MAN MUMBLES: I'M OLD.", string.Empty,
+            "PERSON 2: A", string.Empty,
+            "PERSON 10: A", string.Empty,
+            "THIEF: B",
+        ]);
     }
 
     [Fact]
@@ -37,7 +46,7 @@ public sealed class ConversationLogTests
         var lines = ConversationLog.Lines(heard);
 
         // Assert.
-        lines.ShouldBe(["A GUARD SAYS: PAY YOUR TAXES!", string.Empty, "A CLERK STATES: WELCOME TO THE HOTEL", "  CALIFORNIA!", string.Empty, "PERSON 3: THE KING IS HERE."]);
+        lines.ShouldBe(["A CLERK STATES: WELCOME TO THE HOTEL", "  CALIFORNIA!", string.Empty, "A GUARD SAYS: PAY YOUR TAXES!", string.Empty, "PERSON 3: THE KING IS HERE."]);
     }
 
     [Fact]
