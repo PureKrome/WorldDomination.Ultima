@@ -28,7 +28,7 @@ internal sealed class MainWindow : Window
         _game = game;
         _two = new UltimaTwoRow(two);
         _flow = new LauncherFlow(id => id == GameCatalog.UltimaOneId && game.SkipOptionsMenu);
-        Title = "WorldDomination Ultima";
+        Title = "World-Domination: Ultima 1-4 Series";
         Icon = LauncherIcon.Window;
         Width = 760;
         SizeToContent = SizeToContent.Height;

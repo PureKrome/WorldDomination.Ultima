@@ -67,7 +67,11 @@ jobs:
       - name: Publish launcher win-x64
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/publish_launcher_win_x64.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-win-x64') -Version $env:RELEASE_VERSION
+        run: ./scripts/publish_launcher.ps1 -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-win-x64') -Version $env:RELEASE_VERSION
+      - name: Publish launcher linux-x64
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./scripts/publish_launcher.ps1 -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-linux-x64') -Version $env:RELEASE_VERSION
       - name: Publish game linux-x64
         if: runner.os == 'Linux'
         shell: pwsh
@@ -76,6 +80,10 @@ jobs:
         if: runner.os == 'Linux'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Game Two -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-linux-x64') -Version $env:RELEASE_VERSION
+      - name: Publish launcher osx-arm64 (ad-hoc signed)
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./scripts/publish_launcher.ps1 -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-osx-arm64') -Version $env:RELEASE_VERSION
       - name: Publish game osx-arm64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
@@ -84,6 +92,10 @@ jobs:
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Game Two -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-osx-arm64') -Version $env:RELEASE_VERSION
+      - name: Publish launcher osx-x64 (ad-hoc signed)
+        if: runner.os == 'macOS'
+        shell: pwsh
+        run: ./scripts/publish_launcher.ps1 -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-osx-x64') -Version $env:RELEASE_VERSION
       - name: Publish game osx-x64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
@@ -92,8 +104,8 @@ jobs:
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Game Two -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-osx-x64') -Version $env:RELEASE_VERSION
-      # Each folder holds the single file, LICENSE, NOTICE and (Ultima I) ultima1.options.json; the scripts
-      # fail on anything else. Artifacts are zips, so Unix users restore the execute bit with chmod +x.
+      # Each folder holds the one self-contained file (LICENSE and NOTICE are embedded; the options descriptor too, in Ultima I and the launcher only); the
+      # scripts fail on anything else. Artifacts are zips, so Unix users restore the execute bit with chmod +x.
       - name: Upload game win-x64
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -118,6 +130,14 @@ jobs:
           path: ${{ runner.temp }}/launcher-win-x64/*
           if-no-files-found: error
           retention-days: 3
+      - name: Upload launcher linux-x64
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-launcher-linux-x64
+          path: ${{ runner.temp }}/launcher-linux-x64/*
+          if-no-files-found: error
+          retention-days: 3
       - name: Upload game linux-x64
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
@@ -134,6 +154,14 @@ jobs:
           path: ${{ runner.temp }}/ultima-two-linux-x64/*
           if-no-files-found: error
           retention-days: 3
+      - name: Upload launcher osx-arm64
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-launcher-osx-arm64
+          path: ${{ runner.temp }}/launcher-osx-arm64/*
+          if-no-files-found: error
+          retention-days: 3
       - name: Upload game osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -148,6 +176,14 @@ jobs:
         with:
           name: ultima-two-osx-arm64
           path: ${{ runner.temp }}/ultima-two-osx-arm64/*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload launcher osx-x64
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ultima-launcher-osx-x64
+          path: ${{ runner.temp }}/launcher-osx-x64/*
           if-no-files-found: error
           retention-days: 3
       - name: Upload game osx-x64
@@ -180,7 +216,7 @@ jobs:
         with:
           pattern: ultima-*
           path: dist
-      # Artifact zips drop the execute bit, so restore it on the Linux and macOS games before zipping again;
+      # Artifact zips drop the execute bit, so restore it on the Linux and macOS programs before zipping again;
       # zip keeps it, so unzip on Linux and macOS gives a runnable file.
       - name: Zip each build
         shell: bash
@@ -189,7 +225,7 @@ jobs:
           cd dist
           for dir in */; do
             name="${dir%/}"
-            for exe in WorldDomination.Ultima.One.Application WorldDomination.Ultima.Two.Application; do
+            for exe in WorldDomination.Ultima.One.Application WorldDomination.Ultima.Two.Application WorldDomination.Ultima.Launcher.Application; do
               if [ -f "$name/$exe" ]; then
                 chmod +x "$name/$exe"
               fi

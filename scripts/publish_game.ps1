@@ -13,11 +13,8 @@ $PSNativeCommandUseErrorActionPreference = $true
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $baseName = "WorldDomination.Ultima.$Game.Application"
 $exeName = if ($Runtime -eq 'win-x64') { "$baseName.exe" } else { $baseName }
-# GPL-3.0: LICENSE and NOTICE ship beside the exe; Ultima I also ships its options descriptor (see the project files).
-$published = @($exeName, 'LICENSE', 'NOTICE')
-if ($Game -eq 'One') {
-    $published += 'ultima1.options.json'
-}
+# One self-contained file: LICENSE and NOTICE are embedded in the exe (see the project files).
+$published = @($exeName)
 if (Test-Path -LiteralPath $output) {
     # A previous publish of this script (an empty folder, or one holding only files it publishes) is replaced. Anything else is refused, never deleted.
     $item = Get-Item -LiteralPath $output -Force
@@ -92,4 +89,4 @@ if ($Runtime -like 'osx-*') {
         Write-Output "Skipping ad-hoc codesign: not running on macOS. Run 'codesign --force --sign - $exeName' on a Mac before use."
     }
 }
-Write-Output "Verified $Runtime publish: $exeName ($($exe.Length) bytes, $header, $signed) with $($published[1..($published.Count - 1)] -join ', ')."
+Write-Output "Verified $Runtime publish: $exeName ($($exe.Length) bytes, $header, $signed), one file."

@@ -15,7 +15,8 @@ public sealed class UltimaOneGame(
     IInstallSources sources,
     ICommandRunner runner,
     IProcessStarter starter,
-    TimeSpan? checkTimeout = null)
+    TimeSpan? checkTimeout = null,
+    string? embeddedDescriptor = null)
 {
     public const string GameDirectoryOption = "--game-dir";
     public const string CheckOption = "--check";
@@ -97,8 +98,8 @@ public sealed class UltimaOneGame(
             : launcherSettingsFile.Save(launcher.WithSkipOptionsMenu(GameCatalog.UltimaOneId, skip));
     }
 
-    /// <summary>Loads the options menu from the descriptor beside the port program and the game's <c>settings.json</c>.</summary>
-    public OptionsMenu LoadOptionsMenu() => OptionsMenu.Load(OptionsMenu.DescriptorPathFor(ResolvePort().Path), settingsFile);
+    /// <summary>Loads the options menu from the descriptor beside the port program (else the launcher's embedded copy) and the game's <c>settings.json</c>.</summary>
+    public OptionsMenu LoadOptionsMenu() => OptionsMenu.Load(OptionsMenu.DescriptorPathFor(ResolvePort().Path), settingsFile, embeddedDescriptor);
 
     /// <summary>
     /// Saves the chosen game folder (null clears it so detection applies again) to the game's <c>settings.json</c> and the chosen port program

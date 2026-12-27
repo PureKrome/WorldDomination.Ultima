@@ -128,8 +128,7 @@ Saves are not affected: they stay at the [U1-07](decisions/u1.md#u1-07-m1-save-s
 
 #### Options descriptor (`ultima1.options.json`)
 
-[U1-14](decisions/launcher.md): a read-only file beside the game exe (published with it, outside the single-file bundle) that says which options exist. The launcher
-reads it before the game has ever run. Source: `src\WorldDomination.Ultima.One\Domain\Options\`, compiled into the launcher like `GameSettings`. UTF-8 JSON, camelCase, comments and trailing commas
+[U1-14](decisions/launcher.md): a read-only JSON that says which options exist. It is embedded in the game exe and in the launcher (the launcher reads its copy before the game has ever run). A file of the same name left beside the exe takes precedence over the embedded copy. Source: `src\WorldDomination.Ultima.One\Domain\Options\`, compiled into the launcher like `GameSettings`. UTF-8 JSON, camelCase, comments and trailing commas
 accepted, unknown properties ignored.
 
 | Property | Meaning |
@@ -144,7 +143,7 @@ A descriptor with a duplicate id, a missing label, kind or scope, a default that
 the command-line value (this run only), else the `settings.json` value, else the descriptor's faithful default; a value that is not legal for its option is skipped. Shipped options: `gameDirectory`
 (`folder`, `launcherOnly`), `video` (`choice`, `liveWithReload`, default `ega`), and the live display and audio options `windowSize`, `fullscreen`, `scaling`, `aspect`, `volume` and `mute` (#162), and the live side panel switches `dungeonMap` and `questLog` (#164, #186), the live `mapReveals` (#178), `freeTurning` (#179) and `keepLevelChanges` (#187), the live `creationInfo` (#175), and the live `turnCount` and `coordinates` (#185).
 
-The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, so a missing or invalid descriptor disables the launcher's options menu with a reason.
+The launcher writes this file only through `SettingsWriter` too (the game folder and every menu option), so keys it does not know are kept and an unreadable file is never overwritten. It reads the descriptor from beside the port program, else the copy embedded in the launcher, so a missing or invalid descriptor disables the launcher's options menu with a reason.
 
 The listed sizes describe the original files, not exact-size checks for
 the port's read-only assets. The port consumes only the required data in known
@@ -183,8 +182,8 @@ The launcher's "Edit character..." action (U1-18, #165) rewrites a slot record i
 
 `./scripts/publish_game.ps1 -Runtime <rid> -OutputDirectory <dir>` publishes one self-contained single file for
 `win-x64`, `linux-x64`, `osx-arm64` or `osx-x64` (cross-publishing from Windows works; the script checks the file
-header and refuses a foreign output folder). On Linux and macOS the file has no extension, and `LICENSE`, `NOTICE`
-and `ultima1.options.json` sit beside it. The first run extracts the native SDL2 and OpenAL libraries to a
+header and refuses a foreign output folder). On Linux and macOS the file has no extension. It is the only file in the output: `LICENSE`, `NOTICE` and
+`ultima1.options.json` are embedded in it. The first run extracts the native SDL2 and OpenAL libraries to a
 temporary folder (`DOTNET_BUNDLE_EXTRACT_BASE_DIR` overrides it).
 
 **Linux (x86-64).** `chmod +x WorldDomination.Ultima.One.Application` if the copy lost the executable bit. The

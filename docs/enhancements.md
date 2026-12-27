@@ -124,7 +124,7 @@ Application      the exe, whose name stays stable for the launcher and `executab
 
 ### Decided (owner, 2026-11-22)
 
-Recorded as [U1-08](decisions/epics.md#rules-for-every-epic), which supersedes [U1-02](decisions/epics.md#rules-for-every-epic); the host is implemented in #155 (win-x64; the other RIDs are #157):
+Recorded as [U1-08](decisions/epics.md#rules-for-every-epic), which supersedes [U1-02](decisions/epics.md#rules-for-every-epic); the host is implemented in #155 (all four RIDs since #157):
 
 - **MonoGame replaces WinForms.** MonoGame supplies the window, input, rendering and audio, so the
   WinForms host is removed rather than kept alongside. The swap touches only the host; Domain does
@@ -255,7 +255,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
   in Settings.", "Folder is missing CASTLE.16", or "Not yet available" for unported games.
 - Starts the chosen game's app with its location. The game apps ship beside the launcher by default (the port program setting can point elsewhere).
 
-**First version (#22, Avalonia).** `src/WorldDomination.Ultima.Launcher/` (owner answers on #22):
+**First version (#22, Avalonia; historical, Ultima II has since become playable).** `src/WorldDomination.Ultima.Launcher/` (owner answers on #22):
 
 - A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
   "Coming Soon" with no settings and no start. A banner sits above the list (see below).
@@ -286,19 +286,18 @@ The launcher has its own settings file (see the first version below). Chiefly **
 - Folder precedence (U1-10): the folder chosen in Settings, then Steam, then GOG. Steam: registry `SteamPath` (falling back to the machine-wide `InstallPath` when it is missing or blank), `libraryfolders.vdf`, then
   `appmanifest_3067480.acf` (the app id of "Ultima I: The First Age of Darkness", read from a local Steam install) and its `installdir`. GOG:
   the registry `GOG.com\Games` entries, matched by the registered game name (no GOG id was available to verify, so none is hard-coded).
-  Detection is Windows only for now.
 - Start runs the port program with `--game-dir <folder>` and leaves it running.
 - A banner above the list (`GameBanner`, rotation in `BannerRotation`): each game with art embedded in the launcher exe gets a slide, the
   hero image (`Media/<Game>/library_hero.jpg`, resource `Banner.<id>.hero`) with an optional logo (`logo.png`, `Banner.<id>.logo`) over its left side.
   With more than one slide they cross-fade every 6 seconds; with one it stays still; with none there is no banner. Ultima I and Ultima II have art. A round button over the top right corner pauses and resumes the rotation (⏸ while it runs, ▶ while paused; `BannerRotation.TogglePause`); it starts running, and the choice is not saved.
   The art is the game's Steam Library artwork; the owner chose to ship it as an exception to the asset rule (2026-11-28, credited in `NOTICE`), which settles the copyright point on #22. The Ultima II art follows the same rule (U2-L3).
-- Not built yet: Linux and macOS detection.
+- Linux and macOS use the default Steam folders; GOG is not detected there.
 
 **Options menu and "Skip this menu" (#159, [U1-10](decisions/launcher.md)).** `LauncherFlow` (Launcher.Domain) is the flow: the Start button chooses the
 game; when "Skip this menu" is on for it the game starts straight away (with `--game-dir`), otherwise its options menu opens first, and Start in that menu starts
 the game. An **Options** button on the game's row always opens the menu, skipped or not (it works even when the game is not ready, so the folder can be fixed).
 
-- The menu is a dialog with one control per option of the game's descriptor (`ultima1.options.json`, read from beside the port program; see
+- The menu is a dialog with one control per option of the game's descriptor (`ultima1.options.json`, read from beside the port program, else the copy embedded in the launcher; see
   [game-files.md](game-files.md#options-descriptor-ultima1optionsjson)): a check box for `bool`, a drop-down for `choice`, a number box for `int`, and for
   `folder` the current path, a folder picker and "Use automatic detection". `launcherOnly` options (the game folder) are editable here; the overlay will grey them out.
 - There is no Save button: every change is written at once to the game's `settings.json` through `SettingsWriter` (unknown keys kept, an unreadable file never
@@ -308,8 +307,8 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 - Below the options, a **Skip this menu** check box is saved at once to the launcher's own `settings.json` as `games.ultima1.skipOptionsMenu` (`true`; off removes the key; unknown keys kept).
   A note says to use Options on the game list to see the menu again. Start in the menu is off when the game is not ready.
 - The cog's Settings dialog stays (game folder and port program); its game-folder save now also goes through `SettingsWriter`.
-- Published as a trimmed, compressed, self-contained win-x64 single file with `scripts/publish_launcher_win_x64.ps1`. It expects the game exe
-  (`WorldDomination.Ultima.One.Application.exe`) in the same folder.
+- Published as a trimmed, compressed, self-contained single file with `scripts/publish_launcher.ps1 -Runtime <rid>` (win-x64, linux-x64, osx-arm64, osx-x64). It expects the game exe
+  (`WorldDomination.Ultima.One.Application.exe` on Windows) in the same folder.
 
 ### Game-specific options (Ultima I)
 
@@ -608,5 +607,5 @@ Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U
 | U1-11 | Live `~` overlay owned by the game; pauses play and the idle-pass counter |
 | U1-12 | Enhancements opt-in with faithful defaults, including the dungeon map; gameplay-changing toggles (wider view) off by default |
 | U1-13 | Faithful audio: the same sound as the original (takes audio out of U1-06's deferral) |
-| U1-14 | JSON options descriptor beside the game; JSON `settings.json` in the U1-09 data root |
+| U1-14 | JSON options descriptor beside the game (now also embedded, see game-files.md); JSON `settings.json` in the U1-09 data root |
 | U1-15 | Slot sidecar files (`PLAYER1.U1.json`): format, identity check, lifecycle; dungeon map and quest history recorded even while their settings are off |

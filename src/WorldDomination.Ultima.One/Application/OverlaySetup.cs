@@ -54,7 +54,8 @@ internal sealed record OverlaySetup(
     {
         try
         {
-            return disk.ReadAllText(path) is { } text
+            // A descriptor the player left beside the exe wins; otherwise the copy embedded in the exe is used.
+            return (disk.ReadAllText(path) ?? EmbeddedDescriptor()) is { } text
                 ? OptionsDescriptor.Parse(text)
                 : new DescriptorResult.Invalid([$"{OptionsDescriptor.UltimaOneFileName} was not found beside the game."]);
         }
@@ -62,6 +63,18 @@ internal sealed record OverlaySetup(
         {
             return new DescriptorResult.Invalid([$"{OptionsDescriptor.UltimaOneFileName} could not be read: {ex.Message}"]);
         }
+    }
+
+    private static string? EmbeddedDescriptor()
+    {
+        using var stream = typeof(OverlaySetup).Assembly.GetManifestResourceStream(OptionsDescriptor.UltimaOneFileName);
+        if (stream is null)
+        {
+            return null;
+        }
+
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private static string? ReadText(DiskSettingsFileSystem disk, string? path)
