@@ -36,7 +36,8 @@ public static class DungeonLayout
     /// </summary>
     /// <param name="hashes">The <see cref="Hash"/> of the map in each era, indexed by era.</param>
     /// <param name="era">The era being played.</param>
-    public static int CanonicalEra(IReadOnlyList<string?> hashes, int era)
+    /// <param name="shareAll">True for a map whose every readable era shares one memory whatever the layouts (the dungeon, owner ruling 2026-12-27): the lowest era with a readable file.</param>
+    public static int CanonicalEra(IReadOnlyList<string?> hashes, int era, bool shareAll = false)
     {
         ArgumentNullException.ThrowIfNull(hashes);
         if (era < 0 || era >= hashes.Count || hashes[era] is not { } own)
@@ -46,7 +47,7 @@ public static class DungeonLayout
 
         for (int other = 0; other < era; other++)
         {
-            if (hashes[other] == own)
+            if (shareAll ? hashes[other] is not null : hashes[other] == own)
             {
                 return other;
             }

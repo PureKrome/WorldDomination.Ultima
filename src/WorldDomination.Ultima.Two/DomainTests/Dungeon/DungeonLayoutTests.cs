@@ -65,6 +65,20 @@ public sealed class DungeonLayoutTests
     }
 
     [Fact]
+    public void CanonicalEra_ShareAll_UsesTheLowestReadableEra_WhateverTheHashes()
+    {
+        // Arrange: era 0 unreadable, eras 1 and 3 differ from the rest.
+        string?[] hashes = [null, "b", "a", "c", "a"];
+
+        // Act and assert.
+        DungeonLayout.CanonicalEra(hashes, 1, shareAll: true).ShouldBe(1);
+        DungeonLayout.CanonicalEra(hashes, 2, shareAll: true).ShouldBe(1);
+        DungeonLayout.CanonicalEra(hashes, 3, shareAll: true).ShouldBe(1);
+        DungeonLayout.CanonicalEra(hashes, 4, shareAll: true).ShouldBe(1);
+        DungeonLayout.CanonicalEra(hashes, 0, shareAll: true).ShouldBe(0);
+    }
+
+    [Fact]
     public void CanonicalEra_AnEraOutsideTheList_StandsAlone() => DungeonLayout.CanonicalEra(["a"], 7).ShouldBe(7);
 
     [Fact]

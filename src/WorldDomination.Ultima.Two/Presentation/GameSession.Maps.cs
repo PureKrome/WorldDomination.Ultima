@@ -109,8 +109,9 @@ public sealed partial class GameSession
     }
 
     private const byte TowerMapNumber = 4;
+    private const byte DungeonMapNumber = 5;
 
-    // The sidecar's map number of a tower or dungeon (U2-H3, #304): era * 8 + map of the lowest era whose dungeon has the same layout, so eras with the same dungeon share one memory and
+    // The sidecar's map number of a tower or dungeon (U2-H3, #304): era * 8 + map of the lowest era whose map has the same layout (the dungeon, map 5: of the lowest era with a file, #305), so eras with the same map share one memory and
     // the towers, which differ, stay apart. The layout is hashed from the map file as it is on disk, once for each era and map (DungeonLayout), not from the live map.
     private int MapKey(OverworldState world)
     {
@@ -132,12 +133,14 @@ public sealed partial class GameSession
             hashes[era] = _store.ReadHead(names.Map, DungeonMap.Size) is { } bytes ? DungeonLayout.Hash(bytes) : null;
         }
 
-        // An older sidecar kept the memory once for each era: fold each of them into the shared one. The old entries stay in the file.
-        int shared = DungeonLayout.CanonicalEra(hashes, world.Era);
+        // An older sidecar kept the memory once for each era: fold each of them into the shared one. The old entries stay in the file. The dungeon (map 5) is one memory for every era with a
+        // file, its walls differing or not (owner ruling 2026-12-27: eras 1 and 2 to 4 differ in two level 15 wall cells, an authoring slip), under the lowest such era's key; the other maps share by layout.
+        bool everyEra = world.MapNumber == DungeonMapNumber;
+        int shared = DungeonLayout.CanonicalEra(hashes, world.Era, everyEra);
         int key = (shared * EraMapStride) + world.MapNumber;
         for (int era = shared + 1; era < hashes.Length; era++)
         {
-            if (hashes[era] is not null && hashes[era] == hashes[shared])
+            if (hashes[era] is not null && (everyEra || hashes[era] == hashes[shared]))
             {
                 _exploredUnsaved |= _sidecar.MergeMap((era * EraMapStride) + world.MapNumber, key);
             }
