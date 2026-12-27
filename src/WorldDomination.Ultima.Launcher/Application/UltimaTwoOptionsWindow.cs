@@ -19,10 +19,11 @@ internal sealed class UltimaTwoOptionsWindow : Window
     private readonly Func<GameCheckReport?> _report;
     private readonly OptionPages _pages;
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
+    private readonly CheckBox _skip = new() { Content = "Skip this menu", IsEnabled = false };
     private OptionsMenu? _menu;
     private bool _reverting;
 
-    public UltimaTwoOptionsWindow(UltimaTwoGame game, string title, Func<GameCheckReport?> report)
+    public UltimaTwoOptionsWindow(UltimaTwoGame game, string title, bool canStart, Func<GameCheckReport?> report)
     {
         _game = game;
         _report = report;
@@ -33,16 +34,22 @@ internal sealed class UltimaTwoOptionsWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var close = new Button { Content = "Close", IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
-        close.Click += (_, _) => Close();
+        var start = new Button { Content = "Start", IsDefault = true, IsEnabled = canStart };
+        start.Click += (_, _) => Close(true);
+        var close = new Button { Content = "Close", IsCancel = true };
+        close.Click += (_, _) => Close(false);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        buttons.Children.AddRange([start, close]);
 
         _pages = new OptionPages(CharacterButton(), columns: 2);
         _pages.Host.Margin = new Thickness(0, 0, 12, 0);
         var scrolling = _pages.Host;
         var pinned = new StackPanel { Spacing = 12, Margin = new Thickness(0, 12, 0, 0) };
+        pinned.Children.Add(_skip);
+        pinned.Children.Add(new TextBlock { Text = "To see this menu again, use Options on the game list.", Foreground = Brushes.Gray });
         pinned.Children.Add(new TextBlock { Text = "Changes are saved at once and apply the next time the game starts.", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
         pinned.Children.Add(_error);
-        pinned.Children.Add(close);
+        pinned.Children.Add(buttons);
         DockPanel.SetDock(pinned, Dock.Bottom);
         var content = new DockPanel { Margin = new Thickness(16) };
         content.Children.Add(pinned);
@@ -62,8 +69,17 @@ internal sealed class UltimaTwoOptionsWindow : Window
         Opened += async (_, _) =>
         {
             KeepOnScreen();
-            _menu = await Task.Run(_game.LoadOptionsMenu);
+            (_menu, bool skip) = await Task.Run(() => (_game.LoadOptionsMenu(), _game.SkipOptionsMenu));
             Build(_menu);
+            _skip.IsChecked = skip;
+            _skip.IsEnabled = true;
+            _skip.IsCheckedChanged += async (_, _) =>
+            {
+                if (!_reverting)
+                {
+                    await SaveSkipAsync();
+                }
+            };
         };
     }
 
@@ -109,6 +125,26 @@ internal sealed class UltimaTwoOptionsWindow : Window
             await new UltimaTwoCharacterEditWindow(menu).ShowDialog(this);
         };
         return edit;
+    }
+
+    private async Task SaveSkipAsync()
+    {
+        bool skip = _skip.IsChecked == true;
+        _error.Text = string.Empty;
+        var result = await Task.Run(() => _game.SaveSkipOptionsMenu(skip));
+        if (result is SaveResult.Failed failed)
+        {
+            _error.Text = failed.Reason;
+            _reverting = true;
+            try
+            {
+                _skip.IsChecked = !skip;
+            }
+            finally
+            {
+                _reverting = false;
+            }
+        }
     }
 
     private void Build(OptionsMenu menu)
