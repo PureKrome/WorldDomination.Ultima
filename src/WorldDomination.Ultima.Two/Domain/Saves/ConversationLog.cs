@@ -1,10 +1,9 @@
-using System.Globalization;
 using System.Text;
 
 namespace WorldDomination.Ultima.Two.Domain.Saves;
 
 /// <summary>
-/// What the conversation log (decision U2-H4) shows: the conversations ordered by person and then by text, laid out as lines of at most <see cref="Width"/> characters. Pure text
+/// What the conversation log (decision U2-H4) shows: the conversations ordered by the name shown and then by text, laid out as lines of at most <see cref="Width"/> characters. Pure text
 /// work with no screen; the host draws the lines and scrolls them.
 /// </summary>
 public static class ConversationLog
@@ -12,48 +11,64 @@ public static class ConversationLog
     /// <summary>The widest line: the 40 columns of the text screen.</summary>
     public const int Width = 40;
 
-    private const string NumberedPrefix = "PERSON ";
     private const string Indent = "  ";
-
-    /// <summary>
-    /// The conversations ordered by person, then by text. The roles come first, in letter order; the numbered people follow, by number (PERSON 2 before PERSON 10). Text order is by character code.
-    /// </summary>
-    /// <param name="conversations">The conversations, in any order.</param>
-    public static IReadOnlyList<Conversation> Ordered(IEnumerable<Conversation> conversations)
-    {
-        ArgumentNullException.ThrowIfNull(conversations);
-        return [.. conversations.OrderBy(entry => Number(entry.Person) is null ? 0 : 1)
-            .ThenBy(entry => Number(entry.Person) ?? 0)
-            .ThenBy(entry => entry.Person, StringComparer.Ordinal)
-            .ThenBy(entry => entry.Text, StringComparer.Ordinal)];
-    }
+    private const int NumberDigits = 10;
 
     /// <summary>
     /// The text lines of the log: for each conversation one entry, who spoke and then what was said on the same line (<c>A GUARD SAYS: PAY YOUR TAXES!</c>), word-wrapped with the continuation lines indented, and one blank line between entries. Who spoke is the game's lead line such as "A GUARD SAYS:" when the text has one, else the person and a colon (<c>PERSON 3:</c>). Characters the text screen cannot show
-    /// (outside the printable ASCII) become <c>?</c>; the text is shown in capitals like the rest of the game's screens. An empty log is one line saying so.
+    /// (outside the printable ASCII) become <c>?</c>; the text is shown in capitals like the rest of the game's screens. An empty log is one line saying so. The entries are ordered by the name shown (numbers by value), then by what was said.
     /// </summary>
     /// <param name="conversations">The conversations, in any order.</param>
     public static IReadOnlyList<string> Lines(IEnumerable<Conversation> conversations)
     {
-        var ordered = Ordered(conversations);
+        ArgumentNullException.ThrowIfNull(conversations);
+        var ordered = conversations.Select(entry => Spoken(Printable(entry.Person), Printable(entry.Text)))
+            .OrderBy(entry => SortKey(entry.Name), StringComparer.Ordinal)
+            .ThenBy(entry => string.Join(' ', entry.Words), StringComparer.Ordinal)
+            .ToList();
         if (ordered.Count == 0)
         {
             return ["NOTHING HEARD YET."];
         }
 
         List<string> lines = [];
-        foreach (var entry in ordered)
+        foreach (var (name, words) in ordered)
         {
             if (lines.Count > 0)
             {
                 lines.Add(string.Empty);
             }
 
-            var (name, words) = Spoken(Printable(entry.Person), Printable(entry.Text));
             Wrap(name, words, lines);
         }
 
         return lines;
+    }
+
+    // The entries are ordered by the name shown, in letter order, then by what was said (character code order). A number in a name counts by its value, so PERSON 2 comes before PERSON 10:
+    // each run of digits is padded to a fixed width for the comparison.
+    private static string SortKey(string name)
+    {
+        StringBuilder key = new(name.Length + NumberDigits);
+        for (int i = 0; i < name.Length; i++)
+        {
+            if (!char.IsAsciiDigit(name[i]))
+            {
+                key.Append(name[i]);
+                continue;
+            }
+
+            int end = i;
+            while (end < name.Length && char.IsAsciiDigit(name[end]))
+            {
+                end++;
+            }
+
+            key.Append(name[i..end].PadLeft(NumberDigits, '0'));
+            i = end - 1;
+        }
+
+        return key.ToString();
     }
 
     // Who spoke and the words of what was said. The game opens many lines with a lead such as "A CLERK STATES:" (docs/exe/ULTIMAII-talk.md); that names the speaker better than a string number
@@ -71,10 +86,6 @@ public static class ConversationLog
 
         return (name, [.. string.Join(' ', paragraphs).Split(' ', StringSplitOptions.RemoveEmptyEntries)]);
     }
-
-    private static int? Number(string person) =>
-        person.StartsWith(NumberedPrefix, StringComparison.Ordinal)
-        && int.TryParse(person.AsSpan(NumberedPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
 
     private static string Printable(string text)
     {
