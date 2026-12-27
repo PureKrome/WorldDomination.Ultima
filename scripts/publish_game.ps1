@@ -29,8 +29,9 @@ if (Test-Path -LiteralPath $output) {
 
 $project = Join-Path (Split-Path $PSScriptRoot -Parent) "src/WorldDomination.Ultima.$Game/Application/$baseName.csproj"
 [string[]]$versionArgument = if ($Version) { @("-p:Version=$Version") } else { @() }
+# Trimmed, compressed, self-contained single file. Trim warnings are errors (Directory.Build.props), so a dirty trim fails here.
 dotnet publish $project --configuration Release --runtime $Runtime --self-contained true `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:PublishSingleFile=true -p:PublishTrimmed=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=None -p:DebugSymbols=false @versionArgument --output $output
 
 $entries = @(Get-ChildItem -LiteralPath $output -Force)

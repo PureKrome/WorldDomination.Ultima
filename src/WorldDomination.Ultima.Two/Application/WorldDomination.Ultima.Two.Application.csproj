@@ -4,6 +4,12 @@
     <OutputType>WinExe</OutputType>
     <!-- Needed only by the generated P/Invoke stub for AttachConsole in check mode. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Published trimmed (publish_game.ps1): the game reads JSON only through source-generated metadata, so the trimmer needs no hints. -->
+    <TrimMode>full</TrimMode>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- No culture-specific formatting or comparison anywhere (all invariant or ordinal); also removes the libicu requirement on Linux. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <!-- The exe icon Explorer shows (#290): used once Media\icon.ico exists (the owner's pick; see docs/u2-host.md). -->
     <ApplicationIcon Condition="Exists('Media\icon.ico')">Media\icon.ico</ApplicationIcon>
   </PropertyGroup>

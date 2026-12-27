@@ -148,8 +148,11 @@ if (problem is not null)
 - Goal: **a single published asset that runs on Windows, Linux and macOS** (one self-contained single file per RID). No per-OS builds unless a dependency makes it impossible; if so, record that in the commit message.
 - Native/UI dependencies must be cross-platform.
 - The launcher (Avalonia) is published for `win-x64`, `linux-x64`, `osx-arm64` and `osx-x64` as a trimmed, compressed, self-contained single file
-  (`scripts/publish_launcher.ps1 -Runtime <rid>`). Trim warnings are errors, so it must stay trim-clean: code-only UI, source-generated JSON, no
-  reflection bindings.
+  (`scripts/publish_launcher.ps1 -Runtime <rid>`). Both games publish the same way (`scripts/publish_game.ps1`, #309: `PublishTrimmed` with `TrimMode=full`,
+  `EnableCompressionInSingleFile`, `InvariantGlobalization`; about 15 MB each instead of 85 MB). Trim warnings are errors, so all three must stay
+  trim-clean: code-only UI, source-generated JSON (including the `--check` report), no reflection bindings. `InvariantGlobalization` is safe because
+  no code formats or compares culture-sensitively (always invariant or ordinal); keep it that way. `UseSystemResourceKeys` is not used: it would
+  turn the exception text in the startup error box into resource keys.
 - **Version.** The real version is the tag of a release (`v0.1.0` gives `0.1.0`), set by release CI and never committed (L-01, owner 2026-12-27). `<Version>0.0.0</Version>` in `Directory.Build.props` is only the placeholder, so a dev build shows `Version 0.0.0`. `release.yml` turns the pushed tag into the version with `scripts/get_release_version.ps1` (shape `v` + MAJOR.MINOR.PATCH, optional `-prerelease`, else the run fails) and passes it to `publish_game.ps1` and `publish_launcher.ps1` as `-Version`, which adds `-p:Version=`; a manual run without a tag publishes `0.0.0-manual`. At run time `ProductVersion` in `Shared/Presentation` reads the assembly informational version (the `+commit` suffix is dropped) and the launcher, Ultima I and Ultima II show it.
 - Games and the launcher are separate exes published into one folder; by default the launcher finds a game's exe beside itself (the player can choose another in its settings). Any game can be dropped from the folder later.
 - The project is GPL-3.0, so every published app carries `LICENSE` and `NOTICE` inside its exe as embedded resources, so each of the launcher, Ultima I and Ultima II is one file with nothing beside it. Each app project embeds them, and the publish scripts fail on any other file in the output.

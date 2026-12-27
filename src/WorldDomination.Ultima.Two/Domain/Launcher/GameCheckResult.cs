@@ -19,17 +19,22 @@ public sealed record GameCheckResult(
     IReadOnlyList<GameCheckFile> Files,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error = null)
 {
-    private static readonly JsonSerializerOptions Options = new()
+    // The enum converters are the generic (trim-safe) ones; the source-generated context supplies the type metadata.
+    private static readonly GameCheckJsonContext Context = new(new JsonSerializerOptions
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
-    };
+        Converters =
+        {
+            new JsonStringEnumConverter<GameDirectorySource>(JsonNamingPolicy.CamelCase),
+            new JsonStringEnumConverter<GameFileState>(JsonNamingPolicy.CamelCase)
+        }
+    });
 
     /// <summary>The process exit code: 0 when ready, 1 when not.</summary>
     [JsonIgnore]
     public int ExitCode => Ready ? 0 : 1;
 
     /// <summary>The result as one JSON object (camelCase names, enum values as camelCase text).</summary>
-    public string ToJson() => JsonSerializer.Serialize(this, Options);
+    public string ToJson() => JsonSerializer.Serialize(this, Context.GameCheckResult);
 }
