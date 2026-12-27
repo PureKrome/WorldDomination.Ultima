@@ -111,3 +111,6 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) in the form
   `feat(gen): Port character creation (#2)`.
 - Use the body for what a PR description used to carry: DOS evidence or the accepted decision,
   fixture provenance, deliberate deviations and remaining uncertainties.
+
+Release notes are one file per tag, `docs/release-notes/<tag>.md`, written from these Conventional Commits groups;
+see the [release notes guide](release-notes/README.md). The release workflow uses it as the GitHub Release body.
