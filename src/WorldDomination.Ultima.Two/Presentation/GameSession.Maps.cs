@@ -110,8 +110,45 @@ public sealed partial class GameSession
 
     private const byte TowerMapNumber = 4;
 
-    // The sidecar's map number of a tower or dungeon: the towers and dungeons of different eras are different maps.
-    private static int MapKey(OverworldState world) => (world.Era * EraMapStride) + world.MapNumber;
+    // The sidecar's map number of a tower or dungeon (U2-H3, #304): era * 8 + map of the lowest era whose dungeon has the same layout, so eras with the same dungeon share one memory and
+    // the towers, which differ, stay apart. The layout is hashed from the map file as it is on disk, once for each era and map (DungeonLayout), not from the live map.
+    private int MapKey(OverworldState world)
+    {
+        if (!ReferenceEquals(_keySidecar, _sidecar))
+        {
+            _keySidecar = _sidecar;
+            _mapKeys.Clear();
+        }
+
+        if (_mapKeys.TryGetValue((world.Era, world.MapNumber), out int cached))
+        {
+            return cached;
+        }
+
+        string?[] hashes = new string?[PlayerSidecar.EraCount];
+        for (int era = 0; era < hashes.Length; era++)
+        {
+            var names = MapFileNames.ForLoad(MapFileFamily.Era, (byte)era, world.MapNumber);
+            hashes[era] = _store.ReadHead(names.Map, DungeonMap.Size) is { } bytes ? DungeonLayout.Hash(bytes) : null;
+        }
+
+        // An older sidecar kept the memory once for each era: fold each of them into the shared one. The old entries stay in the file.
+        int shared = DungeonLayout.CanonicalEra(hashes, world.Era);
+        int key = (shared * EraMapStride) + world.MapNumber;
+        for (int era = shared + 1; era < hashes.Length; era++)
+        {
+            if (hashes[era] is not null && hashes[era] == hashes[shared])
+            {
+                _exploredUnsaved |= _sidecar.MergeMap((era * EraMapStride) + world.MapNumber, key);
+            }
+        }
+
+        _mapKeys[(world.Era, world.MapNumber)] = key;
+        return key;
+    }
+
+    private PlayerSidecar? _keySidecar;
+    private readonly Dictionary<(int Era, int Map), int> _mapKeys = [];
 
     private (int Era, WorldMap? Map)? _eraMapCache;
 

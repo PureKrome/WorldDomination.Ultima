@@ -140,6 +140,49 @@ public sealed class PlayerSidecar
     /// <summary>Marks a secret door known. Returns whether anything changed.</summary>
     public bool MarkDoorKnown(int map, int level, int x, int y) => MarkLevelCell(_doors, map, level, x, y);
 
+    /// <summary>
+    /// Adds everything remembered for map <paramref name="from"/> (cells seen, secret doors known, east walls seen) to map <paramref name="to"/>, as a union; <paramref name="from"/> is left as it is
+    /// (U2-H3, #304: eras with the same dungeon share one memory, and an older file kept one for each era). Returns whether <paramref name="to"/> changed.
+    /// </summary>
+    public bool MergeMap(int from, int to)
+    {
+        if (from == to || !InMap(from, 0) || !InMap(to, 0))
+        {
+            return false;
+        }
+
+        bool changed = MergeLevels(_levels, from, to);
+        changed |= MergeLevels(_doors, from, to);
+        return MergeLevels(_east, from, to) | changed;
+    }
+
+    private static bool MergeLevels(SortedDictionary<(int Map, int Level), byte[]> levels, int from, int to)
+    {
+        bool changed = false;
+        for (int level = 0; level < LevelCount; level++)
+        {
+            if (!levels.TryGetValue((from, level), out var source))
+            {
+                continue;
+            }
+
+            if (!levels.TryGetValue((to, level), out var target))
+            {
+                target = new byte[LevelBytes];
+                levels[(to, level)] = target;
+            }
+
+            for (int i = 0; i < target.Length; i++)
+            {
+                byte merged = (byte)(target[i] | source[i]);
+                changed |= merged != target[i];
+                target[i] = merged;
+            }
+        }
+
+        return changed;
+    }
+
     private static bool MarkLevelCell(SortedDictionary<(int Map, int Level), byte[]> levels, int map, int level, int x, int y)
     {
         if (!InMap(map, level) || !InSide(x, LevelSide) || !InSide(y, LevelSide))
