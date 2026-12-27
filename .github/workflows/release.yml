@@ -113,7 +113,7 @@ jobs:
           name: ultima-one-win-x64
           path: ${{ runner.temp }}/game-win-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload Ultima II win-x64
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -121,7 +121,7 @@ jobs:
           name: ultima-two-win-x64
           path: ${{ runner.temp }}/ultima-two-win-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload launcher win-x64
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -129,7 +129,7 @@ jobs:
           name: ultima-launcher-win-x64
           path: ${{ runner.temp }}/launcher-win-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload launcher linux-x64
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
@@ -137,7 +137,7 @@ jobs:
           name: ultima-launcher-linux-x64
           path: ${{ runner.temp }}/launcher-linux-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload game linux-x64
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
@@ -145,7 +145,7 @@ jobs:
           name: ultima-one-linux-x64
           path: ${{ runner.temp }}/game-linux-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload Ultima II linux-x64
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
@@ -153,7 +153,7 @@ jobs:
           name: ultima-two-linux-x64
           path: ${{ runner.temp }}/ultima-two-linux-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload launcher osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -161,7 +161,7 @@ jobs:
           name: ultima-launcher-osx-arm64
           path: ${{ runner.temp }}/launcher-osx-arm64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload game osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -169,7 +169,7 @@ jobs:
           name: ultima-one-osx-arm64
           path: ${{ runner.temp }}/game-osx-arm64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload Ultima II osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -177,7 +177,7 @@ jobs:
           name: ultima-two-osx-arm64
           path: ${{ runner.temp }}/ultima-two-osx-arm64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload launcher osx-x64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -185,7 +185,7 @@ jobs:
           name: ultima-launcher-osx-x64
           path: ${{ runner.temp }}/launcher-osx-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload game osx-x64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -193,7 +193,7 @@ jobs:
           name: ultima-one-osx-x64
           path: ${{ runner.temp }}/game-osx-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
       - name: Upload Ultima II osx-x64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
@@ -201,7 +201,7 @@ jobs:
           name: ultima-two-osx-x64
           path: ${{ runner.temp }}/ultima-two-osx-x64/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   github-release:
     name: GitHub Release

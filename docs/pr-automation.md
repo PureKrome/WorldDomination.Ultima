@@ -39,7 +39,7 @@ manual runs) and a newer run cancels the older one, to save free-plan minutes.
   [`check_domain_coverage.ps1`](../scripts/check_domain_coverage.ps1) reports the line coverage in the job
   summary for `WorldDomination.Ultima.One.Domain`, `WorldDomination.Ultima.Launcher.Domain` and
   `WorldDomination.Ultima.One.Presentation`, `WorldDomination.Ultima.Two.Domain` and `WorldDomination.Ultima.Two.Presentation`. A missing or invalid report or coverage below **90%** fails the
-  job. The five reports upload as `domain-coverage-Linux`, kept for 7 days (`retention-days`, so artifact
+  job. The five reports upload as `domain-coverage-Linux`, kept for 1 day (`retention-days`, so artifact
   storage does not fill up; [#203](https://github.com/PureKrome/WorldDomination.Ultima/issues/203)). **The upload
   is paused** (`if: false`, [#209](https://github.com/PureKrome/WorldDomination.Ultima/issues/209)) because the
   included Actions storage is used up; re-enable it after the reset around 2027-01-01
@@ -64,7 +64,7 @@ single-file, self-contained builds with the scripts that verify the file set and
 | `macOS` | `publish_game.ps1 -Runtime osx-arm64` and `osx-x64` (with and without `-Game Two`) and `publish_launcher.ps1` for both, ad-hoc codesigned because the runner is a Mac | `ultima-one-osx-arm64`, `ultima-one-osx-x64`, `ultima-two-osx-arm64`, `ultima-two-osx-x64`, `ultima-launcher-osx-arm64`, `ultima-launcher-osx-x64` |
 
 Each artifact holds one self-contained file; `LICENSE`, `NOTICE` and (Ultima I) `ultima1.options.json` are embedded in it.
-Artifacts are zips that drop the execute bit, so Linux and macOS users restore it. Each artifact is kept for 3 days (`retention-days`, #203); the GitHub Release assets made from them do not expire.
+Artifacts are zips that drop the execute bit, so Linux and macOS users restore it. Each artifact is kept for 1 day (`retention-days`, #203); the GitHub Release assets made from them do not expire.
 
 On a `v*` tag (not a manual run), the `GitHub Release` job runs after all three platforms pass. It downloads the
 artifacts, restores the execute bit on the Linux and macOS games, zips each one (`<artifact>.zip`) and creates the
