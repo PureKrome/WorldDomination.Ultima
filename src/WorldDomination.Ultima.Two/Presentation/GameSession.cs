@@ -307,6 +307,7 @@ public sealed partial class GameSession
         }
 
         NoteSpeedPresses();
+        SaveExploredOnLeaving();
         FlushSounds();
         Render();
     }

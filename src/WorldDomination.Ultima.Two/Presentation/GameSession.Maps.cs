@@ -149,6 +149,33 @@ public sealed partial class GameSession
         }
     }
 
+    // Tower and dungeon cells marked since the sidecar was last written (U2-H3, #303).
+    private bool _exploredUnsaved;
+
+    /// <summary>
+    /// Writes the sidecar when tower or dungeon cells were marked since it was last written; a failure is left in <see cref="SidecarPlayerFile.SidecarProblem"/> and does not throw.
+    /// The game calls it when the window closes; the session itself calls it when the Avatar leaves a tower or dungeon.
+    /// </summary>
+    public void SaveExplored()
+    {
+        if (!_exploredUnsaved || _world is not { } world)
+        {
+            return;
+        }
+
+        _exploredUnsaved = false;
+        (_playerFile as SidecarPlayerFile)?.SaveSidecar(world.ToPlayerRecord());
+    }
+
+    // Every way out of a tower or dungeon: the map changes (X)it, the last ladder up), or the Avatar dies, or the world is left for another screen. Checked once a frame.
+    private void SaveExploredOnLeaving()
+    {
+        if (_exploredUnsaved && (_world is null || _stage == Stage.Dead || !InDungeon))
+        {
+            SaveExplored();
+        }
+    }
+
     // The cells of the level that the first-person view just drew count as seen; those drawn again are marked again, which is a no-op.
     private void MarkDungeonSeen(OverworldState world)
     {
@@ -164,11 +191,11 @@ public sealed partial class GameSession
         {
             if (x == PlayerSidecar.LevelSide)
             {
-                _sidecar.MarkEastWallSeen(MapKey(world), view.Level, y);
+                _exploredUnsaved |= _sidecar.MarkEastWallSeen(MapKey(world), view.Level, y);
             }
             else
             {
-                _sidecar.MarkMapCellSeen(MapKey(world), view.Level, x, y);
+                _exploredUnsaved |= _sidecar.MarkMapCellSeen(MapKey(world), view.Level, x, y);
             }
 
             // A secret door joins the map as a door once the Avatar stands in it or a monster (the cell's monster nibble) is seen in it.
@@ -176,7 +203,7 @@ public sealed partial class GameSession
             if ((cell & SecretDoor) == SecretDoor && ((x, y) == here || (cell & DungeonCell.MonsterNibbleMask) != 0))
             {
                 var (dx, dy) = DungeonSeen.Locate((byte)x, (byte)y);
-                _sidecar.MarkDoorKnown(MapKey(world), view.Level, dx, dy);
+                _exploredUnsaved |= _sidecar.MarkDoorKnown(MapKey(world), view.Level, dx, dy);
             }
         }
     }

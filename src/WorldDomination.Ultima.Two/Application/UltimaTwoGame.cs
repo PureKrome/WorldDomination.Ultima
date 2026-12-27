@@ -116,6 +116,23 @@ internal sealed class UltimaTwoGame : Game
         _graphics.ApplyChanges();
     }
 
+    // Window close and Exit() both end here: the explored cells of a dungeon the Avatar is still in are written (U2-H3).
+    protected override void OnExiting(object sender, ExitingEventArgs args)
+    {
+        try
+        {
+            _session.SaveExplored();
+        }
+        catch (Exception)
+        {
+            // Closing must go on whatever the sidecar write did; SaveExplored reports file problems itself.
+        }
+        finally
+        {
+            base.OnExiting(sender, args);
+        }
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
