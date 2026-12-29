@@ -99,7 +99,9 @@ $g.DrawRectangle((New-Object System.Drawing.Pen $blue, 4), 8, 8, 1263, 303)
 Draw-Emblem $g 40 (160 - 0.5 * 300 * $srcH / $srcW) 300
 $f1 = New-Object System.Drawing.Font 'Consolas', 56, ([System.Drawing.FontStyle]::Bold), 'Pixel'
 $f2 = New-Object System.Drawing.Font 'Consolas', 28, ([System.Drawing.FontStyle]::Regular), 'Pixel'
-$g.DrawString('WorldDomination', $f1, (New-Object System.Drawing.SolidBrush $blue), 380, 62)
-$g.DrawString('.Ultima', $f1, [System.Drawing.Brushes]::White, 380, 132)
-$g.DrawString('A faithful .NET port of Ultima I (DOS, 1986/87)', $f2, [System.Drawing.Brushes]::LightGray, 384, 224)
+$tf = [System.Drawing.StringFormat]::GenericTypographic
+$g.DrawString('WorldDomination', $f1, (New-Object System.Drawing.SolidBrush $blue), 384, 100, $tf)
+$titleWidth = $g.MeasureString('WorldDomination', $f1, [System.Drawing.PointF]::Empty, $tf).Width
+$g.DrawString('.Ultima', $f1, [System.Drawing.Brushes]::White, 384 + $titleWidth, 100, $tf)
+$g.DrawString('A faithful .NET port of Ultima I, II, III and IV', $f2, [System.Drawing.Brushes]::LightGray, 386, 190, $tf)
 $bmp.Save((Join-Path $OutDir 'banner.png'), [System.Drawing.Imaging.ImageFormat]::Png)
