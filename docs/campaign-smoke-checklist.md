@@ -2,7 +2,7 @@
 
 Use this checklist to compare observable behavior, not to establish new DOS
 rules. “Pending” means **not tested**, not a pass. No real-asset run was made
-for #18.
+for #18. The real-asset results for M1 acceptance (#19) are in [M1 acceptance results](#m1-acceptance-results-19).
 
 ## Asset-free CI
 
@@ -41,11 +41,11 @@ cover finale actions, terminal victory, and the defeat transfer.
 
 ## Windows smoke: prepare an authorized disposable copy
 
-- [ ] Record the port commit, Windows version, adapter, and authorized DOS
+- [x] Record the port commit, Windows version, adapter, and authorized DOS
   release. Use a clean local scratch directory **outside** Steam, cloud-sync
   folders and version control. Do not point the app or a DOS emulator at the
   install. Do not use Steam launch or cloud sync for the copy.
-- [ ] Copy the authorized game **data** into the scratch directory. The port
+- [x] Copy the authorized game **data** into the scratch directory. The port
   reads the DOS EXEs as read-only data and never executes them: `ULTIMA.EXE`
   supplies embedded logo and title-sequence graphics (including flag frames),
   EGA/Tandy palettes, and launcher text; `GEN.EXE` supplies menu and prompt
@@ -59,10 +59,10 @@ cover finale actions, terminal victory, and the defeat transfer.
   directory with a deliberately prepared QA character as `PLAYER4.U1`;
   keep the other slots absent. For creation, use a fresh empty save directory.
   If safe inputs are unavailable, mark the run **blocked**.
-- [ ] Take a filename and SHA-256 inventory of both directories before and
+- [x] Take a filename and SHA-256 inventory of both directories before and
   after a read-only run. Added or removed files or changed hashes fail this
   check. A creation or OUT save run should affect only its expected slot
-  (plus one `.bak` for an existing slot); the asset inventory must still match. Run from the
+  and its `.json` sidecar (#160), plus a `.bak` of each for an existing slot; the asset inventory must still match. Run from the
   repository root, for example:
 
   ```powershell
@@ -89,21 +89,38 @@ cover finale actions, terminal victory, and the defeat transfer.
 
 | Check | Input and expected observable state | Current gate / evidence |
 |---|---|---|
-| [ ] Launcher → GEN | Press a key during the intro; wait for the title and credits to finish. GEN opens in the selected adapter. | Available. [ULTIMA notes](exe/ULTIMA.EXE.md) and [handoff](program-flow.md#call-sites-evidence), ULTIMA `1000:0a27`. The port uses one window instead of executing DOS modules. |
-| [ ] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. OUT opens with the selected adapter and slot. | Available. [GEN notes](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
-| [ ] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) is added. `B`, `1` continues that slot. | Available. [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). |
+| [x] Launcher → GEN | Press a key during the intro; wait for the title and credits to finish. GEN opens in the selected adapter. | **Passed** in CGA, EGA and Tandy ([results](#m1-acceptance-results-19)). [ULTIMA notes](exe/ULTIMA.EXE.md) and [handoff](program-flow.md#call-sites-evidence), ULTIMA `1000:0a27`. The port uses one window instead of executing DOS modules. |
+| [x] GEN Continue | Press `B`; with only `PLAYER4.U1`, row 4 shows its name and other rows are blank. Try `1`, then Esc; the empty slot does not advance and Esc goes to the menu. Press `B`, `4`; no Enter needed. OUT opens with the selected adapter and slot. | **Passed** (the owner's runs; `B`, `1` on 2026-12-29). [GEN notes](exe/GEN.EXE.md#main-menu-and-continue-assembly-verified) distinguish the port's stricter size/name checks and non-pixel-exact rendering from DOS. |
+| [x] GEN creation / writes | In an empty save directory, `A` or `B` then Enter starts allocation. Esc returns without writing. To create: Right ×15, Down, Right ×15, Space, `A`, `A`, `A`, type a name, Enter, `Y`. GEN returns to its menu and only `PLAYER1.U1` (820 bytes) and its `PLAYER1.U1.json` sidecar (#160) are added. `B`, `1` continues that slot. | **Passed** 2026-12-29 (EGA, published exe). [GEN creation and writer](exe/GEN.EXE.md#creation-and-replacement). |
 | [ ] GEN replacement | Use a separately prepared full disposable roster. `A`, a slot digit, then `N` leaves the slot and backup unchanged. Select again, approve with `Y`, and finish creation; expect that slot to change and its `.bak` to contain the prior bytes. | Available. [GEN replacement](exe/GEN.EXE.md#creation-and-replacement) and [U1-07](decisions/u1.md#u1-07-m1-save-storage). |
-| [ ] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | Available. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
-| [ ] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | Available outdoors. [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). |
-| [ ] OUT → town/castle → OUT | Follow the [town and castle recipe](#windows-smoke-town-and-castle-save-gate). Check indoor save refusal, edge exit, and the saved record. | **Pending / not run.** [Listing and synthetic evidence](exe/OUT.EXE.md#town-and-castle-navigation-port-10). |
-| [ ] OUT → dungeon → OUT | Follow the [seeded dungeon recipe](#windows-smoke-seeded-dungeon-save-gate). Check facing, the indoor save refusal and the exact record after exit. | Navigation available. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; Windows visual comparison is pending. |
-| [ ] OUT dungeon combat | With controlled contents RNG, compare one failed attack and one kill, a physical chest trap and coffin ambush, readied spell consumption, and exit HP bonus. Check Ready and A/O/U/C routing and monster rendering by adapter. | Provisional [#13 listing and synthetic evidence](exe/OUT-dungeons.md#provisional-combat-port-13); original combat, loot and spell runs and Windows host checks are pending. |
-| [ ] OUT → SPACE → OUT | `B` at shuttle tile 17 suspends OUT and hands SPACE the video mode, slot, and boarded record in memory. The DOS counterpart writes `inuse.u1` and reads it on return with `S`. On a disposable fixture, scan, jump to a seeded encounter, fight, and return to Earth. Compare the returned in-memory record. | [Independent CGA landing smoke](exe/SPACE.EXE.md#independent-winforms-cga-landing-smoke) passed twice on the center-flight parent; those runs did not cover the cockpit, travel, or combat. [Provisional travel](exe/SPACE.EXE.md#provisional-sector-travel-16) reaches seeded enemies and has synthetic coverage. WinForms and original DOS travel runs, other adapter smokes, the in-memory record comparison, and docking/fatal runtime checks remain pending. |
-| [ ] OUT → MONDAIN | `B` at time-machine tile 18 without all four gems boards but does not start the finale. With all four, the finale starts in-process. Victory stays on the ending; defeat hands HP and food zero back to OUT for recovery. Neither path writes a save. | **Windows smoke not run.** See the [finale keys and assets](exe/MONDAIN.EXE.md) and [synthetic tests](../src/WorldDomination.Ultima.One/DomainTests/MondainTests.cs). |
+| [x] OUT first step | Continue from a disposable character on foot with a known clear grass neighbor. Press that arrow once; expect the world view to recenter one tile in that direction. Retry from a fresh copy toward known mountains; expect no position change. Compare the file inventories after exit without Q. | **Passed** 2026-12-29 (two steps east, each recentred the view). The mountain retry was not run. [OUT movement and view](exe/OUT.EXE.md#overworld); `cmd_move` `1000:066f`, `can_move_overworld` `1000:04af`. |
+| [x] OUT save and reload | Follow the [numbered-slot recipe](#windows-smoke-out-save-and-reload) below. | **Passed** (the owner: save, restart and Continue mid-run). [OUT save trace](exe/OUT.EXE.md#saving-cmd_quit-10005b54). |
+| [x] OUT → town/castle → OUT | Follow the [town and castle recipe](#windows-smoke-town-and-castle-save-gate). Check indoor save refusal, edge exit, and the saved record. | **Passed** in the owner's full run; the seeded recipe was not run as written. [Listing and synthetic evidence](exe/OUT.EXE.md#town-and-castle-navigation-port-10). |
+| [x] OUT → dungeon → OUT | Follow the [seeded dungeon recipe](#windows-smoke-seeded-dungeon-save-gate). Check facing, the indoor save refusal and the exact record after exit. | **Passed** in the owner's full run; the seeded recipe was not run as written. The [#12 evidence](exe/OUT-dungeons.md#navigation-port-12) lists what was checked by DOS observation and synthetic tests; the owner's full runs cover the Windows view. |
+| [x] OUT dungeon combat | With controlled contents RNG, compare one failed attack and one kill, a physical chest trap and coffin ambush, readied spell consumption, and exit HP bonus. Check Ready and A/O/U/C routing and monster rendering by adapter. | **Passed**: the owner's DOS comparison (#134, all checks match) and full run. Earlier status: provisional [#13 listing and synthetic evidence](exe/OUT-dungeons.md#provisional-combat-port-13); the original combat, loot and spell runs are covered by #134, and the host by the full runs. |
+| [x] OUT → SPACE → OUT | `B` at shuttle tile 17 suspends OUT and hands SPACE the video mode, slot, and boarded record in memory. The DOS counterpart writes `inuse.u1` and reads it on return with `S`. On a disposable fixture, scan, jump to a seeded encounter, fight, and return to Earth. Compare the returned in-memory record. | **Passed**: the owner's handoff checks and full runs. A DOS runtime trace of SPACE is still not done. Earlier evidence: [independent CGA landing smoke](exe/SPACE.EXE.md#independent-winforms-cga-landing-smoke-winforms-host-before-155) passed twice on the center-flight parent; those runs did not cover the cockpit, travel, or combat. [Provisional travel](exe/SPACE.EXE.md#provisional-sector-travel-16) reaches seeded enemies and has synthetic coverage. The owner's full runs and adapter checks cover the host. Still open: a DOS travel trace, a field-by-field comparison of the returned record, and the docking and fatal-return runtime checks. |
+| [x] OUT → MONDAIN | `B` at time-machine tile 18 without all four gems boards but does not start the finale. With all four, the finale starts in-process. Victory stays on the ending; defeat hands HP and food zero back to OUT for recovery. Neither path writes a save. | **Passed** in the owner's full run (victory screen). See the [finale keys and assets](exe/MONDAIN.EXE.md) and [synthetic tests](../src/WorldDomination.Ultima.One/DomainTests/MondainTests.cs). |
+
+### M1 acceptance results (#19)
+
+Sanitized summary. No game files, saves or captures were kept or uploaded.
+
+| Run | Who and when | Build and setup | Result |
+|---|---|---|---|
+| Full campaign | Owner, 2026-11-27 | An edited character (99 on all stats) for speed, which the owner accepted on 2026-11-28. | **Pass.** GEN creation from an empty roster, OUT, towns and castles, dungeons, SPACE and MONDAIN to the victory screen. The owner judged the port a fair 1:1 port. |
+| DOS comparison (#134) | Owner, 2026-11-25 to 2026-11-27 | The original DOS game against the port, item by item, for #11, #13 and #14 | **Pass.** Every check matches DOS; no follow-up issues. |
+| Save, restart, Continue | Owner, December 2026 | Mid-run | **Pass** (#19 criterion 3). |
+| Adapters and handoffs | Owner, December 2026 | CGA, EGA and Tandy | **Pass.** Startup, Launcher → GEN → OUT, OUT → SPACE → OUT, and OUT → MONDAIN (#19 criterion 5). |
+| Full campaign, again | Owner, reported 2026-12-29 | A December 2026 build | **Pass.** |
+| Published exe and inventories | Agent, 2026-12-29, `main` at e926865e | `publish_game.ps1 -Runtime win-x64` ("Verified win-x64 publish", unsigned). A scratch copy of the 25 data files and an empty save folder, EGA. | **Pass.** `--check` ready. Intro, GEN creation (`QATEST`), `B` `1`, two steps east, `Q` ("saving game...saved.", X 51, Y 40, turns 3). The asset copy, the Steam install and `settings.json` hashed the same before and after. The save folder holds only `PLAYER1.U1`, `PLAYER1.U1.json` and a `.bak` of each. |
+| Manual publishes | Owner, reported 2026-12-29 | Windows and Linux single files | **Pass.** Both run. The Release workflow has not run yet: the Actions artifact quota resets on 2027-01-01. |
+
+Not run as written: GEN replacement, the seeded town, castle and dungeon recipes below, and the OUT first-step
+mountain retry. The full runs passed through those areas. A DOS runtime trace of SPACE and MONDAIN is still not done.
 
 ### Windows smoke: town and castle save gate
 
-**Pending / not run.**
+**Not run as written.** The owner's full run (#19) went into and out of towns and castles.
 
 1. In the authorized disposable asset copy, include `OUT.EXE`, `TCD.BIN` and
    the selected adapter's town tile bank (`CGATOWN.BIN`, `EGATOWN.BIN`, or
@@ -121,7 +138,7 @@ cover finale actions, terminal victory, and the defeat transfer.
    are unchanged (no backup created if absent). The arrow should return to
    the overworld. The final **Q** should write the **pre-command** turn
    (initial **+3**, not +4), leaving both coordinate pairs unchanged. Only
-   the selected slot and its `.bak` should change; the backup must match
+   the selected slot, its `.json` sidecar and their `.bak` files should change; the backup must match
    the original slot bytes.
 3. Check re-entry in a separate run on fresh disposable copies: **E, Down, E**
    for the town and **E, Left, E** for the castle. Expect the initial spawn,
@@ -146,7 +163,7 @@ cover finale actions, terminal victory, and the defeat transfer.
 3. Reopen the unchanged slot and press **E**, **K**, **Q** (no other
    commands). K must return to the overworld; Q must write turn **102** and
    leave both the record and object-zero positions at **(48,11)**. Check that
-   only the active slot and its `.bak` changed and the backup matches the
+   only the active slot, its `.json` sidecar and their `.bak` files changed and the backup matches the
    pre-run slot bytes.
 4. On a fresh copy of the starting record, try **E**, **Left**, **K**: east
    facing must refuse the climb. **Right**, **K** should then exit facing

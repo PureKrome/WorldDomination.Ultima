@@ -41,7 +41,8 @@ Pieces that serve every game.
 - [x] [Interior movement, viewport and initial NPC placement](exe/OUT.EXE.md#town-and-castle-navigation-port-10).
 - [ ] Remaining town tile/marker meanings (still listed under [Next to map](exe/OUT.EXE.md#next-to-map)). The shop counters and what each sells are [documented](exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11), and T)ransact is ported in the [ledger](port-ledger/OUT.EXE.csv) (`7377`).
 - [x] Provisional [#14 campaign paths](exe/OUT.EXE.md#provisional-campaign-port-14): landmark gains,
-  castle quests and gems, jail rescue, and the OUT time-machine checks. Native acceptance is still open.
+  castle quests and gems, jail rescue, and the OUT time-machine checks. Accepted: the owner's DOS comparison
+  (#134) and full runs to victory ([M1 acceptance results](campaign-smoke-checklist.md#m1-acceptance-results-19)).
 
 #### 4. Dungeons: provisional, see [exe/OUT-dungeons.md](exe/OUT-dungeons.md#provisional-combat-port-13)
 - [x] Generator `generate_dungeon_level` (`4761`): fixed layout from (entrance, level, record seed), contents from the clock.
@@ -50,9 +51,9 @@ Pieces that serve every game.
 - [x] Chests and traps: `cmd_unlock` (`7cf2`) rolls for the trap and calls `7b63`; `cmd_open` (`59d7`) handles coffins.
 - [x] Rewards: `0761` credits capped coins; `0953` rolls kill rewards and accumulates a trip HP bonus paid on exit (`56f7`).
 - [x] Kill notification: `0953` calls `08ee` before rewards. #14 consumes the raw monster type from #13.
-- [ ] Controlled DOS runtime comparison (#134) for combat, loot, spells and RNG continuation on exit; host input
-  and adapter-specific visual parity, including wireframe, sprites and ladder strokes. Still pending, see
-  [verification and limits](exe/OUT.EXE.md#verification-and-limits-9).
+- [x] Controlled DOS runtime comparison (#134) for combat, loot, spells and RNG continuation on exit; host input
+  and adapter-specific visual parity, including wireframe, sprites and ladder strokes. Done by the owner
+  (2026-11-27): every check matches DOS. See [verification and limits](exe/OUT.EXE.md#verification-and-limits-9).
 
 #### 5. Other OUT.EXE pieces
 - [x] `draw_world` (`c3ca`) and the status area (`bc8f`, `bcfa`, `bd65`, `bdb0`: hits, food, experience, coins): ported per the [ledger](port-ledger/OUT.EXE.csv); see [rendering](exe/OUT.EXE.md#rendering) and the [message area](exe/OUT.EXE.md#verification-and-limits-9). The colour-slot override `[8bac]` (`b2ae`) stays `partial`.
@@ -67,12 +68,12 @@ Pieces that serve every game.
 
 - [x] **GEN.EXE**: main menu, Continue roster, selection and OUT handoff. See [GEN notes](exe/GEN.EXE.md).
 - [x] **GEN.EXE**: character creation rules and the save initializer, verified against two disposable DOS runs (820-byte records differing only in the seed): [Creation and replacement](exe/GEN.EXE.md#creation-and-replacement). Open: F1-F10 and control keys in `413c` (ledger `partial`).
-- [x] **SPACE.EXE**: flight, docking, combat, sound, hyperjump and Z)tats: [SPACE.EXE.md](exe/SPACE.EXE.md#playable-center-sector-flight-16). Open: [remaining acceptance](exe/SPACE.EXE.md#remaining-acceptance) (DOS trace and Windows smoke).
-- [x] **MONDAIN.EXE**: the final encounter, ending, loss handoff, `NIF.BIN` and `*Mond.Bin` loading: [port status](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps). Open: no DOS runtime comparison yet.
+- [x] **SPACE.EXE**: flight, docking, combat, sound, hyperjump and Z)tats: [SPACE.EXE.md](exe/SPACE.EXE.md#playable-center-sector-flight-16). The Windows smoke passed in the owner's full runs ([results](campaign-smoke-checklist.md#m1-acceptance-results-19)). Open: the DOS trace in [remaining acceptance](exe/SPACE.EXE.md#remaining-acceptance).
+- [x] **MONDAIN.EXE**: the final encounter, ending, loss handoff, `NIF.BIN` and `*Mond.Bin` loading: [port status](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps). The Windows smoke passed: the owner's full runs reach the victory screen ([results](campaign-smoke-checklist.md#m1-acceptance-results-19)). Open: no DOS runtime comparison yet.
 
 ### Host
 
-- [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Linux, macOS (arm64, x64) and Windows single-file publishes (#157, `publish_game.ps1`, unsigned on Linux and ad-hoc signed on macOS). Open: manual Windows, Linux and macOS smoke.
+- [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Linux, macOS (arm64, x64) and Windows single-file publishes (#157, `publish_game.ps1`, unsigned on Linux and ad-hoc signed on macOS). The owner checked manually published Windows and Linux builds (2026-12). Open: manual macOS smoke.
 - [x] **In-game overlay** (#161): the `~` options overlay with pause and auto-save, see [enhancements.md](enhancements.md#overlay-key). The video adapter applies on the next start.
 - [x] **Display and audio live options** (#162): window size, full screen, fit or whole-number scaling, 4:3 or square pixels, volume and mute, descriptor-driven and applied live; see [enhancements.md](enhancements.md#3-higher-resolution). Open: manual check on Windows, Linux and macOS.
 - [x] **Save slot details** (#163): the "Save slots" page of the overlay (Tab from the options), a read-only decoding of each slot with level, see [enhancements.md](enhancements.md#5-save-slot-details).
@@ -82,6 +83,14 @@ Pieces that serve every game.
 - [x] **Force fields on the map and keep level changes** (#187): the map shows force fields and follows the level the game generates again; the opt-in `keepLevelChanges` option keeps destroyed fields and found secret doors between ladders for one dungeon visit. See the [auto-decision](auto-decisions.md#187-force-fields-on-the-map-and-keep-level-changes-owner-request-2026-11-27). Open: manual check.
 - [x] **Turn count and coordinates** (#185): the opt-in `turnCount` and `coordinates` options add the turn counter and the overworld x/y to the side panel. See [enhancements.md](enhancements.md) and the [auto-decision](auto-decisions.md#turn-count-and-coordinates-owner-request-2026-11-27). Open: manual check.
 - [x] **Character editing** (#165, U1-18): the overlay "Edit character" page (in memory, written on the next OUT `Q`) and the launcher "Edit character..." action, sharing one bounded apply function; see [enhancements.md](enhancements.md#launcher-finding-games) and [formats.md](formats.md#editable-fields-and-their-bounds-port-only).
+
+### Release
+
+- [x] **M1 acceptance** (#19): full runs to victory, save and Continue, CGA, EGA and Tandy handoffs, and folder
+  inventories, see [M1 acceptance results](campaign-smoke-checklist.md#m1-acceptance-results-19).
+- [ ] **First release `v0.1.0`** (#19, #6): run the Release workflow, then push the tag; the workflow creates the
+  GitHub Release from [the notes](release-notes/v0.1.0.md). It waits for the Actions artifact quota to reset on
+  2027-01-01.
 
 ### Tooling ideas
 

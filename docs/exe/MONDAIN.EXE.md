@@ -131,7 +131,7 @@ the bands is not drawn by MONDAIN: `init_graphics(0)` (`3f58`) sets no video mod
 answers every key of the command table, and plays the sounds above through the OUT speaker player, but omits the DOS failed-launch retry dialogue.
 Town-tile reachability and original end-to-end play have not been validated. Static file and listing
 checks plus synthetic fixtures cover the loader, pixels, command boundaries, and transfers.
-No DOS runtime comparison or WinForms smoke check was run.
+No DOS runtime comparison was run. On the host, the owner's full runs reach the victory screen (#19, [results](../campaign-smoke-checklist.md#m1-acceptance-results-19)).
 
 ## Player stat words used in combat
 
