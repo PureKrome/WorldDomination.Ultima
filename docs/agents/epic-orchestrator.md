@@ -4,7 +4,7 @@ The main chat for one epic (U1, U2, U3, U4 or the launcher; see the [epic cards]
 It is the only session that starts workers, the only one that writes to GitHub, and it keeps looping
 until the epic is complete. Workers report to it and to nobody else. Its memory is the files, not the
 chat: the [decision register](../decisions/README.md), the GitHub issues and the
-[port ledger](../port-ledger/README.md). After a restart or a compaction it rebuilds everything from them.
+[port ledger](../port-ledger.md). After a restart or a compaction it rebuilds everything from them.
 
 Start it in a **new chat** with `/orchestrate <epic>`. It differs from the
 [Delivery Orchestrator](delivery-orchestrator.md), which only sequences work and has no tools to run

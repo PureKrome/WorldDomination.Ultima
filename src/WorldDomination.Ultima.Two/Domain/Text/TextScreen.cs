@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Text;
 /// The 40 x 25 BIOS text screen (mode 1) with the cursor state of <c>ULTIMAII.EXE</c>: column <c>[2e]</c>, row <c>[2f]</c>, colour <c>[23e]</c>, width
 /// <c>[31]</c> and left margin <c>[54f]</c>. It reproduces <c>text_mode</c> (<c>4a1c</c>), <c>set_cursor_xy</c> (<c>51eb</c>), <c>put_char</c> (<c>5003</c>),
 /// <c>print_inline_text</c> (<c>4fdf</c>) and <c>print_bcd_byte</c> (<c>53b5</c>). It is also the caption layer drawn over the CGA pictures of the demo.
-/// Evidence: docs/exe/ULTIMAII-boot.md and docs/symbols/ULTIMAII.EXE.csv.
+/// Evidence: docs/ultima2/exe/ULTIMAII-boot.md and docs/ultima2/symbols/ULTIMAII.EXE.csv.
 /// </summary>
 public sealed class TextScreen
 {

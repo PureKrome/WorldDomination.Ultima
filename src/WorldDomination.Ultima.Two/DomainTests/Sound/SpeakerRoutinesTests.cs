@@ -4,7 +4,7 @@ using WorldDomination.Ultima.Two.Domain.Sound;
 namespace WorldDomination.Ultima.Two.DomainTests.Sound;
 
 /// <summary>
-/// Hand-derived checks of the speaker model. Every expected value is the instruction count of the listing (docs/exe/ULTIMAII-sound.md), worked out here from the blocks:
+/// Hand-derived checks of the speaker model. Every expected value is the instruction count of the listing (docs/ultima2/exe/ULTIMAII-sound.md), worked out here from the blocks:
 /// at the start speed <c>[58c]</c> = 0, so one pass of the length loop is 3 + 2 x 1 = 5 instructions.
 /// </summary>
 public sealed class SpeakerRoutinesTests

@@ -1,0 +1,603 @@
+address,size,name,status,port,note
+1000:0100,62,start,partial,BootSession.BootSession,"Ported: speed reset (06ac, 06ed), demo flag 0, text mode, intro. Not ported: the BIOS tick seed bytes [23f]-[244]; the port picks its own RNG seed with the RNG port (U2-D)"
+1000:013e,16,intro_pages,ported,BootSession.Step,"Intro pages 1-3 and the five hold rounds (BootScript.IntroOrigin, IntroPartTwo, IntroPicture); ESC and the demo-flag loop"
+1000:0155,12,blk_0155,ported,BootScript.IntroOrigin,"Cursor and text setup of intro page 1"
+1000:0172,30,blk_0172,ported,BootSession.Step,"Wait and ESC poll after intro page 1"
+1000:0198,12,blk_0198,ported,BootScript.IntroPartTwo,"Cursor and text setup of intro page 2"
+1000:01bb,12,blk_01bb,ported,BootScript.IntroPartTwo,"Cursor and text setup of intro page 2"
+1000:01e1,12,blk_01e1,ported,BootScript.IntroPartTwo,"Cursor and text setup of intro page 2"
+1000:01fd,68,blk_01fd,ported,BootSession.Step,"Wait after page 2, PICDRA, the hold rounds and the demo-flag branch"
+1000:0242,17,title_screen,ported,BootSession.Step,"Title screen text (BootScript.Title) and the D, P, C keys; any other key redraws"
+1000:025d,13,blk_025d,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0272,13,blk_0272,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0287,13,blk_0287,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02a0,13,blk_02a0,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02cb,13,blk_02cb,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02e3,13,blk_02e3,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:02f7,13,blk_02f7,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:031e,13,blk_031e,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:034a,13,blk_034a,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0374,13,blk_0374,ported,BootScript.Title,"Cursor and text setup of the title screen (BootScript.Title)"
+1000:0389,37,blk_0389,ported,BootSession.Step,"Title key loop: echo, D, P and C; any other key redraws"
+1000:03af,41,demo_start,ported,BootSession.Step,"Demo: five scenes (BootScript.DemoScenes), PICCAS (04a8-0518) is dead code and is not ported"
+1000:03f9,13,blk_03f9,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0429,41,blk_0429,ported,BootSession.Step,"Wait after a scene (068f), clear, load the next demo picture and set up its first caption"
+1000:0478,13,blk_0478,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:04a3,5,blk_04a3,ported,BootSession.Step,"Wait after scene 2, then JMP 0519 over the dead PICCAS scene"
+1000:04a8,39,dead_demo_piccas,unused,,"Dead PICCAS demo scene, jumped over by 04a6; no PICCAS file ships"
+1000:04f1,13,blk_04f1,unused,,"Inside the dead PICCAS demo scene (04a8-0518)"
+1000:0516,41,blk_0516,ported,BootSession.Step,"0516-0518 belong to the dead scene; from 0519 (the JMP target) it loads PICDNG, demo scene 3"
+1000:0565,13,blk_0565,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0593,41,blk_0593,ported,BootSession.Step,"Wait after a scene (068f), clear, load the next demo picture and set up its first caption"
+1000:05df,13,blk_05df,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0611,41,blk_0611,ported,BootSession.Step,"Wait after a scene (068f), clear, load the next demo picture and set up its first caption"
+1000:065f,13,blk_065f,ported,BootScript.DemoScenes,"Cursor and text setup of a demo caption"
+1000:0682,6,blk_0682,ported,BootSession.Step,"Wait after scene 5, then JMP 013e (the intro again)"
+1000:0688,7,wait_intro,ported,BootSession.Step,"0x6000 rounds (BootScript.IntroWaitRounds); round length in BootTiming (D13, cycles=500)"
+1000:068f,7,wait_demo,ported,BootSession.Step,0xa000 rounds (BootScript.DemoWaitRounds); round length in BootTiming (D13)
+1000:0696,22,wait_or_escape,ported,BootSession.Step,One round: delay index 0xa then one key poll; ESC goes to the title
+1000:06ac,7,reset_timer,ported,GameSpeed.Reset,[74] = 0xff
+1000:06b4,57,blk_speed_calibration,unused,,"INT 1Ah calibration of [74] with no caller: no CALL, JMP or stored word targets it (docs/ultima2/exe/ULTIMAII-data.md, open item 1) and it follows a RET; its two retry jumps go to reset_timer (06ac). A computed jump cannot be ruled out without a runtime trace (Unverified)."
+1000:06ed,35,update_delay_table,ported,GameSpeed.Rebuild,"Delay table [580]; the DIV overflow (DOS crash) is always fixed by clamping the speed to 0x3ad9 when it is 0x3ada or more (bugs row 10, U2-01)"
+1000:0711,16,delay_loop,ported,GameSpeed.DelayRounds,"Iteration count per index; the 28 instructions per count are costed in BootTiming (D13, cycles=500)"
+1000:0764,223,load_player_screen,ported,"BootSession.Step; OverworldState.TryStart; GameSession.EnterWorld","P: read PLAYER, NO CHARACTER ON DISK and WRONG DISK (the original retries on ESC for ever; the port returns to the title on a key, bugs row 12), speed reset and rebuild. World start 0807-086c: map and monster load, avatar, timers, saved position, parked rocket, first view. The MONSTERS read (07f3-07fc) is made at the first lit dungeon view instead."
+1000:07db,11,blk_07db,ported,BootSession.Step,"Wait for ESC after NO CHARACTER ON DISK, then back to the title (the original retries for ever; U2-01, ULTIMAII-boot.md)."
+1000:0887,180,blk_0887,ported,OverworldIdleLoop; GameSession.WaitAtPrompt,"Idle loop of the prompt: polls, 64 redraw passes, rotation and time-out are OverworldIdleLoop (U2-D3, #228), run by the host (docs/ultima2/exe/ULTIMAII-idle.md)"
+1000:08b1,23,blk_08b1,ported,GameSession.StartCommandLine,Sleeping turn: the Z characters and their wait (D31)
+1000:090c,42,blk_090c,ported,OverworldState.ConsumePassFood,Food cost of the space bar and the idle pass
+1000:094d,2,blk_094d,ported,GameSession.PassWithFood,Jump to the food cost
+1000:0962,19,blk_0962,ported,GameSession.Step,"North step; word, texts and 0a30 on a refusal"
+1000:0989,18,blk_0989,ported,GameSession.Step,"South step; word, texts and 0a30 on a refusal"
+1000:09af,18,blk_09af,ported,GameSession.Step,"West step; word, texts and 0a30 on a refusal"
+1000:09d5,18,blk_09d5,ported,GameSession.Step,"East step; word, texts and 0a30 on a refusal"
+1000:09e9,10,FUN_1000_09e9,ported,StepRules.Step,XOR 0xff of [26] after an accepted step (StepRules.Step).
+1000:09fb,31,dispatch_command,ported,"GameSession.Dispatch; GameSession.DispatchDungeon","Letter table and illegal key (2275, then 0a30). Every letter is on its key on maps 0-5."
+1000:0a02,3,print_inline_text,ported,GameSession.Step,--INVALID MOVE! text
+1000:0a15,2,blk_0a15,ported,GameSession.Refuse,Jump to 0a30
+1000:0a30,119,FUN_1000_0a30,ported,"GameSession.Refuse; GameSession.EndCommand; MonsterTurn.Run","0a30 beeps (GameSession.Refuse); 0a33: new line, then on maps 0-3 the monster loop 0a6e-0aa4; maps 4 and 5 go to GameSession.EndDungeonTurn."
+1000:0aa7,255,FUN_1000_0aa7,ported,MonsterTurn.Act,"Monster action: special attack gate, flee below health 0x0f, step or strike (0aa7-0bac)"
+1000:0baf,179,FUN_1000_0baf,partial,OverworldState.EndTurn; MonsterTurn.Tail,"Turn tail 0c1c-0c5f in EndTurn; the damage roll and hit-point subtraction 0bd1-0c1a in MonsterTurn.Tail. The swing and flash loop 0bb2-0bcf is CombatCues.ForMonsterTurn (sounds and the disc 5255 on the player around each hit tone), played by the host"
+1000:0c62,35,player_dies,partial,OverworldState.Die,"Clears HP, food, experience and gold [51]-[59]. The IS DEAD! text is the host's (GameSession.ShowDeath). The self-jump at 0c9a is replaced by a key that returns to the title (U2-F2, U2-P6; GameSession.RestartAtTitle); the original saves nothing here; only the port's sidecar PLAYER.json is written (explored dungeon cells, #303), PLAYER is unchanged. The combat triggers are U2-E."
+1000:0c89,6,blk_0c89,ported,GameSession.ShowDeath,"print_player_name and "" IS DEAD!"" after player_dies (GameSession.World.cs ShowDeath)."
+1000:0c9a,2,blk_0c9a,host,GameSession.ShowDeath,"The self-jump after IS DEAD! (the original hangs until reset). The port prints the text and any key returns to the title (GameSession.RestartAtTitle; U2-F2, U2-P6); the original saves nothing here; only the port's sidecar PLAYER.json is written (explored dungeon cells, #303), PLAYER is unchanged."
+1000:0c9c,457,spawn_monster,ported,MonsterTurn.Spawn,"Spawn on the world map, eight kinds by the lowest set bit of the counter [60] (0c9c-0e6d)"
+1000:0e70,3,print_inline_text,ported,MonsterTurn.Special; CombatTexts.MonsterTurn,"Special 0x34 (boots resist, sets [26b]). Text LEGS PARALIZED! (0e70) and SAVED BY MAGICAL BOOTS! (0e9b) verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0e84,36,blk_0e84,ported,MonsterTurn.Special; GameSession.SoundMonsterTurn,"Part of the 0x34 special (Sound.cs:99) (parent 0e70 LEGS PARALIZED!): 4b26 flash, 5fc3 warble, 4b26 flash, then the boots test ([d9] set and random >= 0x40 resists with SAVED BY MAGICAL BOOTS! at 0e9b, else [26b] set from a random byte at 0eb9). State, texts, the 5fc3 warble and the 4b26 inversions (CombatCues.ForMonsterTurn, shown by GameSession.ComposeWithFlashes) ported."
+1000:0eb7,1,blk_0eb7,ported,MonsterTurn.Special,"RET, tail of the 0e84 special."
+1000:0ec2,3,print_inline_text,ported,MonsterTurn.Special; CombatTexts.MonsterTurn,"Special 0x38 (cloak resists, sets [26c]). Text ARMS PARALIZED! (0ec2) and SAVED BY MAGICAL CLOAK (0eed) verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0ed6,35,blk_0ed6,ported,MonsterTurn.Special; GameSession.SoundMonsterTurn,"Part of the 0x38 special (Sound.cs:99) (parent 0ec2 ARMS PARALIZED!): 4b26, 5fc3, 4b26 then the cloak test ([da], random >= 0x40 resists with SAVED BY MAGICAL CLOAK at 0eed, else [26c] set). State, text, warble and the 4b26 inversions (CombatCues.ForMonsterTurn) ported."
+1000:0f08,1,blk_0f08,ported,MonsterTurn.Special,"RET, tail of the 0ed6 special."
+1000:0f12,3,print_inline_text,ported,MonsterTurn.SpecialAttack; CombatTexts.MonsterTurn,"Special 0xf8 (two extra hits, [22] + 0x40). Text MAGIC MISSILE! verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0f25,35,blk_0f25,ported,MonsterTurn.SpecialAttack,"Part of the 0xf8 special (parent 0f12 MAGIC MISSILE!): 4b26, 5fc3, 4b26, then [20] += 2, [21] += 2, [22] += 0x40 (port: _attacks += 2, _hits += 2, _damage += 0x40). State, the warble and the 4b26 inversions (CombatCues.ForMonsterTurn) ported."
+1000:0f48,3,print_inline_text,ported,MonsterTurn.Special; CombatTexts.MonsterTurn,"Special 0x3c (item 14 resists, sets [26d]). Text SLEEP SPELL! (0f48) and SAVED BY IDOL! (0f70) verified and printed. The inversion flash around the sound (4b26) is drawn by the host (CombatCues.ForMonsterTurn)."
+1000:0f59,36,blk_0f59,ported,MonsterTurn.Special; MonsterTurn.SpecialAttack,"Part of the 0x3c special (parent 0f48 SLEEP SPELL!): 4b26, 5fc3, 4b26 then the idol test ([e4], random >= 0x40 resists with SAVED BY IDOL! at 0f70, else [26d] set). State, text, warble and the 4b26 inversions (CombatCues.ForMonsterTurn) ported."
+1000:0f83,1,blk_0f83,ported,MonsterTurn.Special,"RET, tail of the 0f59 special."
+1000:0f8e,4,print_inline_text,ported,MonsterTurn.MinaxCheck,"Minax strike: 100 hit points (0f8e-0fcc); text MINAX CRIES: DIE FOOL! (plus a CR) verified in the EXE bytes. The death on the borrow (0c62) is reached through MonsterTurn.Run and GameSession.ShowDeath on maps 1-3; the host shows the text (CombatTexts.MonsterTurn)"
+1000:0faa,35,blk_0faa,ported,MonsterTurn.MinaxCheck,"Part of the Minax strike (parent 0f8e MINAX CRIES: DIE FOOL!): [19] and [1a] cleared (scratch bytes, not ported; the disc is the centre one), 523e/5ef2/523e: the disc on the player around the 5ef2 tone (CombatCues.ForMonsterTurn), [51] one BCD decrement, RET if no borrow, else JMP 0c62 player_dies (Die at MonsterTurn.cs:482). Tone and disc are the host's."
+1000:0fcd,43,FUN_1000_0fcd,ported,MonsterTurn.Steal,Item theft by tile 0xfc (0fcd-1012)
+1000:1012,1,blk_1012,ported,MonsterTurn.Steal,"RET after the theft text; continues row 0fcd."
+1000:1013,44,FUN_1000_1013,ported,MonsterTurn.TownLoop,Town monster loop for sub-maps 1-3 (1016-1078)
+1000:1040,246,FUN_1000_1040,ported,MonsterTurn.MinaxCheck,Minax check and next slot (1040-1076)
+1000:1082,4,thunk_FUN_1000_0aa7,ported,MonsterTurn.Act,Thunk to 0aa7
+1000:113a,36,FUN_1000_113a,ported,PlayerAttack.MakeHostile,Sub-map hostility flags: slots 0-7 and the slot hit (113a-115d)
+1000:115e,330,FUN_1000_115e,ported,DungeonTurn.Run,"Tower and dungeon turn: spawn, monsters, torch, food; maps 4 and 5 share it"
+1000:12ab,2,blk_12ab,ported,DungeonTurn.Run,IT'S DARK! branch
+1000:12ca,17,blk_12ca,ported,DungeonTurn.Run,TORCH BURNED OUT! branch; the redraw and status are the host's
+1000:12db,45,consume_food,ported,DungeonTurn.Run,consume_food; only the tower and dungeon amount 0x10 is used here
+1000:1308,172,FUN_1000_1308,ported,DungeonTurn.Run,Monster strike and specials; bugs row 22
+1000:13cf,11,blk_13cf,ported,DungeonTurn.Run,Torch blown out
+1000:13da,3,print_inline_text,ported,DungeonTurn.Run,Gremlin text
+1000:13f9,23,blk_13f9,ported,DungeonTurn.Run,Gremlin takes food
+1000:1410,4,print_inline_text,ported,DungeonTurn.Run,Strong magic text
+1000:142e,14,blk_142e,ported,DungeonTurn.Run,Sleep turns [26d]
+1000:143c,16,FUN_1000_143c,ported,DungeonTurn.Run,Level test before a cell read
+1000:144c,5,FUN_1000_144c,ported,DungeonMap.CellAt,Cell address for a slot's level
+1000:1451,46,FUN_1000_1451,ported,DungeonMap.CellAt,"Cell address, same rule as 68c0"
+1000:147f,175,FUN_1000_147f,ported,DungeonTurn.Run,Spawn: one try for every empty slot
+1000:152e,32,FUN_1000_152e,ported,DungeonTurn.Run,Step signs towards the player
+1000:154e,14,print_talk_string,ported,TlkText.TryGet,"TLK string n; n = 0 and strings without a terminator inside 0x100 bytes are refused (D18)"
+1000:155d,37,print_cs_string,ported,TalkTexts.Gossip and Clues,"The gossip and clue tables as arrays; SI = index + 1 is the array index"
+1000:1590,85,shop_dispatch,ported,TalkSession.Start,"Quadrant and [4a] choice"
+1000:160e,35,blk_160e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1647,9,blk_1647,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1664,41,blk_1664,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:16a0,28,blk_16a0,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1799,4,shop_food,ported,TalkSession,"Food; the +1 wraps at 99 (bugs row 16)"
+1000:17b2,22,blk_17b2,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:17dd,18,blk_17dd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:17ef,3,blk_17ef,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1817,16,blk_1817,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:183e,3,blk_183e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1841,18,shop_cleric,ported,TalkSession,"Cleric spells; the SISTER text test is bugs row 17"
+1000:1866,3,blk_1866,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1876,13,blk_1876,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1889,2,blk_1889,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1897,6,blk_1897,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:18e3,14,blk_18e3,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:190c,3,blk_190c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:190f,6,FUN_1000_190f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:191b,12,blk_191b,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:192e,23,blk_192e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1954,18,blk_1954,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:197b,3,blk_197b,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1995,26,blk_1995,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:19af,18,shop_wizard,ported,TalkSession,"Wizard spells"
+1000:19d4,3,blk_19d4,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a2e,11,blk_1a2e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a3a,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a4c,3,blk_1a4c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a4f,13,FUN_1000_1a4f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a62,12,blk_1a62,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a75,23,blk_1a75,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1a9b,18,blk_1a9b,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1aae,2,blk_1aae,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1ab8,26,blk_1ab8,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1add,3,blk_1add,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1ae0,4,shop_hint,ported,TalkSession,"Hint seller"
+1000:1b3c,46,blk_1b3c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1d1d,4,shop_armour,ported,TalkSession,"Armour"
+1000:1d83,14,blk_1d83,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1daa,3,blk_1daa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1dad,6,FUN_1000_1dad,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1dbd,12,blk_1dbd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1dd8,25,blk_1dd8,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1e01,36,blk_1e01,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1e28,3,blk_1e28,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1e38,23,blk_1e38,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1e4f,4,shop_weapons,ported,TalkSession,"Weapons"
+1000:1ea9,14,blk_1ea9,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1ed0,3,blk_1ed0,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1ed3,6,FUN_1000_1ed3,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1ee5,12,blk_1ee5,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1f00,23,blk_1f00,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1f27,36,blk_1f27,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1f4e,3,blk_1f4e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1f5e,23,blk_1f5e,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1f75,4,shop_transport,ported,TalkSession,"Transport (avatar 0x22)"
+1000:1fad,22,blk_1fad,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:1fd9,31,blk_1fd9,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:2004,3,blk_2004,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:201c,8,blk_201c,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:2028,42,read_digit,ported,TalkSession.Answer,"The digit prompt; the keyboard poll is the host"
+1000:2052,61,pay_gold,ported,Gold.TryPay,"BCD subtraction, restore and abort"
+1000:20a4,3,blk_20a4,ported,TalkSession,"JMP 0a30, the end of a refused command; blocks 2004 and 201c are ported in the same code."
+1000:20ab,119,shop_price,ported,ShopPrice.Of,"4 * Fib(k + 2), BCD"
+1000:2122,119,FUN_1000_2122,ported,MonsterTurn.Move,Monster step with the two fall-back axes (2122-2198)
+1000:2199,101,FUN_1000_2199,ported,MonsterTurn.Passable,Monster passability (2199-21fe)
+1000:2201,116,FUN_1000_2201,ported,MonsterTurn.Commit,Move commit (2201-2272)
+1000:2275,3,print_inline_text,ported,GameSession.Dispatch,-ILLEGAL COMMAND! text
+1000:228a,3,blk_228a,ported,GameSession.Dispatch,"JMP 0a30 after -ILLEGAL COMMAND!; continues row 2275."
+1000:228d,3,player_dies,ported,OverworldState.Die,Thunk to player_dies.
+1000:2290,69,load_map_and_monsters,ported,OverworldState.TryLoad,"MAP and MON by family letter, [49] and [4a] (MapFileNames.ForLoad). A missing file is returned as an OverworldFault where DOS prints WRONG DISK and waits; the trailing get_key (22d1) is the host's."
+1000:22d5,40,FUN_1000_22d5,ported,OverworldState.TryLoadTalk,"The TLK block, same naming."
+1000:22fd,101,save_map_monsters_player,ported,OverworldState.SaveWorld,"Writes MAP, MON (era-letter names) and PLAYER; skipped while [6d] is not 0."
+1000:2362,82,read_direction,ported,GameSession.AskDirection,"Ignores other keys, gives up with PASS after the poll count (D31); direction words"
+1000:2392,3,blk_2392,ported,GameSession.AskDirection,"JMP 0a30, the direction time-out PASS; row 2362, ULTIMAII-textwindow.md."
+1000:23b9,5,blk_23b9,ported,GameSession.AskDirection,"Direction step [1a]--; ULTIMAII-talk.md names the four steps."
+1000:23c7,5,blk_23c7,ported,GameSession.AskDirection,"Direction step [1a]++."
+1000:23d4,5,blk_23d4,ported,GameSession.AskDirection,"Direction step [19]++."
+1000:23e1,5,blk_23e1,ported,GameSession.AskDirection,"Direction step [19]--."
+1000:23e6,61,find_npc_in_target,ported,TalkSession.Start,"Slots 31 to 1. The same search is used by ShipFire and PlayerAttack (PlayerAttack.FindSlot); slot 0 is never found, `A`ttack can find it with the fix (bugs row 27, FixAttackSlotZero)"
+1000:2423,26,check_map_exit,ported,StepRules.Step,check_map_exit: the entered tile is the neighbour view value; returns blocked or open through StepOutcome.
+1000:243e,77,FUN_1000_243e,ported,StepRules.LeaveSubMap,"Back to the saved position and map 0; with a destination the rocket is stamped, otherwise only PLAYER is written. File faults are returned."
+1000:248b,55,FUN_1000_248b,partial,StepRules.Check,View 2 damage (-5 HP) and the 0x2e field are ported. The scratch [19]/[1a] zeroing at 24fe is not ported (the disc is the centre one); the sound 5ef2 and the 523e disc are CombatCues.ForRingField.
+1000:24da,5,blk_24da,ported,StepRules.CrossRingField,With the RING: sound only (StepEffects.RingFieldCrossed).
+1000:24fe,34,blk_24fe,ported,StepRules.CrossRingField,"Without the RING: -0x10 on [51] ported; [19]/[1a] zeroing is scratch state, not ported (the disc is the centre one); the 523e disc around 5ef2 is CombatCues.ForRingField."
+1000:2520,68,FUN_1000_2520,ported,StepRules.Check,The [26b] movement countdown refuses the step; the avatar switch is StepRules.ResolvePassage.
+1000:2538,3,blk_2538,ported,StepRules.Check,Refusal after the [26b] text.
+1000:2575,133,FUN_1000_2575,ported,"StepRules.FootPassage; SpeakerRoutines.Footsteps","Food 0x19, the gate/water/mountain/pass table; the two 5ec7 sounds and their delays are SpeakerRoutines.Footsteps, played by GameSession.SoundStep in the background (D29)."
+1000:25fb,4,FUN_1000_25fb,ported,StepRules.ResolvePassage,The rocket avatar 0x28 never moves.
+1000:25ff,5,FUN_1000_25ff,ported,StepRules.ResolvePassage,Refusal result (AL = 0xff).
+1000:2604,2,FUN_1000_2604,ported,StepRules.Open,Accept: see 2664.
+1000:2607,18,FUN_1000_2607,ported,"StepRules.PlanePassage; SpeakerRoutines.Footsteps","Plane 0x26: the 2626 result plus a refusal on view 6. Sound: see 2575."
+1000:2619,13,FUN_1000_2619,ported,StepRules.ResolvePassage,"Ship 0x24: only water (view 0 or 0x80) is open, no food."
+1000:2626,62,FUN_1000_2626,ported,"StepRules.VehiclePassage; SpeakerRoutines.Footsteps","Food 0x19, then the foot rules (2575), then a refusal on view 2. Sound: see 2575."
+1000:2664,19,FUN_1000_2664,ported,StepRules.Open,Masks x and y with 0x3f (the world wraps).
+1000:2677,130,use_era_gate,ported,EraGate.Step,"Restores the tile under the gate, saves the old era, loads the new era map and monsters, moves to the new era's gate cell. The two 5fa6 tone sweeps are StepEffects.EraGateSound."
+1000:26f9,159,move_era_gate,ported,EraGate.Tick,"The gate moves every 8 turns (a fresh 0 wraps to 255), table EraGateTable."
+1000:27c0,11,FUN_1000_27c0,ported,DungeonMove.TakeSleepTurn,Loop entry
+1000:27d1,8,blk_27d1,ported,DungeonMove.TakeSleepTurn,Z letters
+1000:27db,26,blk_27db,ported,DungeonMove.TakeSleepTurn; CommandTiming.DungeonSleepMicroseconds,Delay is the host's
+1000:27fb,97,blk_27fb,ported,GameSession.Wait; CommandTiming.DungeonIdlePassMicroseconds,Key poll and the long wait
+1000:282f,3,blk_282f,ported,DungeonMove.Pass; GameSession.Wait,The wait that becomes PASS is the host's
+1000:286d,67,blk_286d,ported,DungeonMove.Forward,"Forward refusal, move and trap roll"
+1000:2881,3,blk_2881,ported,DungeonMove.Forward,Blocked exit
+1000:28cd,28,blk_28cd,ported,DungeonMove.Forward,Trap: tools or death; sounds are the host's
+1000:2903,15,blk_2903,ported,DungeonMove.Forward,One tool used
+1000:2912,4,print_inline_text,ported,DungeonMove.TurnLeft,TURN LEFT text
+1000:2920,36,blk_2920,ported,DungeonMove.TurnLeft,Rotation
+1000:2944,4,print_inline_text,ported,DungeonMove.TurnRight,TURN RIGHT text
+1000:2953,36,blk_2953,ported,DungeonMove.TurnRight,Rotation
+1000:2977,4,print_inline_text,ported,DungeonMove.Back,RETREAT text
+1000:2983,44,blk_2983,ported,DungeonMove.Back,Refusal and move
+1000:2997,3,blk_2997,ported,DungeonMove.Back,Blocked exit
+1000:29bc,3,print_inline_text,ported,DungeonMove.Pass,PASS text
+1000:29c4,3,blk_29c4,ported,DungeonMove.Pass,Jump to 0a33
+1000:29d2,400,FUN_1000_29d2,ported,HelmMap.Draw,"The map of V: 64 x 64 cells of 4 x 4 pixels; rows past the 160-entry row table are dropped (D32); the optional scrollHelmMap extra scrolls to them (U2-G4)."
+1000:2b65,42,FUN_1000_2b65,ported,HelmMap.Draw,"Plots one pixel of a map cell (4b76)."
+1000:2b8f,3,cmd_A_attack,ported,PlayerAttack.Attack,"World and sub-maps 1-3 (2b9b-2e13); the tower and dungeon branch 2e16 is DungeonAttack, run by GameSession.AttackAhead. The Minax-kill sequence 72a0 is MinaxDeath, run by GameSession"
+1000:2b9b,70,blk_2b9b,ported,PlayerAttack.Attack,"After ATTACK--: the block timer, direction and target; the texts are the host's"
+1000:2bbb,3,blk_2bbb,ported,PlayerAttack.Attack,"JMP 0a30 after PARALIZED!; ULTIMAII-textwindow.md."
+1000:2bf8,408,blk_2bf8,ported,PlayerAttack.Attack,"Hit: damage (2bfb-2c0e), then from 2c19 the health test, Minax's jump and the kill (PlayerAttack.Resolve, shared with ShipFire: 3619 jumps to 2c19). Texts, tone (5fa6 at 2c3b) and flashes are the host's (CombatCues.ForStrike: the disc on the target cell from 2be6 to 2c2a or 2e03, the inversion around 5fa6)"
+1000:2ca1,3,blk_2ca1,ported,PlayerAttack.Attack,"JMP 0a33 after the text at 2c8f: the Minax survivor branch swaps his x and y and sets mode 0x84 (2c19-2c8f), row 2bf8, ULTIMAII-combat.md. The text string itself was not read."
+1000:2db4,37,blk_2db4,ported,PlayerAttack.Attack,"Kill reward: gold random &0x17 | 1, BCD add to [58]/[59] (2dd9-2e03)."
+1000:2de1,40,blk_2de1,ported,PlayerAttack.Attack,"Kill reward: experience random&3 + carry + 1 to [56]/[57], then JMP 0a33."
+1000:2e09,3,print_inline_text,ported,CombatTexts.Attack,"Prints --MISS and ends the turn (0a33); shown by GameSession for A and F"
+1000:2e13,3,blk_2e13,ported,CombatTexts.Attack,"JMP 0a33 after --MISS; continues row 2e09."
+1000:2e16,122,FUN_1000_2e16,ported,DungeonAttack.Attack,Attack the cell ahead; slot search and hit roll
+1000:2e96,59,blk_2e96,ported,DungeonAttack.Attack,"Damage and kill test; the sound is the host's. The flash 523e around 5ed7 (2e96, 2e9c) is drawn on the player's cell by owner decision (U2-G12): the original takes its cell from the scratch bytes [19]/[1a], which the dungeon attack does not set itself; which writer ran last was not traced (combat.md#flashes). Only a hit reaches it. The disc is over the pre-kill view for the flash's length (GameSession.AttackAhead; combat.md#flashes, U2-G12 part 5; #289)."
+1000:2ed1,52,FUN_1000_2ed1,ported,DungeonMonsters.Kill,Clear the slot and the cell; shared with the spells
+1000:2f14,37,blk_2f14,ported,DungeonMonsters.Kill,Gold reward
+1000:2f41,35,blk_2f41,ported,DungeonMonsters.Kill,Experience reward
+1000:2f64,3,print_inline_text,ported,DungeonAttack.Attack,MISS; text is the host's
+1000:2f6c,3,blk_2f6c,ported,DungeonAttack.Attack,End of command (0a33)
+1000:2f6f,3,cmd_B_board,ported,BoardCommand.Run,"Echo BOARD, then the vehicle tests below. Avatar 0x22 prints HORSE here (the blocker: owner to confirm the name)"
+1000:2f78,66,blk_2f78,ported,BoardCommand.Run,"Map 4 and up, or an avatar below 0x78, prints THINK AGAIN and the name and beeps"
+1000:2f90,6,blk_2f90,ported,BoardCommand.Run,"print_player_name (507a) after THINK AGAIN; the name read is PlayerRecord-style, 12 characters up to the first NUL"
+1000:2fca,3,blk_2fca,ported,BoardCommand.Run,Other terrain: WHAT? and the beep
+1000:2fe0,22,blk_2fe0,ported,BoardCommand.Run,Horse: the cell becomes tile 8 and the avatar 0x22
+1000:2ff6,15,FUN_1000_2ff6,ported,BoardCommand.Run,Frigate (terrain 0x24) needs item 12 [e2]
+1000:3035,3,blk_3035,ported,BoardCommand.Run,"Without it: SHIP, the crew will not let you board, and the beep"
+1000:3045,20,blk_3045,ported,BoardCommand.Run,Frigate: the cell becomes tile 0 (water) and the avatar 0x24
+1000:3059,15,FUN_1000_3059,ported,BoardCommand.Run,Plane (terrain 0x26) needs item 9 [df]
+1000:3085,3,blk_3085,ported,BoardCommand.Run,"Without it: PLANE, STRANGE YOU CAN'T GET IN! and the beep"
+1000:3093,22,blk_3093,ported,BoardCommand.Run,Plane: the cell becomes tile 8 and the avatar 0x26
+1000:30a9,4,print_inline_text,ported,BoardCommand.Run,Rocket (terrain 0x28): ROCKET is printed before the ankh test
+1000:30b5,33,blk_30b5,ported,BoardCommand.Run,"The rocket needs the ankh, item 7 [dd]; the cell becomes tile 8 and the avatar 0x28"
+1000:30f1,3,blk_30f1,ported,BoardCommand.Run,Without the ankh: the metallic voice text and the beep
+1000:310b,3,cmd_C_cast,ported,SpellCasting.Cast,"Maps 0-3 here; maps 4 and 5 are DungeonSpells.Cast, run by GameSession.CastInDungeon"
+1000:3114,2,blk_3114,ported,SpellCasting.Cast,"JMP 3153 after the C command text; rows 310b and 3153."
+1000:3153,261,FUN_1000_3153,ported,SpellCasting.TakeCharge,"Tests and charge for every map; the effects from 31e2 are DungeonSpells"
+1000:317f,6,blk_317f,ported,SpellCasting.TakeCharge,"Cast refusal (call 5e83, then JMP 0a33); ULTIMAII-sound.md."
+1000:31aa,6,blk_31aa,ported,SpellCasting.TakeCharge,"Cast refusal (call 5e83, then JMP 0a33)."
+1000:31dc,6,blk_31dc,ported,SpellCasting.TakeCharge,"Cast refusal (call 5e83, then JMP 0a33)."
+1000:323e,6,blk_323e,ported,DungeonSpells.Cast,-FAILED! tone; the host's
+1000:32a2,3,FUN_1000_32a2,ported,DungeonSpells.Cast,Spell 5: leave
+1000:32a5,7,FUN_1000_32a5,ported,DungeonSpells.Cast,Spell 6
+1000:32ad,37,FUN_1000_32ad,ported,DungeonSpells.Cast,Spell 7: missile
+1000:32d2,47,FUN_1000_32d2,ported,DungeonSpells.Cast,Spell 8: teleport
+1000:3301,11,FUN_1000_3301,ported,DungeonSpells.Cast,Spell 9: kill ahead
+1000:330c,65,FUN_1000_330c,ported,DungeonSpells.Cast,Monster ahead search
+1000:334d,3,cmd_D_descend,ported,DungeonLevels.Descend,D
+1000:3358,31,blk_3358,ported,DungeonLevels.Descend,Map and ladder test
+1000:336d,3,blk_336d,ported,DungeonLevels.Descend,Refusal exit
+1000:3381,8,FUN_1000_3381,ported,DungeonLevels,Level plus 1; past 15 refused (D33)
+1000:3389,3,cmd_E_enter,ported,MapEntry.Enter,"E: the sub-map is picked from [14]>>1 (5 village, 6 town, 7 tower, 8 castle, 9 dungeon, 10 sign). Inline texts are printed by the host from EnterOutcome. On key E in GameSession.Actions."
+1000:3392,85,blk_3392,ported,MapEntry.Enter,"Already inside (4a not 0), on foot check (13 below 0x78), terrain dispatch."
+1000:33a3,3,blk_33a3,ported,MapEntry.Enter,EnterOutcome.AlreadyInside.
+1000:33c0,3,blk_33c0,ported,MapEntry.Enter,EnterOutcome.NotOnFoot.
+1000:340c,3,blk_340c,ported,MapEntry.Enter,EnterOutcome.NothingToEnter.
+1000:340f,3,print_inline_text,ported,MapEntry.EnterSubMap,Village text.
+1000:341b,44,blk_341b,ported,MapEntry.EnterSubMap,"Village: save, (31, 62), [4a]=1, load map and talk, [12]=4."
+1000:3447,3,print_inline_text,ported,MapEntry.EnterSubMap,Town text.
+1000:3450,44,blk_3450,ported,MapEntry.EnterSubMap,Town: as the village with [4a]=2.
+1000:347c,3,print_inline_text,ported,MapEntry.EnterSubMap,Tower text.
+1000:3486,47,blk_3486,ported,MapEntry.EnterSubMap,"Tower: save, [25]=0, [3]=0, [2]=1, (5, 5), [4a]=4, load map; no talk file and [12] unchanged."
+1000:34b5,3,print_inline_text,ported,MapEntry.EnterSubMap,Castle text.
+1000:34c0,44,blk_34c0,ported,MapEntry.EnterSubMap,Castle: as the village with [4a]=3.
+1000:34ec,3,print_inline_text,ported,MapEntry.EnterSubMap,Dungeon text.
+1000:34f8,45,blk_34f8,ported,MapEntry.EnterSubMap,Dungeon: as the tower with [4a]=5.
+1000:3525,3,print_inline_text,ported,MapEntry.Enter,Sign text.
+1000:353a,36,blk_353a,ported,MapEntry.Enter,"EnterResult.SignEra = min([49], 4) picks the era text."
+1000:3562,3,blk_3562,ported,MapEntry.Enter,Sign exit.
+1000:3577,3,blk_3577,ported,MapEntry.Enter,Sign exit.
+1000:3592,3,blk_3592,ported,MapEntry.Enter,Sign exit.
+1000:35a8,3,blk_35a8,ported,MapEntry.Enter,Sign exit.
+1000:35be,3,blk_35be,ported,MapEntry.Enter,Sign exit.
+1000:35c1,3,cmd_F_fire,ported,ShipFire.Fire,"Ship guns (35c1-3619): the cell next to the ship, random or 0x20 damage, shared kill rules"
+1000:35c9,14,blk_35c9,ported,ShipFire.CanFire,"Tests [13] against 0x24, prints FIRE WHAT?; ULTIMAII-dungeon-engine.md."
+1000:35da,3,blk_35da,ported,ShipFire.CanFire,"JMP 0a30, as 35c9."
+1000:35ea,50,blk_35ea,ported,ShipFire.Fire; PlayerAttack.Resolve,"After DIRECT- (35de): read direction (2362), 5eac tone, slot search (23e6), --MISS when none (2e09), else damage = random or 0x20 and the shared kill rules (jump to 2c19). Tone and disc are the host's."
+1000:361c,31,FUN_1000_361c,ported,GetCommand.Run,Maps 0-3: the cell under the player becomes tile 8; for [4a] >= 4 it does nothing
+1000:363b,3,cmd_G_get,ported,GetCommand.Run,"Maps 0-3 here; [4a] >= 4 jumps to 36c3, DungeonGet"
+1000:3642,24,blk_3642,ported,GetCommand.Run,"Maps 0-3: terrain 0x2a armour, 0x2c weapon, else WHAT?; maps 4 and 5 are DungeonGet"
+1000:3662,3,blk_3662,ported,GetCommand.Run,WHAT?
+1000:3665,3,print_inline_text,ported,GetCommand.Run,WEAPON
+1000:3670,32,blk_3670,ported,GetCommand.Run,"Weapon roll random and 7: 0 is EMPTY!, else count of weapon roll + 1 (bugs row 20)"
+1000:3698,3,blk_3698,ported,GetCommand.Run,EMPTY!
+1000:369b,3,print_inline_text,ported,GetCommand.Run,ARMOUR
+1000:36a6,29,blk_36a6,ported,GetCommand.Run,"Armour roll random and 3: 0 is EMPTY!, else count of armour roll + 1 (bugs row 20)"
+1000:36c3,15,FUN_1000_36c3,ported,DungeonGet.Run,Dungeon half of G: a chest at [14] = 0x40; on its key in GameSession.DispatchDungeon
+1000:36d5,3,blk_36d5,ported,DungeonGet.Run,No chest: end of command (0a33)
+1000:36f1,60,blk_36f1,ported,DungeonGet.Run,"Empty the cell, then tri-lithium on level 15, else gold or item"
+1000:3722,36,blk_3722,ported,DungeonGet.Run,Chest gold
+1000:3757,3,blk_3757,ported,DungeonGet.Run,Jump to the weapon pickup 3665
+1000:376a,13,blk_376a,ported,DungeonGet.Run,Tri-lithium count
+1000:3782,3,cmd_H_hyperspace,ported,HyperspaceCommand.Run,Prints HYPER WHAT? and ends through 0a33
+1000:3791,3,blk_3791,ported,HyperspaceCommand.Run,Jump to 0a33
+1000:3794,3,cmd_I_ignite,ported,IgniteCommand.Run,I
+1000:37a4,40,blk_37a4,ported,IgniteCommand.Run,Map and torch test
+1000:37c5,3,blk_37c5,ported,IgniteCommand.Run,Refusal exit
+1000:37dc,3,cmd_J_jump,ported,JumpCommand.Run,Prints JUMP...WHEE... and ends through 0a33
+1000:37ee,3,blk_37ee,ported,JumpCommand.Run,Jump to 0a33
+1000:37f1,3,cmd_K_klimb,ported,DungeonLevels.Klimb,K
+1000:37fa,31,blk_37fa,ported,DungeonLevels.Klimb,Map and ladder test
+1000:380f,3,blk_380f,ported,DungeonLevels.Klimb,"Refusal exit, no beep"
+1000:3823,10,FUN_1000_3823,ported,DungeonLevels,Level minus 1; below 0 leaves
+1000:3838,12,blk_3838,ported,DungeonLevels,TO LEVEL digits
+1000:3844,108,FUN_1000_3844,ported,StepRules.TryReturnToWorld,Leave the tower or dungeon
+1000:38b0,21,cmd_L_launch,ported,"RocketLaunch.Launch, PlaneFlight.Launch","Both halves are ported: the rocket (38b0-3961) with the landing walk (3961-39f7) and the plane (39fa-3b8f). Both are on key L (GameSession.Space, GameSession.Plane)."
+1000:38cf,3,blk_38cf,ported,RocketLaunch.Launch,"LAUNCH WHAT? ends through 0a33"
+1000:38e4,13,blk_38e4,ported,RocketLaunch.Launch,"Fuel test [e5]"
+1000:3920,3,blk_3920,ported,RocketLaunch.Launch,"No fuel ends through 0a33"
+1000:393b,73,blk_393b,ported,"RocketLaunch.Launch, LandingWalk.Begin","Parks the rocket and saves the world on Earth; the flight; then the destination map from (0 0)"
+1000:3994,102,blk_3994,ported,"LandingWalk.Tick, LandingWalk.Touchdown","The drift until a key and the tile 8 test (bit 7 dropped)"
+1000:39fa,3,cmd_L_plane,ported,PlaneFlight.Launch,"LAUNCH--PLANE"
+1000:3a0b,24,blk_3a0b,ported,PlaneFlight.Launch,"The BRASS BUTTON test [e1] and the heading north"
+1000:3a42,3,blk_3a42,ported,PlaneFlight.Launch,"No button: a null flight; the host ends through 0a30"
+1000:3a5a,63,blk_3a5a,ported,PlaneFlight.Step,"One round: the key dispatch. The sound 5ec7 and the wait and the key read are the host's (PlaneFlightTiming)"
+1000:3a9b,63,plane_move,ported,PlaneFlight.Step,"Move one cell and wrap; inside a map x = 0 or y = 0 leaves (StepRules.TryReturnToWorld)"
+1000:3adb,13,plane_north,ported,PlaneFlight.Step,"NORTH"
+1000:3af4,2,blk_3af4,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3af6,13,plane_south,ported,PlaneFlight.Step,"SOUTH"
+1000:3b0f,2,blk_3b0f,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b11,13,plane_east,ported,PlaneFlight.Step,"EAST"
+1000:3b29,3,blk_3b29,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b2c,13,plane_west,ported,PlaneFlight.Step,"WEST"
+1000:3b44,3,blk_3b44,ported,PlaneFlight.Step,"Jump to 3a9b"
+1000:3b47,26,plane_land,ported,PlaneFlight.Step,"L: lands when the whole tile byte is 8"
+1000:3b69,8,blk_3b69,ported,PlaneFlight.Step,"Landed: ends through 0a33"
+1000:3b8f,3,blk_3b8f,ported,PlaneFlight.Step,"LAND--NOT HERE!!!!!: jump to 3a9b"
+1000:3b92,3,cmd_M_magic,ported,SpellCasting.ReadySpell,"Readies spell 0-9 in [63] (3ba9-3bac) on every map, no map test; the texts are the host"
+1000:3ba9,9,blk_3ba9,ported,SpellCasting.ReadySpell,"M: the digit goes to [63]; GameSession.World.cs."
+1000:3bc2,12,blk_3bc2,ported,SpellCasting.ReadySpell,"Prints the spell name via [63]+0x24."
+1000:3bce,3,cmd_N_negate,ported,NegateTime.Run,"Uses one STRANGE COIN and sets the 20-turn timer [26a] that stops monster moves. On key N in GameSession.Actions. Port correction (PR #233): the port had set the attack block [26c] instead."
+1000:3bdd,25,blk_3bdd,ported,NegateTime.Run,"N: [e3] test and BCD -1 (3be4)."
+1000:3c01,3,blk_3c01,ported,NegateTime.Run,"JMP 0a33 after N."
+1000:3c26,8,blk_3c26,ported,NegateTime.Run,"[26a] = 20, JMP 0a33."
+1000:3c2e,3,cmd_O_offer,ported,OfferCommand.Start,"Echo OFFER GOLD DIRECT-, the direction word, a new line"
+1000:3c44,30,blk_3c44,ported,OfferCommand.Start,"Direction (2362, the host reads the key), slot search 23e6, nobody there: OFFER TO WHOM?; on maps 4 and 5 a monster on any level answers (bugs row 26, FixDungeonOfferLevel)"
+1000:3c6e,3,blk_3c6e,ported,OfferCommand.Start,Jump to 0a33
+1000:3c87,46,blk_3c87,ported,OfferCommand.Answer,Digit (2028) times 100 from the gold (2052); not enough: YOU DONT HAVE THAT MUCH! and the beep; then the object byte decides
+1000:3cb6,4,print_inline_text,ported,OfferCommand.Answer,THANK YOU VERY MUCH!
+1000:3ccf,3,blk_3ccf,ported,OfferCommand.Answer,Jump to 0a33
+1000:3cd2,83,FUN_1000_3cd2,ported,OfferCommand.Answer,"Object 0x81 quick sword (digit 5+), 0x82 ring (digit 5+, quest flag [6c]), 0x83 a weapon, else the attribute gift"
+1000:3d08,8,blk_3d08,ported,OfferCommand.Answer,Quick sword [7f] = 1
+1000:3d30,3,blk_3d30,ported,OfferCommand.Answer,"EARN THE RING!, jump to 0a33"
+1000:3d4a,8,blk_3d4a,ported,OfferCommand.Answer,Ring [d6] = 1
+1000:3d7b,3,blk_3d7b,ported,OfferCommand.Answer,Jump to 0a33
+1000:3d7e,49,FUN_1000_3d7e,ported,OfferCommand.Answer,"Attribute gift: random and 7 below 6, 4 x digit added as plain decimal math, capped at 99, onto [4b + roll] (bugs row 21)"
+1000:3db9,3,blk_3db9,ported,OfferCommand.Answer,Jump to 0a33
+1000:3dbc,3,cmd_P_pass,ported,PassCommand.Run,Prints PASS and ends through 0a33
+1000:3dc4,3,blk_3dc4,ported,PassCommand.Run,Jump to 0a33
+1000:3dc7,3,cmd_Q_quit_save,ported,QuitSaveCommand.Run,Prints QUIT OR SAVE GAME.; refused with ONLY OUTDOORS! on maps 1-5
+1000:3ddd,33,blk_3ddd,ported,QuitSaveCommand.Run,"Outdoors, Earth and on-foot tests"
+1000:3df7,3,blk_3df7,ported,QuitSaveCommand.Run,Refusal exit
+1000:3e14,3,blk_3e14,ported,QuitSaveCommand.Run,Refusal exit
+1000:3e30,3,blk_3e30,ported,QuitSaveCommand.Run,Refusal exit
+1000:3e4a,6,blk_3e4a,ported,QuitSaveCommand.Run,Calls 22fd
+1000:3e50,3,cmd_R_ready_weapon,ported,ReadyWeaponCommand.Run,Echo and the menu; the digit key (2028) is the host
+1000:3e9f,59,blk_3e9f,ported,ReadyWeaponCommand.Run,"Weapon name (508c entry digit + 0x13), count [76 + n], digit * 8 below agility [4c] as plain bytes"
+1000:3ed1,3,blk_3ed1,ported,ReadyWeaponCommand.Run,NOT OWNED! and the beep
+1000:3f0e,3,blk_3f0e,ported,ReadyWeaponCommand.Run,"NOT AGILE ENOUGH TO WIELD!, no beep"
+1000:3f1c,9,blk_3f1c,ported,ReadyWeaponCommand.Run,READY.: [61] = the weapon
+1000:3f25,3,cmd_S_steal,ported,StealCommand.Run,"Echo STEAL DIRECT-, then the direction"
+1000:3f36,74,blk_3f36,ported,StealCommand.Run,"Direction, front tile sign bit or 0x7c, shopkeeper 0x68 behind it; else NO LUCK!, always so on maps 4 and 5"
+1000:3f8a,14,blk_3f8a,ported,StealCommand.Run,"NO LUCK! then random and 7 = 0 calls 113a; [20] is the poll counter byte 2362 left (host input, D30)"
+1000:3f98,75,FUN_1000_3f98,ported,StealCommand.Run,"Class and two rolls, slot 0 hostile, village and town quadrants"
+1000:3fec,13,blk_3fec,ported,StealCommand.Run,STEAL FOOD!: [53] + 1 (bugs row 20)
+1000:400b,25,blk_400b,ported,StealCommand.Run,STEAL ARMOUR!: armour (random and 3) + 1 gets one (bugs row 20)
+1000:4024,4,print_inline_text,ported,StealCommand.Run,STEAL WEAPONS!
+1000:4037,25,blk_4037,ported,StealCommand.Run,Weapon (random and 7) + 1 gets one (bugs row 20)
+1000:4050,3,cmd_T_transact,ported,TalkSession.Start,"All branches (docs/ultima2/exe/ULTIMAII-talk.md). On key T in GameSession.Actions."
+1000:405d,153,blk_405d,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:40a6,3,print_inline_text,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:40bd,3,blk_40bd,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4101,3,blk_4101,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4125,3,blk_4125,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4158,3,blk_4158,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4181,3,blk_4181,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:41a3,3,blk_41a3,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:41d2,3,blk_41d2,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4203,3,blk_4203,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4209,64,talk_tlk,ported,TalkSession.Start,"TLK talk and the [6c] quest flag; the delay is the host"
+1000:4249,4,priest_raise_hit_points,ported,TalkSession.Start,"Tile 0x6c"
+1000:425f,6,blk_425f,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:4281,16,blk_4281,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:42aa,71,blk_42aa,ported,Talk.TalkSession,"Code after an inline text of the talk or shop handlers (docs/ultima2/exe/ULTIMAII-talk.md)"
+1000:42f1,3,cmd_U_unlock,ported,UnlockCommand.Run,Echo UNLOCK DIRECTION- and the direction word
+1000:4306,79,blk_4306,ported,UnlockCommand.Run,"Target is the cell in the chosen direction (both steps, bugs row 19), the tile 0xa0, a key; the door cell becomes [14] * 2; on maps 4 and 5 always NO DOOR THERE!"
+1000:4323,3,blk_4323,ported,UnlockCommand.Run,NO DOOR THERE! and the beep
+1000:435b,3,blk_435b,ported,UnlockCommand.Run,NO KEYS THAT FIT! and the beep
+1000:437e,20,cmd_V_view,ported,ViewCommand.Run,"Helm [db] and [4a] under 4, else VIEW WHAT?. On key V; the map is HelmMap.Draw."
+1000:4393,3,blk_4393,ported,ViewCommand.Run,Jump to 0a33
+1000:43b8,59,blk_43b8,ported,ViewCommand.Run,"One helm used; then HelmMap.Draw (29d2), a key wait (GameSession.RunView) and the screen redraw in GameSession.Commands"
+1000:43f3,3,cmd_W_wear_armour,ported,WearArmourCommand.Run,Echo and the menu; the digit key (2028) is the host
+1000:4445,69,blk_4445,ported,WearArmourCommand.Run,A digit of 7 or more is 0; name entry digit + 0x1d; count [96 + n]; digit * 8 below strength [4b] as plain bytes
+1000:4481,3,blk_4481,ported,WearArmourCommand.Run,"NOT OWNED!, jump to 0a33 (no beep)"
+1000:44bd,3,blk_44bd,ported,WearArmourCommand.Run,"NOT STRONG ENOUGH TO WEAR!, jump to 0a33"
+1000:44cb,9,blk_44cb,ported,WearArmourCommand.Run,READY.: [62] = the armour
+1000:44d4,3,cmd_X_xit,ported,XitCommand.Run,X
+1000:44dc,78,blk_44dc,ported,XitCommand.Run,Terrain test and vehicle stamp
+1000:44ed,3,blk_44ed,ported,XitCommand.Run,Refusal exit
+1000:4520,3,blk_4520,ported,XitCommand.Run,Refusal exit
+1000:4542,3,cmd_Y_yell,ported,YellSession.Start,Prints YELL WHAT? plus a new line
+1000:4551,23,blk_4551,ported,YellSession.Answer,"Echo each key (high bit masked) until 0x0d, which prints a new line and ends through 0a33; the key poll is the host"
+1000:4568,27,cmd_Z_ztatus,ported,ZtatusCommand.Run,"Text mode, name"
+1000:458d,58,blk_458d,ported,ZtatusCommand.Run,"Level line"
+1000:45d1,27,blk_45d1,ported,ZtatusCommand.Run,"Weapon"
+1000:45f5,24,blk_45f5,ported,ZtatusCommand.Run,"Torches"
+1000:4617,27,blk_4617,ported,ZtatusCommand.Run,"Armour"
+1000:4638,24,blk_4638,ported,ZtatusCommand.Run,"Keys"
+1000:4657,27,blk_4657,ported,ZtatusCommand.Run,"Spell"
+1000:4679,210,blk_4679,ported,ZtatusCommand.Run,"Tools and attributes"
+1000:4755,31,blk_4755,ported,ZtatusCommand.Run,"Weapons list"
+1000:4777,46,blk_4777,ported,ZtatusCommand.Run,"Weapons list"
+1000:47ae,31,blk_47ae,ported,ZtatusCommand.Run,"Armour list"
+1000:47cf,46,blk_47cf,ported,ZtatusCommand.Run,"Armour list"
+1000:4806,31,blk_4806,ported,ZtatusCommand.Run,"Spells list"
+1000:4828,46,blk_4828,ported,ZtatusCommand.Run,"Spells list"
+1000:485e,38,blk_485e,ported,ZtatusCommand.Run,"Items list"
+1000:4886,3,blk_4886,ported,ZtatusCommand.Run,"Items list"
+1000:488b,66,blk_488b,ported,ZtatusCommand.Run,"Items list; key wait and return in GameSession.Commands"
+1000:4a1c,34,text_mode,ported,TextScreen.Reset,"The INT 10h mode set is the host's; the cleared 40x25 screen, cursor (0,0), white colour and [31] = 40 are modelled"
+1000:4a3e,54,cga_graphics_mode,ported,"BootSession.Mode; CgaColors.Palette1; CgaVideo.Clear","Mode 4 with background 0 and palette 1 (4a46-4a54) is CgaColors.Palette1 and a cleared CgaVideo; the tile-buffer fill at 4a5e-4a71 is screen caching and is not modelled (OverworldState.RefreshView). U2-I (#211)"
+1000:4a74,57,draw_tile,ported,"CgaVideo.DrawTile; TileSet","Copies a 16 x 16 tile (04 10 header, 16 rows of 4 bytes) to the CGA row addresses of CS:48dc; pixel x is a multiple of 4. U2-I (#211)"
+1000:4aad,57,draw_map_view,ported,MapViewDrawer.Draw,"20 x 10 tiles from the view cells; value 0x80 or more is skipped; bitmap number = value >> 1 (4ac7). U2-I (#211)"
+1000:4ae6,11,animate_tile_0,ported,TileAnimation.Rotate,Rotates tile 0 (water) up one row via 4afc; four calls per rotation at 0887-0890 and 08ea-08f3 (docs/ultima2/exe/ULTIMAII-idle.md)
+1000:4af1,11,animate_tile_23,ported,TileAnimation.Rotate,Rotates tile 23 (force field) up one row via 4afc; one call per rotation at 0893 and 08f6
+1000:4afc,42,rotate_tile_rows,ported,TileAnimation; MapViewDrawer.Draw,Rotates the 16 rows of a bitmap up by one; the port keeps the row count and draws the bitmap rotated
+1000:4b26,15,FUN_1000_4b26,ported,ScreenFlash.Inversion; CgaVideo.InvertPlayfield; GameSession.ComposeWithFlashes; CombatCues.ForDungeonEvent,"Inverts the playfield (both banks through 4b35). Sites 0e84, 0ed6, 0f25, 0f59 (special attacks, around 5fc3), 1368 (dungeon hit, around 5ef2, CombatCues.ForDungeonEvent), 2c38 (surviving Minax, around 5fa6): CombatCues. The host shows it for the tone's busy time (U2-G12)."
+1000:4b35,25,FUN_1000_4b35,ported,CgaVideo.InvertPlayfield,Inverts rows 0-159 of one CGA bank (XOR 0xffff over 0x1900 bytes); 4b26 calls it for both banks.
+1000:4b4e,15,clear_cga_screen,ported,CgaVideo.ClearPlayfield,"0x1900 bytes of each bank (rows 0-159); the full-screen clear stays CgaVideo.Clear."
+1000:4b5d,25,FUN_1000_4b5d,ported,CgaVideo.ClearPlayfield,"Zeroes rows 0-159 of one CGA bank; 4b4e calls it for both banks."
+1000:4b76,52,FUN_1000_4b76,ported,CgaVideo.OrPixel,"Colour 3 OR plot."
+1000:4baa,54,FUN_1000_4baa,ported,CgaVideo.AndNotPixel,"Inverted mask AND: clears a pixel."
+1000:4be0,62,FUN_1000_4be0,ported,CgaVideo.FillBlock,"Four rows by one byte; a column of 80 or more is refused (D28)."
+1000:4c1e,55,FUN_1000_4c1e,ported,CgaVideo.XorTile; ScreenFlash.DiscRows,"XORs a 16 x 16 bitmap on the CGA screen; used only for the disc CS:5288 through 527f (5255, 523e). Doing it twice restores the picture."
+1000:4f11,37,monster_offset_x4,ported,MonsterTurn.Offsets,"Scaled offsets (each difference x4, then sign)"
+1000:4f36,23,monster_offset,ported,MonsterTurn.Offsets,Raw offsets
+1000:4f4d,142,get_key,ported,"KeyReader.Read; GameSpeed.Faster; GameSpeed.Slower; BootSession.Step","INT 16h is the host window (BiosKeys). KeyReader: one key per call and the rest of the buffer dropped (4f69-4f74), Ctrl-E/N/W as key 0 (4f58-4f66), Ctrl-S flips the sound flag (4f77-4f7b), Ctrl+Right/Left change the speed (the wrap bug of row 10 is fixed), the arrow remap 48/50/4d/4b to 0e/19/05/17 (4fbb-4fcc), other extended keys as key 0, upper-casing (4fd3). U2-I (#211)"
+1000:4fdf,35,print_inline_text,ported,TextScreen.Print,Prints the inline text from the cursor; the strings are in BootScript and CharacterGeneration
+1000:5003,90,put_char,ported,TextScreen.PutChar,"Cell model, CR/LF, wrap and rows 20-23 scroll by the width [31]; drawing the glyphs is the host's"
+1000:505f,13,print_sex_text,ported,ZtatusCommand.Run,"MALE or FEMALE"
+1000:506e,1,blk_506e,ported,ZtatusCommand.Run,"Return of 505f"
+1000:5079,1,blk_5079,ported,ZtatusCommand.Run,"Return of 505f"
+1000:507a,18,print_player_name,ported,ZtatusCommand.Run,"Name up to NUL, cut at the 12-byte field"
+1000:508c,39,print_table_string,ported,ZtatusCommand.Run,"Entries 01-4b in NameTable, numbered by an 8-bit sum; outside them refused (bugs row 11). The shop texts keep their own arrays in TalkTexts"
+1000:50b3,37,map_tile_at,ported,WorldMap.TileAt,Tile at y*64+x; bytes past the buffer are refused instead of read.
+1000:50d8,12,sign_of_byte,ported,TalkSession.Tip,"Zero gives 0, 1-0x7f gives 1, 0x80-0xff gives 0xff; used only by the pub tip roll (1678), ported inline"
+1000:50ef,10,FUN_1000_50ef,ported,MonsterTurn.Abs,Absolute value of a signed byte
+1000:50f9,18,draw_status_panel,ported,CommandWindow.DrawStatus,Status panel
+1000:5111,37,blk_5111,ported,CommandWindow.DrawStatus,Status panel: hit points
+1000:513c,37,blk_513c,ported,CommandWindow.DrawStatus,Status panel: food
+1000:5167,27,blk_5167,ported,CommandWindow.DrawStatus,Status panel: experience
+1000:5188,29,blk_5188,ported,CommandWindow.DrawStatus,"Status panel: gold, window width 29, cursor row 23"
+1000:51a5,11,print_bcd_pair,ported,TalkSession.AppendPrice,"Two BCD bytes as four digits, no zero suppression (shop prices, priest raise)"
+1000:51b0,59,read_two_digits,ported,CharacterGeneration.Step,"Two digit keys 0-9 echoed, packed BCD"
+1000:51eb,18,set_cursor_xy,ported,TextScreen.SetCursor,
+1000:51fd,26,set_cursor,host,,INT 10h AH=2 cursor
+1000:5217,39,random_byte,ported,OriginalRandom.Next,"The six-byte generator; the seed from the BIOS tick (0112-012c) is the caller's"
+1000:523e,23,FUN_1000_523e,ported,ScreenFlash.DiscToward; CombatCues.ForStrike,"Ported; one site (2e96/2e9c, dungeon attack) draws the centre disc by owner decision because the original's cell is stale scratch bytes (U2-G12). Disc on the cell next to the player: [1a] = 1 south (0x90,0x60), -1 north (0x90,0x40), else [19] = 1 east (0xa0,0x50), -1 west (0x80,0x50), else the centre (5255). Sites 0fb2/0fb8, 2506/250c, 2be6, 2c2a, 2e03, 360b: CombatCues; 2e96/2e9c: CombatCues.ForStrike with no direction."
+1000:5255,17,FUN_1000_5255,ported,ScreenFlash.PlayerDisc,"Disc on the player's cell, pixel (0x90, 0x50). Sites 0bc6/0bcc: the disc around the 5ef2 tone of each monster hit."
+1000:52ca,84,file_io_fcb_inline,host,,DOS FCB file access (INT 21h 0Fh 1Ah 27h 28h 10h); replaced by .NET file IO; the file names and sizes are in docs/ultima2/exe/ULTIMAII.EXE.md
+1000:5339,71,blk_5339,host,IPlayerFile.Read,"5339-5341 (10 bytes) is the WRONG DISK wait for ESC and retry at 530f: the port returns null from IPlayerFile.Read. 5343-537f (61 bytes) is the tail of the DOS file wrapper (set DTA AH=1A, read or write through [4f04], [4f05], [4f07], close AH=10): DOS file I/O, the host's."
+1000:538f,17,clear_caption_rows,ported,BootSession.Step,Rows 23 and 24 blanked between demo scenes (BootSession.NextScene clears the caption layer)
+1000:53a0,21,FUN_1000_53a0,ported,TextScreen.FillRowWithSpaces,40 spaces from column 0 of a row
+1000:53b5,27,print_bcd_byte,ported,TextScreen.PrintBcd,High nibble then low nibble as digits
+1000:53d0,9,wait_key,ported,CharacterGeneration.Step,Each get_key-until-ready wait is one Step with a key
+1000:53d9,6,set_text_colour_white,ported,TextScreen.WhiteAttribute,[23e] = 0x0f
+1000:53df,20,FUN_1000_53df,ported,TextScreen.NumberAttribute,"[23e] = 0x70 while [478] is 0, which text_mode (4a34) always leaves it"
+1000:53f4,4,FUN_1000_53f4,ported,CommandWindow.NewLine,Prints one character (the new line of 0a33)
+1000:5400,68,create_character,ported,BootSession.Step,"C: read PLAYER, refuse a filled record (BootPhase.NotABlank), start the form"
+1000:5477,18,blk_5477,ported,BootScript.PlayerDisk,"Cursor setup of the PLAYER DISK refusal line"
+1000:5495,3,blk_5495,ported,BootSession.Step,"JMP 5a64 (the hang); always fixed: the title on a key (bugs row 12)"
+1000:5498,6,character_generation,ported,CharacterGeneration.Step,Whole PLAYER GENERATION form and the record written at 59ff; bugs rows 8 and 9 kept by default with OriginalBugs switches
+1000:54bc,3,blk_54bc,ported,CharacterGeneration.Step,"Prints the POINTS LEFT TO DISTRIBUTE label"
+1000:54e3,17,blk_54e3,ported,CharacterGeneration.Step,"Sets and prints the 90 points (BCD)"
+1000:56af,179,blk_56af,ported,CharacterGeneration.Step,"After the form text: the six stat entries and the sex key"
+1000:5760,32,blk_5760,ported,CharacterGeneration.Step,"Male: Strength bonus"
+1000:578f,82,blk_578f,ported,CharacterGeneration.Step,"Female: Charisma bonus, then the race key"
+1000:57cf,33,blk_57cf,ported,CharacterGeneration.Step,"Human: Intelligence bonus"
+1000:57fb,32,blk_57fb,ported,CharacterGeneration.Step,"Elf: Agility bonus"
+1000:5829,32,blk_5829,ported,CharacterGeneration.Step,"Dwarf: Strength bonus"
+1000:585b,91,blk_585b,ported,CharacterGeneration.Step,"Hobbit: Wisdom bonus, the race byte minus 1 and the type key (bugs row 8)"
+1000:58a6,33,blk_58a6,ported,CharacterGeneration.Step,"Fighter: Strength bonus"
+1000:58d5,32,blk_58d5,ported,CharacterGeneration.Step,"Cleric: Wisdom bonus"
+1000:5904,32,blk_5904,ported,CharacterGeneration.Step,"Wizard: Intelligence bonus"
+1000:5935,57,blk_5935,ported,CharacterGeneration.Step,"Thief: Agility bonus, then the name field"
+1000:597e,160,blk_597e,ported,CharacterGeneration.Step,"Name entry (bugs row 9), the Y/N confirmation and the record written at 59ff"
+1000:5a59,11,blk_5a59,ported,BootSession.Step,"5a59-5a60 are dead floppy code (5a1c jumps over them); 5a61 is CALL 0100, the restart after saving"
+1000:5a64,2,hang_forever,ported,BootPhase.NotABlank,"The original hangs here; always fixed: the message, then the title on a key, never a write (bugs row 12, U2-01)"
+1000:5a66,51,check_stat_points,ported,CharacterGeneration.Step,"Stat below 10 or above the points left restarts the form (three BEL glyphs, then 5498)"
+1000:5a9d,4,blk_5a9d,ported,CharacterGeneration.Step,"POP AX and JMP 5498: a refused stat restarts the form"
+1000:5ab1,469,FUN_1000_5ab1,ported,OverworldState.RefreshView; MapViewCells.Redraw,"RefreshView: the 20 x 10 view values and the five cells [14]-[18] (wrap path and the outside-cell path). MapViewCells: the cells it draws or skips ([372], bit 7, [54e]), drawn by the host (docs/ultima2/exe/ULTIMAII-idle.md)"
+1000:5c95,29,beep,ported,SpeakerRoutines.Beep,"Divisor 0x500 for 0x4000 length passes after the [54d] test. The timeline is the Domain's, the audio is the host's (SpeakerSampleRenderer, SpeakerSoundPlayer); GameSession.Refuse and the dungeon turn call it. See docs/ultima2/exe/ULTIMAII-sound.md."
+1000:5cb2,32,speaker_start,ported,SpeakerRoutines (private Start),"PIT mode 3, the divisor, the port 61h save and the gate on, 16 instructions (model; the 61h save is assumed to hold the speaker off)."
+1000:5cd2,18,speaker_set_divisor,ported,SpeakerRoutines (private SetDivisor),New divisor then the length loop: 3 + 2 x ([58c] + 1) instructions per count (model).
+1000:5ce4,9,speaker_stop,ported,SpeakerRoutines (private Stop),"Port 61h back to the saved value, the gate off (model)."
+1000:5ced,28,tone_speaker,unused,,"Bit-banged tone (gate on, count CX, gate off). Called only from 5f63 and 5f88, inside 5f0d, which has no caller; not modelled."
+1000:5d09,83,FUN_1000_5d09,ported,SpeakerRoutines.Sequence,The sequence player over the three records at CS:5d5d; only sequence 0 is called (5ec7). An index above 2 is refused (U2-01). Rests are modelled but no record has one.
+1000:5da9,145,tone_sweep,ported,SpeakerRoutines.ToneSweep,"The divisor sweep: direction from the sign of 0 - CX, turn at the ends, DX notes, BP / 2 length passes per note. All seven wrapper calls are modelled; the lead note, the turns and the busy time are in docs/ultima2/exe/ULTIMAII-sound.md."
+1000:5e3b,27,FUN_1000_5e3b,ported,SpeakerRoutines.Play (Sweep5e3b),"tone_sweep(0x100, 0x4000, 1, 0x1000, 0x80); the trap at 28cd."
+1000:5e56,45,sound_sweep_a,ported,SpeakerRoutines.Sweep5e56,"24 notes, divisor rising from 0x600 and length falling from 0x400. No call, jump or word pointer to it was found (unverified: DOS reach); modelled anyway."
+1000:5e83,41,FUN_1000_5e83,ported,SpeakerRoutines.Sweep5e83,"33 notes, divisor falling from 0x800 to 0 (the last note is divisor 0 = 65,536), length from 0x100 by 2; the cast and dungeon spell sounds (317f-323e)."
+1000:5eac,27,FUN_1000_5eac,ported,SpeakerRoutines.Play (Sweep5eac),"tone_sweep(0x300, 0x1000, 2, 0x200, 8). Model; the audio is the host's."
+1000:5ec7,16,FUN_1000_5ec7,ported,SpeakerRoutines.Sequence5ec7,"Sound sequence 0 (one tone, divisor 0x4000) after the [54d] test; the walking sound (2557, 2575, 2590); also once per CMD pass with avatar 0x26 (08e3) and in the plane flight loop (3a5f)."
+1000:5ed7,27,FUN_1000_5ed7,ported,SpeakerRoutines.Play (Sweep5ed7),"tone_sweep(0x200, 0x3000, 0x20, 0xe00, 8): 3,584 notes, 125,517 instructions (0.251 s at cycles=500); one per pass of the ending (72df). Model; the audio is the host's."
+1000:5ef2,27,FUN_1000_5ef2,ported,SpeakerRoutines.Play (Sweep5ef2),"tone_sweep(0x800, 0x1800, 0x47, 0x800, 8). Model; the audio is the host's."
+1000:5f0d,152,sound_sweep_b,unused,,"Second sound effect (uses [74] and [554], two divides that can fault, and the 5ced tone). No call, jump or word pointer to it was found; summarised in docs/ultima2/exe/ULTIMAII-sound.md (not fully decoded), not modelled."
+1000:5fa6,29,sound_5fa6,ported,SpeakerRoutines.Play (Sweep5fa6),"tone_sweep(0x2f8, 0x320, 0xffff, 0x50, 0xf00): the 80-note warble (19.2 ms a note at cycles=500, 1.54 s in all). Model; the audio is the host's."
+1000:5fc3,29,FUN_1000_5fc3,ported,SpeakerRoutines.Play (Sweep5fc3),"tone_sweep(0x492, 0x4c0, 0xffff, 0x5c, 0xb00). Model; the audio is the host's."
+1000:5fe0,29,FUN_1000_5fe0,ported,SpeakerRoutines.Play (Sweep5fe0),"tone_sweep(0x400, 0x1000, 1, 0x200, 0x80). Model; the audio is the host's."
+1000:6000,120,FUN_1000_6000,ported,DungeonRenderer.Render; DungeonFlags.Read,"Light test [26], scene, then [14], [15], [16] (6029-6074). Writes of [483], [484] are scratch."
+1000:6078,204,FUN_1000_6078,ported,DungeonSight.Sample,"Samples left, ahead, right and the monster number for depths 0-7."
+1000:6144,198,FUN_1000_6144,ported,DungeonRenderer.DrawWalls,"Clear, draw plane 0 once (614c), then the depth walk 0-6 (the loop re-enters at 614f, so an open depth draws no plane; a wall or door draws its own at 615f); returns [482]."
+1000:6291,115,FUN_1000_6291,ported,DungeonRenderer.OpenLeft,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:6304,115,FUN_1000_6304,ported,DungeonRenderer.OpenRight,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:6377,87,FUN_1000_6377,ported,DungeonRenderer.LeftWall,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:63ce,87,FUN_1000_63ce,ported,DungeonRenderer.RightWall,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:6425,104,FUN_1000_6425,ported,DungeonRenderer.NearPlane,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:648d,85,FUN_1000_648d,ported,DungeonRenderer.DoorFront,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:64e2,93,FUN_1000_64e2,ported,DungeonRenderer.LeftDoor,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:653f,85,FUN_1000_653f,ported,DungeonRenderer.RightDoor,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:6594,120,FUN_1000_6594,ported,DungeonRenderer.FloorLadder,"Generated from the listing, then ends with the 6684 call (6600); geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:660c,120,FUN_1000_660c,ported,DungeonRenderer.CeilingLadder,"Generated from the listing, then ends with the 6684 call (6678); geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:6684,71,FUN_1000_6684,ported,DungeonRenderer.LadderRungs,"Rungs at x 0x7f and 0x80. Called at the end of 6594 and 660c (6600, 6678), not from 6144; two nested calls beyond the 44 direct 67b3 calls."
+1000:66cb,232,FUN_1000_66cb,ported,DungeonRenderer.Marker,"Generated one for one from the listing; geometry in docs/ultima2/exe/ULTIMAII-dungeon-render.md."
+1000:67b3,237,FUN_1000_67b3,ported,DungeonRenderer.Line,"Line routine, byte arithmetic."
+1000:68a3,29,FUN_1000_68a3,ported,DungeonRenderer.DrawBlock,"4 x 4 pixel block."
+1000:68c0,45,FUN_1000_68c0,ported,DungeonMap.CellAt,"Cell read; level 16 and up refused."
+1000:68ed,144,FUN_1000_68ed,ported,DungeonRenderer.DrawNearestMonster,"Draws only the nearest monster; sprite stream read stops at the end of MONSTERS. Blocks with x of 76 or more are skipped (D28)."
+1000:6999,87,space_flight,ported,"SpaceFlight.Begin, Press, Idle","The flight screen: start (699a-6a86), the command loop (6a97-6ac9) and its steering texts. The CGA picture, status panel (6fa3), delay (711) and the text mode switch (4a3e) are the host's."
+1000:69f8,18,blk_69f8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6a12,18,blk_6a12,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6a2c,18,blk_6a2c,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6a46,14,blk_6a46,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6a74,5,blk_6a74,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6a79,7,FUN_1000_6a79,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6a86,81,blk_6a86,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6ae1,15,blk_6ae1,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6af0,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6afa,16,blk_6afa,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6b0a,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6b14,16,blk_6b14,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6b24,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6b2d,16,blk_6b2d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6b3d,365,star_step,ported,StarField.Step,"One pass over the 64 stars (6b3e-6c8b, 6b3d is a nop before it). Pixel plots (4b76, 4baa) and the end-of-pass delay are the host's; the tone calls (6c4c, 6c59) are recorded as SpaceFlight speaker events; the blip draw of the game RNG is in SpaceFlight.Blip."
+1000:6cc4,122,erase_reticle,ported,GameSession.DrawCross,"Erases the cross at the vanishing point (4baa pixels) when a command key is taken."
+1000:6d3e,29,init_stars,ported,StarField.Initialize,"64 stars from the star generator, x then y&0x7f, star 63 first."
+1000:6d5b,13,star_rng_reset,ported,StarField.ResetGenerator,"Seeds the star generator with 0x3b, 0x67."
+1000:6d68,27,star_rng_next,ported,StarField.NextGeneratorByte,first+9+second+carry; the old first becomes second.
+1000:6d83,122,draw_reticle,ported,GameSession.DrawCross,Draws the cross at the vanishing point with 4b76 pixels.
+1000:6dfd,3,hyperwarp_engage,ported,SpaceFlight.Engage (private),"Text, the three star-pass phases (128 frames of mode 0, 128 of mode 1, modes 2 to 0x7e), the off-course test (fuel & 3 == 3) and the location test."
+1000:6e14,130,blk_6e14,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6ea8,29,blk_6ea8,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6ec5,35,cmd_hyperwarp,ported,SpaceFlight.Press (Hyperwarp),"NO FUEL!, fuel -1, the three coordinate prompts; the warp-out passes are SpaceFlight.Warp."
+1000:6ed9,3,blk_6ed9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6f09,9,blk_6f09,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6f19,9,blk_6f19,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6f29,9,blk_6f29,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6f4b,49,blk_6f4b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:6f7f,36,read_coordinate_digit,ported,SpaceFlight.EnterDigit,Waits for 0-9 while the stars move (Idle); the host passes only digits.
+1000:6fa3,111,draw_flight_status,ported,CommandWindow.DrawFlightStatus,"FUEL, XENO, YAKO, ZABO at column 30; window 31 wide, cursor (0,23)."
+1000:7030,79,locate_ship,ported,SpaceFlight.Locate (private),"The sun at (4,4,4), the nine destinations, deep space (6d = 0xa) and the place names; SpaceDestinations."
+1000:705d,6,blk_705d,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:70a9,8,blk_70a9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:70cb,69,blk_70cb,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7100,3,blk_7100,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7110,2,blk_7110,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:711e,2,blk_711e,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:712b,2,blk_712b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:713b,2,blk_713b,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:714a,2,blk_714a,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7159,2,blk_7159,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7169,2,blk_7169,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7177,2,blk_7177,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:717a,3,print_inline_text,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7181,2,blk_7181,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7184,1,FUN_1000_7184,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:7185,16,request_landing,ported,SpaceFlight.RequestLanding (private),"LANDING REQUESTED!, REQUEST DENIED! in deep space, otherwise the extra star pass and delay_loop(0x14) (71e8, 7222), then the file family, era and map for the landing (71cb-723e)."
+1000:71a9,53,blk_71a9,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:71c7,3,blk_71c7,ported,SpaceFlight,Part of the flight code (see the neighbouring rows and docs/ultima2/exe/ULTIMAII-space.md).
+1000:720b,13,set_file_letter,ported,MapFileNames.ForLoad,The file letter X or G (MapFileFamily).
+1000:7222,32,land_on_planet,ported,SpaceFlight.RequestLanding (private),"Planet landing: the extra star pass (6b3d) and delay_loop(0x14) (the host: the idle-pass wait of CommandTiming), letter G, [4a]=0, [49]=[6d] (MapFileNames.ForLoad) and the speaker flag (7289). The two (INSERT PLAYER DISK) texts at 71d1 and 7209 are jumped over and never printed."
+1000:7242,51,engine_blip,ported,SpaceFlight.Blip (private),"Alternates a random-pitch blip (one game RNG draw; start 7276 and set-divisor 726b) and silence (stop 7289), recorded as FlightSpeakerEvent and played through FlightSpeaker."
+1000:7276,19,speaker_on_if_off,ported,SpaceFlight.SwitchSpeakerOn (private),"Flag cs:6998 kept; the start is recorded as FlightSpeakerEvent and played through FlightSpeaker (GameSession.SoundFlightPass)."
+1000:7289,19,speaker_off_if_on,ported,SpaceFlight.SwitchSpeakerOff (private),"Flag cs:6998 kept; the stop is recorded as FlightSpeakerEvent (also at the end of the flight: 6a74, 7203, 723e) and played through FlightSpeaker."
+1000:72a0,9,minax_dies,ported,MinaxDeath.Run,"The ending: 64 x 64 random rubble cells, STRANGE FORCE, MAPX30 reload, closing text and the endless scroll (ScrollStep). Host wiring done (U2-G part 1): GameSession.StartEnding runs it when PlayerAttack reports MinaxKilled (2ccd) and plays the texts, the 64 passes and the scroll back in order, the scroll ending on a key (U2-F1). The tones (5ed7 per pass, 5fa6 at 7335 and 734c) play (GameSession.Sound). Open: the real pass time; the killed Minax's disc is removed by the ending's redraw (unverified)."
+1000:72da,64,blk_72da,ported,MinaxDeath,Part of minax_dies (docs/ultima2/exe/ULTIMAII-finalfight.md).
+1000:7335,29,blk_7335,ported,MinaxDeath,Part of minax_dies (docs/ultima2/exe/ULTIMAII-finalfight.md).
+1000:73ae,3,blk_73ae,ported,MinaxDeath,Part of minax_dies (docs/ultima2/exe/ULTIMAII-finalfight.md).
+1000:73cf,60,blk_73cf,ported,MinaxDeath,Part of minax_dies (docs/ultima2/exe/ULTIMAII-finalfight.md).
+18ac:0000,32,entry_stub,runtime,,"MZ entry stub: sets ES, SS and SP and RETFs to 1000:0100. Startup code; .NET replaces it. The rest of segment 18ac (a disk check nothing calls) is not part of this function."

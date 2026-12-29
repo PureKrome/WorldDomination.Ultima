@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.One.Domain.Saves;
 
-/// <summary>An opaque snapshot of a PLAYERn.U1 or inuse.u1 record (docs/formats.md).</summary>
+/// <summary>An opaque snapshot of a PLAYERn.U1 or inuse.u1 record (docs/ultima1/formats.md).</summary>
 public sealed class PlayerRecord
 {
     public const int Size = 820;

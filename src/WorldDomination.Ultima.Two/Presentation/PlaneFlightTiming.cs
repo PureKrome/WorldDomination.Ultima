@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The length of one round of the plane's flight (<c>3a5f-3ad9</c>), from instruction counts at <c>cycles=500</c>, the rule of <see cref="CommandTiming"/>. An estimate, not
-/// measured (docs/exe/ULTIMAII-space.md, "The plane").
+/// measured (docs/ultima2/exe/ULTIMAII-space.md, "The plane").
 /// </summary>
 public static class PlaneFlightTiming
 {

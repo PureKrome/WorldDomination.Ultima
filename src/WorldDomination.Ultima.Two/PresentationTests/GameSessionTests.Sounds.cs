@@ -8,7 +8,7 @@ using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>Which speaker routines each action asks for, in order (docs/exe/ULTIMAII-sound.md, "Call sites"). Each entry of the list is one action, one <c>Play</c> call.</summary>
+/// <summary>Which speaker routines each action asks for, in order (docs/ultima2/exe/ULTIMAII-sound.md, "Call sites"). Each entry of the list is one action, one <c>Play</c> call.</summary>
 public sealed partial class GameSessionTests
 {
     private const byte HorseTile = 0x44;

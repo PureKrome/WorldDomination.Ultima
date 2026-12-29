@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 
 /// <summary>
 /// The packed-BCD subtraction the original uses on <c>PLAYER</c> counters: <c>SBB</c> followed by <c>DAS</c>, one byte at a time with the borrow carried
-/// to the next byte (for example <c>2599-25bd</c> food, <c>2495-24ae</c> hit points). Evidence: docs/exe/ULTIMAII-state.md, "BCD".
+/// to the next byte (for example <c>2599-25bd</c> food, <c>2495-24ae</c> hit points). Evidence: docs/ultima2/exe/ULTIMAII-state.md, "BCD".
 /// </summary>
 internal static class Bcd
 {

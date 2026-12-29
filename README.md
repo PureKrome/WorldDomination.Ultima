@@ -76,7 +76,7 @@ Ubuntu); a desktop Linux already has them.
 | **Ultima I** ([src/WorldDomination.Ultima.One](src/WorldDomination.Ultima.One/)) | The Ultima I port |
 | **Ultima II** ([src/WorldDomination.Ultima.Two](src/WorldDomination.Ultima.Two/)) | The Ultima II port |
 | **Shared** ([src/WorldDomination.Ultima.Shared](src/WorldDomination.Ultima.Shared/)) | Drawing code that more than one game uses |
-| **Docs** ([docs/](docs/)) | Reverse-engineering notes, file formats, decisions and the roadmap |
+| **Docs** ([docs/](docs/)) | Shared rules, decisions and the roadmap summary; each game's reverse-engineering notes, file formats, decisions and roadmap in its own folder ([Ultima I](docs/ultima1/README.md), [Ultima II](docs/ultima2/README.md)) |
 | **Scripts** ([scripts/](scripts/)) | PowerShell scripts to publish the games and the launcher, and to make the branding art |
 | **Tools** ([tools/](tools/README.md)) | Small utilities for inspecting the original EXEs, assets and save files |
 | **Docker** ([docker/ghidra](docker/ghidra/)) | A container for running Ghidra on the original EXEs |
@@ -123,8 +123,8 @@ game exes next to the launcher exe.
 ## Learn more
 
 - [Roadmap](docs/roadmap.md): what's done and what's next
-- [Playing the Ultima I port](docs/playing-ultima-1.md) and [the Ultima II host](docs/u2-host.md): options, keys and saves
-- [Program flow](docs/program-flow.md): how the original EXEs fit together
+- [Playing the Ultima I port](docs/ultima1/playing.md) and [the Ultima II host](docs/ultima2/host.md): options, keys and saves
+- [Program flow](docs/ultima1/program-flow.md): how the original EXEs fit together
 - [Reading decompiled code](docs/reading-decompiled-code.md): a guide for C# developers
 - [Decision register](docs/decisions.md): why things are the way they are
 - [Contributor guide](AGENTS.md): coding standards and workflow

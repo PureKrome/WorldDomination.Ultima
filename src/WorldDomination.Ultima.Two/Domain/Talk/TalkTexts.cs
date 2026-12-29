@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Talk;
 
 /// <summary>
 /// The talk, shop and pub texts of <c>ULTIMAII.EXE</c>, ported from the inline strings (<c>CALL 4fdf</c>) and the two <c>CS</c> tables. A new line is <c>\n</c>. Each constant's address is the first character after the call.
-/// Evidence: docs/exe/ULTIMAII-talk.md.
+/// Evidence: docs/ultima2/exe/ULTIMAII-talk.md.
 /// </summary>
 public static class TalkTexts
 {

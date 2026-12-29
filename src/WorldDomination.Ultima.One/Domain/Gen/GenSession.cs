@@ -26,7 +26,7 @@ public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)
         Creation = new(timeProvider ?? TimeProvider.System);
     }
 
-    // Key values and branches traced in docs/exe/GEN.EXE.md.
+    // Key values and branches traced in docs/ultima1/exe/GEN.EXE.md.
     public bool PressKey(char key)
     {
         switch (Screen)

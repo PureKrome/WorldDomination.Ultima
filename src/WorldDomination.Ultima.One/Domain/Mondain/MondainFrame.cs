@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>
 /// The title bands MONDAIN (3bf6, 3c46, 41cf) cuts into the <see cref="GenBorder"/> it finds on screen; the DOS
-/// evidence is in docs/exe/MONDAIN.EXE.md. Pixels are palette indices in a 320 × 200 buffer.
+/// evidence is in docs/ultima1/exe/MONDAIN.EXE.md. Pixels are palette indices in a 320 × 200 buffer.
 /// </summary>
 public static class MondainFrame
 {

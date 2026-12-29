@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 /// <summary>Provides synthetic overworld map and tile data for parity checks.</summary>
 internal static class OverworldDataFixture
 {
-    // docs/formats.md: even x in high nibble, odd x in low nibble.
+    // docs/ultima1/formats.md: even x in high nibble, odd x in low nibble.
     private const int MapRowBytes = 84;
     private const int MapRows = 156;
     private const int MapTileCount = 52;
@@ -24,7 +24,7 @@ internal static class OverworldDataFixture
         return map; // Other cells, including (0,2) south of start, are water.
     }
 
-    // docs/formats.md: adapter-specific pixel layouts and tile sizes.
+    // docs/ultima1/formats.md: adapter-specific pixel layouts and tile sizes.
     /// <summary>Creates fresh tile bytes with an adapter-specific pattern in tile zero's first row.</summary>
     internal static byte[] CreateMapTiles(VideoAdapter adapter)
     {

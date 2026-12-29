@@ -4,7 +4,7 @@ using WorldDomination.Ultima.Two.DomainTests.Overworld;
 
 namespace WorldDomination.Ultima.Two.DomainTests.Dungeon;
 
-/// <summary>No PLAYER file ever says "inside a tower or dungeon" (docs/exe/ULTIMAII-dungeon-engine.md, "Saving").</summary>
+/// <summary>No PLAYER file ever says "inside a tower or dungeon" (docs/ultima2/exe/ULTIMAII-dungeon-engine.md, "Saving").</summary>
 public sealed class DungeonSavingTests
 {
     [Theory]

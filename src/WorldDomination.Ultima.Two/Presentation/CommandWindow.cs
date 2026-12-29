@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// <summary>
 /// The text under the map view: the command window (rows 20 to 23, columns 0 to <c>[31]</c> = 29) where the commands, their results and the monsters' messages are printed, and the
 /// status panel to its right (<c>draw_status_panel</c>, <c>50f9-519e</c>). It writes to a <see cref="TextScreen"/>, which scrolls like <c>put_char</c>. Evidence:
-/// docs/exe/ULTIMAII-textwindow.md.
+/// docs/ultima2/exe/ULTIMAII-textwindow.md.
 /// </summary>
 /// <param name="screen">The text cells the frame shows over the map.</param>
 public sealed class CommandWindow(TextScreen screen)
@@ -26,7 +26,7 @@ public sealed class CommandWindow(TextScreen screen)
     private const int GoldRow = 0x17;
     private const int PeriodRow = 0x18;
 
-    // PLAYER offsets (docs/exe/ULTIMAII-state.md): [51]-[52] hit points, [53]-[55] food, [56]-[57] experience, [58]-[59] gold.
+    // PLAYER offsets (docs/ultima2/exe/ULTIMAII-state.md): [51]-[52] hit points, [53]-[55] food, [56]-[57] experience, [58]-[59] gold.
     private const int HitPointsOffset = 0x1b;
     private const int FoodOffset = 0x1d;
     private const int ExperienceOffset = 0x20;

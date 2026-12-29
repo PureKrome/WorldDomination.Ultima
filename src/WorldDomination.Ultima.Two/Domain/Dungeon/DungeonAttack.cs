@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>
 /// The tower and dungeon branch of <c>A</c>ttack (<c>2e16-2f61</c>): the swing goes at the cell the player faces. There is no direction key, and no test of the
-/// paralysis countdown <c>[26c]</c> (<c>2b9b</c> branches before <c>2ba6</c>). Texts and sounds are the host's. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// paralysis countdown <c>[26c]</c> (<c>2b9b</c> branches before <c>2ba6</c>). Texts and sounds are the host's. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class DungeonAttack
 {

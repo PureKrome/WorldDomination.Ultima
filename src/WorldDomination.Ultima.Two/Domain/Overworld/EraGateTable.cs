@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// <summary>
 /// The era-gate position table at <c>CS:2798</c> (40 bytes): 5 eras x 4 positions x (x, y). The gate sits at the pair for the current era
 /// and the position index <c>[6e]</c> (0, 2, 4, 6); the byte index is <c>[49] * 8 + [6e]</c>. Read at <c>26de</c>, <c>26e7</c>, <c>271d</c>, <c>2726</c>,
-/// <c>2762</c> and <c>276b</c>. The values were checked against the EXE bytes. Evidence: docs/exe/ULTIMAII-data.md, "Data tables in the code segment".
+/// <c>2762</c> and <c>276b</c>. The values were checked against the EXE bytes. Evidence: docs/ultima2/exe/ULTIMAII-data.md, "Data tables in the code segment".
 /// </summary>
 public static class EraGateTable
 {

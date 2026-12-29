@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 /// <summary>
 /// The part of a tower or dungeon turn that follows every command (<c>115e-12d5</c>, the same code for maps 4 and 5): monsters appear, each monster moves or
 /// strikes, the torch burns and food is eaten. The host draws the view (<c>6000</c>) and the status after it. The world and town tail (<c>0c1c</c>) does not run
-/// here, so the countdowns <c>[26a]</c>-<c>[26c]</c> do not move in a tower or dungeon. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// here, so the countdowns <c>[26a]</c>-<c>[26c]</c> do not move in a tower or dungeon. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public sealed class DungeonTurn
 {

@@ -1,7 +1,7 @@
 namespace WorldDomination.Ultima.Two.Domain.Launcher;
 
 /// <summary>
-/// Startup check of the Ultima II data files whose names and read sizes are recorded in docs/exe/ULTIMAII.EXE.md ("Files: DOS FCB calls"):
+/// Startup check of the Ultima II data files whose names and read sizes are recorded in docs/ultima2/exe/ULTIMAII.EXE.md ("Files: DOS FCB calls"):
 /// the six <c>PIC*</c> pictures (0x4000 bytes each, read into video RAM), <c>PLAYER</c> (0x100) and <c>MONSTERS</c> (0x800). A file is too short
 /// when it is under the byte count the game reads; extra trailing bytes are accepted (the shipped files carry a 128-byte tail). Files are only measured.
 /// </summary>
@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.Two.Domain.Launcher;
 /// </remarks>
 public static class GameFileInspection
 {
-    /// <summary>Bytes read from each <c>PIC*</c> file (<c>CX</c> at the read; docs/exe/ULTIMAII.EXE.md).</summary>
+    /// <summary>Bytes read from each <c>PIC*</c> file (<c>CX</c> at the read; docs/ultima2/exe/ULTIMAII.EXE.md).</summary>
     public const int PictureReadSize = 0x4000;
 
     /// <summary>Bytes read from <c>PLAYER</c> (<c>CX=0x100</c>; the file on disk is 0x180).</summary>

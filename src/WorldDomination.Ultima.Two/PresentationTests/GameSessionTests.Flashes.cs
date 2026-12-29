@@ -7,7 +7,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The flashes of the map view around the combat tones (docs/exe/ULTIMAII-combat.md, "Flashes").</summary>
+/// <summary>The flashes of the map view around the combat tones (docs/ultima2/exe/ULTIMAII-combat.md, "Flashes").</summary>
 public sealed partial class GameSessionTests
 {
     private static double ToneMicroseconds(SpeakerSound sound) => SpeakerRoutines.Play(sound, SpeakerConditions.From(new GameSpeed(), false)).TotalMicroseconds;

@@ -7,7 +7,7 @@ using WorldDomination.Ultima.Two.Domain.Spells;
 
 namespace WorldDomination.Ultima.Two.Presentation;
 
-/// <summary>The command loop of the world (<c>086f-0a2f</c>) and the tails every command ends in (<c>0a30</c>, <c>0a33</c>). Evidence: docs/exe/ULTIMAII-textwindow.md.</summary>
+/// <summary>The command loop of the world (<c>086f-0a2f</c>) and the tails every command ends in (<c>0a30</c>, <c>0a33</c>). Evidence: docs/ultima2/exe/ULTIMAII-textwindow.md.</summary>
 public sealed partial class GameSession
 {
     private const string PromptText = "CMD: ";

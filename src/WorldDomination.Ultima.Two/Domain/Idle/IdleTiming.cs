@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Idle;
 
 /// <summary>
 /// The length of the idle loop's parts from instruction counts at <c>cycles=500</c>, the rule of <see cref="BootTiming"/> (an <c>INT</c> counts as one). The tally is in
-/// docs/exe/ULTIMAII-idle.md, with two measurements from recordings of the original, which are about 5 % longer.
+/// docs/ultima2/exe/ULTIMAII-idle.md, with two measurements from recordings of the original, which are about 5 % longer.
 /// </summary>
 public static class IdleTiming
 {

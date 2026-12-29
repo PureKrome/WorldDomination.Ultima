@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Gen;
 
 internal static class InitialPlayerRecord
 {
-    // docs/formats.md; GEN DS:0a30, CS:118d..12cf.
+    // docs/ultima1/formats.md; GEN DS:0a30, CS:118d..12cf.
     internal const int NameFieldSize = 16;
     private const int Race = 0x10;
     private const int Class = 0x12;

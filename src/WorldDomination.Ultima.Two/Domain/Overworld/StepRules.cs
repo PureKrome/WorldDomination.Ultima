@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// <summary>
 /// The rules for one step: the direction handlers (<c>094f-09f1</c>), <c>check_map_exit</c> (<c>2423</c>), the tile effects (<c>248b-251d</c>), the movement
 /// countdown (<c>2520</c>) and the per-avatar passage rules (<c>2553-2664</c>). The tile checked is the view value of the neighbour cell
-/// (<c>[15]</c>-<c>[18]</c>) from the last <see cref="OverworldState.RefreshView"/>. Evidence: docs/exe/ULTIMAII-state.md and the listing around those addresses.
+/// (<c>[15]</c>-<c>[18]</c>) from the last <see cref="OverworldState.RefreshView"/>. Evidence: docs/ultima2/exe/ULTIMAII-state.md and the listing around those addresses.
 /// </summary>
 internal static class StepRules
 {

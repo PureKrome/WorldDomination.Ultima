@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Boot;
 
 /// <summary>
 /// The text, positions, picture names and wait lengths of the intro, the title menu and the demo, ported from <c>ULTIMAII.EXE</c> (inline text read from the
-/// unmodified bytes). Each member names the address of its string. Evidence: docs/exe/ULTIMAII-boot.md.
+/// unmodified bytes). Each member names the address of its string. Evidence: docs/ultima2/exe/ULTIMAII-boot.md.
 /// </summary>
 public static class BootScript
 {

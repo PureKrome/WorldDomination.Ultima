@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <summary>
 /// The <c>X</c>-it command (<c>cmd_X_xit</c>, <c>44d4-4541</c>): leaves a vehicle. On foot it prints <c>WHAT?</c> (so always in a tower or dungeon, where no vehicle can be had). The
 /// terrain value <c>[14]</c> must be 4, or 0 for the frigate (<c>[13] = 0x24</c>); the vehicle's tile (<c>[13] * 2</c>) is put on the cell and the avatar becomes the class's
-/// figure. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// figure. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class XitCommand
 {

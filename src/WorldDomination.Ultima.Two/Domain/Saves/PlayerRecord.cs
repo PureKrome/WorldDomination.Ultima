@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Saves;
 /// <summary>
 /// The Ultima II <c>PLAYER</c> record: the first 0x100 bytes of the save file, the only part the game reads (<c>CX=0x100</c>) and writes. The file on
 /// disk is 0x180 bytes; the 0x80-byte tail (<c>0x1a</c> at 0x100, then zeros) is never read or changed, so write-back leaves it alone. The whole record
-/// round-trips unchanged, including the bytes no code references. Evidence: docs/exe/ULTIMAII-state.md, "Record layout" and docs/formats.md.
+/// round-trips unchanged, including the bytes no code references. Evidence: docs/ultima2/exe/ULTIMAII-state.md, "Record layout" and docs/ultima2/formats.md.
 /// </summary>
 public sealed class PlayerRecord
 {

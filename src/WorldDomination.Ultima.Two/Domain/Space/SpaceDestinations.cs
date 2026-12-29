@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Space;
 /// <summary>
 /// The ten places of the flight (<c>CS:7012</c>, <c>701c</c>, <c>7026</c>: three 10-byte tables, one each for the XENO, YAKO and ZABO coordinate) and their names
 /// (<c>70f5-7181</c>). The index is the destination number <c>[6d]</c>; the match is exact on all three coordinates (<c>7064-708b</c>), searched from index 9 down to 0.
-/// The sun at (4, 4, 4) is checked first (<c>7031-705d</c>). Evidence: docs/exe/ULTIMAII-space.md.
+/// The sun at (4, 4, 4) is checked first (<c>7031-705d</c>). Evidence: docs/ultima2/exe/ULTIMAII-space.md.
 /// </summary>
 public static class SpaceDestinations
 {

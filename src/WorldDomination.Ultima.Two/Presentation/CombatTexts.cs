@@ -4,7 +4,7 @@ using WorldDomination.Ultima.Two.Domain.Combat;
 namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
-/// The inline texts the original prints for combat (addresses in docs/exe/ULTIMAII-combat.md, "Verified texts"). A new line is <c>\n</c>; where the string ends the way the next
+/// The inline texts the original prints for combat (addresses in docs/ultima2/exe/ULTIMAII-combat.md, "Verified texts"). A new line is <c>\n</c>; where the string ends the way the next
 /// print starts is exactly as the bytes in the EXE have it.
 /// </summary>
 public static class CombatTexts

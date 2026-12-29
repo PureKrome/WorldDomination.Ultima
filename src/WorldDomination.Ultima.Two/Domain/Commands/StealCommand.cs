@@ -13,7 +13,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// is whatever the direction poll <c>2362</c> left in it: the high byte of its empty-poll counter, so the slot depends on how long the key took. The port takes that byte from the host
 /// (<c>pollCountHigh</c>) and writes the hostile flag only inside the 0x100-byte monster block (D30; a higher slot would write into other variables of the program). Every added count stops at 99 where the original wraps to 00
 /// (bugs row 20, owner decision). The handler has no map test: a tower or dungeon runs the same tile checks with the 64 x 64 addressing of <c>50b3</c>, and no shipped tower or dungeon map holds a <c>0x68</c> byte, so the
-/// answer there is always <c>NO LUCK!</c>; array 5, which <c>113a</c> writes, is not used by the tower and dungeon engine. Evidence: docs/exe/ULTIMAII-commands.md.
+/// answer there is always <c>NO LUCK!</c>; array 5, which <c>113a</c> writes, is not used by the tower and dungeon engine. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class StealCommand
 {

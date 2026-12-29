@@ -10,7 +10,7 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- No culture-specific formatting or comparison anywhere (all invariant or ordinal); also removes the libicu requirement on Linux. -->
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- The exe icon Explorer shows (#290): used once Media\icon.ico exists (the owner's pick; see docs/u2-host.md). -->
+    <!-- The exe icon Explorer shows (#290): used once Media\icon.ico exists (the owner's pick; see docs/ultima2/host.md). -->
     <ApplicationIcon Condition="Exists('Media\icon.ico')">Media\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

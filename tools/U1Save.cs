@@ -11,7 +11,7 @@
 // 'set' writes a timestamped .bak next to the save first, unless --out is given, and deletes its older timestamped
 // backups of that save. The game's own <save>.bak is never touched.
 // Item/race/class names are read from OUT.EXE when it sits next to the save; otherwise indices are shown.
-// Layout and evidence: docs/formats.md#player-record.
+// Layout and evidence: docs/ultima1/formats.md#player-record.
 
 using System.Text;
 
@@ -357,7 +357,7 @@ static class Layout
     public static string Text(byte[] d, int o, int n) => Encoding.ASCII.GetString(d, o, n).Split('\0')[0];
 }
 
-// Name tables read from OUT.EXE's data segment (addresses from docs/exe/OUT.EXE.md and the symbols file).
+// Name tables read from OUT.EXE's data segment (addresses from docs/ultima1/exe/OUT.EXE.md and the symbols file).
 class Names
 {
     readonly Dictionary<string, string[]> _tables = new();

@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Presentation.Dungeon;
 /// <summary>
 /// The data of the first-person renderer, ported from <c>ULTIMAII.EXE</c>: the coordinate tables at <c>CS:620d-6290</c> (0x84 bytes; <c>t_patterns_620d</c>), the pixel colour
 /// patterns at <c>CS:48d4</c> and the sprite offsets at <c>CS:697e</c>. The tables are read as <c>[DI + base]</c> with <c>DI</c> the depth 0 to 7, so a read can run on into the
-/// next table (<c>Top + 1 + 7</c> is the first byte of <c>Bottom</c>); the contiguous layout keeps that. Evidence: docs/exe/ULTIMAII-dungeon-render.md.
+/// next table (<c>Top + 1 + 7</c> is the first byte of <c>Bottom</c>); the contiguous layout keeps that. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-render.md.
 /// </summary>
 internal static class DungeonPatterns
 {

@@ -15,7 +15,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// object <c>0x83</c> gives one weapon 1 to 8 whatever the digit (<c>HERE TAKE THIS!</c>); any other object rolls <c>random and 7</c> and, below 6, raises attribute <c>[4b + roll]</c> by four times the digit
 /// (<c>ALAKAZAM!</c>), else says <c>THANK YOU VERY MUCH!</c>. A weapon count stops at 99 (bugs row 20, owner decision). The attribute gift is plain decimal math: the stat plus four times the digit, never above 99 (bugs row 21, owner port decision, no faithful option; the original adds with four carry-chained <c>ADC; DAA</c> steps).
 /// In a tower or dungeon the search does not compare the level, so a monster on any level takes the gold (bugs row 26, <see cref="OriginalBugs.FixDungeonOfferLevel"/>).
-/// The direction key and the digit key are the host's. Evidence: docs/exe/ULTIMAII-commands.md.
+/// The direction key and the digit key are the host's. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public sealed class OfferCommand
 {

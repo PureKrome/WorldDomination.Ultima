@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.FinalFight;
 /// The ending (<c>72a0-740a</c>), run when the attack command kills a monster whose kind byte <c>[di+197]</c> is <c>0x40</c> (<c>2cc9-2ccd</c>, <see cref="MinaxKind"/>): the death text,
 /// 64 passes of 64 random cells turned into tile <c>0x74</c> with a redraw after each pass, <c>YOU FEEL A STRANGE FORCE!</c>, a reload of <c>MAPX30</c> over the map in memory,
 /// the closing text, and then a map that scrolls for ever (<see cref="ScrollStep"/>). Nothing is saved: the files and the record stay as the last save left them. The original ends in a
-/// loop that never returns; the port leaves the decision when to stop it to the host (U2-F1 in docs/decisions/u2.md). Evidence: docs/exe/ULTIMAII-finalfight.md.
+/// loop that never returns; the port leaves the decision when to stop it to the host (U2-F1 in docs/ultima2/decisions.md). Evidence: docs/ultima2/exe/ULTIMAII-finalfight.md.
 /// </summary>
 public sealed class MinaxDeath
 {

@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// <summary>
 /// The world state of Ultima II outside combat: the <c>PLAYER</c> record, the current map, its monsters and talk block, the position and the four
 /// neighbour cells the step rules read. It is the portable form of the variables <c>[0]</c>, <c>[1]</c>, <c>[12]</c>-<c>[18]</c>, <c>[25]</c>, <c>[26]</c>,
-/// <c>[26a]-[26d]</c>, <c>[472]-[476]</c> and the file letter. Evidence: docs/exe/ULTIMAII-state.md, "Game state outside the record".
+/// <c>[26a]-[26d]</c>, <c>[472]-[476]</c> and the file letter. Evidence: docs/ultima2/exe/ULTIMAII-state.md, "Game state outside the record".
 /// </summary>
 public sealed class OverworldState
 {
@@ -179,7 +179,7 @@ public sealed class OverworldState
 
     /// <summary>
     /// Starts the world from a saved record, as the boot code does (<c>0807-086c</c>): loads the map and monsters, sets the avatar from the class,
-    /// clears the four timers, moves to the saved position, stamps the parked rocket and builds the first view (with the view mode still 0). The view mode starts at 0 because the data segment bytes DS:0000-0035 are all zero in the file (docs/exe/ULTIMAII-data.md, "Data segment map"). The game never writes a record with a map of 4 or more (docs/exe/ULTIMAII-dungeon-engine.md, "Saving"), so the jump to the dungeon loop at <c>0873-087a</c> is not reached from a start.
+    /// clears the four timers, moves to the saved position, stamps the parked rocket and builds the first view (with the view mode still 0). The view mode starts at 0 because the data segment bytes DS:0000-0035 are all zero in the file (docs/ultima2/exe/ULTIMAII-data.md, "Data segment map"). The game never writes a record with a map of 4 or more (docs/ultima2/exe/ULTIMAII-dungeon-engine.md, "Saving"), so the jump to the dungeon loop at <c>0873-087a</c> is not reached from a start.
     /// </summary>
     public static OverworldFault? TryStart(PlayerRecord record, IGameFileStore store, out OverworldState? state)
     {

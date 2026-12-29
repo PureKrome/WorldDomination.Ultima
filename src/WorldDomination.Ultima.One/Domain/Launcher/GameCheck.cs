@@ -12,7 +12,7 @@ public sealed record GameCheckFile(
 
 /// <summary>
 /// The result of <c>--check</c>: whether the game can start, and what is wrong when it cannot. The JSON shape is documented in
-/// docs/game-files.md; a launcher reads it without referencing any game code.
+/// docs/ultima1/game-files.md; a launcher reads it without referencing any game code.
 /// </summary>
 public sealed record GameCheckResult(
     int SchemaVersion,

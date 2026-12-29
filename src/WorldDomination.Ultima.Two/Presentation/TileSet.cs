@@ -1,7 +1,7 @@
 namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
-/// The 64 tile bitmaps of <c>ULTIMAII.EXE</c> (<c>DS:0630-16af</c>, docs/exe/ULTIMAII-data.md): each is <c>04 10</c> (width in bytes, height in rows) then 16 rows of 4 bytes, 2 bits per pixel.
+/// The 64 tile bitmaps of <c>ULTIMAII.EXE</c> (<c>DS:0630-16af</c>, docs/ultima2/exe/ULTIMAII-data.md): each is <c>04 10</c> (width in bytes, height in rows) then 16 rows of 4 bytes, 2 bits per pixel.
 /// They are read from the player's own installed EXE at start and never copied into the repository. The bitmap for a view value <c>v</c> is <c>v shr 1</c>: <c>4ac7</c> adds the
 /// buffer byte to the base of the word table at <c>DS:05b0</c> (entry <c>n</c> = <c>0x630 + 0x42 * n</c>).
 /// </summary>

@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.Space;
 /// The flight screen and its command loop (<c>6999-7289</c>, entered from the rocket launch, <c>395e</c>): start with the destination's coordinates, fly, hyperwarp to
 /// typed coordinates and request a landing. <see cref="Begin"/> runs the start up to the first <c>CMD:</c> prompt, <see cref="Press"/> and <see cref="EnterDigit"/> feed keys,
 /// <see cref="Idle"/> is one idle pass of the stars, and <see cref="TakeText"/> returns what the original prints. The drawing (stars, ship, status panel
-/// <c>6fa3-7011</c>), the delays, the speaker output and the calibration loops are the host's; the host learns of each star pass through the frame callback. Evidence: docs/exe/ULTIMAII-space.md.
+/// <c>6fa3-7011</c>), the delays, the speaker output and the calibration loops are the host's; the host learns of each star pass through the frame callback. Evidence: docs/ultima2/exe/ULTIMAII-space.md.
 /// </summary>
 public sealed class SpaceFlight
 {
@@ -103,7 +103,7 @@ public sealed class SpaceFlight
         ArgumentNullException.ThrowIfNull(random);
         if (state.Destination >= SpaceDestinations.Count)
         {
-            // The original would index the three tables past their ends and fly from whatever EXE bytes lie there; that read is refused (docs/bugs_and_differences.md).
+            // The original would index the three tables past their ends and fly from whatever EXE bytes lie there; that read is refused (docs/ultima2/bugs_and_differences.md).
             throw new ArgumentOutOfRangeException(nameof(state), "The destination number is above 9.");
         }
 

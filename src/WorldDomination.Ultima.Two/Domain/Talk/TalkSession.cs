@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.Talk;
 /// <summary>
 /// The <c>T</c>alk command (<c>cmd_T_transact</c>, <c>4050-42f1</c>) with the shops, the pub, the hint seller, the TLK people and the hit-point priest it leads to.
 /// <see cref="Start"/> runs the command up to its first question; <see cref="Answer"/> feeds the key the question waits for; <see cref="TakeText"/> returns what the
-/// original prints in between. The direction key poll (<c>2362</c>, with its time-out), the delays and the screen refresh are the host's. Evidence: docs/exe/ULTIMAII-talk.md.
+/// original prints in between. The direction key poll (<c>2362</c>, with its time-out), the delays and the screen refresh are the host's. Evidence: docs/ultima2/exe/ULTIMAII-talk.md.
 /// </summary>
 public sealed partial class TalkSession
 {

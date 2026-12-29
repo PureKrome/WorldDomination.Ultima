@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <summary>
 /// The name table at <c>CS:4c60</c>, entries <c>01</c> to <c>4b</c>, which <c>print_table_string</c> (<c>508c</c>) prints by number. The number is a byte: the callers add a base to a record byte with an 8-bit
 /// <c>ADC</c>, so a bad record byte often wraps round to another real name, and that name is printed as the original does. A number outside <c>01</c>-<c>4b</c> would print other bytes of the EXE and prints
-/// nothing (docs/bugs_and_differences.md, row 11).
+/// nothing (docs/ultima2/bugs_and_differences.md, row 11).
 /// </summary>
 internal static class NameTable
 {

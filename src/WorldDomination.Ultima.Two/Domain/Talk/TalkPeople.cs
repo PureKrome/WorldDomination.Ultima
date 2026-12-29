@@ -3,7 +3,7 @@ using System.Globalization;
 namespace WorldDomination.Ultima.Two.Domain.Talk;
 
 /// <summary>
-/// The names the conversation log (U2-H4, #269) gives the people of <c>T</c>alk. The game has no names for them (docs/exe/ULTIMAII-talk.md): a person on the map is told apart by the
+/// The names the conversation log (U2-H4, #269) gives the people of <c>T</c>alk. The game has no names for them (docs/ultima2/exe/ULTIMAII-talk.md): a person on the map is told apart by the
 /// tile of its monster slot (<c>cmd_T_transact</c>, <c>4050-42f1</c>), and a person of the map's talk file by the number of its string.
 /// </summary>
 public static class TalkPeople

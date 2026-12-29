@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.Two.Domain.Creation;
 
-/// <summary>Packed-BCD arithmetic with the x86 <c>DAA</c> and <c>DAS</c> semantics the game uses for every counter (docs/exe/ULTIMAII-state.md, "BCD").</summary>
+/// <summary>Packed-BCD arithmetic with the x86 <c>DAA</c> and <c>DAS</c> semantics the game uses for every counter (docs/ultima2/exe/ULTIMAII-state.md, "BCD").</summary>
 internal static class Bcd
 {
     private const int LowNibbleMask = 0x0f;

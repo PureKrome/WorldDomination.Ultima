@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>
 /// The movement keys of the tower and dungeon loop (<c>27c0-29c4</c>): forward, turn left, turn right, step back and pass. The other keys go to the command
-/// dispatcher, and a long wait without a key is a <see cref="Pass"/> (<c>27fb-282f</c>); the key reading is the host's. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// dispatcher, and a long wait without a key is a <see cref="Pass"/> (<c>27fb-282f</c>); the key reading is the host's. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class DungeonMove
 {

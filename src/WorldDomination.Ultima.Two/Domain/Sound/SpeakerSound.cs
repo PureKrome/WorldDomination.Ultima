@@ -1,7 +1,7 @@
 namespace WorldDomination.Ultima.Two.Domain.Sound;
 
 /// <summary>
-/// The sounds the game's code asks for, named by the address of the routine (the role of each is what its callers show; docs/exe/ULTIMAII-sound.md lists them). Every value
+/// The sounds the game's code asks for, named by the address of the routine (the role of each is what its callers show; docs/ultima2/exe/ULTIMAII-sound.md lists them). Every value
 /// is played by <see cref="SpeakerRoutines.Play"/>.
 /// </summary>
 public enum SpeakerSound

@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// The <c>W</c>ear armour command (<c>cmd_W_wear_armour</c>, <c>43f3-44d3</c>). It prints the menu, reads a digit (<c>2028</c>); a digit of 7 or more becomes 0 (SKIN, <c>444b-4451</c>), so any such key takes the armour
 /// off. The name is entry <c>digit + 0x1d</c> (<c>508c</c>). Armour 0 needs no count; any other needs a count above 0 in the array at <c>[96]</c> (<c>4463-4472</c>, then <c>NOT OWNED!</c> and the beep). The armour
 /// must also fit the strength: <c>digit * 8</c> (a byte) has to be below strength <c>[4b]</c> (<c>4484-448d</c>, plain bytes although strength is packed BCD); otherwise <c>THOU ART NOT STRONG ENOUGH TO WEAR!</c>
-/// (no beep). Success prints <c>READY.</c> (the text says READY, not WORN) and stores the armour in <c>[62]</c>. The digit key is the host's. Evidence: docs/exe/ULTIMAII-commands.md.
+/// (no beep). Success prints <c>READY.</c> (the text says READY, not WORN) and stores the armour in <c>[62]</c>. The digit key is the host's. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class WearArmourCommand
 {

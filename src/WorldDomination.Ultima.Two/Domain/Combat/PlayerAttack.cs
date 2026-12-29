@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.Combat;
 /// <summary>
 /// The <c>A</c>ttack command on the world map and in villages, towns and castles (<c>cmd_A_attack</c>, <c>2b9b-2e13</c>). The direction key (<c>2362</c>, with its time-out),
 /// the swing sounds and the flashes are the host's. The tower and dungeon branch (<c>2e16-2f6c</c>, sub-maps 4 and 5) is
-/// <see cref="Dungeon.DungeonAttack"/>. Evidence: docs/exe/ULTIMAII-combat.md.
+/// <see cref="Dungeon.DungeonAttack"/>. Evidence: docs/ultima2/exe/ULTIMAII-combat.md.
 /// </summary>
 public static class PlayerAttack
 {

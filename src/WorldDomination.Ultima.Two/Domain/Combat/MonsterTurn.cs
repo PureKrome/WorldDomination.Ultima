@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Domain.Combat;
 /// <summary>
 /// The monster part of one turn on the world map, in a village, town or castle (<c>0a33-0c1a</c> and, for sub-maps 1-3, <c>1016-1137</c>): every monster slot acts
 /// once, a new monster may appear on the world map, and the hits the player took are turned into damage. Evidence and the address of every rule:
-/// docs/exe/ULTIMAII-combat.md. Tower and dungeon turns (sub-maps 4 and 5) are not here; see the dungeon blocker in that document.
+/// docs/ultima2/exe/ULTIMAII-combat.md. Tower and dungeon turns (sub-maps 4 and 5) are not here; see the dungeon blocker in that document.
 /// The drawing, flashes and tones (<c>4b26</c>, <c>523e</c>, <c>5255</c>, <c>5eac</c>, <c>5ef2</c>, <c>5fc3</c>) are the host's.
 /// </summary>
 public sealed class MonsterTurn

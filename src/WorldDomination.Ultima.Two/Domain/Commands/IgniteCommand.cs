@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 
 /// <summary>
 /// The <c>I</c>gnite command (<c>cmd_I_ignite</c>, <c>3794-37da</c>). On maps 0-3 it only prints its name. In a tower or dungeon it needs a torch (<c>[64]</c>), uses one and sets
-/// the light <c>[26]</c> to <c>0x96</c> turns; lighting over a burning torch still uses one. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// the light <c>[26]</c> to <c>0x96</c> turns; lighting over a burning torch still uses one. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class IgniteCommand
 {

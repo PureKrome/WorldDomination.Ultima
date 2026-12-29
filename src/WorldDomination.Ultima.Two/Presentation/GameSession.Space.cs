@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The <c>L</c>aunch command on the host: the flight screen (<c>6999-7289</c>) and the touchdown walk (<c>3961-39f7</c>). <see cref="SpaceFlight"/> runs each hyperwarp at once
-/// and reports every star pass; the host keeps the passes and shows them at the original's pace. Evidence: docs/exe/ULTIMAII-space.md, "Host".
+/// and reports every star pass; the host keeps the passes and shows them at the original's pace. Evidence: docs/ultima2/exe/ULTIMAII-space.md, "Host".
 /// </summary>
 public sealed partial class GameSession
 {

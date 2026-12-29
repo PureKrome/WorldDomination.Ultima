@@ -4,7 +4,7 @@ using WorldDomination.Ultima.Two.Domain.TimeDoors;
 
 namespace WorldDomination.Ultima.Two.Presentation;
 
-/// <summary>The <c>E</c>nter, <c>N</c>egate time and <c>T</c>ransact commands. Evidence: docs/exe/ULTIMAII-textwindow.md, "E, N and T".</summary>
+/// <summary>The <c>E</c>nter, <c>N</c>egate time and <c>T</c>ransact commands. Evidence: docs/ultima2/exe/ULTIMAII-textwindow.md, "E, N and T".</summary>
 public sealed partial class GameSession
 {
     // 3552-35ae, picked by min([49], 4) (353a-354f).

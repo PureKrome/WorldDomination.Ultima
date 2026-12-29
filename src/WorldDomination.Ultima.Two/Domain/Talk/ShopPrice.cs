@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Talk;
 /// <c>shop_price</c> (<c>20ab-2121</c>): the price of item <c>n</c> as four BCD digits. <c>k = n + 8 - bits</c>, where <c>bits</c> is the bit length (at least 1) of the
 /// binary sum of Intelligence <c>[50]</c> and Charisma <c>[4e]</c> (a plain byte add, not decimal-adjusted, carry dropped). The price starts at 4 with a previous
 /// value of 4 and <c>k</c> times becomes <c>(current + previous, current)</c> with <c>ADC</c>/<c>DAA</c>, so it is <c>4 * Fib(k + 2)</c> modulo 10,000.
-/// Evidence: docs/exe/ULTIMAII-talk.md, "Common helpers".
+/// Evidence: docs/ultima2/exe/ULTIMAII-talk.md, "Common helpers".
 /// </summary>
 internal static class ShopPrice
 {

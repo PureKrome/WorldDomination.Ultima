@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.One.Domain.Gen;
 
 /// <summary>
 /// GEN.EXE text ported verbatim into source (decision U1-16). The comment on each value is its offset in the
-/// initialized data segment (DS), as traced in docs/exe/GEN.EXE.md.
+/// initialized data segment (DS), as traced in docs/ultima1/exe/GEN.EXE.md.
 /// </summary>
 internal static class GenData
 {

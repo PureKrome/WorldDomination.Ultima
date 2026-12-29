@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.Domain.Gen;
 
 public readonly record struct SaveSlot(string? Name, string? Problem = null)
 {
-    // See docs/formats.md and docs/exe/GEN.EXE.md (DOS roster reads 15 bytes).
+    // See docs/ultima1/formats.md and docs/ultima1/exe/GEN.EXE.md (DOS roster reads 15 bytes).
     public const int RecordSize = PlayerRecord.Size;
     private const int RosterNameSize = 15;
     private static readonly Encoding DosEncoding = CodePagesEncodingProvider.Instance.GetEncoding(437)

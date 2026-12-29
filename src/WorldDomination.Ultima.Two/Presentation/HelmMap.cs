@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The map of the <c>V</c>iew command (<c>29d2-2b64</c>): every cell of the 64 x 64 map is a 4 x 4 pixel block with a few colour 3 pixels picked by its byte, plotted by
-/// <c>4b76</c> from (16, 16). Evidence: docs/exe/ULTIMAII-commands.md, "The helm's map".
+/// <c>4b76</c> from (16, 16). Evidence: docs/ultima2/exe/ULTIMAII-commands.md, "The helm's map".
 /// </summary>
 public static class HelmMap
 {

@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Saves;
 
 /// <summary>
 /// The fields the launcher may change in the Ultima II <c>PLAYER</c> record (owner answers of 2026-12-24: every field that is a character value, the sixteen items
-/// included, and an editable name). Layout and evidence: docs/formats.md, "Player record", and docs/exe/ULTIMAII-state.md. Counters are packed BCD, so a one-byte count
+/// included, and an editable name). Layout and evidence: docs/ultima2/formats.md, "Player record", and docs/ultima2/exe/ULTIMAII-state.md. Counters are packed BCD, so a one-byte count
 /// holds 0 to 99 and a two-byte one 0 to 9999. Not offered: the position and map, the era-gate bytes, the rocket, the quest flag, game speed, the scratch bytes and
 /// everything the code does not reference. Bytes outside the edited ones are kept exactly.
 /// </summary>

@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 
 internal sealed class OutRecord
 {
-    // docs/formats.md; OUT 1000:03e9, 8dae. Vitals use signed comparisons.
+    // docs/ultima1/formats.md; OUT 1000:03e9, 8dae. Vitals use signed comparisons.
     private const int HitPointsOffset = 0x16, CoinsOffset = 0x24, ExperienceOffset = 0x26, FoodOffset = 0x28;
     private const int StrengthOffset = 0x18, AgilityOffset = 0x1a, StaminaOffset = 0x1c;
     private const int IntelligenceOffset = 0x22, WisdomOffset = 0x20, CharismaOffset = 0x1e, ClassOffset = 0x12;

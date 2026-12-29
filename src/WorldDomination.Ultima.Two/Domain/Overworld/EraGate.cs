@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// <summary>
 /// The moving era gate of the world map. Once per world-map turn <see cref="Tick"/> counts down and moves the gate (<c>move_era_gate</c>, <c>26f9-2797</c>);
 /// stepping onto it (<see cref="Step"/>, <c>2677-26f6</c>) carries the player to another era. The gate is drawn as map byte <c>0xc0</c> (view value <c>0x60</c>).
-/// The name "gate" is the behaviour's, not a text in the EXE. Evidence: docs/exe/ULTIMAII-state.md, rows <c>[6e]</c>-<c>[70]</c>.
+/// The name "gate" is the behaviour's, not a text in the EXE. Evidence: docs/ultima2/exe/ULTIMAII-state.md, rows <c>[6e]</c>-<c>[70]</c>.
 /// </summary>
 internal static class EraGate
 {

@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.Two.Domain.Combat;
 
-/// <summary>What happened during a combat step, in order, for the host to show. Texts, flashes and sounds are the host's; the addresses are in docs/exe/ULTIMAII-combat.md.</summary>
+/// <summary>What happened during a combat step, in order, for the host to show. Texts, flashes and sounds are the host's; the addresses are in docs/ultima2/exe/ULTIMAII-combat.md.</summary>
 public enum CombatEventKind
 {
     /// <summary>A monster appeared in a free slot (<c>0d44-0e6d</c>); <see cref="CombatEvent.Tile"/> is its tile.</summary>

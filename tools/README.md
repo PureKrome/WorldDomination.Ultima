@@ -7,7 +7,7 @@ Small C# file-based apps and scripts. Run them from the repository root with
   ```
   dotnet run tools/MzInfo.cs -- "C:\Program Files (x86)\Steam\steamapps\common\Ultima I\OUT.EXE" --strings
   ```
-- `tools/U1Assets.cs`: decode the game's graphics and maps and render them to PNG (verifies [docs/formats.md](../docs/formats.md)).
+- `tools/U1Assets.cs`: decode the game's graphics and maps and render them to PNG (verifies [docs/ultima1/formats.md](../docs/ultima1/formats.md)).
   ```
   dotnet run tools/U1Assets.cs -- "C:\Program Files (x86)\Steam\steamapps\common\Ultima I" work/assets
   ```

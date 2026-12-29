@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <summary>
 /// The <c>Q</c>uit/save command (<c>cmd_Q_quit_save</c>, <c>3dc7-3e4d</c>). It saves only on the world map (<c>[4a]</c> = 0, <c>3ddd-3de2</c>), only of Earth (<c>[6d]</c> = 0, <c>3dfa-3dff</c>) and only on foot
 /// (<c>[13]</c> at or above <c>0x78</c>, <c>3e17-3e1c</c>), tested in that order; each refusal prints its line and beeps. Otherwise it prints <c>ONE MOMENT PLEASE!</c>, calls <c>22fd</c> and the game goes on:
-/// nothing is left. Evidence: docs/exe/ULTIMAII-commands.md.
+/// nothing is left. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class QuitSaveCommand
 {

@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 
 internal sealed class OutTileSet
 {
-    // docs/formats.md; OUT 1000:0441 and a5cf.
+    // docs/ultima1/formats.md; OUT 1000:0441 and a5cf.
     internal const int Size = 16;
     internal const int Count = 52;
     private const int PlaneCount = 4;

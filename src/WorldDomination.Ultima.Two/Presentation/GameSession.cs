@@ -379,7 +379,7 @@ public sealed partial class GameSession
         StartCommandLine();
     }
 
-    // 72a0-740a (docs/exe/ULTIMAII-finalfight.md). MinaxDeath.Run does the whole sequence at once; the host plays it back in the original's order: the death text, 64 redraws
+    // 72a0-740a (docs/ultima2/exe/ULTIMAII-finalfight.md). MinaxDeath.Run does the whole sequence at once; the host plays it back in the original's order: the death text, 64 redraws
     // (a view snapshot per pass), then YOU FEEL A STRANGE FORCE! and the closing text, then the endless scroll, which accepted decision U2-F1 ends on a key (back to the title).
     // The text goes on from the cursor, after the hit: its first CR scrolls the window. MAPX30 unreadable: WRONG DISK.
     private void StartEnding(OverworldState world)
@@ -583,7 +583,7 @@ public sealed partial class GameSession
         }
     }
 
-    // The host reads the picture the boot code names into video memory (docs/exe/ULTIMAII-boot.md, "Picture"); a mode change to text shows no picture.
+    // The host reads the picture the boot code names into video memory (docs/ultima2/exe/ULTIMAII-boot.md, "Picture"); a mode change to text shows no picture.
     private void LoadPicture()
     {
         string? wanted = _boot.Mode == DisplayMode.Cga ? _boot.Picture : null;

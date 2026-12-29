@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.One.DomainTests;
 /// <summary>The fields a player may edit (U1-18, #165) and the bounds, each of which cites the listing address that enforces it.</summary>
 public sealed class CharacterFieldsTests
 {
-    // The bounds as traced in the local Ghidra exports (docs/auto-decisions.md, #165), restated here independently of the catalog.
+    // The bounds as traced in the local Ghidra exports (docs/ultima1/auto-decisions.md, #165), restated here independently of the catalog.
     private static readonly (string Id, int Offset, int Minimum, int Maximum)[] Traced =
     [
         ("race", 0x10, 0, 3), ("class", 0x12, 0, 3), ("sex", 0x14, 0, 1),

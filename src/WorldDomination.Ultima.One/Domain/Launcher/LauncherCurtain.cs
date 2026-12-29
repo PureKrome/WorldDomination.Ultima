@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.One.Domain.Launcher;
 /// wait, so its pace is pure CPU time. The port calibrates it to the Steam release's DOSBox <c>cycles=500</c>
 /// (500,000 instructions per second, 2 microseconds each), the same reference as <c>SpaceWarp</c> and
 /// <c>OutSounds.LoopSeconds</c> (U1-13). Counts come from the 16-bit listing on the CGA/Tandy <c>put_pixel</c> path;
-/// see docs/exe/ULTIMA.EXE.md. The result is an approximation (docs/bugs_and_differences.md, D9).
+/// see docs/ultima1/exe/ULTIMA.EXE.md. The result is an approximation (docs/ultima1/bugs_and_differences.md, D9).
 /// </summary>
 internal static class LauncherCurtain
 {

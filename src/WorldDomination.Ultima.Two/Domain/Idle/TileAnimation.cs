@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Idle;
 
 /// <summary>
 /// The two animated tiles (<c>4ae6</c>, <c>4af1</c>, <c>4afc</c>). The original rotates the rows of the bitmap itself up by one per call; the port keeps the number of rows each
-/// bitmap has been rotated by, so the bitmaps stay as they were read. Nothing resets it: one instance lives as long as the program. Evidence: docs/exe/ULTIMAII-idle.md.
+/// bitmap has been rotated by, so the bitmaps stay as they were read. Nothing resets it: one instance lives as long as the program. Evidence: docs/ultima2/exe/ULTIMAII-idle.md.
 /// </summary>
 public sealed class TileAnimation
 {

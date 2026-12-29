@@ -3,7 +3,7 @@ using WorldDomination.Ultima.Two.Domain.Saves;
 
 namespace WorldDomination.Ultima.Two.DomainTests;
 
-/// <summary>The launcher's Ultima II character editor: the field table, BCD reads and writes, the name and the checks (docs/formats.md, "Player record").</summary>
+/// <summary>The launcher's Ultima II character editor: the field table, BCD reads and writes, the name and the checks (docs/ultima2/formats.md, "Player record").</summary>
 public sealed class PlayerEditorTests
 {
     private static byte[] Record()

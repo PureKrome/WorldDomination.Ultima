@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.Creation;
 /// <summary>
 /// The <c>PLAYER GENERATION</c> screen of the <c>C</c> menu entry (<c>5498-59f3</c>): six two-digit attributes drawn from a pool of 90 points, then sex, race,
 /// type, name and confirmation, ending in a 0x100-byte <c>PLAYER</c> record. Every step reads one key (<see cref="Step"/>); the screen is drawn on the
-/// <see cref="TextScreen"/> it is given. All numbers are packed BCD. Evidence: docs/exe/ULTIMAII-boot.md, "Character generation".
+/// <see cref="TextScreen"/> it is given. All numbers are packed BCD. Evidence: docs/ultima2/exe/ULTIMAII-boot.md, "Character generation".
 /// </summary>
 public sealed class CharacterGeneration
 {
@@ -30,7 +30,7 @@ public sealed class CharacterGeneration
     /// <summary>The key that ends the name: Enter (<c>59a9</c>).</summary>
     public const byte Enter = 0x0d;
 
-    // Record offsets (docs/exe/ULTIMAII-state.md, "Record layout"); DS address minus 0x36.
+    // Record offsets (docs/ultima2/exe/ULTIMAII-state.md, "Record layout"); DS address minus 0x36.
     private const int SexOffset = 0x10;
     private const int ClassOffset = 0x11;
     private const int RaceOffset = 0x12;

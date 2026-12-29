@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Idle;
 
 /// <summary>
 /// What the map view shows: for each of the 20 x 10 cells the value drawn last (the screen cache <c>[372]</c>) and the row its bitmap was rotated to at that moment. A rotation is
-/// not seen until the cell is drawn again, so the picture cannot be worked out from the map and <see cref="TileAnimation"/> alone. Evidence: docs/exe/ULTIMAII-idle.md.
+/// not seen until the cell is drawn again, so the picture cannot be worked out from the map and <see cref="TileAnimation"/> alone. Evidence: docs/ultima2/exe/ULTIMAII-idle.md.
 /// </summary>
 public sealed class MapViewCells
 {

@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The wait at the prompt on the host: the moving water and the idle PASS (docs/exe/ULTIMAII-idle.md).</summary>
+/// <summary>The wait at the prompt on the host: the moving water and the idle PASS (docs/ultima2/exe/ULTIMAII-idle.md).</summary>
 public sealed partial class GameSessionTests
 {
     [Fact]

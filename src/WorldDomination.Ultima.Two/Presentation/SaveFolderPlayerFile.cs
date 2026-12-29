@@ -60,7 +60,7 @@ public sealed class SaveFolderPlayerFile(string saveDirectory, IGameFileResolver
         SaveFile.ReplaceKeepingPrevious(_resolver, path, existing, record.WriteInto(existing));
     }
 
-    // The shipped file is 0x180 bytes: the record, then 0x1a and zeros that the game never reads (docs/formats.md). A new file gets the same shape.
+    // The shipped file is 0x180 bytes: the record, then 0x1a and zeros that the game never reads (docs/ultima2/formats.md). A new file gets the same shape.
     private static byte[] NewFileTail()
     {
         var file = new byte[PlayerRecord.FileSize];

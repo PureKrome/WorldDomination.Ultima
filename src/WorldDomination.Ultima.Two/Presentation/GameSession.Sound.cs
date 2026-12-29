@@ -9,7 +9,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The calls of the speaker routines. The sounds of one action are collected and handed over as one entry at the end of <see cref="Advance"/> (decision U2-G8); the game does not
-/// wait for them (U2-G2), except in the ending. Evidence: docs/exe/ULTIMAII-sound.md, "Call sites".
+/// wait for them (U2-G2), except in the ending. Evidence: docs/ultima2/exe/ULTIMAII-sound.md, "Call sites".
 /// </summary>
 public sealed partial class GameSession
 {
@@ -54,7 +54,7 @@ public sealed partial class GameSession
         _soundsPaceMicroseconds = 0;
     }
 
-    // A sound with the flash the original draws around it (docs/exe/ULTIMAII-combat.md, "Flashes"): the flash shows from where the sound starts in this action's entry for
+    // A sound with the flash the original draws around it (docs/ultima2/exe/ULTIMAII-combat.md, "Flashes"): the flash shows from where the sound starts in this action's entry for
     // the length of the routine's busy time, which is how long the original waits between drawing it and taking it away.
     private void Cue(CombatCue cue)
     {

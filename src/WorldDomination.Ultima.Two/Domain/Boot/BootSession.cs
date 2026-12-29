@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.Two.Domain.Boot;
 /// and <c>C</c> file screens (<c>0764</c>, <c>5400</c>) and the restart after a character is saved (<c>5a61</c>). The host calls <see cref="Step"/> once per round
 /// of the original's wait loops: <see cref="DelayIndex"/> says whether the round starts with a <c>delay_loop</c>, and the key is whatever <c>get_key</c> (<c>4f4d</c>)
 /// would return in that round (null when none is ready; the host owns the keyboard buffer). Nothing here reads a clock or a file picture: the host loads
-/// <see cref="Picture"/> and draws <see cref="Screen"/> over it. Evidence: docs/exe/ULTIMAII-boot.md.
+/// <see cref="Picture"/> and draws <see cref="Screen"/> over it. Evidence: docs/ultima2/exe/ULTIMAII-boot.md.
 /// </summary>
 public sealed class BootSession
 {

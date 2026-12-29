@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The commands without the dungeon (B, G, H, J, O, P, R, S, U, V, W, Y) on their keys. The rules and texts are <c>Two.Domain/Commands</c>; this class asks for the direction
-/// and digit keys and ends each command as its <see cref="CommandEnd"/> says. Evidence: docs/exe/ULTIMAII-commands.md.
+/// and digit keys and ends each command as its <see cref="CommandEnd"/> says. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public sealed partial class GameSession
 {

@@ -10,7 +10,7 @@ namespace WorldDomination.Ultima.Two.Domain.Combat;
 /// </summary>
 public readonly record struct CombatCue(SpeakerSound Sound, ScreenFlash? Flash = null);
 
-/// <summary>The sounds and flashes of combat in the original's call order (docs/exe/ULTIMAII-sound.md "Call sites", docs/exe/ULTIMAII-combat.md "Flashes").</summary>
+/// <summary>The sounds and flashes of combat in the original's call order (docs/ultima2/exe/ULTIMAII-sound.md "Call sites", docs/ultima2/exe/ULTIMAII-combat.md "Flashes").</summary>
 public static class CombatCues
 {
     /// <summary>

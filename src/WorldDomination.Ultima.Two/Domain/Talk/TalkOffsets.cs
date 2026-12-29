@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.Two.Domain.Talk;
 
-/// <summary>Record offsets (<c>DS</c> address minus <c>0x36</c>) the talk code uses. Evidence: docs/exe/ULTIMAII-state.md and docs/exe/ULTIMAII-talk.md.</summary>
+/// <summary>Record offsets (<c>DS</c> address minus <c>0x36</c>) the talk code uses. Evidence: docs/ultima2/exe/ULTIMAII-state.md and docs/ultima2/exe/ULTIMAII-talk.md.</summary>
 internal static class TalkOffsets
 {
     /// <summary>Sex (<c>[46]</c>): the typed letter <c>M</c> or <c>F</c>.</summary>

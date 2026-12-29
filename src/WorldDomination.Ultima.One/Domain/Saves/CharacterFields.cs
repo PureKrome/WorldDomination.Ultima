@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.One.Domain.Saves;
 /// class, sex, gold, food and inventory); auto-decision #143 option a limits each to a bound the original EXEs enforce, and #165 traced them.
 /// Every <see cref="CharacterField.Source"/> names the listing addresses (OUT, GEN, SPACE, MONDAIN, segment <c>1000</c>). Not offered, for lack
 /// of a request or of a traced bound: hit points, experience, vehicles, gems, quests, position, the sound flag, the object table, the name and
-/// the seed word (docs/auto-decisions.md, #165). Element 0 of every owned array is -1 in a real save and is never edited.
+/// the seed word (docs/ultima1/auto-decisions.md, #165). Element 0 of every owned array is -1 in a real save and is never edited.
 /// </summary>
 public static class CharacterFields
 {

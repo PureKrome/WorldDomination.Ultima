@@ -9,7 +9,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 /// <summary>Runs OUT commands against the active player, with transient interior state kept out of the record.</summary>
 public sealed partial class OutSession
 {
-    // OUT 1000:c3ca, c2ec and c31c; docs/exe/OUT.EXE.md.
+    // OUT 1000:c3ca, c2ec and c31c; docs/ultima1/exe/OUT.EXE.md.
     private const int ViewColumns = 19, ViewRows = 9;
     private const int CenterColumn = ViewColumns / 2, CenterRow = ViewRows / 2;
     private const int LongitudeSeamShift = 77;

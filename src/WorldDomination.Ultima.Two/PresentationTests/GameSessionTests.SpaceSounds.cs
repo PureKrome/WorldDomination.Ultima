@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The speaker during the space flight (docs/exe/ULTIMAII-sound.md, "Call sites": <c>6c4c</c>, <c>726b</c>, <c>7276</c>, <c>7289</c>).</summary>
+/// <summary>The speaker during the space flight (docs/ultima2/exe/ULTIMAII-sound.md, "Call sites": <c>6c4c</c>, <c>726b</c>, <c>7276</c>, <c>7289</c>).</summary>
 public sealed partial class GameSessionTests
 {
     // 6e30 starts the speaker at 0x2200 before the first star pass.

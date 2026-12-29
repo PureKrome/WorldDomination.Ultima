@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.Launcher.Domain;
 /// <param name="MinimumSize">The smallest size the game accepts.</param>
 public sealed record GameCheckFile(string Name, string State, long Size, int MinimumSize);
 
-/// <summary>What a game's <c>--check</c> reported (docs/game-files.md, "Check mode").</summary>
+/// <summary>What a game's <c>--check</c> reported (docs/ultima1/game-files.md, "Check mode").</summary>
 /// <param name="Ready">True when the game can start.</param>
 /// <param name="GameDirectory">The folder that was checked.</param>
 /// <param name="GameDirectorySource">Where the game took the folder from: <c>commandLine</c>, <c>settings</c> or <c>default</c>.</param>

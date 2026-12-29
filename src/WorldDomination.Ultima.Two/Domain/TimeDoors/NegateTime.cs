@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.TimeDoors;
 
 /// <summary>
 /// The <c>N</c>egate time command (<c>cmd_N_negate</c>, <c>3bce-3c2e</c>): one STRANGE COIN is used up and the countdown <c>[26a]</c> is set to 20 turns. While it is not 0
-/// the monster-move test <c>2199</c> refuses every move (<c>219c-21a3</c>), so monsters stand still. Evidence: docs/exe/ULTIMAII-timedoors.md.
+/// the monster-move test <c>2199</c> refuses every move (<c>219c-21a3</c>), so monsters stand still. Evidence: docs/ultima2/exe/ULTIMAII-timedoors.md.
 /// </summary>
 public static class NegateTime
 {

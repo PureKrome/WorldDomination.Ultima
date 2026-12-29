@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 /// <summary>
 /// <c>G</c>et in a tower or dungeon (<c>36c3-3774</c>): opens the chest in the player's cell, which must be exactly <c>0x40</c> (so not one a monster stands on). The chest is
 /// gone before the contents are decided. Level 15 holds tri-lithium; elsewhere a random byte of <c>0x40</c> or more is gold, and below that an item: a weapon on an even
-/// level, armour on an odd one, picked up like one on the world map. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// level, armour on an odd one, picked up like one on the world map. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class DungeonGet
 {

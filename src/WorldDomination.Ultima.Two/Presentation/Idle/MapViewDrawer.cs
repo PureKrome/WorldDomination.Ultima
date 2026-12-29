@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Presentation.Idle;
 
 /// <summary>
 /// Draws the map view from <see cref="MapViewCells"/>, with each animated tile in the rotation it was last drawn in (<c>4aad</c>, <c>4a74</c>). It may run on every frame: the
-/// picture only changes when the cells do. Evidence: docs/exe/ULTIMAII-idle.md.
+/// picture only changes when the cells do. Evidence: docs/ultima2/exe/ULTIMAII-idle.md.
 /// </summary>
 public static class MapViewDrawer
 {

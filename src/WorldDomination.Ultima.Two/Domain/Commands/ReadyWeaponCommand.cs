@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// The <c>R</c>eady weapon command (<c>cmd_R_ready_weapon</c>, <c>3e50-3f24</c>). It prints the menu, reads a digit (<c>2028</c>, which echoes it and a new line) and prints the weapon name (<c>508c</c>, entry
 /// <c>digit + 0x13</c>). Weapon 0 (HANDS) needs no count; any other weapon needs a count above 0 in the array at <c>[76]</c> (<c>3eb3-3ec2</c>, then <c>NOT OWNED!</c> and the beep). The weapon must also fit the
 /// agility: <c>digit * 8</c> (a byte) has to be below agility <c>[4c]</c> (<c>3ed4-3ee1</c>), both taken as plain bytes although agility is packed BCD; otherwise <c>THOU ART NOT AGILE ENOUGH TO WIELD!</c>
-/// (no beep). Success prints <c>READY.</c> and stores the weapon in <c>[61]</c>. The digit key is the host's. Evidence: docs/exe/ULTIMAII-commands.md.
+/// (no beep). Success prints <c>READY.</c> and stores the weapon in <c>[61]</c>. The digit key is the host's. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class ReadyWeaponCommand
 {

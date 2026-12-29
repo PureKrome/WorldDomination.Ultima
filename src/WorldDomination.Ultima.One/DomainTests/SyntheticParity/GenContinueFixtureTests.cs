@@ -16,7 +16,7 @@ public sealed class GenContinueFixtureTests
             new(VideoAdapter.Tandy, null),
             number => number == occupiedSlot ? SaveSlot.Read(record) : default);
 
-        // GEN 1000:16dc selects the occupied slot without Enter (docs/exe/GEN.EXE.md).
+        // GEN 1000:16dc selects the occupied slot without Enter (docs/ultima1/exe/GEN.EXE.md).
         session.PressKey('B');
         session.PressKey('4');
 

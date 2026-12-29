@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Space;
 /// moves every star away from the vanishing point <c>([47b], [47c])</c> by a distance that grows with its distance from that point, and a star that would leave the screen
 /// is placed again with two draws from the generator (<c>6c8c-6ca9</c>). The star generator is its own two-byte state at <c>CS:6996</c> and <c>CS:6997</c>
 /// (<c>6d68</c>), reset to <c>0x3b</c>, <c>0x67</c> by <c>6d5b</c>; it is not the game's <c>random_byte</c>. Drawing (the pixel plots <c>4b76</c> and <c>4baa</c>)
-/// and the end-of-step delay belong to the host. Evidence: docs/exe/ULTIMAII-space.md.
+/// and the end-of-step delay belong to the host. Evidence: docs/ultima2/exe/ULTIMAII-space.md.
 /// </summary>
 public sealed class StarField
 {

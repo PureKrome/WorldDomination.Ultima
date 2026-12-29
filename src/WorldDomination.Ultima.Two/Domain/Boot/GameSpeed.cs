@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Boot;
 
 /// <summary>
 /// The game speed <c>[74]</c> and the delay table <c>[580]</c> that <c>delay_loop</c> (<c>0711</c>) reads. <c>[74]</c> is also bytes <c>0x3e</c>-<c>0x3f</c> of the
-/// <c>PLAYER</c> record. Evidence: docs/exe/ULTIMAII-boot.md, "Game speed".
+/// <c>PLAYER</c> record. Evidence: docs/ultima2/exe/ULTIMAII-boot.md, "Game speed".
 /// </summary>
 public sealed class GameSpeed
 {
@@ -27,7 +27,7 @@ public sealed class GameSpeed
     /// </summary>
     public const ushort SafeLimit = 0x3ad9;
 
-    /// <summary>The 20 base words at <c>DS:0x558</c>, read from the data image (docs/exe/ULTIMAII-boot.md).</summary>
+    /// <summary>The 20 base words at <c>DS:0x558</c>, read from the data image (docs/ultima2/exe/ULTIMAII-boot.md).</summary>
     private static readonly ushort[] BaseTable =
     [
         0x0006, 0x02de, 0x2000, 0x0500, 0x0003, 0x0003, 0x0003, 0x0500, 0x000a, 0x1000,

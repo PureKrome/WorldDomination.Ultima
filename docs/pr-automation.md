@@ -89,7 +89,7 @@ To reproduce a publish and shape check locally from the repository root:
   automation, even if labeled `review:technical`.
 - Otherwise an existing `review:technical` label (set by GitHub Operations after inspecting the
   diff) stands.
-- Unlabeled PRs that only modify `README.md`, `docs/exe/*.md` or `docs/formats.md`, within 200
+- Unlabeled PRs that only modify `README.md`, `docs/ultimaN/exe/*.md`, `docs/formats.md` or `docs/ultimaN/formats.md`, within 200
   changed lines, are classified `review:technical`. Everything else defaults to `review:human`.
 
 A label only selects the gate; it never counts as review. Player-facing design, intentional DOS

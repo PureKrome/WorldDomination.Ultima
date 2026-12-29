@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 
 /// <summary>
 /// The sub-map numbers (<c>[4a]</c>) a world map leads to; 0 is the era's world map itself and nothing sets a value above 5. The numbering is the one
-/// <c>E</c> assigns (<c>3436</c> village, <c>346b</c> town, <c>34db</c> castle, <c>34ac</c> tower, <c>351c</c> dungeon; see docs/exe/ULTIMAII-state.md, "Sub-map numbering").
+/// <c>E</c> assigns (<c>3436</c> village, <c>346b</c> town, <c>34db</c> castle, <c>34ac</c> tower, <c>351c</c> dungeon; see docs/ultima2/exe/ULTIMAII-state.md, "Sub-map numbering").
 /// </summary>
 public enum SubMapKind : byte
 {

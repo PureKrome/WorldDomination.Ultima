@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// The map file names. <c>load_map_and_monsters</c> (<c>2290</c>) and the talk loader (<c>22d5</c>) write <c>'0' + [49]</c> and <c>'0' + [4a]</c> (a byte add,
 /// <c>ADC AL,0x30</c>) over the two <c>FF</c> placeholders of the inline name, so era 2, map 0 reads <c>MAPX20</c>; the letter after the three-letter
 /// prefix is the file family (<c>720b</c>). The save routine <c>22fd</c> uses the literal letter <c>X</c> and never patches it, and it is skipped
-/// while a destination is set. Evidence: docs/exe/ULTIMAII-data.md, "Related, but not in a gap".
+/// while a destination is set. Evidence: docs/ultima2/exe/ULTIMAII-data.md, "Related, but not in a gap".
 /// </summary>
 public static class MapFileNames
 {

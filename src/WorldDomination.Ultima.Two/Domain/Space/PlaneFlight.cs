@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Space;
 /// <summary>
 /// The plane half of the <c>L</c> command (<c>39fa-3b8f</c>). The plane needs a BRASS BUTTON, takes off to the north and then moves one cell every round, over any terrain, until
 /// <c>L</c> lands it on a cell whose tile is 8. The four direction keys turn it. The flight is one command: it takes no food, and no monster, countdown or era gate moves until it
-/// ends. Evidence: docs/exe/ULTIMAII-space.md, "The plane".
+/// ends. Evidence: docs/ultima2/exe/ULTIMAII-space.md, "The plane".
 /// </summary>
 public sealed class PlaneFlight
 {

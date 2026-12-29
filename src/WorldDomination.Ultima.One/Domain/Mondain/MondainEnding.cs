@@ -41,7 +41,7 @@ public sealed class MondainEnding
 
     /// <summary>
     /// 2 µs per instruction, the Steam DOSBox reference speed (cycles=500) also used for the sound pitch
-    /// (docs/bugs_and_differences.md row 5), so one poll takes 104 µs.
+    /// (docs/ultima1/bugs_and_differences.md row 5), so one poll takes 104 µs.
     /// </summary>
     public const int PollMicroseconds = PollInstructions * 2;
 

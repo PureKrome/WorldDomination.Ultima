@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.One.Domain.Space;
 /// Timing of the two hyperjump star passes (SPACE 2003, the loops at 213f and 2164). DOS runs them with no retrace wait, so their pace is
 /// pure CPU time. The port calibrates it to the Steam release's DOSBox <c>cycles=500</c> (500,000 instructions per
 /// second), the same reference the sound routines use (<c>OutSounds.LoopSeconds</c>, U1-13). The instruction counts
-/// are tallied from the 16-bit listing on the CGA/Tandy <c>put_pixel</c> path; see docs/exe/SPACE.EXE.md.
+/// are tallied from the 16-bit listing on the CGA/Tandy <c>put_pixel</c> path; see docs/ultima1/exe/SPACE.EXE.md.
 /// </summary>
 internal static class SpaceWarp
 {

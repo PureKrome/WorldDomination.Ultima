@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The flashes of the map view (<c>4b26</c>, <c>523e</c>, <c>5255</c>): the original draws one by XOR, waits for a tone and draws it again to take it away. The port keeps
-/// the game running (U2-G2) and shows each flash for the tone's busy time from where the tone starts in its action. Evidence: docs/exe/ULTIMAII-combat.md, "Flashes".
+/// the game running (U2-G2) and shows each flash for the tone's busy time from where the tone starts in its action. Evidence: docs/ultima2/exe/ULTIMAII-combat.md, "Flashes".
 /// </summary>
 public sealed partial class GameSession
 {

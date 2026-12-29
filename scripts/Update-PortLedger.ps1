@@ -6,7 +6,8 @@ Refreshes the port ledger for one executable from the local Ghidra export.
 .DESCRIPTION
 Reads analysis/ghidra-out/<Exe>/functions.csv (ULTIMAII.EXE: analysis/ultima2/ghidra-out/<Exe>/functions.csv;
 local only, never committed) and the names in
-docs/symbols/<Exe>.csv, then rewrites docs/port-ledger/<Exe>.csv with one row per function.
+docs/<game>/symbols/<Exe>.csv, then rewrites docs/<game>/port-ledger/<Exe>.csv with one row per function
+(<game> is ultima2 for ULTIMAII.EXE, else ultima1).
 Reviewed columns (status, port, note) are kept for addresses already in the ledger; new
 functions are added as 'unreviewed'. Rows whose address is no longer a function are kept
 and reported, so a reviewer can move or delete them.
@@ -15,7 +16,7 @@ It also writes work/port-ledger/<Exe>.evidence.csv (gitignored): for each functi
 docs lines that cite an address inside it. Citations are hints for the reviewer, not proof
 that a function is ported.
 
-See docs/port-ledger/README.md for the status values.
+See docs/port-ledger.md for the status values.
 #>
 [CmdletBinding()]
 param(
@@ -32,6 +33,7 @@ $prefix = $Exe -replace '\.EXE$', ''
 $statuses = 'unreviewed', 'ported', 'partial', 'host', 'runtime', 'unused', 'todo', 'blocked'
 
 $exportRoot = if ($Exe -eq 'ULTIMAII.EXE') { 'analysis/ultima2/ghidra-out' } else { 'analysis/ghidra-out' }
+$gameDocs = if ($Exe -eq 'ULTIMAII.EXE') { 'docs/ultima2' } else { 'docs/ultima1' }
 $functionsPath = Join-Path $root "$exportRoot/$Exe/functions.csv"
 if (-not (Test-Path -LiteralPath $functionsPath)) {
     throw "Missing $functionsPath. Run tools/ghidra-export.ps1 first (see docs/ghidra-setup.md)."
@@ -48,7 +50,7 @@ $functions = Import-Csv -LiteralPath $functionsPath | ForEach-Object {
     }
 } | Sort-Object Segment, Offset
 
-$symbolsPath = Join-Path $root "docs/symbols/$Exe.csv"
+$symbolsPath = Join-Path $root "$gameDocs/symbols/$Exe.csv"
 $symbolNames = @{}
 if (Test-Path -LiteralPath $symbolsPath) {
     foreach ($line in Get-Content -LiteralPath $symbolsPath) {
@@ -63,7 +65,7 @@ if (Test-Path -LiteralPath $symbolsPath) {
 # --- citations -----------------------------------------------------------------------------
 # A citation is a 4-digit hex offset, optionally 'seg:'-prefixed or a range 'aaaa-bbbb', in a
 # context that names this executable. The context starts from the file (Domain/<Prefix>/,
-# docs/exe/<Prefix>*) and switches whenever a line names an executable (GEN, OUT, ...).
+# docs/<game>/exe/<Prefix>*) and switches whenever a line names an executable (GEN, OUT, ...).
 $exeWord = '\b(GEN|OUT|SPACE|MONDAIN|ULTIMAII|ULTIMA)(\.EXE)?\b'   # ULTIMAII before ULTIMA: \bULTIMA\b does not match inside ULTIMAII
 $addressPattern = "(?<![0-9A-Za-z:\[])(?:(?<seg>[0-9a-f]{4}):)?(?<from>[0-9a-f]{4})(?:\s*[-\u2013]\s*(?<to>[0-9a-f]{4}))?(?![0-9A-Za-z])"
 $tokenPattern = [regex]"$exeWord|(?<!0x|DS:|CS:|SS:|ES:)$addressPattern"
@@ -117,7 +119,7 @@ Get-ChildItem -LiteralPath $sourceRoot -Recurse -Filter *.cs -File |
     }
 
 Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -Filter *.md -File |
-    Where-Object { $_.FullName -notmatch '[\\/]port-ledger[\\/]' } |
+    Where-Object { $_.FullName -notmatch '[\\/]port-ledger([\\/]|\.md$)' } |
     ForEach-Object {
         $named = [regex]::Match($_.Name, '^(GEN|OUT|SPACE|MONDAIN|ULTIMAII|ULTIMA)\b')
         $context = if ($named.Success) { $named.Groups[1].Value } else { '' }
@@ -125,7 +127,7 @@ Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -Filter *.md -File 
     }
 
 # --- merge with the existing ledger --------------------------------------------------------
-$ledgerDir = Join-Path $root 'docs/port-ledger'
+$ledgerDir = Join-Path $root "$gameDocs/port-ledger"
 $ledgerPath = Join-Path $ledgerDir "$Exe.csv"
 $existing = @{}
 if (Test-Path -LiteralPath $ledgerPath) {

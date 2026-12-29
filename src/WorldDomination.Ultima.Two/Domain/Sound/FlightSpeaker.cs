@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Sound;
 
 /// <summary>
 /// The speaker of the space flight (<c>6c4c</c>, <c>726b</c>, <c>7276</c>, <c>7289</c>): the gate and the divisor carried from one star pass to the next. The flight calls the
-/// speaker routines between two stars and never waits for a tone, so a note lasts until the next call; the stars' own time is the host's estimate of a star pass (<c>docs/exe/ULTIMAII-space.md</c>,
+/// speaker routines between two stars and never waits for a tone, so a note lasts until the next call; the stars' own time is the host's estimate of a star pass (<c>docs/ultima2/exe/ULTIMAII-space.md</c>,
 /// accepted U2-G5), which is why the caller passes the lengths in. <see cref="Pass"/> turns the calls of one pass into a <see cref="SpeakerTimeline"/> that is as long as the pass.
 /// </summary>
 public sealed class FlightSpeaker

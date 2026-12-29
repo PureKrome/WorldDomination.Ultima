@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The plane on L (docs/exe/ULTIMAII-space.md, "The plane on the host"). The plane starts at (20, 20) over grass, which is a landing place.</summary>
+/// <summary>The plane on L (docs/ultima2/exe/ULTIMAII-space.md, "The plane on the host"). The plane starts at (20, 20) over grass, which is a landing place.</summary>
 public sealed partial class GameSessionTests
 {
     private const byte ParkedPlaneTile = 0x4c;

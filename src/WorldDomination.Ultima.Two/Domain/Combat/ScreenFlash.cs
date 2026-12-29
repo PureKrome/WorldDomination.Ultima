@@ -2,7 +2,7 @@ using WorldDomination.Ultima.Two.Domain.Overworld;
 
 namespace WorldDomination.Ultima.Two.Domain.Combat;
 
-/// <summary>What a flash draws (docs/exe/ULTIMAII-combat.md, "Flashes").</summary>
+/// <summary>What a flash draws (docs/ultima2/exe/ULTIMAII-combat.md, "Flashes").</summary>
 public enum FlashShape
 {
     /// <summary>Every pixel of the playfield, pixel rows 0 to 159, is inverted (colour c becomes 3 - c): <c>4b26</c>, which XORs <c>0xffff</c> over 0x1900 bytes of each CGA bank (<c>4b35</c>).</summary>

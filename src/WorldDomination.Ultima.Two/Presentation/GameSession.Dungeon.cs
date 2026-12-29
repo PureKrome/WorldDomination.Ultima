@@ -7,7 +7,7 @@ using WorldDomination.Ultima.Two.Presentation.Dungeon;
 
 namespace WorldDomination.Ultima.Two.Presentation;
 
-/// <summary>The command loop and the turn of a tower or dungeon (<c>27c0-29c4</c>, <c>115e-12d8</c>). Evidence: docs/exe/ULTIMAII-dungeon-engine.md.</summary>
+/// <summary>The command loop and the turn of a tower or dungeon (<c>27c0-29c4</c>, <c>115e-12d8</c>). Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.</summary>
 public sealed partial class GameSession
 {
     private const string MonsterSpritesFile = "MONSTERS";

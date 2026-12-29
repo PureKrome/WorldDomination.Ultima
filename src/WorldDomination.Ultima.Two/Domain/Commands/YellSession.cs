@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <summary>
 /// The <c>Y</c>ell command (<c>cmd_Y_yell</c>, <c>4542-4567</c>): it prints <c>YELL WHAT?</c>, then reads keys (<c>4f4d</c>) and echoes each one (<c>53f4</c>, which is <c>put_char</c> with the high bit
 /// masked) until the return key <c>0x0d</c>; the return is echoed as a new line and the command ends through <c>0a33</c>. Nothing is stored: what is yelled has no effect on the game. The key poll is the host's.
-/// Evidence: docs/exe/ULTIMAII-commands.md.
+/// Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public sealed class YellSession
 {

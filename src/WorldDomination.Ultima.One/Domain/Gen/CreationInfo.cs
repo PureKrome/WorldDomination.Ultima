@@ -20,10 +20,10 @@ public static class CreationInfo
     /// <summary>The number of attributes: Strength, Agility, Stamina, Charisma, Wisdom, Intelligence.</summary>
     public const int AttributeCount = 6;
 
-    private const string GenDoc = "docs/exe/GEN.EXE.md#creation-and-replacement";
-    private const string OutDoc = "docs/exe/OUT.EXE.md";
-    private const string DungeonDoc = "docs/exe/OUT-dungeons.md";
-    private const string MondainDoc = "docs/exe/MONDAIN.EXE.md#player-stat-words-used-in-combat";
+    private const string GenDoc = "docs/ultima1/exe/GEN.EXE.md#creation-and-replacement";
+    private const string OutDoc = "docs/ultima1/exe/OUT.EXE.md";
+    private const string DungeonDoc = "docs/ultima1/exe/OUT-dungeons.md";
+    private const string MondainDoc = "docs/ultima1/exe/MONDAIN.EXE.md#player-stat-words-used-in-combat";
 
     // Race, DOS A-D order: Human Int +5 (08e0), Elf Agi +5 (08fa), Dwarf Str +5 (0914), Bobbit Wis +10 (092e) and Str -5 (0933).
     private static readonly int[][] RaceBonuses =

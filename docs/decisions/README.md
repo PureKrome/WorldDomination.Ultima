@@ -9,7 +9,7 @@ when an issue changes a decision; split out longer records only when needed.
 
 - Rules that apply to every epic, and the issue workflow: [epics.md](epics.md).
 - The shared launcher app, options overlay and character editing: [launcher.md](launcher.md).
-- A game's own decisions: its file (`u1.md`, `u2.md`, `u3.md`, `u4.md`).
+- A game's own decisions: `decisions.md` in its folder ([Ultima I](../ultima1/decisions.md), [Ultima II](../ultima2/decisions.md), [Ultima III](../ultima3/decisions.md), [Ultima IV](../ultima4/decisions.md)).
 
 ## ID scheme
 

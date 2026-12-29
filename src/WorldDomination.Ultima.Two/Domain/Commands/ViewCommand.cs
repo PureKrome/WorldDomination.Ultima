@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <summary>
 /// The <c>V</c>iew command (<c>cmd_V_view</c>, <c>437e-43f2</c>). It needs a magical helm (item 5, <c>[db]</c>, <c>437e-4383</c>) and a map below the tower level (<c>[4a]</c> under 4, <c>4396-439b</c>); otherwise it prints
 /// <c>VIEW WHAT?</c>. Viewing prints <c>VIEW</c> and <c>WITH MAGICAL HELM!</c>, uses one helm (<c>43b8-43c1</c>, a decimal subtract of 1) and calls <c>29d2</c>, which draws the map from the whole
-/// 64 x 64 map (the host's <c>HelmMap</c>). <c>43cf-43d5</c> waits for a key and <c>43d7-43ed</c> then marks both screen caches stale (<c>0xff</c>, the host's redraw). Evidence: docs/exe/ULTIMAII-commands.md.
+/// 64 x 64 map (the host's <c>HelmMap</c>). <c>43cf-43d5</c> waits for a key and <c>43d7-43ed</c> then marks both screen caches stale (<c>0xff</c>, the host's redraw). Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class ViewCommand
 {

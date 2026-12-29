@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 /// <summary>
 /// <c>D</c>escend (<c>334d-3388</c>) and <c>K</c>limb (<c>37f1-3841</c>). <c>D</c> needs bit 5 of the player's cell and <c>K</c> bit 4. In a dungeon <c>D</c> goes to the next
 /// level and <c>K</c> to the one before; a tower is counted from the ground, so the two swap. Going before level 0 leaves to the world (<c>3844</c>). Evidence:
-/// docs/exe/ULTIMAII-dungeon-engine.md.
+/// docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class DungeonLevels
 {

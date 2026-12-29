@@ -1,9 +1,9 @@
 namespace WorldDomination.Ultima.Two.Domain.Bugs;
 
 /// <summary>
-/// One switch per original <c>ULTIMAII.EXE</c> bug that is ported faithfully by default and can be fixed by choice (U2-01 in docs/decisions/u2.md). Every switch
+/// One switch per original <c>ULTIMAII.EXE</c> bug that is ported faithfully by default and can be fixed by choice (U2-01 in docs/ultima2/decisions.md). Every switch
 /// defaults to false: the original behaviour. Bugs that crash or hang the game have no switch because they are always fixed, and reads outside a table that would
-/// expose EXE code or other buffers are always refused; both classes are listed in docs/bugs_and_differences.md. The settings UI that sets these belongs to a later
+/// expose EXE code or other buffers are always refused; both classes are listed in docs/ultima2/bugs_and_differences.md. The settings UI that sets these belongs to a later
 /// U2 host project.
 /// </summary>
 public sealed record OriginalBugs

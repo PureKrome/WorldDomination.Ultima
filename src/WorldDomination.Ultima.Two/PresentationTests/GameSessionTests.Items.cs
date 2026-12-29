@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The commands without the dungeon on their keys (docs/exe/ULTIMAII-commands.md). Their rules are tested in the Domain.</summary>
+/// <summary>The commands without the dungeon on their keys (docs/ultima2/exe/ULTIMAII-commands.md). Their rules are tested in the Domain.</summary>
 public sealed partial class GameSessionTests
 {
     // PLAYER offsets: the weapons and the armour counts, the readied weapon, the worn armour and the magical helm.

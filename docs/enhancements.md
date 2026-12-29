@@ -1,5 +1,7 @@
 # Enhancements after M1
 
+This file holds the rules, the summary and the enhancements every game shares. Each game's own enhancements are in its folder: [Ultima I](ultima1/enhancements.md) (sections 3 to 9) and [Ultima II](ultima2/enhancements.md) (sections 10 to 18).
+
 **Status:** plans, some already built; each section says what is. M1 (the faithful port) is complete; M2 began with the MonoGame host (#155).
 **M2** switches the host to MonoGame and runs on Windows, Linux and macOS (#1). **M3** adds the
 launcher, settings and every other enhancement (#2–#8). Every item
@@ -11,18 +13,18 @@ entry in [decisions.md](decisions.md) before implementation (see [workflow.md](w
 These apply to every enhancement below.
 
 1. **Faithful by default.** The game starts as a 1:1 port. Each enhancement is an opt-in setting
-   (the one exception is `steadySound`, [section 17](#17-ultima-ii-steady-sound), on by default),
+   (the one exception is `steadySound`, [section 17](ultima2/enhancements.md#17-ultima-ii-steady-sound), on by default),
    so faithful play stays available and testable.
 2. **Domain rules stay untouched.** Enhancements read Domain state; they do not change game rules,
    formulas, RNG use or timing (the one exception is `steadySound`, which times the sound as at the fastest speed). A feature that would change gameplay, such as a wider view, is
    called out as such.
 3. **The 820-byte save record stays byte-compatible.** Any extra data (dungeon maps, quest history)
    goes in a per-slot sidecar file next to the slot in the game's data folder
-   ([data layout](#data-folder-layout), [sidecar files](#slot-sidecar-files)). The sidecar follows the
-   same copy, replace and overwrite rules as its slot ([U1-07](decisions/u1.md#u1-07-m1-save-storage)).
+   ([data layout](#data-folder-layout), [sidecar files](ultima1/enhancements.md#slot-sidecar-files)). The sidecar follows the
+   same copy, replace and overwrite rules as its slot ([U1-07](ultima1/decisions.md#u1-07-m1-save-storage)).
    A slot without a sidecar still loads.
 4. **No invented content.** Help text, stat explanations and quest descriptions come from documented
-   EXE behaviour ([docs/exe/](exe/)). Where the evidence is missing, the text is missing too.
+   EXE behaviour (each game's `exe/` notes, for example [Ultima I](ultima1/exe/)). Where the evidence is missing, the text is missing too.
 5. **No shipped assets.** Higher-resolution art, sound packs and similar are user-supplied or
    generated at runtime from the user's own install ([U1-03](decisions/epics.md#rules-for-every-epic)).
 
@@ -30,7 +32,7 @@ These apply to every enhancement below.
 
 | Area | DOS behaviour | Port behaviour |
 |---|---|---|
-| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is the `Saved Games` known folder, `World-Domination\Ultima1` under it ([U1-20](decisions/epics.md#rules-for-every-epic), which replaced the `%LOCALAPPDATA%` default of [U1-07](decisions/u1.md#u1-07-m1-save-storage)). |
+| Save location | Saves next to the game files | Per-user data directory, overridable with `--save-dir`. On Windows this is the `Saved Games` known folder, `World-Domination\Ultima1` under it ([U1-20](decisions/epics.md#rules-for-every-epic), which replaced the `%LOCALAPPDATA%` default of [U1-07](ultima1/decisions.md#u1-07-m1-save-storage)). |
 
 ## Summary
 
@@ -38,22 +40,22 @@ These apply to every enhancement below.
 |---|---|---|---|---|
 | 1 | [Cross-platform](#1-cross-platform) | No | MonoGame (chosen) | **M2**: everything else is drawn by the host |
 | 2 | [Launcher and settings](#2-launcher-and-settings) | No | 1, [data layout](#data-folder-layout) | **M3**, first: holds the toggles for the rest |
-| 3 | [Higher resolution](#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | **M3**: stage 1 first; later stages as wanted |
-| 4 | [Character creation info](#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2; built (#175) |
-| 5 | [Save slot details](#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; built (#163) |
-| 6 | [Dungeon map](#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | **M3**, after #5 |
-| 7 | [Sound](#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
-| 8 | [Quest log](#8-quest-log) | No | Sidecar format | **M3**, after #6 (same sidecar) |
-| 9 | [Multiplayer](#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
-| 10 | [Ultima II EGA](#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
-| 11 | [Ultima II scrolling helm map](#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
-| 12 | [Ultima II time period indicator](#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Built (U2-H2) |
-| 13 | [Ultima II world and dungeon maps](#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Built (U2-H3) |
-| 14 | [Ultima II conversation log](#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Built (U2-H4) |
-| 15 | [Ultima II window and display settings](#15-ultima-ii-window-and-display-settings) | No (defaults are the faithful look) | Ultima I options (shared `FrameFit`) | Built (U2-H6) |
-| 16 | [Ultima II speed text](#16-ultima-ii-speed-text) | No | Game speed `[74]` (done) | Built (U2-H7) |
-| 17 | [Ultima II steady sound](#17-ultima-ii-steady-sound) | Sound timing only (on by default; untick for the original) | Speaker model (done) | Built (U2-H8) |
-| 18 | [Ultima II no-sound notice](#18-ultima-ii-no-sound-notice) | No (shown only on a failure) | Speaker sink (done) | Built (U2-H9); the switch is proposed, not built |
+| 3 | [Higher resolution](ultima1/enhancements.md#3-higher-resolution) | Stages 1–3 no; stage 4 yes | 1 | **M3**: stage 1 first; later stages as wanted |
+| 4 | [Character creation info](ultima1/enhancements.md#4-character-creation-info) | No | GEN creation rules fully mapped | **M3**, after #2; built (#175) |
+| 5 | [Save slot details](ultima1/enhancements.md#5-save-slot-details) | No | Record layout (done) | **M3**, after #2; built (#163) |
+| 6 | [Dungeon map](ultima1/enhancements.md#6-dungeon-map) | Mildly (it is an aid) | Sidecar format | **M3**, after #5 |
+| 7 | [Sound](ultima1/enhancements.md#7-sound) | No | Sound routine reverse-engineered | **M3** (U1-13) |
+| 8 | [Quest log](ultima1/enhancements.md#8-quest-log) | No | Sidecar format | **M3**, after #6 (same sidecar) |
+| 9 | [Multiplayer](ultima1/enhancements.md#9-multiplayer) | Entirely | — | Separate codebase, separate plan |
+| 10 | [Ultima II EGA](ultima2/enhancements.md#10-ultima-ii-ega) | No | EGA art or a recorded analysis of the patch | Later; open (U2-H) |
+| 11 | [Ultima II scrolling helm map](ultima2/enhancements.md#11-ultima-ii-scrolling-helm-map) | Mildly (it shows more of the map) | The `V` map (done) | Built (U2-G4) |
+| 12 | [Ultima II time period indicator](ultima2/enhancements.md#12-ultima-ii-time-period-indicator) | No | `PLAYER.json` (U2-H1) | Built (U2-H2) |
+| 13 | [Ultima II world and dungeon maps](ultima2/enhancements.md#13-ultima-ii-world-and-dungeon-maps) | Mildly (it remembers what was seen) | `PLAYER.json` (U2-H1) | Built (U2-H3) |
+| 14 | [Ultima II conversation log](ultima2/enhancements.md#14-ultima-ii-conversation-log) | No | `PLAYER.json` (U2-H1) | Built (U2-H4) |
+| 15 | [Ultima II window and display settings](ultima2/enhancements.md#15-ultima-ii-window-and-display-settings) | No (defaults are the faithful look) | Ultima I options (shared `FrameFit`) | Built (U2-H6) |
+| 16 | [Ultima II speed text](ultima2/enhancements.md#16-ultima-ii-speed-text) | No | Game speed `[74]` (done) | Built (U2-H7) |
+| 17 | [Ultima II steady sound](ultima2/enhancements.md#17-ultima-ii-steady-sound) | Sound timing only (on by default; untick for the original) | Speaker model (done) | Built (U2-H8) |
+| 18 | [Ultima II no-sound notice](ultima2/enhancements.md#18-ultima-ii-no-sound-notice) | No (shown only on a failure) | Speaker sink (done) | Built (U2-H9); the switch is proposed, not built |
 | 19 | [Release version](#19-release-version) | No | None | Built (L-01) |
 
 ---
@@ -61,7 +63,7 @@ These apply to every enhancement below.
 ## 1. Cross-platform
 
 **Goal:** run on Windows, Linux and macOS. Spike findings for MonoGame DesktopGL on .NET 11 and
-single-file publish: [m2-spike.md](m2-spike.md).
+single-file publish: [m2-spike.md](ultima1/m2-spike.md).
 
 **Today (#155):** `Application` is a MonoGame DesktopGL `WinExe` targeting `net11.0`. `UltimaGame` uploads the
 320×200 frame that the portable `Presentation` library composes (#151) to a texture and draws it at 4:3 (`FrameLayout`) with
@@ -111,7 +113,7 @@ Application      the exe, whose name stays stable for the launcher and `executab
 
 ### Cross-platform details to settle
 
-- **Per-OS defaults (done, #156).** `--game-dir` defaults per OS (`SteamDefaults`; see [game-files](game-files.md#game-settings-settingsjson)). Usage and error text are OS-neutral.
+- **Per-OS defaults (done, #156).** `--game-dir` defaults per OS (`SteamDefaults`; see [game-files](ultima1/game-files.md#game-settings-settingsjson)). Usage and error text are OS-neutral.
   Save default on non-Windows hosts: `Environment.SpecialFolder.LocalApplicationData`. Per the .NET runtime source (`Environment.GetFolderPathCore.Unix`; not re-read here, to be verified on a Mac with .NET 11), the Unix implementation, macOS included, follows the XDG rule: `$XDG_DATA_HOME` or
   `~/.local/share`, not `~/Library/Application Support`. U1-09 (and the table below) promise `~/Library/Application Support/` for macOS, so the port must
   compute that path itself (as `SettingsLocation` already does for `settings.json`) rather than rely on `LocalApplicationData`. The decision is unchanged; this is a flag.
@@ -139,7 +141,7 @@ Recorded as [U1-08](decisions/epics.md#rules-for-every-epic), which supersedes [
 **Goal:** one place to configure and start the game.
 
 **Today:** the DOS intro runs inside the game ([U1-05](decisions/launcher.md)). The game reads an optional
-`settings.json` ([game-files.md](game-files.md#game-settings-settingsjson)), which the
+`settings.json` ([game-files.md](ultima1/game-files.md#game-settings-settingsjson)), which the
 [launcher](#launcher-finding-games) edits (the game folder and every option of the descriptor, #159) and the in-game `~` overlay edits and saves live (#161, [built](#overlay-key)).
 `--save-dir` stays CLI-only; `--game-dir` and `--video cga|ega|tandy` override the file for one run.
 
@@ -208,8 +210,8 @@ game option.
 
 **Pausing:** the game freezes while the overlay is open, and keystrokes go to the overlay. The
 original **does** advance time when the player is idle: OUT, SPACE and MONDAIN each substitute Space
-("Pass") after 1,500 polls with no key ([OUT.EXE.md](exe/OUT.EXE.md), [SPACE.EXE.md](exe/SPACE.EXE.md),
-[MONDAIN.EXE.md](exe/MONDAIN.EXE.md)). The pause must freeze that poll counter and any idle animation,
+("Pass") after 1,500 polls with no key ([OUT.EXE.md](ultima1/exe/OUT.EXE.md), [SPACE.EXE.md](ultima1/exe/SPACE.EXE.md),
+[MONDAIN.EXE.md](ultima1/exe/MONDAIN.EXE.md)). The pause must freeze that poll counter and any idle animation,
 then resume exactly where it stopped, so opening the overlay never costs the player a turn.
 
 ### Overlay key
@@ -220,7 +222,7 @@ host drops its character) except in GEN name entry (`GenSession` on the Creation
 (Presentation) is the menu: Up and Down select, Left and Right (or Enter) change, Esc or the key closes. Opening calls `GameRunner.Pause` and closing `Resume`, so the 1,500-poll idle Pass count
 and every clock stand still. It is drawn by `FrameComposer.ComposeOverlay` into a separate 640 x 400 `OverlayBuffer` (the dimmed frame at twice its size plus the panel, same glyph renderer) that the host scales through
 `FrameLayout` like the frame. Each change is saved at once through `SettingsWriter`, a default as a missing value; a failed save is shown and the value is kept. A live-apply registry (`OverlayApplier`) maps option ids to
-handlers; an option with none shows "applies on restart" until it matches what is running. The video adapter is registered that way ([auto-decisions.md](auto-decisions.md#161-video-adapter-in-the-overlay-applies-on-restart)).
+handlers; an option with none shows "applies on restart" until it matches what is running. The video adapter is registered that way ([auto-decisions.md](ultima1/auto-decisions.md#161-video-adapter-in-the-overlay-applies-on-restart)).
 Launcher-only and folder options are greyed with "change from the launcher".
 
 The overlay opens with the **`~` key**, bound to the physical key left of `1` (MonoGame
@@ -233,7 +235,7 @@ Checked against the original key handling:
 |---|---|---|
 | OUT commands | No. The 30-entry command table (`CS:8f13`) uses letters, arrows, `8` `2` `6` `4`, Space and Esc. Unlisted keys reach the unknown-command handler. | Intercept the key before the command loop, so it never reaches the unknown-command handler |
 | GEN name entry (`0c2c`) | Probably: names accept up to 14 printable bytes, and `~` is printable | While a free-text field has focus, the key types into the field; the overlay opens everywhere else |
-| SPACE, MONDAIN | Neither reads `~` or any free text | The overlay opens there too and pauses their clocks (auto-decision, [auto-decisions.md](auto-decisions.md#161-overlay-in-space-and-mondain)) |
+| SPACE, MONDAIN | Neither reads `~` or any free text | The overlay opens there too and pauses their clocks (auto-decision, [auto-decisions.md](ultima1/auto-decisions.md#161-overlay-in-space-and-mondain)) |
 
 **What needs a restart:** with option A, nearly nothing.
 
@@ -263,7 +265,7 @@ The launcher has its own settings file (see the first version below). Chiefly **
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).
 - Ultima I's status comes from running the port program with `--check` (plus `--game-dir` when the launcher has a folder) and
-  reading the JSON ([check mode](game-files.md#check-mode---check)): "Ready", "Not Found" (the game ran but the original files are missing) or
+  reading the JSON ([check mode](ultima1/game-files.md#check-mode---check)): "Ready", "Not Found" (the game ran but the original files are missing) or
   "Cannot check"; "Port not found" when there is no exe at the resolved path (nothing is run and Start stays off). The (i) tooltip lists the port
   program and where it came from ("chosen in Settings" or "beside the launcher"), the game
   folder and where it came from, the save folder, the settings file, and the missing programs and files.
@@ -298,7 +300,7 @@ game; when "Skip this menu" is on for it the game starts straight away (with `--
 the game. An **Options** button on the game's row always opens the menu, skipped or not (it works even when the game is not ready, so the folder can be fixed).
 
 - The menu is a dialog with one control per option of the game's descriptor (`ultima1.options.json`, read from beside the port program, else the copy embedded in the launcher; see
-  [game-files.md](game-files.md#options-descriptor-ultima1optionsjson)): a check box for `bool`, a drop-down for `choice`, a number box for `int`, and for
+  [game-files.md](ultima1/game-files.md#options-descriptor-ultima1optionsjson)): a check box for `bool`, a drop-down for `choice`, a number box for `int`, and for
   `folder` the current path, a folder picker and "Use automatic detection". `launcherOnly` options (the game folder) are editable here; the overlay will grey them out.
 - There is no Save button: every change is written at once to the game's `settings.json` through `SettingsWriter` (unknown keys kept, an unreadable file never
   overwritten; a failure is shown in the dialog and nothing changes). Choosing an option's default removes its value from the file, since a missing value means the default.
@@ -310,28 +312,6 @@ the game. An **Options** button on the game's row always opens the menu, skipped
 - The cog's Settings dialog stays (game folder and port program); its game-folder save now also goes through `SettingsWriter`.
 - Published as a trimmed, compressed, self-contained single file with `scripts/publish_launcher.ps1 -Runtime <rid>` (win-x64, linux-x64, osx-arm64, osx-x64). It expects the game exe
   (`WorldDomination.Ultima.One.Application.exe` on Windows) in the same folder.
-
-### Game-specific options (Ultima I)
-
-| Option | Launcher | Overlay (live) | Notes |
-|---|---|---|---|
-| Game directory | Yes | No | Validates that the expected files exist; assets cannot be swapped mid-game |
-| Video adapter: CGA, EGA, Tandy | Yes | Saved at once, applies on restart (#161) | The original loads its tile set once at startup; switching live means rebuilding every session, a Domain change, so the overlay saves it and the next start uses it |
-| Display: window size (2x, 3x, 4x of 320 x 240), full screen, fit or whole-number scaling, 4:3 or square pixels (#162, stage 1 of #3) | Yes | Yes (live) | Window resizes immediately; defaults are the M2 look. Filters (stage 2) are not built |
-| Dungeon map and quest log (#164, #186) | Yes | Yes (live) | `dungeonMap` and `questLog`, off by default. Each adds a part of the side panel beside the frame (no overlay page since [#186](auto-decisions.md#186-map-and-quest-log-only-in-the-side-panel-owner-request-2026-11-27)) (the map only in a dungeon; F11 and F12 hide or show each part, [auto-decision](auto-decisions.md#side-panel-beside-the-game-frame-owner-request-2026-11-26)); the map is recorded either way |
-| Map reveals | Yes | Yes (live) | `mapReveals`, off by default. The dungeon map also shows unfound secret doors (grey `S`) and live monsters on explored cells as letters ([auto-decision](auto-decisions.md#dungeon-map-reveals-owner-request-2026-11-26)) |
-| Keep level changes | Yes | Yes (live) | `keepLevelChanges`, off by default. A gameplay change: while the player stays in one dungeon, a level keeps its destroyed force fields and found secret doors between ladders; leaving the dungeon or dying resets them ([auto-decision](auto-decisions.md#187-force-fields-on-the-map-and-keep-level-changes-owner-request-2026-11-27)) |
-| Free turning | Yes | Yes (live) | `freeTurning`, off by default. A gameplay change: turning in a dungeon still counts as a turn, but the monsters neither move nor attack after it ([auto-decision](auto-decisions.md#free-turning-owner-request-2026-11-26)) |
-| Turn count and coordinates | Yes | Yes (live) | `turnCount` and `coordinates`, off by default. Lines at the foot of the side panel: the game's turn counter whenever OUT runs, and the overworld x/y while on the overworld ([auto-decision](auto-decisions.md#turn-count-and-coordinates-owner-request-2026-11-27)) |
-| Character creation info page (#175) | Yes | Yes (live) | `creationInfo`, off by default. Adds the "Creation info" page to the overlay while GEN creates a character |
-| Enhancement toggles (#3–#8) | Yes | Yes | All off by default |
-| Audio volume (0 to 100) and mute (#162, stage 2 of #7) | Yes | Yes (live) | Scale the sink's samples; mute gives zeros. `cmd_noise` keeps its own in-game toggle, independent of mute (U1-13) |
-| Custom fixes (each opt-in, off by default) | Yes | Yes, if feasible | Each one is a deliberate deviation from DOS and needs `review:human` approval. First candidate: at 9,999 coins DOS prints `Thou dost find:` and nothing after it (see [OUT notes, capped coins](exe/OUT.EXE.md)); a fix would complete that line. Add a row per fix as it is approved. |
-| Character editing (U1-18, [#143](https://github.com/PureKrome/WorldDomination.Ultima/issues/143), built in #165) | "Edit character..." in the options menu: pick a slot, change values, Save (staged write, sidecar kept) | "Edit character" page (Tab, only while OUT runs with a character): changes the running session in memory, written on the next OUT `Q` | Opt-in; nothing changes until the player edits. Fields and bounds: [formats.md](formats.md#editable-fields-and-their-bounds-port-only). Name and seed word are never edited. One apply function (`CharacterEditor`) serves both. Close the game before using the launcher: a running game's next `Q` is refused (the slot changed), so the edit stays on disk. No quit warning, because the original has no quit command. |
-| Character editing, Ultima II ([U2-L1](decisions.md)) | "Edit character..." in the Ultima II Options window (#285): the one `PLAYER` character, its name, values and items, Save (staged write, `PLAYER.bak` kept) | None | Opt-in; launcher only. Fields and bounds: [formats.md](formats.md#editable-fields-ultima-ii-port-only). A save is refused when `PLAYER` changed since it was loaded; close the game first. |
-
-CLI flags (`--game-dir`, `--save-dir`, `--video`) keep working for scripted starts and override the
-saved settings for that run without overwriting them.
 
 ### Data folder layout
 
@@ -359,236 +339,15 @@ and a folder per game:
 - **One settings file per game** keeps each game folder self-contained when copied.
 - `--save-dir` overrides the game's folder for that run.
 
-This replaces [U1-04](decisions/u1.md)'s proposal of a JSON file next to the app, and changes
-[U1-07](decisions/u1.md#u1-07-m1-save-storage)'s default save directory
+This replaces [U1-04](ultima1/decisions.md)'s proposal of a JSON file next to the app, and changes
+[U1-07](ultima1/decisions.md#u1-07-m1-save-storage)'s default save directory
 (`%LOCALAPPDATA%\WorldDomination.Ultima\One\Saves`, since moved to Saved Games by [U1-20](decisions/epics.md#rules-for-every-epic)).
-
-### Slot sidecar files
-
-The original save is a fixed 820-byte record with no spare room, so new per-character data (the
-dungeon map in #6, quest history in #8) goes in a companion file beside each slot (owner, 2026-11-22; [U1-15](decisions/u1.md)):
-
-- **Name:** the slot name plus `.json`, for example `PLAYER1.U1.json` beside `PLAYER1.U1`.
-- **Content:** JSON with a `schemaVersion`, a character identity, and one section per feature
-  (`dungeonMaps`, `questHistory`). Unknown sections in a usable file are kept on rewrite.
-- **Identity check:** the character's name and the record's seed word (offset `0x32`), which is set
-  at creation and differs between characters ([formats.md](formats.md)). Nothing writes
-  the seed after creation (traced in OUT, GEN, SPACE and MONDAIN: [formats.md](formats.md#the-seed-word-is-written-only-at-creation-trace)). If the identity does not match the slot, the sidecar is ignored when
-  read, so a slot copied in without its sidecar, or with someone else's, never shows the wrong map; the next Q
-  overwrites it.
-- **Lifecycle:** follows [U1-07](decisions/u1.md#u1-07-m1-save-storage). Written with the same
-  temporary-file-then-replace method, alongside the record on OUT `Q`. Creating a character (in an
-  empty slot or as a replacement) writes an empty sidecar with the record, overwriting any existing file and keeping
-  it as the `.bak` (#160). Manual copy means copying both files.
-- **Optional:** a slot without a sidecar loads normally; the features start empty.
-- **Status (#160):** the file, identity check, staged write with `.bak` and the empty sidecar written at creation are in the Domain
-  (`SlotSidecar`, `PlayerSlotStorage`), format in [formats.md](formats.md#slot-sidecar-playernu1json-port-only). The
-  `questHistory` (#160) and `dungeonMaps` (#164) sections are written. Decisions the issue left open: Q always overwrites an
-  existing sidecar, whatever its state (foreign, corrupt, unknown or newer schema), keeping the old file as the `.bak`
-  (owner, 2026-11-26); Q always writes the sidecar, even with no history, so the identity is on file.
 
 ### Open questions
 
 - Recheck the overlay key against SPACE and MONDAIN key handling once they are fully mapped.
 
 ---
-
-## 3. Higher resolution
-
-**Goal:** a sharper, larger picture on modern screens.
-
-**Why this is not one setting:** the original renders everything into a **320×200** frame with
-16-colour palettes. The pieces are built differently, so "higher resolution" means different things
-for each:
-
-| Piece | How it is made | What higher resolution can mean |
-|---|---|---|
-| Overworld | 16×16 tile bitmaps (`*TILES.BIN`), 19×9 view (304×144) | Scaling and filtering; optional user tile packs; a wider view changes gameplay |
-| Towns and castles | 8×8 tile bitmaps (`*TOWN.BIN`), 38×18 maps | Same as overworld |
-| Title picture | `CASTLE.16` / `CASTLE.4`: a fixed 320×200 bitmap | Scaling and filtering only; there are no more pixels to show |
-| Ending | `NIF.BIN`: a 320×168 1-bpp bitmap | Scaling and filtering only |
-| Dungeons | Wireframe **drawn from line coordinates** at runtime | Can be redrawn natively at any resolution with crisp lines |
-| Text | 8×8 bitmap font | Scaling, or an optional modern font |
-| Space (SPACE.EXE) | Not yet reverse-engineered | Decide once the renderer is understood |
-
-Also note that 320×200 on a 4:3 display uses **non-square pixels** (each pixel is 1.2 times taller
-than it is wide); the current host already corrects for this. Exact integer scaling needs different
-horizontal and vertical factors (for example 5×6 gives 1600×1200).
-
-### Stages
-
-1. **Scaling and fullscreen** (no fidelity risk): resizable window, fullscreen, integer or
-   fit-to-screen scaling, correct 4:3 or square-pixel modes. **Built (#162)** as live options (`windowSize`, `fullscreen`, `scaling`, `aspect`); `FrameFit` (Shared) holds the rectangle maths, and the defaults (640 x 480 window, fit, 4:3) are the M2 behaviour. Fullscreen is borderless at the desktop size. Whole-number scaling uses 320 x 240 steps at 4:3 and 320 x 200 steps with square pixels, and falls back to fit when not even 1x fits.
-2. **Filters** (no fidelity risk): pixel-art upscalers (Scale2x/EPX, hqx, xBRZ) and an optional CRT
-   shader. Applied to the final frame, so every screen benefits, including `CASTLE.16`.
-3. **Native vector dungeons** (no gameplay change): render the dungeon wireframe at output resolution
-   from the same line geometry. Depends on the
-   [pixel-exact wireframe work](roadmap.md#4-dungeons-provisional-see-exeout-dungeonsmd) being documented.
-   Check whether dungeon monsters are line-drawn too.
-4. **Wider view / widescreen** (**changes gameplay**, accepted deviation, U1-12): showing more than
-   19×9 tiles reveals monsters and terrain the original hides. A **separate toggle, off by default**,
-   offering several view sizes and clearly labelled as different from the original.
-5. **User tile packs** (optional): load replacement high-resolution tiles from a user folder, falling
-   back to the originals. We never ship art.
-
-**Open question:** how far past stage 2 to go. Stages 1–2 deliver most of the visible gain.
-
----
-
-## 4. Character creation info
-
-**Goal:** explain choices while creating a character in GEN.
-
-**Ideas:**
-
-- What each stat (Strength, Agility, Stamina, Charisma, Wisdom, Intelligence) affects in play, for
-  example hit chance, damage, prices or spell success.
-- What each race, class and sex changes (stat bonuses, allowed weapons and spells).
-- Remaining points and a live preview of the resulting stats.
-
-**Constraint:** every explanation must trace to a documented formula. The
-[roadmap](roadmap.md#other-programs) still lists finishing GEN's creation rules, and combat, shop
-and spell formulas in OUT. Items without evidence show nothing rather than a guess.
-
-**Built (#175).** The `creationInfo` setting (off by default, live; U1-12) adds a "Creation info" page to the `~` overlay while GEN is on a creation screen, as picked in [auto-decisions.md](auto-decisions.md#175-character-creation-info-page). The page shows the points left, the attributes as they are, what the selected attribute does in play, and for the race and class still to be chosen the attributes each would give, with GEN's own bonuses. Race, sex and class effects are listed once chosen. Every line ends in its listing address; the catalog is `CreationInfo` (Domain), which `GenCreation` also takes its bonus tables from. The GEN frames are not changed by the setting. Not shown, for lack of evidence: allowed weapons and spells per class (OUT has no such check), any race effect beyond GEN's bonus, and any stat effect that is not traced and ported. Open: a live side panel next to the GEN screen instead of a paused page (the frame has no room for it).
-
----
-
-## 5. Save slot details
-
-**Goal:** show what is in each of the four slots before choosing Continue.
-
-**Shown from the 820-byte record** ([formats.md](formats.md)): name, race, class, sex, hit points,
-food, experience, coins, the six stats, equipment and spells owned, quests completed, gems, and
-whether the character is alive. The file's modified time can stand in for "last played"; the original
-does not record play time.
-
-**Notes:** this is the cheapest enhancement because the record layout is already documented and
-`tools/U1Save.cs` already decodes it. Derived values such as "level" must use the game's own formula.
-Pure read: selecting a slot must not write anything.
-
-**Built (#163).** A "Save slots" page in the `~` overlay, reached with Tab (or Page Up or Page Down) from the options and shown on every screen the overlay opens on, GEN's Continue screen included
-([auto-decisions.md](auto-decisions.md#163-save-slots-page-in-the-overlay)). It lists the four slots and shows the selected slot's details: name, level, race, class, sex, hit points, food, experience, coins,
-the six stats, weapons, armour and spells owned, gems, quests done and in progress, alive or dead, and the file's modified time. Level is `experience / 1000 + 1`, traced to OUT `player_level` (`1000:b941`).
-`SlotCharacter` and `SlotSummary` (Domain, `PlayerSlotStorage.ReadSummary`) decode the record read-only; a slot is empty, usable or unusable by exactly the GEN roster rules, and an unusable one shows the roster's problem text.
-Opening or browsing the page writes nothing (tests assert bytes, write time and folder listing are unchanged). Item names and the Z)tats/status words are the verbatim OUT strings; the few host-only labels are listed as pending approval in D3 of [bugs and differences](bugs_and_differences.md#deliberate-port-differences).
-
----
-
-## 6. Dungeon map
-
-**Goal:** an automap that only shows what the player has actually seen, remembered between visits.
-
-**Why it works cleanly:** a dungeon's **walls are fixed** for a given character. The layout seed is
-`entranceX*5 + entranceY*3 + level*17 + record.seed`; only chests, coffins and monsters are re-rolled
-from the clock on each visit ([OUT-dungeons.md](exe/OUT-dungeons.md)). So a remembered map stays
-correct across visits.
-
-**Design:**
-
-- Record cells as they appear in the first-person view (within its visible depth), not the whole
-  level. A cell is "seen" once drawn.
-- Store walls, doors, ladders, force fields (#187) and similar features only. Do not store chests, coffins or
-  monsters, because they change every visit. Secret doors appear only once discovered, and only for that visit: they are hidden again when the level is left or generated again (#183), unless the Map reveals option is on.
-- Key the map by character, dungeon (entrance position) and level.
-- Persist in the [slot sidecar](#slot-sidecar-files). A new character in that slot starts
-  with no map.
-- Show as a toggled overlay, or a side panel if #3 provides extra screen space.
-- **Availability is a game setting** in `settings.json`, off by default like every enhancement
-  (owner, 2026-11-22; [U1-12](decisions/epics.md#rules-for-every-epic)). **Seen cells are recorded even while
-  the setting is off**, so turning it on later shows everything already explored ([U1-15](decisions/u1.md)).
-
-**Status (#164): built.** `DungeonSight` (an observer of the drawn view, run after every dungeon command) marks the cells the view reaches into the sidecar `dungeonMaps` section whatever the setting; the side panel (setting `dungeonMap`, off by default) draws the current level with the player's arrow while the player is in a dungeon (the overlay page of #164 was removed in #186). A secret door stays a wall until found (and is hidden again when the level is left, #183); force fields are stored and drawn as a red `=` (#187, #188), and when a level is generated again its seen cells are reset to the new level. The open questions (facing, ladders) were picked in [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages): a yellow arrow and the game's facing name; a green ladder icon with a small triangle for up or down.
-
----
-
-## 7. Sound
-
-**Goal:** sound on all platforms, faithful first.
-
-**Today:** the [roadmap](roadmap.md#5-other-outexe-pieces) lists sound as **not yet looked at**:
-how `cmd_noise` toggles it and how it is produced (PC speaker through ports 42h/43h/61h, or BIOS).
-Tandy machines may also use their three-voice sound chip; this is unverified.
-
-**Stages:**
-
-1. **Faithful sound** (owner, 2026-11-22; [U1-13](decisions/epics.md#rules-for-every-epic)): the same audio
-   as the original. Reverse-engineer the sound routines and synthesise the same tones (square waves
-   at the programmed frequencies and durations) through the host's audio stream. `cmd_noise` keeps its
-   original toggle.
-2. **Volume and mute: built (#162)** as live options (default 100 and off). They scale the samples the host plays; `cmd_noise` is unaffected.
-3. **Ideas, not decided:** optional user-supplied sound or music packs mapped to
-   game events. Nothing is shipped.
-
----
-
-## 8. Quest log
-
-**Goal:** list quests when given and cross them off when done.
-
-**What the save already holds:** one quest slot per castle (8 kings) at record offset `0x3a`:
-`-1` = on a quest, `1` = done and awaiting the reward, `0` = none
-([OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests)). Active and completed quests can be shown straight
-from the record.
-
-**What needs the sidecar:** once a reward is collected the slot returns to `0`, so the record forgets
-the quest ever happened. Keeping a "crossed off" history requires recording it in the slot sidecar
-when the reward is given. **History is recorded even while the quest log setting is off**, so turning
-it on later shows every quest already completed ([U1-15](decisions/u1.md)). Recording is done (#160): each reward appends a `questHistory` entry (castle, strength or gem, amount or gem index, turn) to the slot sidecar on the next Q; **Status (#164): built.** The side panel's quest log (setting `questLog`, off by default; the overlay page of #164 was removed in #186) lists the record's in-progress and done quests, then the rewards already given, worded only with ported strings (see [auto-decisions](auto-decisions.md#164-dungeon-map-and-quest-log-pages)).
-
-**Content:** the quest wording must come from the game's own strings (which king, what was asked).
-Other long-term goals (gems, the princess, space) could be added only where the save tracks them.
-
----
-
-## 9. Multiplayer
-
-**Out of scope for this codebase.** Multiplayer will be a separate project built from what this port
-learns, and needs its own plan and decisions. [U1-06](decisions/u1.md) already defers it. The plan and the
-decisions so far live in that project's repository, `WorldDomination.Ultima.Multiplayer`, in `docs/multiplayer.md`.
-
-What this port can do now to help later: keep Domain free of host and I/O concerns, and keep the
-documented formats and rules accurate so they can be reused.
-
-## 10. Ultima II EGA
-
-Decided (owner, 2026-12-19, on PR #199): the faithful Ultima II port is CGA only, because `ULTIMAII.EXE` has no EGA path (only text mode 1 and CGA mode 4). EGA comes later as an opt-in enhancement.
-
-The owner's stated wish for that work is a CGA/EGA display option, set in the game settings and the overlay, with EGA as the default. That default needs reconciling with U1-12 (faithful defaults) when it is built.
-
-Open: the EGA asset source. A community patch exists ("Ultima2 Upgrade", which produces a different program), but it is third-party, not original and has no recorded evidence, so new art or a recorded analysis of the patch is needed first. The `DisplayAdapter` seam in `WorldDomination.Ultima.Two.Domain` is where a second adapter plugs in. Tracked under U2-H.
-
-## 11. Ultima II scrolling helm map
-
-Built (owner, 2026-12-24, [U2-G4](decisions/u2.md)): the `scrollHelmMap` option, off by default, on the F1 settings screen. The map of the `V` command shows 36 of the 64 map rows; with the option on, the up and down arrows scroll to the rest. Players see more of the world than in the original, which never shows map rows 36-63.
-
-## 12. Ultima II time period indicator
-
-Built (owner, 2026-12-25, [U2-H2](decisions/u2.md), #267). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions/u2.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte. The five flags are recorded while the switch is off too; the symbols are in `Presentation/TimePeriodSymbols.txt`.
-
-## 13. Ultima II world and dungeon maps
-
-Built (owner, 2026-12-25, [U2-H3](decisions/u2.md), #268). Switch `showMaps`, off by default. F2 shows the world map of the current era, **explored cells only** (a cell counts once it has been in the map view); using a helm (`V`) on the world map reveals the whole map of that era and that is remembered. F3 shows the tower or dungeon level seen so far (the cells that were lit and in sight), and Page Up and Page Down change the level; any other key closes it. Both have a legend (the world map in its side margins and, with `L`, a key page of the terrain patterns; the level under the grid, laid out as Ultima I's map legend: one swatch and name for each kind of cell the level shows, packed in rows, the player's arrow last; #289). The F3 grid is drawn with Ultima I's dungeon map art (#297): grey wall (a secret door looks the same until it is known), brown door, a known secret door (a white S with a line through it, once the Avatar has stood in it or a monster has been seen in it; remembered in `PLAYER.json`), blue floor, green ladder with up and down triangles, yellow arrow for the player, scaled to 10 pixel cells to fit the 320 x 200 frame. The grid is 17 columns wide: the last is the east wall, which the game reads as the cell at column 0 of the next row (x = 16 aliases it). The east wall has its own memory (`eastWalls`): the same cell seen from the west is a different sighting, so seeing one does not draw the other. Ultima I has no marker or both-way ladder: the marker is a magenta square on floor and a both-way ladder has both triangles (port choices). Both are read only and take no turn. Memory is kept in `PLAYER.json` and recorded while the switch is off. Mildly changes play: a player can see what they have already seen. The explored tower and dungeon cells are written to `PLAYER.json` when the Avatar leaves the tower or dungeon (every way out, death included) and when the game closes, as well as with the `PLAYER` save, so exploring and then closing the game keeps them (#303). The memory is kept once for each distinct dungeon, not for each era (#304): eras whose map files have the same walls share it (the towers of MAPX24 and MAPX34 differ in their walls, so they stay apart), except the dungeon, which is one memory for every era (#305, owner ruling 2026-12-27: the dungeon of era 1 differs from eras 2 to 4 in two level 15 wall cells, accepted as an authoring slip). An older `PLAYER.json` with one memory per era (or #304's shared one under era 2) is united into it without losing anything.
-
-## 14. Ultima II conversation log
-
-Built (owner, 2026-12-25, [U2-H4](decisions/u2.md), #269). Switch `conversationLog`, off by default. F4 opens a scrolling overlay of what the people of the game have said: one entry per person and text, ordered by person then text, with no period or place, each on one line as `GUARD: PAY YOUR TAXES!` (the lead line such as "A guard says:" is left out; the screen font is capitals only). The same person saying new text is a new row, so the hit-point priest saying the same thing with a different raise number is two rows. The up and down arrows scroll, any other key closes it, and the game is paused while it is open. The person is the game's role (GUARD, JESTER, MERCHANT, FIGHTER, CLERIC, WIZARD, THIEF, HIT-POINT PRIEST) or `PERSON n` for a person of the map's talk file; pubs and shops are menus and are not listed, but the clue seller (the oracle, `ORACLE`) is: the clue he gives once the price is paid is an entry (owner request, 2026-12-26). What was said is kept in `PLAYER.json` and recorded while the switch is off. Changes no rule: it only reads the text `T`alk printed.
-
-## 15. Ultima II window and display settings
-
-Built (owner-approved 2026-12-25, [U2-H6](decisions/u2.md), #292). The same four display options Ultima I has, for Ultima II: window size (640 x 480, 960 x 720, 1280 x 960), full screen, scaling (fit window or whole-number steps) and pixel shape (4:3 as on DOS or square pixels). The defaults are the faithful look the port always had (960 x 720 window, windowed, fit, 4:3), so nothing changes until a player chooses. They are `windowSize`, `fullscreen`, `scaling` and `aspect` in `settings.json`, on the F1 settings screen (after the extras, applied to the window at once) and in the launcher's Ultima II Options window (read at the game's next start). The frame rule is Ultima I's, moved to the shared project (`FrameFit`). Volume and mute are not part of it: the port has no volume setting. Changes no rule.
-
-## 16. Ultima II speed text
-
-Built (owner, 2026-12-27; U2-H7, #300). Switch `showSpeed`, off by default, on the F1 settings screen and in the launcher's Ultima II Options window. It shows the game speed as `  SPEED n` (two leading spaces, lining up with the panel labels) on row 24 from column 30, where the original draws nothing, wherever Ctrl+Left and Ctrl+Right work: in the rocket flight it stays on all the time and follows each press; on every other screen (the world, towns, castles, towers, dungeons, the plane, the touchdown) a press shows it for 3 seconds of game time and then row 24 goes back to what it showed before (the time period when `showTimePeriod` is on, else empty). While it shows it takes priority over the time period. A press the game refuses (Ctrl+Right at the fastest) still shows the current speed. `n` runs from 1 (the slowest speed Ctrl+Left allows) to 27 (the fastest: the delay table is all zero, as at the start speed `0xff`); each press that changes the speed moves it one level, and the first Ctrl+Left presses from the start leave it at 27 until the speed word passes `0x068a`. The same switch also shows the sound state: Ctrl+S (the original's sound on and off key, which shows nothing) puts ` SOUND ON` or ` SOUND OFF` on row 24 the same way, for 3 seconds, on every screen the key works on, a later message replacing an earlier one (in the rocket flight the speed comes back after it). It only reads the speed word: the pace, the panel and every original text are untouched. With the switch off nothing changes. A persistent mark while the sound is off is not built: row 24 is already shared by the time period and the speed text, so it would need its own cell (for example a one-character mark at column 39 of row 24, which the 10-character texts reach); proposed for the owner to decide. The name `showSpeed` is now too narrow; renaming it to a neutral `showStatus` is proposed for the owner and not done.
-
-## 17. Ultima II steady sound
-
-Built (owner, 2026-12-27; U2-H8, #301). Switch `steadySound`, **on by default** (the one extra that is: a deliberate deviation from the original), on the F1 settings screen and in the launcher's Ultima II Options window; unticking it restores the original timing. The original's speaker routines are busy loops whose length grows with the game-speed word through `[58c]` (entry 6 of the delay table, 0 up to level 27, the fastest, and about 7 times longer at level 10), so at a slow speed every tone is long. The port plays tones in the background through a short queue ([U2-G2](decisions/u2.md)), so at a slow speed repeated sounds (bumping into a wall) queue up and play late. With the switch on every tone, and the flash that follows a combat tone ([U2-G12](decisions/u2.md)), is timed as at the fastest speed, whatever the game speed, and so are the silent waits the walking sound adds between its tones (they are in the same timeline and delay the next sound in the queue). Game pace is not changed: the walk, the idle poll, the plane's round (which keeps the sound's original length, U2-F3) and the flight's star passes (whose tone is tied to the pass) still follow the speed. With the switch off every timeline is byte-identical to the faithful one at every speed level. See [ULTIMAII-sound.md](exe/ULTIMAII-sound.md#the-walking-sound).
-
-## 18. Ultima II no-sound notice
-
-Built (owner approved the two displays, 2026-12-27; U2-H9, #302). When the sound device cannot start or fails later, row 24 shows `NO SOUND DEVICE` for 3 seconds (a start-up failure waits until the first frame past the title screen) (columns 25 to 39, over the period or speed text) and the F1 screen shows a constant line, `AUDIO: OK` or `AUDIO: FAILED (SEE AUDIO.LOG)`, on row 5. There is no switch: both appear only on a failure (proposed; the owner decides whether to put them behind one). The device failure itself is written to `audio.log` and retried ([u2-host.md](u2-host.md#speaker-sink-accepted-u2-g2)).
 
 ## 19. Release version
 
@@ -598,7 +357,7 @@ Built (owner, 2026-12-27; [L-01](decisions/launcher.md), #307). A port addition:
 
 ## Decisions
 
-Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U1-13), [launcher.md](decisions/launcher.md) (U1-09, U1-10, U1-11, U1-14, U1-18, L-01) and [u1.md](decisions/u1.md) (U1-15). U1-08 is M2; the rest are M3.
+Recorded in [epics.md](decisions/epics.md#rules-for-every-epic) (U1-08, U1-12, U1-13), [launcher.md](decisions/launcher.md) (U1-09, U1-10, U1-11, U1-14, U1-18, L-01) and [ultima1/decisions.md](ultima1/decisions.md) (U1-15). U1-08 is M2; the rest are M3.
 
 | ID | Topic |
 |---|---|

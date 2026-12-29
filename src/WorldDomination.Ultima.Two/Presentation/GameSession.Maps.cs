@@ -446,8 +446,8 @@ public sealed partial class GameSession
     }
 
     // L opens the map key: every pattern the helm draws for a terrain, with its name. The names are the first entries of the game's own place list (water, marsh, grass, woods, mountains, village,
-    // towne, tower, castle, dungeon, sign; docs/exe/ULTIMAII-data.md), taken in the order of the tile bytes 0, 4, 8, 0c, 10, 14 and up. Grass (8) and mountains (10) are confirmed by the monster rules; marsh and
-    // woods follow from the order (docs/exe/ULTIMAII-overworld.md, "Names"). The helm draws every place tile with the same pattern.
+    // towne, tower, castle, dungeon, sign; docs/ultima2/exe/ULTIMAII-data.md), taken in the order of the tile bytes 0, 4, 8, 0c, 10, 14 and up. Grass (8) and mountains (10) are confirmed by the monster rules; marsh and
+    // woods follow from the order (docs/ultima2/exe/ULTIMAII-overworld.md, "Names"). The helm draws every place tile with the same pattern.
     private void DrawWorldKey(OverworldState world)
     {
         _overlayVideo.Clear();

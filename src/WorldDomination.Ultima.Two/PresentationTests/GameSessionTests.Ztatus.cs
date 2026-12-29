@@ -3,7 +3,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The Z status screen on its key (docs/exe/ULTIMAII-commands.md, "Status screen").</summary>
+/// <summary>The Z status screen on its key (docs/ultima2/exe/ULTIMAII-commands.md, "Status screen").</summary>
 public sealed partial class GameSessionTests
 {
     [Fact]

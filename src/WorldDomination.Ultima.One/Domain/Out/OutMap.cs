@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.One.Domain.Out;
 
 internal sealed class OutMap
 {
-    // OUT 1000:a37d, c2ec, c31c and b956; docs/formats.md.
+    // OUT 1000:a37d, c2ec, c31c and b956; docs/ultima1/formats.md.
     internal const string FileName = "MAP.BIN";
     internal const int Width = 168;
     internal const int Height = 156;

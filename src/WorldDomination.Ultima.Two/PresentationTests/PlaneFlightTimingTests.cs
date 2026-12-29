@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.PresentationTests;
 /// <summary>The length of a round of the plane's flight, worked out by hand from the instruction counts.</summary>
 public sealed class PlaneFlightTimingTests
 {
-    // At the start speed every delay word is 0. The sound is 6463 instructions (docs/exe/ULTIMAII-sound.md), or 3 when it is off.
+    // At the start speed every delay word is 0. The sound is 6463 instructions (docs/ultima2/exe/ULTIMAII-sound.md), or 3 when it is off.
     [Theory]
     [InlineData(false, 1, 36_286)] // (11500 + 180 + 6463) * 2
     [InlineData(true, 1, 23_366)] // (11500 + 180 + 3) * 2

@@ -11,7 +11,7 @@ namespace WorldDomination.Ultima.Two.PresentationTests;
 
 public sealed partial class GameSessionTests
 {
-    // PLAYER offsets (docs/exe/ULTIMAII-state.md): hit points 0x1b, food 0x1d, era 0x13, map 0x14, saved x 0x24, saved y 0x25.
+    // PLAYER offsets (docs/ultima2/exe/ULTIMAII-state.md): hit points 0x1b, food 0x1d, era 0x13, map 0x14, saved x 0x24, saved y 0x25.
     private const int HitPoints = 0x1b;
     private const int Food = 0x1d;
     private const int Era = 0x13;

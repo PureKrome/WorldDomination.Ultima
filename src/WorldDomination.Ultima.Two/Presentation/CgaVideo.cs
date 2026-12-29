@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 /// <summary>
 /// The CGA mode 4 video memory (<c>B800:0000</c>, 0x4000 bytes): 320 x 200 pixels at 2 bits each, four to a byte with the leftmost in the top bits. Even rows are in the first
 /// 0x2000 bytes and odd rows in the second bank, 80 bytes per row, which is what the row segment table at <c>CS:48dc</c> says (<c>0xb800 + (row and 1) * 0x200 + (row shr 1) * 5</c>
-/// paragraphs; docs/exe/ULTIMAII-data.md). The picture files are this memory image, read in whole (<c>file_io_fcb_inline</c>, <c>5349</c>).
+/// paragraphs; docs/ultima2/exe/ULTIMAII-data.md). The picture files are this memory image, read in whole (<c>file_io_fcb_inline</c>, <c>5349</c>).
 /// </summary>
 public sealed class CgaVideo
 {

@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.Two.Domain.Idle;
 /// <summary>
 /// The wait at the <c>CMD:</c> prompt on maps 0 to 3 (<c>0887-08fd</c>): 64 passes of 256 empty key polls, each followed by a redraw of the view and a rotation of the animated
 /// tiles, then an idle <c>PASS</c>. The caller reads the keys and stops calling <see cref="Advance"/> once it has one; the next prompt calls <see cref="Start"/>.
-/// Evidence: docs/exe/ULTIMAII-idle.md.
+/// Evidence: docs/ultima2/exe/ULTIMAII-idle.md.
 /// </summary>
 /// <param name="cells">What the view shows.</param>
 /// <param name="animation">The rotation of the animated tiles.</param>

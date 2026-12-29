@@ -8,7 +8,7 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <c>THINK AGAIN</c> and the player's name and beeps (<c>2f7f-2f93</c>). The terrain value of the player's cell <c>[14]</c> picks the vehicle (<c>2fad-2fbe</c>); any other terrain prints <c>WHAT?</c> and beeps. Boarding
 /// puts the vehicle tile in <c>[13]</c> and replaces the cell: tile 8 for the horse, plane and rocket (<c>2fe0-2fec</c>, <c>3093-309f</c>, <c>30f5-3101</c>), tile 0 (water) for the frigate (<c>3045-304f</c>). The frigate,
 /// the plane and the rocket need an item (<c>2ff7</c>, <c>305a</c>, <c>30b5</c>); without it a text and the beep follow (the rocket prints <c>ROCKET</c> first, then <c>YOU MUST HAVE AN ANKH!</c>). The parked-rocket flag
-/// <c>[69]</c> is not touched. Evidence: docs/exe/ULTIMAII-commands.md.
+/// <c>[69]</c> is not touched. Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// <para>
 /// Avatar <c>0x22</c> is the horse (owner decision 2026-12-22): this handler prints <c>HORSE</c> when it boards terrain <c>0x22</c> and the horse sprite then represents the avatar.
 /// </para>

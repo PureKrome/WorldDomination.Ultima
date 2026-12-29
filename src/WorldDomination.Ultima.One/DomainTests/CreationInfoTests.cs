@@ -59,7 +59,7 @@ public sealed partial class CreationInfoTests
             line.Text.ShouldNotBeNullOrWhiteSpace();
             AddressShape().IsMatch(line.Address).ShouldBeTrue(line.Address);
             line.Code.ShouldNotBeNullOrWhiteSpace();
-            line.Doc.ShouldStartWith("docs/exe/");
+            line.Doc.ShouldStartWith("docs/ultima1/exe/");
         }
     }
 

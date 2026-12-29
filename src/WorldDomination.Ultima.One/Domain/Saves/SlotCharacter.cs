@@ -5,7 +5,7 @@ using WorldDomination.Ultima.One.Domain.Out;
 namespace WorldDomination.Ultima.One.Domain.Saves;
 
 /// <summary>
-/// A read-only decoding of one 820-byte player record (docs/formats.md) for the save slot details panel. Nothing here writes, and no
+/// A read-only decoding of one 820-byte player record (docs/ultima1/formats.md) for the save slot details panel. Nothing here writes, and no
 /// field is validated beyond the roster rules: words are read as the game reads them (signed 16-bit), and a race or class outside
 /// the game's tables has no name. Level is <c>experience / 1000 + 1</c> as a signed word, OUT <c>player_level</c> (<c>1000:b941</c>).
 /// </summary>
@@ -14,7 +14,7 @@ public sealed class SlotCharacter
     /// <summary>The number of castle quests (1 to 8).</summary>
     public const int QuestCount = 8;
 
-    // docs/formats.md offsets; the quest words are at 0x3a + 2 * castle for castles 1 to 8.
+    // docs/ultima1/formats.md offsets; the quest words are at 0x3a + 2 * castle for castles 1 to 8.
     private const int RaceOffset = 0x10, ClassOffset = 0x12, SexOffset = 0x14, HitPointsOffset = 0x16, CoinsOffset = 0x24;
     private const int ExperienceOffset = 0x26, FoodOffset = 0x28, QuestBase = 0x3a, ExperiencePerLevel = 1000;
     private const int StatCount = 6, FirstStatOffset = 0x18;

@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>A, C, G and M in a tower or dungeon (docs/exe/ULTIMAII-dungeon-engine.md). The player stands at (5, 5) on level 0 facing east.</summary>
+/// <summary>A, C, G and M in a tower or dungeon (docs/ultima2/exe/ULTIMAII-dungeon-engine.md). The player stands at (5, 5) on level 0 facing east.</summary>
 public sealed partial class GameSessionTests
 {
     // PLAYER offsets: [63] the readied spell, [b6] the charges and [d7] the wands.

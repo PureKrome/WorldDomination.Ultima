@@ -9,7 +9,7 @@ using WorldDomination.Ultima.Two.Domain.TimeDoors;
 namespace WorldDomination.Ultima.Two.DomainTests.Dungeon;
 
 /// <summary>
-/// The letters whose handlers have no tower or dungeon branch, run on maps 4 and 5 (docs/exe/ULTIMAII-dungeon-engine.md, "Every letter on maps 4 and 5"). The player is at (5, 5) of level 0,
+/// The letters whose handlers have no tower or dungeon branch, run on maps 4 and 5 (docs/ultima2/exe/ULTIMAII-dungeon-engine.md, "Every letter on maps 4 and 5"). The player is at (5, 5) of level 0,
 /// byte 0x55 of the map; <c>50b3</c> still addresses the map as 64 x 64, so the cell it calls (6, 5) is byte 5 * 64 + 6 = 0x146 (level 1) and (7, 5) is 0x147.
 /// </summary>
 public sealed class DungeonLetterCommandsTests

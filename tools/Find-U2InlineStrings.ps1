@@ -12,7 +12,7 @@
                    with the -SymbolRows rows. The copy is an analysis aid only: never commit it, never run it.
                    <dir> must be a new or empty folder outside the repository and outside the game install.
   -SymbolRows      prints one symbols-CSV row per call for the code after the text (`blk_<addr>`). Ghidra treats the printer as
-                   non-returning, so each continuation must be declared; put the rows in the ULTIMAII.EXE symbols file under docs/symbols/ (added with the U2-A notes).
+                   non-returning, so each continuation must be declared; put the rows in the ULTIMAII.EXE symbols file under docs/ultima2/symbols/ (added with the U2-A notes).
   -ListText        writes the inline text to a file (for the analyst; never commit its output).
 
   The script only reads the original EXE.

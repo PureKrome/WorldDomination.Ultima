@@ -4,7 +4,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The letters that run the world's handlers in a tower or dungeon (docs/exe/ULTIMAII-dungeon-engine.md, "Every letter on maps 4 and 5"). The player stands at (5, 5) facing east.</summary>
+/// <summary>The letters that run the world's handlers in a tower or dungeon (docs/ultima2/exe/ULTIMAII-dungeon-engine.md, "Every letter on maps 4 and 5"). The player stands at (5, 5) facing east.</summary>
 public sealed partial class GameSessionTests
 {
     // PLAYER offsets: [58]-[59] the gold (hundreds first), the strange coin (SpaceOffsets.StrangeCoin).

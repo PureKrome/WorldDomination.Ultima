@@ -6,8 +6,8 @@ namespace WorldDomination.Ultima.Two.Domain.Commands;
 /// <summary>
 /// The <c>Z</c>tatus command (<c>cmd_Z_ztatus</c>, <c>4568-48ca</c>): the text-mode screen with the character's name, gear, attributes and everything carried. It reads the record and changes
 /// nothing; the host shows the blocks, waits for a key and returns to the map, and the turn passes (<c>0a33</c>). The window is <see cref="Width"/> wide with a margin of <see cref="LeftMargin"/>,
-/// so long lists wrap as <c>put_char</c> does. The names come from <c>NameTable</c>, numbered as the original numbers them (docs/bugs_and_differences.md, row 11).
-/// Evidence: docs/exe/ULTIMAII-commands.md.
+/// so long lists wrap as <c>put_char</c> does. The names come from <c>NameTable</c>, numbered as the original numbers them (docs/ultima2/bugs_and_differences.md, row 11).
+/// Evidence: docs/ultima2/exe/ULTIMAII-commands.md.
 /// </summary>
 public static class ZtatusCommand
 {

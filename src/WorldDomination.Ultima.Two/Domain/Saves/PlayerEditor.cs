@@ -117,7 +117,7 @@ public static class PlayerEditor
                 yield return $"{readied.Label} is {readied.ValueText(index)}, which the character does not own.";
             }
 
-            // R and W also refuse an item that is too heavy: index * 8 (a byte) must be below agility (weapons) or strength (armour), both read as plain bytes (3ed4, 4455; docs/exe/ULTIMAII-commands.md).
+            // R and W also refuse an item that is too heavy: index * 8 (a byte) must be below agility (weapons) or strength (armour), both read as plain bytes (3ed4, 4455; docs/ultima2/exe/ULTIMAII-commands.md).
             if (touched && (byte)(index * WeightFactor) >= result[attributeOffset])
             {
                 string needs = readied.Readied == PlayerItemKind.Weapon ? "agility" : "strength";

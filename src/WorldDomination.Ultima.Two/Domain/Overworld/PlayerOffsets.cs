@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 
 /// <summary>
 /// File offsets (<c>DS</c> address minus <c>0x36</c>) inside the 0x100-byte <c>PLAYER</c> record of the fields the world code uses.
-/// Evidence: docs/exe/ULTIMAII-state.md, "Record layout".
+/// Evidence: docs/ultima2/exe/ULTIMAII-state.md, "Record layout".
 /// </summary>
 internal static class PlayerOffsets
 {

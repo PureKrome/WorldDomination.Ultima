@@ -2,7 +2,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>
 /// The bits of a tower or dungeon cell byte as the first-person renderer reads them (<c>6144</c>, <c>6078</c>). The high nibble is the terrain and the low nibble the monster
-/// number; the renderer uses the monster number <c>and 7</c> only. Evidence: docs/exe/ULTIMAII-dungeon-render.md.
+/// number; the renderer uses the monster number <c>and 7</c> only. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-render.md.
 /// </summary>
 public static class DungeonCell
 {

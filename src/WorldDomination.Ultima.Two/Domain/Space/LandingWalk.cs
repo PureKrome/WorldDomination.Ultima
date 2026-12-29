@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Domain.Space;
 /// <summary>
 /// The touchdown after a landing was granted (<c>3961-39f7</c>): the destination's map is loaded, the view starts at the corner (0, 0) and drifts across the map
 /// (<see cref="Tick"/>) until a key is pressed; the key chooses the spot, and the rocket survives only when that cell's tile (without bit 7) is <c>8</c>. Otherwise the
-/// game goes to <c>player_dies</c> (<c>39d4</c>). Evidence: docs/exe/ULTIMAII-space.md.
+/// game goes to <c>player_dies</c> (<c>39d4</c>). Evidence: docs/ultima2/exe/ULTIMAII-space.md.
 /// </summary>
 public sealed class LandingWalk
 {

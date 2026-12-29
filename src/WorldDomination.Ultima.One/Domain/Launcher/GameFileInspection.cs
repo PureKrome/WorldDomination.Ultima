@@ -24,7 +24,7 @@ public sealed class GameFileReport(string gameDirectory, IReadOnlyList<GameFileC
     public IReadOnlyList<GameFileCheck> Problems { get; } = files.Where(file => file.State != GameFileState.Ok).ToArray();
     public bool IsOk => Problems.Count == 0;
 
-    /// <summary>Host-only text (D3 in docs/bugs_and_differences.md); DOS has no counterpart.</summary>
+    /// <summary>Host-only text (D3 in docs/ultima1/bugs_and_differences.md); DOS has no counterpart.</summary>
     public string ToMessage()
     {
         if (IsOk)

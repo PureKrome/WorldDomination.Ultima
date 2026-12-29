@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>A tower or dungeon on the keyboard (docs/exe/ULTIMAII-dungeon-engine.md). The player enters at (5, 5) on level 0 facing east.</summary>
+/// <summary>A tower or dungeon on the keyboard (docs/ultima2/exe/ULTIMAII-dungeon-engine.md). The player enters at (5, 5) on level 0 facing east.</summary>
 public sealed partial class GameSessionTests
 {
     private const byte DungeonTile = 0x24;

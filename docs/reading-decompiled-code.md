@@ -18,7 +18,7 @@ These programs are 1980s C (plus a few hand-written assembly helpers) compiled f
 
 | You see | It means |
 |---|---|
-| `FUN_1000_1853` | Unnamed function at address `1000:1853`. Name it in `docs/symbols/<EXE>.csv` |
+| `FUN_1000_1853` | Unnamed function at address `1000:1853`. Name it in `docs/ultimaN/symbols/<EXE>.csv` |
 | `DAT_1426_0012` | Unnamed global at `1426:0012` |
 | `undefined1` / `undefined2` | 1-byte / 2-byte value of a type Ghidra couldn't work out (think `byte` / `ushort`) |
 | `param_1`, `param_2` | Function arguments in order |
@@ -51,6 +51,6 @@ These programs are 1980s C (plus a few hand-written assembly helpers) compiled f
    and every function that calls them gets easier to read.
 3. **Read the big ones top-down** from `main`. Don't decode everything. Write a one-line guess and move on.
 4. **Check against the listing** when the decompiler is vague, especially around `swi(...)` calls.
-5. **Record it** in `docs/symbols/<EXE>.csv` (name + one-line comment), then re-run
+5. **Record it** in `docs/ultimaN/symbols/<EXE>.csv` (name + one-line comment), then re-run
    `./tools/ghidra-export.ps1 -Exe <EXE>`. Names flow through to every caller.
 6. Mark guesses as guesses in the comment ("(guess)"). Confirm them later.

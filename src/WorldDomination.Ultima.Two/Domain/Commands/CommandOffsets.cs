@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
-/// <summary>File offsets (<c>DS</c> address minus <c>0x36</c>) in the <c>PLAYER</c> record of the fields the commands use (docs/exe/ULTIMAII-state.md, "Record layout").</summary>
+/// <summary>File offsets (<c>DS</c> address minus <c>0x36</c>) in the <c>PLAYER</c> record of the fields the commands use (docs/ultima2/exe/ULTIMAII-state.md, "Record layout").</summary>
 internal static class CommandOffsets
 {
     /// <summary>Strength (<c>[4b]</c>), the first of the six attributes; the others follow (agility <c>[4c]</c> ... intelligence <c>[50]</c>).</summary>

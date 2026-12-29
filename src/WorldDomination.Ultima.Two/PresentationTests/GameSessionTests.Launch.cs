@@ -5,7 +5,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The L command: the flight screen and the touchdown on the keyboard (docs/exe/ULTIMAII-space.md, "Host").</summary>
+/// <summary>The L command: the flight screen and the touchdown on the keyboard (docs/ultima2/exe/ULTIMAII-space.md, "Host").</summary>
 public sealed partial class GameSessionTests
 {
     // PLAYER offsets: [62] the armour, [e5] the fuel and the ANKH that boarding needs.

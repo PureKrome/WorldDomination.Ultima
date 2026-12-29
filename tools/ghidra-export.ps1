@@ -16,11 +16,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $image = 'u1-ghidra:12.1.4'
 $out = Join-Path $root 'analysis\ghidra-out'
+$symbols = Join-Path $root 'docs\ultima1\symbols'
 if ($Exe -contains 'ULTIMAII.EXE') {
-    if ($Exe.Count -gt 1) { throw 'Export ULTIMAII.EXE on its own: it has its own output folder.' }
+    if ($Exe.Count -gt 1) { throw 'Export ULTIMAII.EXE on its own: it has its own output folder and symbols.' }
     $out = Join-Path $root 'analysis\ultima2\ghidra-out'
+    $symbols = Join-Path $root 'docs\ultima2\symbols'
 }
-$symbols = Join-Path $root 'docs\symbols'
 New-Item -ItemType Directory -Force $out, $symbols | Out-Null
 
 docker info *> $null

@@ -6,14 +6,14 @@ namespace WorldDomination.Ultima.Two.Domain.Sound;
 /// The PC-speaker routines of <c>ULTIMAII.EXE</c> (<c>5c95-5fe0</c>) as pure functions: each returns the <see cref="SpeakerTimeline"/> the original produces for the same inputs.
 /// The routines program the PIT directly (<c>OUT 43h</c>, <c>42h</c>) and gate the speaker with port <c>61h</c>; they busy-wait for each tone, so every length is counted in
 /// instructions (<see cref="SpeakerTiming"/>). The calls in each method mirror the listing, and the numbers in the comments are the instructions of the listed block, so a
-/// reviewer can check them against <c>docs/exe/ULTIMAII-sound.md</c>. Nothing here plays anything: see <see cref="ISpeakerSink"/>.
+/// reviewer can check them against <c>docs/ultima2/exe/ULTIMAII-sound.md</c>. Nothing here plays anything: see <see cref="ISpeakerSink"/>.
 /// </summary>
 public static class SpeakerRoutines
 {
     /// <summary>The number of sound sequences in the table at <c>CS:5d9b</c>.</summary>
     public const int SequenceCount = 3;
 
-    // CS:5d5d-5d68, three records of notes (duration byte, divisor word), each ended by a zero duration (docs/exe/ULTIMAII-data.md). 0xffff is a rest.
+    // CS:5d5d-5d68, three records of notes (duration byte, divisor word), each ended by a zero duration (docs/ultima2/exe/ULTIMAII-data.md). 0xffff is a rest.
     private static readonly (byte Duration, ushort Divisor)[][] Sequences =
     [
         [(5, 0x4000)],

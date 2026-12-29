@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.One.DomainTests.SyntheticParity;
 /// <summary>Provides a synthetic player record for read-side parity checks.</summary>
 internal static class PlayerRecordFixture
 {
-    // docs/formats.md: player record, including object table entry zero.
+    // docs/ultima1/formats.md: player record, including object table entry zero.
     private const int RecordSize = 820;
     private const int HitPointsOffset = 0x16;
     private const int FoodOffset = 0x28;

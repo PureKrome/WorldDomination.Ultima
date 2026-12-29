@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The waits of the command loop, from instruction counts at <c>cycles=500</c> (2 µs each), the rule <see cref="BootTiming"/> uses. They are estimates: <c>INT</c> counts as one
-/// instruction and drawing of changed cells is not counted (docs/exe/ULTIMAII-textwindow.md, "Waits").
+/// instruction and drawing of changed cells is not counted (docs/ultima2/exe/ULTIMAII-textwindow.md, "Waits").
 /// </summary>
 public static class CommandTiming
 {

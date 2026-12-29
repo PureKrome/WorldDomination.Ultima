@@ -3,7 +3,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The command text window and the status panel (docs/exe/ULTIMAII-textwindow.md).</summary>
+/// <summary>The command text window and the status panel (docs/ultima2/exe/ULTIMAII-textwindow.md).</summary>
 public sealed partial class GameSessionTests
 {
     [Fact]

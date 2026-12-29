@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// <summary>
 /// One 64 x 64 map: the first 0x1000 bytes of a <c>MAPX##</c> or <c>MAPG##</c> file, loaded to <c>DS:1800</c>. The tile at (x, y) is byte
 /// <c>y * 64 + x</c> (<c>map_tile_at</c>, <c>50b3-50ca</c>), with x and y taken as whole bytes, so (64, 0) is the cell (0, 1). The view value of a tile is
-/// <c>(tile >> 1) and 0xfe</c> (<c>5b2c-5b31</c>), twice the bitmap number <c>tile >> 2</c>. Evidence: docs/exe/ULTIMAII-data.md, "Data segment map".
+/// <c>(tile >> 1) and 0xfe</c> (<c>5b2c-5b31</c>), twice the bitmap number <c>tile >> 2</c>. Evidence: docs/ultima2/exe/ULTIMAII-data.md, "Data segment map".
 /// </summary>
 public sealed class WorldMap
 {

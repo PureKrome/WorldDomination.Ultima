@@ -34,7 +34,7 @@ $humanPathPattern = '^(?:\.github/|\.claude/|scripts/|docker/|AGENTS\.md$|CLAUDE
     'global\.json$|Directory\.(?:Build|Packages)\.[^/]+$|\.editorconfig$|\.git(?:ignore|attributes)$|' +
     'docs/(?:workflow|github-app|decisions|coding-standards|pr-automation)\.md$|docs/agents/)|(?i:save|persist)'
 # Existing files that may be tagged review:technical without an agent's classification.
-$autoTechnicalPattern = '^(?:README\.md|docs/exe/[^/]+\.md|docs/formats\.md)$'
+$autoTechnicalPattern = '^(?:README\.md|docs/ultima\d/exe/[^/]+\.md|docs/(?:ultima\d/)?formats\.md)$'
 
 $TrustedReviewer = @($TrustedReviewer | Where-Object { ![string]::IsNullOrWhiteSpace($_) })
 $RequiredCheck = @($RequiredCheck | Where-Object { ![string]::IsNullOrWhiteSpace($_) })

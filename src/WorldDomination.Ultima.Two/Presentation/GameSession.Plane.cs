@@ -6,7 +6,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The plane's flight on the host (<c>39fa-3b8f</c>): <see cref="PlaneFlight"/> holds the rules, this class gives each round its engine sound, its wait and one key poll.
-/// Evidence: docs/exe/ULTIMAII-space.md, "The plane on the host".
+/// Evidence: docs/ultima2/exe/ULTIMAII-space.md, "The plane on the host".
 /// </summary>
 public sealed partial class GameSession
 {

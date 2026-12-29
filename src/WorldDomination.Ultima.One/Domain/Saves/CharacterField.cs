@@ -43,7 +43,7 @@ public enum CharacterItemKind
 /// <param name="Id">The stable key, for example <c>strength</c> or <c>weapon.3</c>.</param>
 /// <param name="Label">The label shown to the player (the game's own name where the game has one).</param>
 /// <param name="Group">The menu group.</param>
-/// <param name="Offset">The record offset of the word (docs/formats.md).</param>
+/// <param name="Offset">The record offset of the word (docs/ultima1/formats.md).</param>
 /// <param name="Minimum">The lowest value offered.</param>
 /// <param name="Maximum">The highest value offered.</param>
 /// <param name="Source">The EXE addresses that enforce the bounds.</param>

@@ -1,6 +1,6 @@
 namespace WorldDomination.Ultima.Two.Domain.Space;
 
-/// <summary>File offsets (<c>DS</c> address minus <c>0x36</c>) in the <c>PLAYER</c> record of the fields the space code uses (docs/exe/ULTIMAII-state.md).</summary>
+/// <summary>File offsets (<c>DS</c> address minus <c>0x36</c>) in the <c>PLAYER</c> record of the fields the space code uses (docs/ultima2/exe/ULTIMAII-state.md).</summary>
 internal static class SpaceOffsets
 {
     /// <summary>Worn armour, index 0-6 (<c>[62]</c>).</summary>

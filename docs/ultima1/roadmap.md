@@ -1,0 +1,89 @@
+# Ultima I roadmap
+
+What's left to do for Ultima I, with the leads already found. Tick items off as they're documented or ported.
+Summary of every game: [roadmap.md](../roadmap.md). Decisions: [decisions.md](decisions.md).
+
+## OUT.EXE (main game)
+
+### 1. Overworld monsters: movement and attacks
+- [x] `monsters_act` → overworld branch **`FUN_1000_8600`**: [how monsters move toward the player and when they attack](exe/OUT.EXE.md#monster-turns-8600) (ledger: `8600`, `monsters_act` ported).
+- [x] Attack/damage code: `" attacks!"`, `" Hit!"`, `" damage"` and `"Missed!"` lines and sounds, see [monster turns](exe/OUT.EXE.md#monster-turns-8600) (`81fc`, ledger: ported).
+- [x] Ranged attackers: reach 3 for tiles 23, 25, 31 and 47 (Pirate ship, Hidden archer, Wandering warlock), 1 for the rest, see [monster turns](exe/OUT.EXE.md#monster-turns-8600).
+- Where to look: object table `DS:3b2c` (16-byte entries, see [formats.md](formats.md)), active monster count `[8b90]`.
+
+### 2. Combat: the player attacking
+- [x] Outdoors/towns branch of `cmd_attack` (`10c2`) → `1072(dir, 7)`: 7 is the sound id, the range is the weapon's `DS:26de` entry, see [Attacking](exe/OUT.EXE.md#attacking-cmd_attack-100010c2). The dungeon branch `0c52` is traced in [OUT-dungeons.md](exe/OUT-dungeons.md#your-attacks-dungeon_attack-0c52--attack_dungeon_cell-0953).
+- [x] Hit chance and damage formulas: damage `random(2, strength + 8·weapon)`, hit `random(1,100) <= agility + 50`, see [Attacking](exe/OUT.EXE.md#attacking-cmd_attack-100010c2).
+- [x] Weapon tables `DS:26de` (range) and `DS:2804` (names): [Attacking](exe/OUT.EXE.md#attacking-cmd_attack-100010c2).
+- [x] Strings and rewards: `"Hit the "`, `"Killed the "`, `" damage"`, coins `10 + random(1, 4·factor)` and XP `random(2, 5·factor)` capped at 9,999 ([Attacking](exe/OUT.EXE.md#attacking-cmd_attack-100010c2), [capped coins](exe/OUT.EXE.md#attacking-cmd_attack-100010c2)).
+- [x] `cmd_fire` (`53da`): ship cannons and aircar lasers, [Firing](exe/OUT.EXE.md#firing-cmd_fire-100053da).
+
+### 3. Entering locations: `cmd_enter` (`52ab`)
+- [x] [Coordinate lookup and name pointer table](exe/OUT.EXE.md#location-type-8b9a).
+- [x] Layouts: castles use `(location − 1) % 2` (layouts 0–1), towns `(location − 1) % 8 + 2` (2–9). Type 1 = town, 2 = castle.
+- [x] Stealing, guards, the jester, the key, the jail and the princess: [exe/OUT.EXE.md](exe/OUT.EXE.md).
+- [x] [Interior movement, viewport and initial NPC placement](exe/OUT.EXE.md#town-and-castle-navigation-port-10).
+- [ ] Remaining town tile/marker meanings (still listed under [Next to map](exe/OUT.EXE.md#next-to-map)). The shop counters and what each sells are [documented](exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11), and T)ransact is ported in the [ledger](port-ledger/OUT.EXE.csv) (`7377`).
+- [x] Provisional [#14 campaign paths](exe/OUT.EXE.md#provisional-campaign-port-14): landmark gains,
+  castle quests and gems, jail rescue, and the OUT time-machine checks. Accepted: the owner's DOS comparison
+  (#134) and full runs to victory ([M1 acceptance results](campaign-smoke-checklist.md#m1-acceptance-results-19)).
+
+### 4. Dungeons: provisional, see [exe/OUT-dungeons.md](exe/OUT-dungeons.md#provisional-combat-port-13)
+- [x] Generator `generate_dungeon_level` (`4761`): fixed layout from (entrance, level, record seed), contents from the clock.
+- [x] Cell format, movement and turning, monster AI, attacks, ladders, coffins, secret doors, spells, leaving.
+- [x] RNG `random_range` reproduced exactly (returns `lo` only 1 time in 1,024).
+- [x] Chests and traps: `cmd_unlock` (`7cf2`) rolls for the trap and calls `7b63`; `cmd_open` (`59d7`) handles coffins.
+- [x] Rewards: `0761` credits capped coins; `0953` rolls kill rewards and accumulates a trip HP bonus paid on exit (`56f7`).
+- [x] Kill notification: `0953` calls `08ee` before rewards. #14 consumes the raw monster type from #13.
+- [x] Controlled DOS runtime comparison (#134) for combat, loot, spells and RNG continuation on exit; host input
+  and adapter-specific visual parity, including wireframe, sprites and ladder strokes. Done by the owner
+  (2026-11-27): every check matches DOS. See [verification and limits](exe/OUT.EXE.md#verification-and-limits-9).
+
+### 5. Other OUT.EXE pieces
+- [x] `draw_world` (`c3ca`) and the status area (`bc8f`, `bcfa`, `bd65`, `bdb0`: hits, food, experience, coins): ported per the [ledger](port-ledger/OUT.EXE.csv); see [rendering](exe/OUT.EXE.md#rendering) and the [message area](exe/OUT.EXE.md#verification-and-limits-9). The colour-slot override `[8bac]` (`b2ae`) stays `partial`.
+- [x] `cmd_quit` (`5b54`): [outdoors-only save and return to the loop](exe/OUT.EXE.md#saving-cmd_quit-10005b54).
+- [x] `cmd_transact` (`7b17`) in castles: kings, quests, gems ([exe/OUT.EXE.md](exe/OUT.EXE.md#castles-king-quests)).
+- [x] Shops: `transact_shop` (`7377`), prices, stock and transport counts: [Town supplies, Ready and transport](exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11).
+- [x] `cmd_cast` (`19ff`): [Casting outside dungeons](exe/OUT.EXE.md#casting-outside-dungeons-cmd_cast-100019ff). `cmd_ready` (`bc20`) and `cmd_ztats` (`bfe6`): [Ready and Z)tats](exe/OUT.EXE.md#town-supplies-ready-and-transport--provisional-11).
+- [x] Sound: `cmd_noise` and the ten PC-speaker routines (bit-banged port 61h) — [exe/OUT.EXE.md](exe/OUT.EXE.md#sound-play_sound-10000476-and-cmd_noise-100058bd). All eight sounds are requested at their DOS call sites (ledger: `play_sound` ported).
+- [x] `you_died` (`c47c`, `8c20`): [death and recovery](exe/OUT.EXE.md#death-and-recovery-c47c-8c20), including `"Attempting resurrection!"`.
+
+## Other programs
+
+- [x] **GEN.EXE**: main menu, Continue roster, selection and OUT handoff. See [GEN notes](exe/GEN.EXE.md).
+- [x] **GEN.EXE**: character creation rules and the save initializer, verified against two disposable DOS runs (820-byte records differing only in the seed): [Creation and replacement](exe/GEN.EXE.md#creation-and-replacement). Open: F1-F10 and control keys in `413c` (ledger `partial`).
+- [x] **SPACE.EXE**: flight, docking, combat, sound, hyperjump and Z)tats: [SPACE.EXE.md](exe/SPACE.EXE.md#playable-center-sector-flight-16). The Windows smoke passed in the owner's full runs ([results](campaign-smoke-checklist.md#m1-acceptance-results-19)). Open: the DOS trace in [remaining acceptance](exe/SPACE.EXE.md#remaining-acceptance).
+- [x] **MONDAIN.EXE**: the final encounter, ending, loss handoff, `NIF.BIN` and `*Mond.Bin` loading: [port status](exe/MONDAIN.EXE.md#port-status-and-remaining-parity-gaps). The Windows smoke passed: the owner's full runs reach the victory screen ([results](campaign-smoke-checklist.md#m1-acceptance-results-19)). Open: no DOS runtime comparison yet.
+
+## Host
+
+- [x] **MonoGame host** (#155): `UltimaGame` replaces the WinForms window (MonoGame DesktopGL, SDL message boxes, `DynamicSoundEffectInstance` audio). Linux, macOS (arm64, x64) and Windows single-file publishes (#157, `publish_game.ps1`, unsigned on Linux and ad-hoc signed on macOS). The owner checked manually published Windows and Linux builds (2026-12). Open: manual macOS smoke.
+- [x] **In-game overlay** (#161): the `~` options overlay with pause and auto-save, see [enhancements.md](../enhancements.md#overlay-key). The video adapter applies on the next start.
+- [x] **Display and audio live options** (#162): window size, full screen, fit or whole-number scaling, 4:3 or square pixels, volume and mute, descriptor-driven and applied live; see [enhancements.md](enhancements.md#3-higher-resolution). Open: manual check on Windows, Linux and macOS.
+- [x] **Save slot details** (#163): the "Save slots" page of the overlay (Tab from the options), a read-only decoding of each slot with level, see [enhancements.md](enhancements.md#5-save-slot-details).
+- [x] **Dungeon map and quest log** (#164): two overlay pages (Tab) behind the `dungeonMap` and `questLog` settings (off by default). The map is recorded in the slot sidecar from every drawn dungeon view whatever the setting; the quest log uses only ported game strings. See [enhancements.md](enhancements.md#6-dungeon-map) and [8](enhancements.md#8-quest-log). Since #186 they show only in the side panel; the overlay pages are gone ([auto-decision](auto-decisions.md#186-map-and-quest-log-only-in-the-side-panel-owner-request-2026-11-27)). Open: manual check.
+- [x] **Side panel and map reveals** (#177, #178): the map (in a dungeon) and quest log live beside the frame, F11/F12 to hide or show each; the `mapReveals` option shows unfound secret doors and monsters on explored cells as letters, with a legend. See [enhancements.md](enhancements.md#6-dungeon-map) and the [auto-decisions](auto-decisions.md#side-panel-beside-the-game-frame-owner-request-2026-11-26). Open: manual check.
+- [x] **Free turning** (#179): the opt-in `freeTurning` option; turning in a dungeon still counts as a turn but the monsters neither move nor attack after it. See [enhancements.md](enhancements.md) and the [auto-decision](auto-decisions.md#free-turning-owner-request-2026-11-26). Open: manual check.
+- [x] **Force fields on the map and keep level changes** (#187): the map shows force fields and follows the level the game generates again; the opt-in `keepLevelChanges` option keeps destroyed fields and found secret doors between ladders for one dungeon visit. See the [auto-decision](auto-decisions.md#187-force-fields-on-the-map-and-keep-level-changes-owner-request-2026-11-27). Open: manual check.
+- [x] **Turn count and coordinates** (#185): the opt-in `turnCount` and `coordinates` options add the turn counter and the overworld x/y to the side panel. See [enhancements.md](enhancements.md) and the [auto-decision](auto-decisions.md#turn-count-and-coordinates-owner-request-2026-11-27). Open: manual check.
+- [x] **Character editing** (#165, U1-18): the overlay "Edit character" page (in memory, written on the next OUT `Q`) and the launcher "Edit character..." action, sharing one bounded apply function; see [enhancements.md](../enhancements.md#launcher-finding-games) and [formats.md](formats.md#editable-fields-and-their-bounds-port-only).
+
+## Release
+
+- [x] **M1 acceptance** (#19): full runs to victory, save and Continue, CGA, EGA and Tandy handoffs, and folder
+  inventories, see [M1 acceptance results](campaign-smoke-checklist.md#m1-acceptance-results-19).
+- [ ] **First release `v0.1.0`** (#19, #6): run the Release workflow, then push the tag; the workflow creates the
+  GitHub Release from [the notes](../release-notes/v0.1.0.md). It waits for the Actions artifact quota to reset on
+  2027-01-01.
+
+## Tooling ideas
+
+- [x] Save-file viewer/editor: [tools/U1Save.cs](../../tools/U1Save.cs) (`show`, `diff`, `watch`, `set`).
+- [x] Record `0xb0`/`0xb2` are the shuttle fuel and shields carried between trips: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes), [SPACE.EXE.md](exe/SPACE.EXE.md#return-to-out).
+- [ ] Use `U1Save watch` while playing to pin down the last unknown record bytes: object `+10..+15` (still unknown, 0 in the sample save).
+- [ ] Object table "terrain" field: why some monsters hold a value other than their home terrain (`FUN_8600`?). Open; the [Monster turns](exe/OUT.EXE.md#monster-turns-8600) note says movement writes actual map terrain at `8479`, but the saved-value mismatch is not explained.
+- [ ] Data-label support in the names files (`data:` prefix), so globals like `[8b9a]` get names in the decompiled output.
+
+## Multiplayer
+
+Planned as a separate codebase built from this port; see [enhancements.md](enhancements.md#9-multiplayer).

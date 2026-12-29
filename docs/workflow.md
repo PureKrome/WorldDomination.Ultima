@@ -58,9 +58,9 @@ default is light.
 
 | Check | Role | Passes when |
 |---|---|---|
-| Faithful port | [QA](agents/qa.md) | The changed behavior matches the original EXE 1:1: every rule, value, text, input and timing is traced to an address in [docs/exe/](exe/) or the local Ghidra export. Nothing is invented. Any deviation is recorded in [bugs and differences](bugs_and_differences.md) and approved by the human. |
-| Documentation | [Documentation](agents/documentation.md) | Docs reflect the change: the [roadmap](roadmap.md), the EXE notes in [docs/exe/](exe/), [symbols](symbols/), and, where touched, [formats](formats.md), [state inventory](state-inventory.md), [program flow](program-flow.md) and [bugs and differences](bugs_and_differences.md). |
-| Port ledger | [Documentation](agents/documentation.md) | Every function the change ports or touches has the right `status`, `port` and `note` in [docs/port-ledger/](port-ledger/README.md), and each `port` names a member that exists. |
+| Faithful port | [QA](agents/qa.md) | The changed behavior matches the original EXE 1:1: every rule, value, text, input and timing is traced to an address in the game's `docs/ultimaN/exe/` notes or the local Ghidra export. Nothing is invented. Any deviation is recorded in [bugs and differences](bugs_and_differences.md) and approved by the human. |
+| Documentation | [Documentation](agents/documentation.md) | Docs reflect the change: the [roadmap](roadmap.md), the game's EXE notes and symbols (`docs/ultimaN/exe/`, `docs/ultimaN/symbols/`), and, where touched, [formats](formats.md), [state inventory](ultima1/state-inventory.md), [program flow](ultima1/program-flow.md) and [bugs and differences](bugs_and_differences.md). |
+| Port ledger | [Documentation](agents/documentation.md) | Every function the change ports or touches has the right `status`, `port` and `note` in the game's ledger (`docs/ultimaN/port-ledger/`, [status values](port-ledger.md)), and each `port` names a member that exists. |
 | Tests | [QA](agents/qa.md) | The local gate passes, run from the worktree root (below). |
 | Security | [Security Review](agents/security.md) | No finding that is a `blocker`; run only when the change touches a trust boundary (file or process I/O, parsing, saves, scripts, workflows, dependencies, packaging). |
 | Performance | [Performance Review](agents/performance.md) | No measured regression and no change to faithful timing; run only when the change touches the per-frame path, a Domain hot path, file loading, startup or audio. |
@@ -81,7 +81,7 @@ touches packaging or the host project, also run
 `./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher.ps1 -Runtime win-x64 -OutputDirectory <directory>`; `publish_launcher.ps1` also cross-publishes `linux-x64`, `osx-arm64` and `osx-x64`, which the gate checks for file set and header only), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
 previous publish (a folder holding only that exe, or an empty one) and refuse any other existing folder.
 
-**Ultima II ([U2-P5](decisions/u2.md)):** Security runs whenever a change touches files or paths (`PLAYER`, `PLAYER.json` or any other file the port creates, parsing, finding or choosing game, save and settings folders, the launcher's pickers). Performance runs whenever a change touches graphics, UX or UI (drawing, screens, overlays, input, audio, startup). Anything else skips them, and the issue comment says so.
+**Ultima II ([U2-P5](ultima2/decisions.md)):** Security runs whenever a change touches files or paths (`PLAYER`, `PLAYER.json` or any other file the port creates, parsing, finding or choosing game, save and settings folders, the launcher's pickers). Performance runs whenever a change touches graphics, UX or UI (drawing, screens, overlays, input, audio, startup). Anything else skips them, and the issue comment says so.
 
 A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
 and says so in the issue comment. The security and performance checks are conditional (see their rows): a change that

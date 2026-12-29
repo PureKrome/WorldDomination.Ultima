@@ -2,7 +2,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>D)escend, I)gnite, K)limb and X)-it on the maps 0-3 (docs/exe/ULTIMAII-dungeon-engine.md, "Level changes, I and X").</summary>
+/// <summary>D)escend, I)gnite, K)limb and X)-it on the maps 0-3 (docs/ultima2/exe/ULTIMAII-dungeon-engine.md, "Level changes, I and X").</summary>
 public sealed partial class GameSessionTests
 {
     [Theory]

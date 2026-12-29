@@ -22,7 +22,7 @@ issue comment.
    copies), live save, key, token or cached token is committed, bundled, logged, uploaded or
    written into the repository. Original data stays user-supplied ([U1-03](../decisions/epics.md#rules-for-every-epic)).
 2. **Install and save safety.** Nothing writes into the game install. Saves follow
-   [U1-07](../decisions/u1.md#u1-07-m1-save-storage): safe write (temporary file then replace), backups,
+   [U1-07](../ultima1/decisions.md#u1-07-m1-save-storage): safe write (temporary file then replace), backups,
    refusal rather than fallback on an unsafe path. Copied or foreign records are validated before they
    become playable, and unknown sidecar content is never trusted.
 3. **Untrusted input.** Every length, count, index and offset read from a data file, save, sidecar or

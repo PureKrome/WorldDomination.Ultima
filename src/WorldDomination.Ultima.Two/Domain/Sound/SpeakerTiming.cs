@@ -4,7 +4,7 @@ namespace WorldDomination.Ultima.Two.Domain.Sound;
 
 /// <summary>
 /// The constants of the PC-speaker model. The routines time their tones by busy loops, so a tone's length is an instruction count; the count becomes time with the project-wide
-/// <c>cycles=500</c> rule (500,000 instructions per second, 2 µs each, decision U2-01, <see cref="BootTiming.InstructionMicroseconds"/>). Evidence: docs/exe/ULTIMAII-boot.md, "Sound path".
+/// <c>cycles=500</c> rule (500,000 instructions per second, 2 µs each, decision U2-01, <see cref="BootTiming.InstructionMicroseconds"/>). Evidence: docs/ultima2/exe/ULTIMAII-boot.md, "Sound path".
 /// </summary>
 public static class SpeakerTiming
 {

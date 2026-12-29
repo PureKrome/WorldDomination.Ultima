@@ -1,5 +1,5 @@
 # Recreates the Origin Systems grid-and-arrows emblem from the logo bitmap in a local ULTIMA.EXE
-# (ASCII-art tables at DS:3262 / DS:4320, see docs/exe/ULTIMA.EXE.md) and writes assets/branding/:
+# (ASCII-art tables at DS:3262 / DS:4320, see docs/ultima1/exe/ULTIMA.EXE.md) and writes assets/branding/:
 # icon.svg, icon-512.png, icon-256.png, icon.ico, banner.png.
 # Only the generated recreation is committed; the EXE is read locally and never copied.
 param(

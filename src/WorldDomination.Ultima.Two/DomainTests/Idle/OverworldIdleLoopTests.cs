@@ -14,7 +14,7 @@ public sealed class OverworldIdleLoopTests
     private const double DryRedraw = 24_508;
     private const double SeaRedraw = 97_342;
 
-    // The two screens measured in the recordings (docs/exe/ULTIMAII-idle.md): 63 water cells took 60.8 ms a pass and 58 took 59.0 ms, both 3.0 ms more than counted.
+    // The two screens measured in the recordings (docs/ultima2/exe/ULTIMAII-idle.md): 63 water cells took 60.8 ms a pass and 58 took 59.0 ms, both 3.0 ms more than counted.
     [Theory]
     [InlineData(0, 34_748)]
     [InlineData(58, 55_976)]

@@ -1,5 +1,5 @@
 // U1Assets: decode Ultima I (1986 DOS) graphics/map files and render them to PNG, to verify the
-// formats documented in docs/formats.md.
+// formats documented in docs/ultima1/formats.md.
 // Usage: dotnet run tools/U1Assets.cs -- <gameDir> <outDir> [cga|ega|t1k ...]
 // Writes: tiles_<v>.png, towntiles_<v>.png, map_<v>.png, town<N>_<v>.png, castle16.png, castle4.png, map_stats.txt
 
@@ -243,7 +243,7 @@ static class Pictures
     }
 }
 
-/// <summary>Graphics embedded in ULTIMA.EXE (see docs/exe/ULTIMA.EXE.md). Addresses are DS offsets.</summary>
+/// <summary>Graphics embedded in ULTIMA.EXE (see docs/ultima1/exe/ULTIMA.EXE.md). Addresses are DS offsets.</summary>
 static class UltimaExe
 {
     public static void Extract(byte[] exe, byte[] castle16, string outDir)

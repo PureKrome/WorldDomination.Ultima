@@ -12,7 +12,7 @@ public sealed class GenCreation(TimeProvider timeProvider)
     public const char Up = '\x03';
     public const char Down = '\x04';
 
-    // docs/exe/GEN.EXE.md; CS:0c2c (name), CS:106a (allocation).
+    // docs/ultima1/exe/GEN.EXE.md; CS:0c2c (name), CS:106a (allocation).
     public const int MaxNameLength = 14;
     private const int InitialPoints = 30;
     private const int MinAllocation = 10;

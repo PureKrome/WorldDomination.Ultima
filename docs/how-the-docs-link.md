@@ -5,7 +5,7 @@ function from ULTIMA.EXE: **`load_castle_picture`**.
 
 ```mermaid
 flowchart LR
-    DOC["docs/exe/ULTIMA.EXE.md<br/>(explanations)"] -->|name + address| SYM["docs/symbols/ULTIMA.EXE.csv<br/>(names we chose)"]
+    DOC["docs/ultima1/exe/ULTIMA.EXE.md<br/>(explanations)"] -->|name + address| SYM["docs/ultima1/symbols/ULTIMA.EXE.csv<br/>(names we chose)"]
     SYM -->|applied by ghidra-export.ps1| GH(("Ghidra"))
     EXE["ULTIMA.EXE<br/>(Steam folder, read-only)"] --> GH
     GH --> FN["functions.csv"]
@@ -15,7 +15,7 @@ flowchart LR
     GH --> LB["labels.asm"]
 ```
 
-- **You write**: the docs, and the names file `docs/symbols/<EXE>.csv`.
+- **You write**: the docs, and the names file `docs/ultimaN/symbols/<EXE>.csv` (`ultimaN` is the game's folder).
 - **Ghidra generates**: everything in `analysis/ghidra-out/<EXE>/`. Never edit those. They're overwritten on every export. (For `ULTIMAII.EXE` the folder is `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`.)
 - **The address is the key** that ties them all together. Every function has one, like `1000:0af7`.
 
@@ -25,7 +25,7 @@ flowchart LR
 
 > | `0af7` | `load_castle_picture` | 110 | `main` | `castle.4` (16,384 bytes) or `castle.16` (32,000) → buffer `DS:4a2c` |
 
-### 2. The names file says ([symbols/ULTIMA.EXE.csv](symbols/ULTIMA.EXE.csv))
+### 2. The names file says ([symbols/ULTIMA.EXE.csv](ultima1/symbols/ULTIMA.EXE.csv))
 
 ```
 1000:0af7,load_castle_picture,CGA: castle.4 (16384 bytes) else castle.16 (32000 bytes) into buffer DS:4a2c
@@ -154,9 +154,9 @@ The `MzInfo` tool shows the same string at file offset `0x08560`
 1. **Pick something to explain** (a string you saw on screen, a file name, a function from `functions.csv`).
 2. **Find it**: Ctrl+Shift+F in `analysis/ghidra-out/<EXE>/` (`ULTIMAII.EXE`: `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`). For a string, search its address (e.g. `0x4490`).
 3. **Read** the decompiled C. Check the listing when it looks odd.
-4. **Name it**: add `address,name,comment` to `docs/symbols/<EXE>.csv`.
+4. **Name it**: add `address,name,comment` to `docs/ultimaN/symbols/<EXE>.csv`.
 5. **Re-export**: `./tools/ghidra-export.ps1 -Exe <EXE>`. The name now appears in every caller.
-6. **Write it up** in `docs/exe/<EXE>.md` with the address, so anyone can follow it back.
+6. **Write it up** in `docs/ultimaN/exe/<EXE>.md` with the address, so anyone can follow it back.
 
 ## Gotchas
 

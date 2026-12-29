@@ -3,7 +3,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The V map, with the expected pixels taken by hand from <c>29d2-2b8e</c> (docs/exe/ULTIMAII-commands.md, "The helm's map").</summary>
+/// <summary>The V map, with the expected pixels taken by hand from <c>29d2-2b8e</c> (docs/ultima2/exe/ULTIMAII-commands.md, "The helm's map").</summary>
 public sealed class HelmMapTests
 {
     private const string Dense = "0,0 1,0 2,0 3,0 0,1 1,1 2,1 3,1";

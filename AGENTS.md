@@ -29,12 +29,11 @@ Prefer PowerShell on Windows; do not require Python.
 | Why something is the way it is; accepted/open decisions | [docs/decisions.md](docs/decisions.md) |
 | Issues, labels, branches, landing on `main`, review gates | [docs/workflow.md](docs/workflow.md) |
 | Agent roles, model tiers, per-tool wrappers | [docs/agents/README.md](docs/agents/README.md) |
-| Original EXE behavior (by address) | [docs/exe/](docs/exe/), [docs/symbols/](docs/symbols/) |
-| Reading Ghidra output, naming symbols | [docs/how-the-docs-link.md](docs/how-the-docs-link.md), [docs/reading-decompiled-code.md](docs/reading-decompiled-code.md), [docs/ghidra-setup.md](docs/ghidra-setup.md) |
-| Which EXE functions are ported, and which are not yet | [docs/port-ledger/](docs/port-ledger/README.md) |
-| File/byte formats, game files, state, program flow | [docs/formats.md](docs/formats.md), [docs/game-files.md](docs/game-files.md), [docs/state-inventory.md](docs/state-inventory.md), [docs/program-flow.md](docs/program-flow.md) |
-| Scope and milestones | [docs/roadmap.md](docs/roadmap.md) |
-| Enhancements: plans, and which are built | [docs/enhancements.md](docs/enhancements.md) |
+| Anything about one game: roadmap, decisions, EXE behavior by address (`exe/`, `symbols/`), ported functions (`port-ledger/`), formats, game files, bugs, enhancements | That game's folder, starting at its README: [docs/ultima1/](docs/ultima1/README.md), [docs/ultima2/](docs/ultima2/README.md), [docs/ultima3/](docs/ultima3/README.md), [docs/ultima4/](docs/ultima4/README.md) |
+| Reading Ghidra output, naming symbols | [docs/how-the-docs-link.md](docs/how-the-docs-link.md), [docs/reading-decompiled-code.md](docs/reading-decompiled-code.md), [docs/ghidra-setup.md](docs/ghidra-setup.md), [docs/symbols.md](docs/symbols.md) |
+| Port-ledger status values | [docs/port-ledger.md](docs/port-ledger.md) |
+| Scope and milestones, every game in brief | [docs/roadmap.md](docs/roadmap.md) |
+| Enhancement rules, the launcher, and the summary of every enhancement | [docs/enhancements.md](docs/enhancements.md) |
 
 ## Keeping this setup DRY
 

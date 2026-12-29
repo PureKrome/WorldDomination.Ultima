@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Presentation.Dungeon;
 /// <summary>
 /// The first-person view of a tower or dungeon: <c>FUN_1000_6000</c> (<c>6000</c>) with <c>6078</c>, <c>6144</c>, the line routines <c>6291</c> to <c>67b3</c> and the monster
 /// sprite routine <c>68ed</c>. The picture is drawn into the CGA playfield with colour 3 lines (<c>4b76</c>) and the nearest monster as 4 x 4 pixel blocks (<c>4be0</c>); the
-/// viewport origin is (16, 16) (<c>DS:04bf</c>, <c>DS:04c1</c>). Interface and evidence: docs/exe/ULTIMAII-dungeon-render.md.
+/// viewport origin is (16, 16) (<c>DS:04bf</c>, <c>DS:04c1</c>). Interface and evidence: docs/ultima2/exe/ULTIMAII-dungeon-render.md.
 /// </summary>
 public sealed partial class DungeonRenderer
 {
@@ -143,7 +143,7 @@ public sealed partial class DungeonRenderer
 
     // 68ed: the first depth from 1 to the last one drawn with a monster number ahead gets one sprite, then the routine returns. Depth 1 uses the page of the monster number in
     // MONSTERS; the farther depths all use the sprites of page 0 at the offsets of CS:697e. A stream ends with an x of 0; reading stops at the end of the file instead of
-    // running on into the buffers behind it (refused, docs/bugs_and_differences.md).
+    // running on into the buffers behind it (refused, docs/ultima2/bugs_and_differences.md).
     private void DrawNearestMonster(DungeonSight sight, int lastDepth, ReadOnlySpan<byte> monsters)
     {
         for (int depth = NearDepth; depth <= lastDepth && depth < DungeonSight.Depths; depth++)

@@ -71,7 +71,7 @@ public static class ConversationLog
         return key.ToString();
     }
 
-    // Who spoke and the words of what was said. The game opens many lines with a lead such as "A CLERK STATES:" (docs/exe/ULTIMAII-talk.md); that names the speaker better than a string number
+    // Who spoke and the words of what was said. The game opens many lines with a lead such as "A CLERK STATES:" (docs/ultima2/exe/ULTIMAII-talk.md); that names the speaker better than a string number
     // does, so a first line that ends in a colon, with more after it, is the name and is not repeated in the words. Without one the person is the name. The paragraphs are run together, as
     // a person's reply reads as one sentence.
     private static (string Name, string[] Words) Spoken(string person, string text)

@@ -25,8 +25,8 @@ What happens:
 - The Steam game folder is mounted **read-only** at `/game`.
 - Each EXE is imported (Ghidra auto-detects *Old-style DOS Executable (MZ)*, `x86:LE:16:Real Mode`),
   auto-analysed, and then [ExportAll.java](../docker/ghidra/scripts/ExportAll.java) runs.
-- If `docs/symbols/<EXE>.csv` exists, [ApplySymbols.java](../docker/ghidra/scripts/ApplySymbols.java) applies its
-  names and comments **before** auto-analysis, so new entries also seed the disassembler (see [symbols/README.md](symbols/README.md)).
+- If the game's `docs/ultimaN/symbols/<EXE>.csv` exists, [ApplySymbols.java](../docker/ghidra/scripts/ApplySymbols.java) applies its
+  names and comments **before** auto-analysis, so new entries also seed the disassembler (see [symbols.md](symbols.md)).
   Example: `ULTIMA.EXE`'s entry stub jumps to `1000:0000` through a computed `RETF`. Without the
   `1000:0000,start` entry, Ghidra misses most of the program (37 functions found instead of 108).
 - After analysis, [FindFunctions.java](../docker/ghidra/scripts/FindFunctions.java) scans for this compiler's
@@ -45,8 +45,8 @@ What happens:
 | `decompiled.c` | Ghidra's C decompilation of every function |
 | `labels.asm` | `label:` entries from the names file (code outside functions) with their first instructions |
 
-The Ghidra project is thrown away after each run. Our understanding lives in `docs/symbols/*.csv`
-and the notes in `docs/exe/`, and gets re-applied on every export.
+The Ghidra project is thrown away after each run. Our understanding lives in `docs/ultima*/symbols/*.csv`
+and the notes in `docs/ultima*/exe/`, and gets re-applied on every export.
 
 ## B. Cutter
 

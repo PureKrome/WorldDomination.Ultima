@@ -5,7 +5,7 @@ namespace WorldDomination.Ultima.Two.Presentation;
 
 /// <summary>
 /// The map view and the wait at the <c>CMD:</c> prompt on maps 0 to 3 (<c>0887-08fd</c>): what the view shows, the rotation of water and force field, and the idle
-/// <c>PASS</c>. Evidence: docs/exe/ULTIMAII-idle.md.
+/// <c>PASS</c>. Evidence: docs/ultima2/exe/ULTIMAII-idle.md.
 /// </summary>
 public sealed partial class GameSession
 {

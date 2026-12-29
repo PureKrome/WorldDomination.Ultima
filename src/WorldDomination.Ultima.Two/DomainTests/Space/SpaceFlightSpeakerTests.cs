@@ -3,7 +3,7 @@ using WorldDomination.Ultima.Two.Domain.Space;
 
 namespace WorldDomination.Ultima.Two.DomainTests.Space;
 
-/// <summary>The speaker calls of the flight (docs/exe/ULTIMAII-sound.md, "Call sites": <c>6c4c</c>, <c>726b</c>, <c>7276</c>, <c>7289</c>).</summary>
+/// <summary>The speaker calls of the flight (docs/ultima2/exe/ULTIMAII-sound.md, "Call sites": <c>6c4c</c>, <c>726b</c>, <c>7276</c>, <c>7289</c>).</summary>
 public sealed class SpaceFlightSpeakerTests
 {
     private const ushort SweepStart = 0x2200;

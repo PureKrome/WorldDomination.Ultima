@@ -7,7 +7,7 @@ namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>
 /// C)ast in a tower or dungeon: the nine spells at <c>31e2-3309</c>, after the tests and the charge that are common to every map (<see cref="SpellCasting"/>). The sounds
-/// (<c>5fc3</c>, <c>5e83</c>) and texts are the host's. Evidence: docs/exe/ULTIMAII-dungeon-engine.md.
+/// (<c>5fc3</c>, <c>5e83</c>) and texts are the host's. Evidence: docs/ultima2/exe/ULTIMAII-dungeon-engine.md.
 /// </summary>
 public static class DungeonSpells
 {

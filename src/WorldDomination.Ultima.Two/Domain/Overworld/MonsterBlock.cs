@@ -3,7 +3,7 @@ namespace WorldDomination.Ultima.Two.Domain.Overworld;
 /// <summary>
 /// The 0x100-byte <c>MONX##</c> block loaded to <c>DS:0137</c>: eight arrays of 32 slots (bases <c>+0x137</c>, <c>+0x157</c>, <c>+0x177</c>, <c>+0x197</c>,
 /// <c>+0x1b7</c>, <c>+0x1d7</c>, <c>+0x1f7</c>, <c>+0x217</c>). Array 0 is x and array 1 is y (<c>4f15</c>, <c>4f27</c>); array 5 holds the object byte tested by
-/// <c>U</c> (<c>4239</c>); the others are the monster slice's. Only the layout is ported here. Evidence: docs/exe/ULTIMAII-data.md, "Data segment map".
+/// <c>U</c> (<c>4239</c>); the others are the monster slice's. Only the layout is ported here. Evidence: docs/ultima2/exe/ULTIMAII-data.md, "Data segment map".
 /// </summary>
 public sealed class MonsterBlock
 {

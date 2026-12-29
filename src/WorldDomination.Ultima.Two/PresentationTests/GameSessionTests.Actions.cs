@@ -4,7 +4,7 @@ using WorldDomination.Ultima.Two.Presentation;
 
 namespace WorldDomination.Ultima.Two.PresentationTests;
 
-/// <summary>The E, N and T commands on the keyboard (docs/exe/ULTIMAII-textwindow.md, "E, N and T").</summary>
+/// <summary>The E, N and T commands on the keyboard (docs/ultima2/exe/ULTIMAII-textwindow.md, "E, N and T").</summary>
 public sealed partial class GameSessionTests
 {
     // Map tiles; the terrain of cmd_E_enter is the tile divided by 4.
