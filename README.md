@@ -81,7 +81,8 @@ Each release has these downloads:
 
 Each zip holds one self-contained executable and nothing else (the licence files are inside it); no .NET install is needed. Unzip
 the launcher and the game into the **same folder** so the launcher finds the game (or pick the game's exe in the
-launcher's settings). The builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper may warn.
+launcher's settings). The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper may warn, and Windows 11 Smart App
+Control may block them.
 
 Builds between releases are available as artifacts of the
 [Release workflow](https://github.com/PureKrome/WorldDomination.Ultima/actions/workflows/release.yml) runs
