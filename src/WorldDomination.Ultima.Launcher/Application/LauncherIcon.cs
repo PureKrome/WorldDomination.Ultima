@@ -2,7 +2,7 @@ using Avalonia.Controls;
 
 namespace WorldDomination.Ultima.Launcher.Application;
 
-/// <summary>The branding icon (assets/branding/icon.ico, embedded) for the title bar and taskbar of every launcher window (#181).</summary>
+/// <summary>The branding icon (media/icon.ico, embedded) for the title bar and taskbar of every launcher window (#181).</summary>
 internal static class LauncherIcon
 {
     private const string ResourceName = "LauncherIcon.ico";

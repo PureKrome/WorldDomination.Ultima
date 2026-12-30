@@ -17,10 +17,10 @@
     The BMP's square size in pixels (default 128).
 
 .PARAMETER Source
-    The source image, relative to the repository root (default assets/branding/icon-256.png).
+    The source image, relative to the repository root (default media/icon-256.png).
 
 .PARAMETER Target
-    The BMP to write, relative to the repository root (default assets/branding/icon.bmp).
+    The BMP to write, relative to the repository root (default media/icon.bmp).
 
 .PARAMETER IconTarget
     If given, also writes a .ico there with 16, 32, 48 and 256 pixel PNG entries, for the exe's ApplicationIcon.
@@ -28,8 +28,8 @@
 [CmdletBinding()]
 param(
     [int]$Size = 128,
-    [string]$Source = 'assets/branding/icon-256.png',
-    [string]$Target = 'assets/branding/icon.bmp',
+    [string]$Source = 'media/icon-256.png',
+    [string]$Target = 'media/icon.bmp',
     [string]$IconTarget = ''
 )
 

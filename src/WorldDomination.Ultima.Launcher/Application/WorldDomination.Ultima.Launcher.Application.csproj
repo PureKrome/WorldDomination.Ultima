@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <ApplicationIcon>..\..\..\assets\branding\icon.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\..\media\icon.ico</ApplicationIcon>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- The UI is built in code (no XAML), so nothing is bound by reflection and the trimmer needs no hints. -->
@@ -24,7 +24,7 @@
     <!-- Ultima I's options descriptor: the menu uses this copy when none sits beside the port program (the game is a separate single file). -->
     <EmbeddedResource Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" LogicalName="ultima1.options.json" />
     <!-- The window icon (#181): ApplicationIcon only sets the exe icon Explorer shows. -->
-    <EmbeddedResource Include="..\..\..\assets\branding\icon.ico" LogicalName="LauncherIcon.ico" />
+    <EmbeddedResource Include="..\..\..\media\icon.ico" LogicalName="LauncherIcon.ico" />
     <!-- Game banners above the list: Banner.{game id}.hero and .logo (see GameBanner). -->
     <EmbeddedResource Include="Media\Ultima1\library_hero.jpg" LogicalName="Banner.ultima1.hero" />
     <EmbeddedResource Include="Media\Ultima1\logo.png" LogicalName="Banner.ultima1.logo" />

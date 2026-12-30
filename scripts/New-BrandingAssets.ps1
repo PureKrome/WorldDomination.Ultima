@@ -1,10 +1,10 @@
 # Recreates the Origin Systems grid-and-arrows emblem from the logo bitmap in a local ULTIMA.EXE
-# (ASCII-art tables at DS:3262 / DS:4320, see docs/ultima1/exe/ULTIMA.EXE.md) and writes assets/branding/:
+# (ASCII-art tables at DS:3262 / DS:4320, see docs/ultima1/exe/ULTIMA.EXE.md) and writes media/:
 # icon.svg, icon-512.png, icon-256.png, icon.ico, banner.png.
 # Only the generated recreation is committed; the EXE is read locally and never copied.
 param(
     [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Ultima I',
-    [string]$OutDir = (Join-Path $PSScriptRoot '..\assets\branding')
+    [string]$OutDir = (Join-Path $PSScriptRoot '..\media')
 )
 Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = 'Stop'

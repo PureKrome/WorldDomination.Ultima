@@ -3,7 +3,7 @@
 </h1>
 <p align="center"><em>We create worlds</em></p>
 
-<p align="center"><img src="assets/branding/banner.png" alt="WorldDomination.Ultima" width="640"></p>
+<p align="center"><img src="media/banner.png" alt="WorldDomination.Ultima" width="640"></p>
 
 <p align="center">
   Faithful .NET ports of the classic <strong>Ultima I–IV</strong> games, written in modern C#.

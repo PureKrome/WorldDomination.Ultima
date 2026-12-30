@@ -603,7 +603,7 @@ The game window and taskbar showed MonoGame's default icon: MonoGame DesktopGL t
 `Icon.bmp`, and the exe's `ApplicationIcon` is used by Explorer alone. The launcher's Avalonia windows set no icon either. The title showed
 technical details with the enum casing, for example `Ultima I - Overworld (Ega, slot 3)`.
 
-- **Icon.** The branding icon is embedded as `Icon.bmp` in the game (a 128 x 128, 32-bit BMP with alpha, made from `assets/branding/icon-256.png`
+- **Icon.** The branding icon is embedded as `Icon.bmp` in the game (a 128 x 128, 32-bit BMP with alpha, made from `media/icon-256.png`
   by `scripts/New-WindowIcon.ps1`) and as `LauncherIcon.ico` in the launcher, set on every launcher window.
 - **Ultima I icon (owner request, 2026-11-28).** The game now uses its own icon, `src/WorldDomination.Ultima.One/Application/Media/icon.png` (cropped from the Steam library hero image): it
   becomes `Media/icon.bmp` (the window) and `Media/icon.ico` (the exe) via `scripts/New-WindowIcon.ps1 -Source ... -Target ... -IconTarget ...`.
