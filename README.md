@@ -54,11 +54,6 @@ Ubuntu); a desktop Linux already has them.
 </p>
 
 <p align="center">
-  <img src="media/launcher.png" alt="The WorldDomination.Ultima launcher" width="640"><br>
-  <em>The launcher</em>
-</p>
-
-<p align="center">
   <img src="media/ultima1.gif" alt="Ultima I booting in the .NET port: the Origin logo, the intro text and the castle with its pennants flying" width="640"><br>
   <em>Ultima I booting in the .NET port</em>
 </p>
