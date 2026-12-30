@@ -47,7 +47,7 @@ launcher and options decisions are in [launcher.md](../decisions/launcher.md). T
 
 ## Validation checklist
 
-**Approved by the owner, 2026-12-25.** Owner sign-off, 2026-12-27: items 1 to 10 and 12 pass (item 7: not every planet was visited, the owner judged it fine; item 1 is also held by the CI coverage gate); item 11 (release) is the next step. The checks compare what is seen and heard with the owner's own installed Ultima II (DOSBox 0.74 or the Steam build). They do not set new rules; a difference becomes a row in [bugs_and_differences.md](bugs_and_differences.md) or a blocker, never a guess.
+**Approved by the owner, 2026-12-25.** Owner sign-off, 2026-12-27: items 1 to 12 pass (item 7: not every planet was visited, the owner judged it fine; item 1 is also held by the CI coverage gate; item 11, the release, was signed off the same day on the published builds). The checks compare what is seen and heard with the owner's own installed Ultima II (DOSBox 0.74 or the Steam build). They do not set new rules; a difference becomes a row in [bugs_and_differences.md](bugs_and_differences.md) or a blocker, never a guess.
 
 1. [x] **Build gate.** `dotnet build` with 0 warnings, `dotnet test --coverage` passing, and each Domain/Presentation project at 90% line coverage or more (as in [workflow](../workflow.md#final-checks)).
 2. [x] **Start-up.** A character from the original's creation and from the launcher's editor both load; with no `PLAYER` the original's `NO CHARACTER ON DISK` text appears and ESC returns to the title ([U2-01](decisions.md)).
