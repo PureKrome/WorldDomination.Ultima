@@ -49,6 +49,11 @@ Ubuntu); a desktop Linux already has them.
 ## Screenshots
 
 <p align="center">
+  <img src="media/launcher-ultima1-ultima2-tour.webp" alt="A tour of the ports: the launcher's options and Ultima II character editor, a fight on the Ultima I overworld, then Ultima II gameplay" width="640"><br>
+  <em>A tour: the launcher, Ultima I and Ultima II</em>
+</p>
+
+<p align="center">
   <img src="media/launcher.png" alt="The WorldDomination.Ultima launcher" width="640"><br>
   <em>The launcher</em>
 </p>
@@ -61,11 +66,6 @@ Ubuntu); a desktop Linux already has them.
 <p align="center">
   <img src="media/ultima1-gameplay.webp" alt="Ultima I gameplay in the .NET port: creating a character, a castle, the overworld, the inventory and a dungeon fight" width="640"><br>
   <em>Ultima I gameplay: character creation, a castle, the overworld and a dungeon</em>
-</p>
-
-<p align="center">
-  <img src="media/ultima2-gameplay.webp" alt="Ultima II in the .NET port: the launcher's options and character editor, then playing on the overworld" width="640"><br>
-  <em>Ultima II: the launcher's options, the character editor and gameplay</em>
 </p>
 
 ## Project structure
