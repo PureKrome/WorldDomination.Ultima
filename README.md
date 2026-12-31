@@ -118,7 +118,7 @@ game exes next to the launcher exe.
 ## Learn more
 
 - [Roadmap](docs/roadmap.md): what's done and what's next
-- [Playing the Ultima I port](docs/ultima1/playing.md) and [the Ultima II host](docs/ultima2/host.md): options, keys and saves
+- Game docs: [Ultima I](docs/ultima1/README.md), [Ultima II](docs/ultima2/README.md), [Ultima III](docs/ultima3/README.md) and [Ultima IV](docs/ultima4/README.md)
 - [Program flow](docs/ultima1/program-flow.md): how the original EXEs fit together
 - [Reading decompiled code](docs/reading-decompiled-code.md): a guide for C# developers
 - [Decision register](docs/decisions.md): why things are the way they are

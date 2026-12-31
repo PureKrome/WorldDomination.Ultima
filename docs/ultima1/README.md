@@ -13,5 +13,4 @@ Everything specific to Ultima I (DOS, 1986/87). Docs shared by every game are on
 | How the five EXEs hand off, and the state they share | [program-flow.md](program-flow.md), [state-inventory.md](state-inventory.md) |
 | Original bugs and port differences | [bugs_and_differences.md](bugs_and_differences.md) |
 | Enhancements | [enhancements.md](enhancements.md) |
-| Playing the port | [playing.md](playing.md) |
 | Acceptance and smoke checks | [campaign-smoke-checklist.md](campaign-smoke-checklist.md), [m2-spike.md](m2-spike.md) (the MonoGame spike) |

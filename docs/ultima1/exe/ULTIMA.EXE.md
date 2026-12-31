@@ -14,7 +14,7 @@ that ULTIMA.EXE, GEN.EXE, OUT.EXE, SPACE.EXE and MONDAIN.EXE exist in the game d
 ([ProofOfPurchase](../../../src/WorldDomination.Ultima.One/Domain/Launcher/ProofOfPurchase.cs)); their contents are
 never opened. The port uses a Windows monospace font rather than the BIOS font and
 paces the CPU-driven reveals for modern displays, while the explicit waits use DOS timer ticks.
-See the [playing guide](../playing.md) to run or publish the game.
+See the [README](../../../README.md#download) to run or publish the game.
 
 > **Pictures:** the images below are generated from *your* game files into `work/assets/` (git-ignored).
 > Run once: `dotnet run tools/U1Assets.cs -- "C:\Program Files (x86)\Steam\steamapps\common\Ultima I" work/assets`
