@@ -180,6 +180,24 @@ So all five share a runtime, and runtime functions identified in one apply to al
 
 The launcher's "Edit character..." action (U1-18, #165) rewrites a slot record in place through the same staged write and `.bak` rules as OUT `Q`, keeping the slot sidecar; it never writes the name or seed word, and only the fields in [formats.md](formats.md#editable-fields-and-their-bounds-port-only). The save and game folders come from the port's `--check` report.
 
+## Saves
+
+The save folder defaults to `Saved Games\World-Domination\Ultima1` in your user folder (usually
+`%USERPROFILE%\Saved Games`); `--save-dir` overrides it ([U1-07](decisions.md#u1-07-m1-save-storage)). The window
+does not show the folder; only `--check` reports it. It must be a writable local folder outside the game install, with
+no symlink or junction on its path. There is no fallback to another folder.
+
+To import a DOS character, copy its save by hand to a free slot (`PLAYER1.U1` through `PLAYER4.U1`) in the save folder.
+
+- **Q** outdoors saves to the selected slot and play continues. **Q** in a town, castle or dungeon takes a turn but
+  does not save, and **Q** at the attack direction prompt cancels the attack without saving. Closing the window does
+  not save, and neither does the shuttle or time-machine handoff, so save outdoors before boarding either.
+- To reload, restart the port and choose the slot again through GEN Continue.
+- A new character goes into the first free slot. If all four are occupied, GEN asks which one to replace and asks for
+  confirmation. Saving returns to GEN; use Continue to play the new character.
+- A replacement or an OUT save keeps the previous slot as one `.bak`. If the final rename fails after the backup is
+  published, the active slot stays intact but its `.bak` may already have been refreshed.
+
 ## Running the published game on Linux and macOS
 
 `./scripts/publish_game.ps1 -Runtime <rid> -OutputDirectory <dir>` publishes one self-contained single file for

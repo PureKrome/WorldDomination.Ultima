@@ -8,7 +8,7 @@ Everything specific to Ultima I (DOS, 1986/87). Docs shared by every game are on
 | Decisions for this game | [decisions.md](decisions.md), [auto-decisions.md](auto-decisions.md) (the review queue) |
 | Original EXE behaviour, by address | [exe/](exe/), names in [symbols/](symbols/) ([format](../symbols.md)) |
 | Which EXE functions are ported | [port-ledger/](port-ledger/) ([status values](../port-ledger.md)) |
-| The install's files, `--check`, `settings.json` | [game-files.md](game-files.md) |
+| The install's files, `--check`, `settings.json`, saves | [game-files.md](game-files.md) |
 | File and byte formats | [formats.md](formats.md) |
 | How the five EXEs hand off, and the state they share | [program-flow.md](program-flow.md), [state-inventory.md](state-inventory.md) |
 | Original bugs and port differences | [bugs_and_differences.md](bugs_and_differences.md) |
