@@ -83,7 +83,3 @@ Summary of every game: [roadmap.md](../roadmap.md). Decisions: [decisions.md](de
 - [ ] Use `U1Save watch` while playing to pin down the last unknown record bytes: object `+10..+15` (still unknown, 0 in the sample save).
 - [ ] Object table "terrain" field: why some monsters hold a value other than their home terrain (`FUN_8600`?). Open; the [Monster turns](exe/OUT.EXE.md#monster-turns-8600) note says movement writes actual map terrain at `8479`, but the saved-value mismatch is not explained.
 - [ ] Data-label support in the names files (`data:` prefix), so globals like `[8b9a]` get names in the decompiled output.
-
-## Multiplayer
-
-Planned as a separate codebase built from this port; see [enhancements.md](enhancements.md#9-multiplayer).
