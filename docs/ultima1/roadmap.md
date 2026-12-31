@@ -81,5 +81,5 @@ Summary of every game: [roadmap.md](../roadmap.md). Decisions: [decisions.md](de
 - [x] Save-file viewer/editor: [tools/U1Save.cs](../../tools/U1Save.cs) (`show`, `diff`, `watch`, `set`).
 - [x] Record `0xb0`/`0xb2` are the shuttle fuel and shields carried between trips: [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes), [SPACE.EXE.md](exe/SPACE.EXE.md#return-to-out).
 - [ ] Use `U1Save watch` while playing to pin down the last unknown record bytes: object `+10..+15` (still unknown, 0 in the sample save).
-- [ ] Object table "terrain" field: why some monsters hold a value other than their home terrain (`FUN_8600`?). Open; the [Monster turns](exe/OUT.EXE.md#monster-turns-8600) note says movement writes actual map terrain at `8479`, but the saved-value mismatch is not explained.
+- [x] Object table "terrain" field holds the terrain under the monster, not its home terrain: movement rewrites it at `8479`, see [Monster turns](exe/OUT.EXE.md#monster-turns-8600) and [formats.md](formats.md#player-record-player1-4u1-inuseu1-820-bytes).
 - [ ] Data-label support in the names files (`data:` prefix), so globals like `[8b9a]` get names in the decompiled output.

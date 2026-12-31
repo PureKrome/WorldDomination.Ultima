@@ -144,7 +144,7 @@ Object table entry (16 bytes, at `DS:3b2c + 16·i`):
 | Offset | Meaning |
 |---|---|
 | +0 | Tile ID (monster frame / vehicle) |
-| +2 | Terrain class (0 water, 1 grass, 2 woods). **Open question**: in a real save some monsters have a value that isn't their home terrain from the spawn table (a Hood with 1, a Necromancer with 2). Check how `FUN_8600` updates it |
+| +2 | Terrain class (0 water, 1 grass, 2 woods): the terrain under the object, not its home terrain. Spawning stores the home terrain, but each move rewrites it with the map terrain of the new tile ([Monster turns](exe/OUT.EXE.md#monster-turns-8600), `8479`). Land monsters other than tiles 31 and 35 may walk on grass or woods, so a real save can show a Hood with 1 or a Necromancer with 2 |
 | +4 / +6 | X / Y |
 | +8 | Hit points |
 | +10..+15 | (unknown; 0 in the sample save) |
