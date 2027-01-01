@@ -38,9 +38,10 @@ install and read its data files from there, but never change it.
 ## Download
 
 Get the launcher and the games for Windows, Linux and macOS from
-**[GitHub Releases](https://github.com/PureKrome/WorldDomination.Ultima/releases/latest)**. Each zip holds one
-self-contained executable; no .NET install is needed. Unzip the launcher and the games into the **same folder** so the
-launcher finds them.
+**[GitHub Releases](https://github.com/PureKrome/WorldDomination.Ultima/releases/latest)**. There is one zip per
+platform (Windows x64, Linux x64, macOS arm64 for Apple silicon and macOS x64 for Intel Macs). Each holds the launcher,
+Ultima I and Ultima II side by side, each a self-contained executable; no .NET install is needed. Unzip it and start the
+launcher.
 
 The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper may warn, and Windows 11 Smart App Control
 may block them. On Linux the launcher also needs `libICE` and `libSM` (`sudo apt install libice6 libsm6` on Debian and

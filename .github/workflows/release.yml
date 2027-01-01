@@ -220,23 +220,37 @@ jobs:
         with:
           pattern: ultima-*
           path: dist
-      # Artifact zips drop the execute bit, so restore it on the Linux and macOS programs before zipping again;
-      # zip keeps it, so unzip on Linux and macOS gives a runnable file.
-      - name: Zip each build
+      # One zip per platform: the Launcher, Ultima I and Ultima II side by side, so unzipping gives a folder the
+      # launcher finds its games in. Artifact zips drop the execute bit, so restore it on the Linux and macOS programs
+      # before zipping again; zip keeps it, so unzip on Linux and macOS gives runnable files. A missing build or two
+      # builds with a file of the same name fails the step.
+      - name: Zip each platform
         shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          cd dist
-          for dir in */; do
-            name="${dir%/}"
+          mkdir release
+          for rid in win-x64 linux-x64 osx-arm64 osx-x64; do
+            name="world-domination-ultima-$TAG-$rid"
+            mkdir "release/$name"
+            for build in launcher one two; do
+              for file in "dist/ultima-$build-$rid"/*; do
+                if [ -e "release/$name/$(basename "$file")" ]; then
+                  echo "Two builds for $rid both have $(basename "$file")." >&2
+                  exit 1
+                fi
+                cp -R "$file" "release/$name/"
+              done
+            done
             for exe in WorldDomination.Ultima.One.Application WorldDomination.Ultima.Two.Application WorldDomination.Ultima.Launcher.Application; do
-              if [ -f "$name/$exe" ]; then
-                chmod +x "$name/$exe"
+              if [ -f "release/$name/$exe" ]; then
+                chmod +x "release/$name/$exe"
               fi
             done
-            (cd "$name" && zip -q -r -X "../$name.zip" .)
+            (cd "release/$name" && zip -q -r -X "../$name.zip" .)
           done
-          ls -l *.zip
+          ls -l release/*.zip
       # Notes come from docs/release-notes/<tag>.md when that file exists; otherwise GitHub generates them.
       # A tag with a -suffix (v0.1.0-beta) is marked as a pre-release, so it never shows as the latest release.
       - name: Create the release
@@ -254,4 +268,4 @@ jobs:
           if [[ "$TAG" == *-* ]]; then
             prerelease=(--prerelease)
           fi
-          gh release create "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "$TAG" "${notes[@]}" "${prerelease[@]}" --verify-tag
+          gh release create "$TAG" release/*.zip --repo "$GITHUB_REPOSITORY" --title "$TAG" "${notes[@]}" "${prerelease[@]}" --verify-tag

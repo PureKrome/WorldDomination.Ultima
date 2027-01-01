@@ -66,12 +66,13 @@ Each artifact holds one self-contained file; `LICENSE`, `NOTICE` and (Ultima I) 
 Artifacts are zips that drop the execute bit, so Linux and macOS users restore it. Each artifact is kept for 1 day (`retention-days`, #203); the GitHub Release assets made from them do not expire.
 
 On a `v*` tag (not a manual run), the `GitHub Release` job runs after all three platforms pass. It downloads the
-artifacts, restores the execute bit on the Linux and macOS games, zips each one (`<artifact>.zip`) and creates the
-GitHub Release for the tag, with its notes from `docs/release-notes/<tag>.md` (generated notes when there is none). A tag with a
+artifacts and makes one zip per platform, `world-domination-ultima-<tag>-<runtime>.zip` (four in all), holding the
+Launcher, Ultima I and Ultima II side by side with the execute bit restored on Linux and macOS; a missing build or two
+builds with a file of the same name fails the job. It then creates the GitHub Release for the tag, with its notes from `docs/release-notes/<tag>.md` (generated notes when there is none). A tag with a
 `-prerelease` suffix (`v0.1.0-beta`) is marked as a pre-release. GitHub Releases are the primary download (owner decision,
 2026-11-28). The job has `contents: write` and uses only `GITHUB_TOKEN`; builds stay unsigned, as signing and
-notarization are undecided ([#19](https://github.com/PureKrome/WorldDomination.Ultima/issues/19)). Nothing here
-has run on GitHub yet; the first tag or manual run is the check.
+notarization are undecided ([#19](https://github.com/PureKrome/WorldDomination.Ultima/issues/19)). The first
+release run was `v0.1.0-beta` (2027-01-01), with one zip per build; the one-zip-per-platform packaging has not run yet.
 
 To reproduce a publish and shape check locally from the repository root:
 
