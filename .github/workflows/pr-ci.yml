@@ -84,6 +84,7 @@ jobs:
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'u2-presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.Two.Presentation
       - name: Test Shared Presentation and enforce line coverage
         id: shared-coverage
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'shared-coverage'
