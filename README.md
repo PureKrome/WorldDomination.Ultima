@@ -23,9 +23,9 @@ it a great home for games that deserve to outlive the hardware they were written
 
 | Game | Status |
 |---|---|
-| Ultima I: The First Age of Darkness | Released |
-| Ultima I Multiplayer | Released (closed source repository) |
-| Ultima II: The Revenge of the Enchantress | Released |
+| Ultima I: The First Age of Darkness | Released in [v1.0.0](https://github.com/PureKrome/WorldDomination.Ultima/releases/tag/v1.0.0) |
+| Ultima I Multiplayer | Released, play online at [ultima-1-mp.world-domination.com.au](https://ultima-1-mp.world-domination.com.au/) (closed source repository) |
+| Ultima II: The Revenge of the Enchantress | Released in [v1.0.0](https://github.com/PureKrome/WorldDomination.Ultima/releases/tag/v1.0.0) |
 | Ultima III: Exodus | Not yet started |
 | Ultima IV: Quest of the Avatar | Not yet started |
 
@@ -37,8 +37,8 @@ install and read its data files from there, but never change it.
 
 ## Download
 
-Get the launcher and the games for Windows, Linux and macOS from
-**[GitHub Releases](https://github.com/PureKrome/WorldDomination.Ultima/releases/latest)**. There is one zip per
+The current release is **[v1.0.0](https://github.com/PureKrome/WorldDomination.Ultima/releases/tag/v1.0.0)**. Get the launcher and the games for Windows, Linux and macOS from it, or
+from [GitHub Releases](https://github.com/PureKrome/WorldDomination.Ultima/releases) for every release. There is one zip per
 platform (Windows x64, Linux x64, macOS arm64 for Apple silicon and macOS x64 for Intel Macs). Each holds the launcher,
 Ultima I and Ultima II side by side, each a self-contained executable; no .NET install is needed. Unzip it and start the
 launcher.
@@ -129,6 +129,6 @@ game exes next to the launcher exe.
 
 The ports, tools and documentation are licensed under the [GNU General Public License v3.0](LICENSE).
 
-*Ultima* is a trademark of Electronic Arts Inc. *Ultima I–IV* are © Origin Systems, Inc. and
-© Electronic Arts Inc. This project is a fan tribute and is not affiliated with or endorsed by
-Electronic Arts or Origin Systems. See [NOTICE](NOTICE) for details.
+*Ultima* is a trademark of Electronic Arts Inc. This project is a fan tribute and is not
+affiliated with or endorsed by the games' copyright or trademark holders. Copyright and trademark
+details for each game are in [NOTICE](NOTICE).
