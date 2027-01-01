@@ -46,7 +46,7 @@ jobs:
           dotnet test --no-build --project src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj --results-directory $results --coverage --coverage-output domain.cobertura.xml --coverage-output-format cobertura --parallel collections
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'domain.cobertura.xml')
-      - name: Test launcher Domain and enforce line coverage
+      - name: Test Launcher Domain and enforce line coverage
         id: launcher-coverage
         if: ${{ !cancelled() }}
         shell: pwsh

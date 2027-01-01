@@ -56,7 +56,7 @@ jobs:
       - name: Test (asset-free; RequiresAssets tests skip themselves)
         shell: pwsh
         run: dotnet test --no-build
-      - name: Publish game win-x64
+      - name: Publish Ultima I win-x64
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-win-x64') -Version $env:RELEASE_VERSION
@@ -64,15 +64,15 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Game Two -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-win-x64') -Version $env:RELEASE_VERSION
-      - name: Publish launcher win-x64
+      - name: Publish Launcher win-x64
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/publish_launcher.ps1 -Runtime win-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-win-x64') -Version $env:RELEASE_VERSION
-      - name: Publish launcher linux-x64
+      - name: Publish Launcher linux-x64
         if: runner.os == 'Linux'
         shell: pwsh
         run: ./scripts/publish_launcher.ps1 -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-linux-x64') -Version $env:RELEASE_VERSION
-      - name: Publish game linux-x64
+      - name: Publish Ultima I linux-x64
         if: runner.os == 'Linux'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-linux-x64') -Version $env:RELEASE_VERSION
@@ -80,11 +80,11 @@ jobs:
         if: runner.os == 'Linux'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Game Two -Runtime linux-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-linux-x64') -Version $env:RELEASE_VERSION
-      - name: Publish launcher osx-arm64 (ad-hoc signed)
+      - name: Publish Launcher osx-arm64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_launcher.ps1 -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-osx-arm64') -Version $env:RELEASE_VERSION
-      - name: Publish game osx-arm64 (ad-hoc signed)
+      - name: Publish Ultima I osx-arm64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-osx-arm64') -Version $env:RELEASE_VERSION
@@ -92,11 +92,11 @@ jobs:
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Game Two -Runtime osx-arm64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-osx-arm64') -Version $env:RELEASE_VERSION
-      - name: Publish launcher osx-x64 (ad-hoc signed)
+      - name: Publish Launcher osx-x64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_launcher.ps1 -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'launcher-osx-x64') -Version $env:RELEASE_VERSION
-      - name: Publish game osx-x64 (ad-hoc signed)
+      - name: Publish Ultima I osx-x64 (ad-hoc signed)
         if: runner.os == 'macOS'
         shell: pwsh
         run: ./scripts/publish_game.ps1 -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'game-osx-x64') -Version $env:RELEASE_VERSION
@@ -106,7 +106,7 @@ jobs:
         run: ./scripts/publish_game.ps1 -Game Two -Runtime osx-x64 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ultima-two-osx-x64') -Version $env:RELEASE_VERSION
       # Each folder holds the one self-contained file (LICENSE and NOTICE are embedded; the options descriptor too, in Ultima I and the launcher only); the
       # scripts fail on anything else. Artifacts are zips, so Unix users restore the execute bit with chmod +x.
-      - name: Upload game win-x64
+      - name: Upload Ultima I win-x64
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:
@@ -122,7 +122,7 @@ jobs:
           path: ${{ runner.temp }}/ultima-two-win-x64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload launcher win-x64
+      - name: Upload Launcher win-x64
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:
@@ -130,7 +130,7 @@ jobs:
           path: ${{ runner.temp }}/launcher-win-x64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload launcher linux-x64
+      - name: Upload Launcher linux-x64
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
@@ -138,7 +138,7 @@ jobs:
           path: ${{ runner.temp }}/launcher-linux-x64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload game linux-x64
+      - name: Upload Ultima I linux-x64
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
@@ -154,7 +154,7 @@ jobs:
           path: ${{ runner.temp }}/ultima-two-linux-x64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload launcher osx-arm64
+      - name: Upload Launcher osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
@@ -162,7 +162,7 @@ jobs:
           path: ${{ runner.temp }}/launcher-osx-arm64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload game osx-arm64
+      - name: Upload Ultima I osx-arm64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
@@ -178,7 +178,7 @@ jobs:
           path: ${{ runner.temp }}/ultima-two-osx-arm64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload launcher osx-x64
+      - name: Upload Launcher osx-x64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
@@ -186,7 +186,7 @@ jobs:
           path: ${{ runner.temp }}/launcher-osx-x64/*
           if-no-files-found: error
           retention-days: 1
-      - name: Upload game osx-x64
+      - name: Upload Ultima I osx-x64
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
