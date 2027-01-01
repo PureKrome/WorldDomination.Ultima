@@ -129,6 +129,6 @@ game exes next to the launcher exe.
 
 The ports, tools and documentation are licensed under the [GNU General Public License v3.0](LICENSE).
 
-*Ultima* is a trademark of Electronic Arts Inc. *Ultima I–IV* are © Origin Systems, Inc. and
-© Electronic Arts Inc. This project is a fan tribute and is not affiliated with or endorsed by
-Electronic Arts or Origin Systems. See [NOTICE](NOTICE) for details.
+*Ultima* is a trademark of Electronic Arts Inc. This project is a fan tribute and is not
+affiliated with or endorsed by the games' copyright or trademark holders. Copyright and trademark
+details for each game are in [NOTICE](NOTICE).

@@ -1,5 +1,5 @@
 WorldDomination.Ultima
-Copyright (C) 2026 Pure Krome
+Copyright (C) 2026-2027 Pure Krome
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
@@ -10,28 +10,51 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
 PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
+Ultima, Origin and Electronic Arts are trademarks or registered trademarks of
+Electronic Arts Inc. This project is not affiliated with, endorsed or sponsored
+by Electronic Arts Inc., Origin Systems, Inc., Sierra On-Line, Inc. or Richard
+Garriott.
+
+No original game files (executables, data files or saves) are included in
+this repository or in any release. To play, you need your own legitimate copy
+of each game (for example from Steam or GOG). The ports never write to your
+game folder.
+
+The game text and data tables that the ports reproduce in their source code
+remain the property of their respective copyright holders and are not
+licensed under the GNU General Public License.
+
 Ultima I
 --------
 
 Ultima I: The First Age of Darkness is Copyright (C) 1986 Origin Systems, Inc.
-and Copyright (C) Electronic Arts Inc. Ultima, Origin and Electronic Arts are
-trademarks or registered trademarks of Electronic Arts Inc. This project is
-not affiliated with, endorsed or sponsored by Electronic Arts Inc. or Origin
-Systems, Inc.
+and Copyright (C) Electronic Arts Inc.
 
-No original game files (executables, data files or saves) are included in
-this repository or in any release. To play, you need your own legitimate copy
-of Ultima I (for example from Steam or GOG); the port checks for it at
-startup and reads its data files from your install.
+The Ultima I port checks for your install at startup and reads its data files
+from there.
 
-The game text and data tables that this port reproduces in its source code
-remain the property of their respective copyright holders and are not
-licensed under the GNU General Public License.
+Ultima II
+---------
 
-Some artwork in the launcher (the Ultima I and Ultima II banner images and logos) is from the
-game's Steam Library artwork. It remains the property of its copyright holder
-and is not licensed under the GNU General Public License.
+Ultima II: The Revenge of the Enchantress is Copyright (C) Richard Garriott
+("Lord British") and Copyright (C) Electronic Arts Inc. It was first published
+by Sierra On-Line, Inc. The title screen of the DOS version reads
+"(C)-1983,1989 BY LORD BRITISH".
 
-The game text glyphs are a table of 1-bit 8 x 14 bitmaps rendered once from
-the Consolas typeface (Microsoft Corporation). No font file is included.
-Consolas is a trademark of Microsoft Corporation.
+The Ultima II port checks for your install at startup and reads its data files
+from there. It also reads the tile bitmaps from your copy of ULTIMAII.EXE each
+time it starts; they are not copied into this repository or any release.
+
+Launcher artwork
+----------------
+
+Some artwork in the launcher (the Ultima I and Ultima II banner images and
+logos) is from the games' Steam Library artwork. It remains the property of
+its copyright holder and is not licensed under the GNU General Public License.
+
+Text glyphs
+-----------
+
+The game text glyphs in both ports are a table of 1-bit 8 x 14 bitmaps
+rendered once from the Consolas typeface (Microsoft Corporation). No font file
+is included. Consolas is a trademark of Microsoft Corporation.
