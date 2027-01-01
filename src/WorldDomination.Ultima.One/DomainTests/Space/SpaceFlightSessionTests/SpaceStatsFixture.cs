@@ -1,8 +1,10 @@
+using System.Collections.Immutable;
+
 namespace WorldDomination.Ultima.One.DomainTests.Space.SpaceFlightSessionTests;
 
 internal static class SpaceStatsFixture
 {
-    internal static readonly SpaceTextCell[] Header =
+    internal static readonly ImmutableArray<SpaceTextCell> Header =
     [
         new(14, 0, SpaceTexts.Inventory, SpaceTextColor.Normal)
     ];

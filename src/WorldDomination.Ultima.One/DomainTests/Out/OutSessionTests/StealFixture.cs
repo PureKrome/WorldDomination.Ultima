@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace WorldDomination.Ultima.One.DomainTests.Out.OutSessionTests;
 
 internal static class StealFixture
@@ -11,7 +13,7 @@ internal static class StealFixture
 
     internal static readonly string Caught = OutText.Caught;
 
-    internal static readonly string[] ArmourNames = ["Skin", "Leather armor", "Chain mail", "Plate mail", "Vacuum suit", "Reflect suit"];
+    internal static readonly ImmutableArray<string> ArmourNames = ["Skin", "Leather armor", "Chain mail", "Plate mail", "Vacuum suit", "Reflect suit"];
 
     // A caught attempt alerts the guards for the rest of the visit (5b8a), so retry with a fresh session. The RNG
     // seed comes from the clock (to the hundredth), so each retry gets its own fixed time.

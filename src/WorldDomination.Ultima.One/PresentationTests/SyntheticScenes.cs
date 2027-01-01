@@ -9,7 +9,7 @@ internal static class SyntheticScenes
     /// <summary>A glyph source whose every character fills its whole 8 x 8 cell.</summary>
     internal sealed class SolidGlyphs : IGlyphSource
     {
-        private static readonly byte[] Mask = [.. Enumerable.Repeat((byte)0xff, 8)];
+        private static ReadOnlySpan<byte> Mask => [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
 
         public ReadOnlySpan<byte> GetMask(char character, out int top)
         {

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace WorldDomination.Ultima.One.DomainTests.Out.OutSessionTests;
 
 internal static class TownNpcFixture
@@ -9,7 +11,7 @@ internal static class TownNpcFixture
 
     internal const int ReadiedWeapon = 0x2a, Weapons = 0x60, BowAndArrows = 7;
 
-    internal static readonly string[] TownTexts =
+    internal static readonly ImmutableArray<string> TownTexts =
         [OutText.IoloStole, OutText.IoloSings, OutText.IoloSong];
 
     // Enters the town with the fixture guard in slot 14, then lets the test change the actor table.

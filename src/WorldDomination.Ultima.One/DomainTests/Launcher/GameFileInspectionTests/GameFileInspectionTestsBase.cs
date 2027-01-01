@@ -1,12 +1,14 @@
+using System.Collections.Immutable;
+
 namespace WorldDomination.Ultima.One.DomainTests.Launcher.GameFileInspectionTests;
 
 public abstract class GameFileInspectionTestsBase : IDisposable
 {
-    internal static readonly string[] Shared = ["MAP.BIN", "TCD.BIN", "NIF.BIN"];
+    internal static readonly ImmutableArray<string> Shared = ["MAP.BIN", "TCD.BIN", "NIF.BIN"];
 
     protected readonly string _directory = Directory.CreateTempSubdirectory("game-files-").FullName;
 
-    internal static readonly string[] Castles = ["CASTLE.4", "CASTLE.16"];
+    internal static readonly ImmutableArray<string> Castles = ["CASTLE.4", "CASTLE.16"];
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
