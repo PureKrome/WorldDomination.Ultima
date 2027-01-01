@@ -834,12 +834,16 @@ public abstract class GameSessionTestsBase : IDisposable
         return speaker.Timelines;
     }
 
+    // Ctrl+Left presses for SlowEnding. Four levels down, the original pass tone is already longer than the steady one (the
+    // start speed and two levels down play the same tone either way), and the ending lasts 27 s of game time instead of 166 s at the slowest speed.
+    internal const int SlowEndingLevels = 4;
+
     // The 250 ms steps from the killing blow to the closing text, and the length of the longest sound the session played, at a slow speed.
     protected (int Steps, long LongestToneInstructions) SlowEnding(bool steady)
     {
         _extras = new GameEnhancements { SteadySound = steady };
         var session = StartedMinaxFight(health: 0x08);
-        for (int i = 0; i < GameSpeed.LevelCount; i++)
+        for (int i = 0; i < SlowEndingLevels; i++)
         {
             PressAndAdvance(session, BiosKeys.CtrlLeft);
         }

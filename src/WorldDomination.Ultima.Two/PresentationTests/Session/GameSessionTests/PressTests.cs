@@ -1730,7 +1730,6 @@ public sealed class PressTests : GameSessionTestsBase
         SpeedText(session).ShouldBe(SpeedRowStart + "  SPEED 24");
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenSteadySoundIsOnAndTheEnding_ShouldKeepTheOriginalWaitWhileTheToneIsTheSteadyOne()
     {
