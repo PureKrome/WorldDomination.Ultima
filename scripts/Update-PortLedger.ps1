@@ -127,11 +127,58 @@ Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -Filter *.md -File 
     }
 
 # --- merge with the existing ledger --------------------------------------------------------
+# Reads a one-row-per-line CSV whose last column is free text. Every column but the last is
+# read as CSV; the last is the rest of the line. A hand edit that leaves a comma unquoted in a
+# note, or appends text after its closing quote, then keeps the whole note: Import-Csv would
+# split the note there and drop the rest, and the rewrite would save the cut-off note.
+function Read-LastColumnFree([string]$path) {
+    $lines = @(Get-Content -LiteralPath $path | Where-Object { $_ -ne '' })
+    if ($lines.Count -eq 0) { return }
+    $header = @($lines[0] -split ',')
+    for ($n = 1; $n -lt $lines.Count; $n++) {
+        $line = $lines[$n]
+        $row = [ordered]@{}
+        $pos = 0
+        for ($c = 0; $c -lt $header.Count; $c++) {
+            $last = $c -eq $header.Count - 1
+            # An empty last column may have no comma before it; any other missing column is an error.
+            if ($pos -gt $line.Length -and -not $last) { throw "Row $($n + 1) of $path has fewer than $($header.Count) columns." }
+            $row[$header[$c]] = $pos -gt $line.Length ? '' : (Read-Field $line ([ref]$pos) $last)
+        }
+        [pscustomobject]$row
+    }
+}
+
+# Reads one field from $line at $pos and moves $pos past it and its comma. A quoted field ends at
+# its closing quote ("" is a quote); anything after that quote is kept. The last field runs to
+# the end of the line.
+function Read-Field([string]$line, [ref]$pos, [bool]$last) {
+    $text = [System.Text.StringBuilder]::new()
+    $i = $pos.Value
+    if ($i -lt $line.Length -and $line[$i] -eq '"') {
+        $i++
+        while ($i -lt $line.Length) {
+            if ($line[$i] -eq '"') {
+                if ($i + 1 -lt $line.Length -and $line[$i + 1] -eq '"') { [void]$text.Append('"'); $i += 2; continue }
+                $i++
+                break
+            }
+            [void]$text.Append($line[$i])
+            $i++
+        }
+    }
+    $end = if ($last) { $line.Length } else { $line.IndexOf(',', $i) }
+    if ($end -lt 0) { $end = $line.Length }
+    [void]$text.Append($line.Substring($i, $end - $i))
+    $pos.Value = $end + 1
+    $text.ToString()
+}
+
 $ledgerDir = Join-Path $root "$gameDocs/port-ledger"
 $ledgerPath = Join-Path $ledgerDir "$Exe.csv"
 $existing = @{}
 if (Test-Path -LiteralPath $ledgerPath) {
-    foreach ($row in Import-Csv -LiteralPath $ledgerPath) {
+    foreach ($row in Read-LastColumnFree $ledgerPath) {
         if ($row.status -notin $statuses) { throw "Invalid status '$($row.status)' for $($row.address) in $ledgerPath." }
         $existing[$row.address.ToLowerInvariant()] = $row
     }
@@ -140,7 +187,7 @@ if (Test-Path -LiteralPath $ledgerPath) {
 $known = @{}
 foreach ($f in $functions) { $known[$f.Address] = $true }
 foreach ($path in $Review) {
-    foreach ($row in Import-Csv -LiteralPath $path) {
+    foreach ($row in Read-LastColumnFree $path) {
         $address = $row.address.Trim().ToLowerInvariant()
         if (-not $known.ContainsKey($address)) { throw "$path names $address, which is not a function in the export." }
         if ($row.status -notin $statuses) { throw "Invalid status '$($row.status)' for $address in $path." }

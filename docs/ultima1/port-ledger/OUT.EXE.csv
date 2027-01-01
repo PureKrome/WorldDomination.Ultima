@@ -4,7 +4,7 @@ address,size,name,status,port,note
 1000:03dc,13,FUN_1000_03dc,runtime,,Startup fatal error: INT 21h AH=09 print then exit 1 (jump target from entry)
 1000:03e9,88,load_player,ported,"OutSession.Start, OutSession.ResumeFromTransfer",Loads selected playerN.u1 (820 bytes); inuse.u1 resume replaced by in-process transfer
 1000:0441,53,load_tiles,ported,"OutTileSet.FileName, OutSession.StartOverworld",Adapter-specific tile file load
-1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerQueue.Play",Gated on sound flag; sounds 0 to 7 are requested at their DOS points (see each caller); F)ire is sound 8 (53da), D)rop is sound 1 (204d), and DOS plays none in the tavern (622c)
+1000:0476,20,play_sound,ported,"OutSession.Play, PcSpeakerQueue.Play","Gated on sound flag; sounds 0 to 7 are requested at their DOS points (see each caller); F)ire is sound 8 (53da), D)rop is sound 1 (204d), and DOS plays none in the tavern (622c)"
 1000:048a,37,blocked_message,ported,"OutSession.Move, OutSession.BlockedText",Sound 0 played; DS:37ae message (OutData.BlockedMessages) and the 04af monster text ported verbatim (#120); the line reaches the host as OutSession.CommandLine
 1000:04af,440,can_move_overworld,ported,"OutSession.CheckMovement,OutSession.BlockedText",Checks/order/sound 0 ported; blocked messages (DS:37ae) and Blocked by a(n) name ported (#72); tile 0x2f ends the line after the space (add3 + 9fd6) so the name and ! are a second line (#130)
 1000:066f,203,cmd_move,ported,"OutSession.Move, InteriorVisit.Move, OutSession.NavigateDungeon",Zone dispatch; step sound 4 for vehicle<3; continent despawn; seam Y shift
@@ -55,12 +55,12 @@ address,size,name,status,port,note
 1000:2a73,250,town_monsters_act,ported,"InteriorVisit.Act, OutSession.AfterCommand",Town and castle NPC turn with entry-turn skip
 1000:2b6d,529,town_attack,ported,"InteriorVisit.Attack, InteriorVisit.Hit","Town/castle attack, sound 7 and 2, Hit <name>! N damage! / Killed! text, Missed! (DS:01e1) for a miss or an empty cell, alert, king immunity, kill XP and castle-only jester key ported; every other actor tile skips the name table (2c9f) and takes 2d4a with no name, the scan stops at the first actor (#124)"
 1000:2e22,273,town_move,ported,"InteriorVisit.Move, OutSession.Move",Bounds exit + rescue check; passability; sounds 4/1; 'Blocked!'
-1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) ported verbatim (#120) and shown above the list from the B/S key, list row 7 or 6" Drawn inside the framed box (21c2, #147).
-1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop",Armour shop name (DS:05d1-064d) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147).
-1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop",Weapon shop name (DS:0660-06cc) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147).
-1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop",Magic shop name (DS:06dc-0733) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147).
-1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop",Food shop name (DS:0747-07d3) ported verbatim (#120) and shown above the prompt Drawn inside the framed box (21c2, #147).
-1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6) ported verbatim (#120), heads every tavern screen" Drawn inside the framed box (21c2, #147).
+1000:2f3b,171,FUN_1000_2f3b,ported,"OutBanners.ShopLines,OutDialogue.Shop","Transport shop name (DS:0553-05c5, towns 2 3 5 7 only) ported verbatim (#120) and shown above the list from the B/S key, list row 7 or 6 Drawn inside the framed box (21c2, #147)."
+1000:2ff6,186,FUN_1000_2ff6,ported,"OutBanners.ShopLines,OutDialogue.Shop","Armour shop name (DS:05d1-064d) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147)."
+1000:30c0,225,FUN_1000_30c0,ported,"OutBanners.ShopLines,OutDialogue.Shop","Weapon shop name (DS:0660-06cc) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147)."
+1000:31b1,127,FUN_1000_31b1,ported,"OutBanners.ShopLines,OutDialogue.Shop","Magic shop name (DS:06dc-0733) ported verbatim (#120) and shown above the list Drawn inside the framed box (21c2, #147)."
+1000:3240,168,FUN_1000_3240,ported,"OutBanners.ShopLines,OutDialogue.Shop","Food shop name (DS:0747-07d3) ported verbatim (#120) and shown above the prompt Drawn inside the framed box (21c2, #147)."
+1000:32f8,168,FUN_1000_32f8,ported,"OutBanners.Shop,OutTavern.Lines","Pub name from DS:07ec-084a at row 4 (layouts 2-9 except 6) ported verbatim (#120), heads every tavern screen Drawn inside the framed box (21c2, #147)."
 1000:33b0,128,FUN_1000_33b0,ported,DungeonView.DrawSide,Left sloped wall edges from DS:3808/3814
 1000:3430,128,FUN_1000_3430,ported,DungeonView.DrawSide,Right sloped wall edges
 1000:34b0,170,draw_front_wall,ported,DungeonView.FrontWall,Depth 0 inset by 8
@@ -78,7 +78,7 @@ address,size,name,status,port,note
 1000:3b65,64,FUN_1000_3b65,ported,DungeonView.Edge,Right vertical edge
 1000:3ba5,80,draw_dungeon_monster,ported,DungeonView.DrawActor,Sprite and cube-as-wall; the table name is added to the turn messages after the monsters act (#72)
 1000:3bf5,30,draw_coffin,ported,DungeonView.DrawItem,Coffin sprite and label (#72)
-1000:3c13,30,draw_chest,ported,DungeonView.DrawItem,Chest sprite and label (#72); a label printed after a capped-coin kill overwrites Thou dost find: from column 1, giving Chestdost find: (#141)
+1000:3c13,30,draw_chest,ported,DungeonView.DrawItem,"Chest sprite and label (#72); a label printed after a capped-coin kill overwrites Thou dost find: from column 1, giving Chestdost find: (#141)"
 1000:3c31,51,print_monster_name,ported,DungeonData.PrintedName,Type 11 prints DS:085d (#72); the 3ba5 label uses the raw table name
 1000:3c64,42,sign,ported,Math.Sign,Used by DungeonRun.Act and InteriorVisit.Approach
 1000:3c8e,45,facing_dx,ported,DungeonRun.Delta,Facing to dx
@@ -241,7 +241,7 @@ address,size,name,status,port,note
 1000:9fd6,27,FUN_1000_9fd6,host,PixelBuffer.DrawText,BIOS set cursor position
 1000:9ff1,53,FUN_1000_9ff1,host,,CGA mode set and colour register init
 1000:a026,29,FUN_1000_a026,host,PixelBuffer.DrawText,BIOS write char with colour
-1000:a043,49,FUN_1000_a043,host,PixelBuffer.DrawText,BIOS write string (teletype per character; no clip or wrap, no DOS line passes column 29: #135)
+1000:a043,49,FUN_1000_a043,host,PixelBuffer.DrawText,"BIOS write string (teletype per character; no clip or wrap, no DOS line passes column 29: #135)"
 1000:a074,664,FUN_1000_a074,host,FrameComposer.Compose,"Video-memory rectangle fill (screen/text area clear); host redraws the whole frame over the GEN 3ad7 border (GenBorder.Paint), which OUT never repaints except for the title-band cuts and strip refills, not reproduced because they repaint the border's own pixels"
 1000:a30c,28,FUN_1000_a30c,ported,OutDialogue.Upper,ASCII tolower for input compares; .NET case handling equivalent
 1000:a328,28,to_upper,ported,"OutSession.UnknownKey,OutDialogue.Upper",ASCII toupper for keys and argv adapter letter
@@ -303,13 +303,13 @@ address,size,name,status,port,note
 1000:b956,41,continent_of,ported,OutMap.Continent,
 1000:b97f,58,FUN_1000_b97f,ported,OutSession.AdvanceDosTimerTick,"Key read then wait 3 ticks if empty, 1 after key (NoKeyWait); key read itself is host"
 1000:b9b9,41,FUN_1000_b9b9,ported,"OutDialogue.Ready,OutSession.PollWithoutKey",1500 empty polls timeout for Ready and attack direction
-1000:b9e2,69,FUN_1000_b9e2,ported,"OutStatsPage.ReadyMenu,FrameComposer.Compose",Clears the view and draws the Ready title at column 16, row 0; the title ornaments are drawn as triangle glyphs
+1000:b9e2,69,FUN_1000_b9e2,ported,"OutStatsPage.ReadyMenu,FrameComposer.Compose","Clears the view and draws the Ready title at column 16, row 0; the title ornaments are drawn as triangle glyphs"
 1000:ba27,60,FUN_1000_ba27,host,FrameComposer.Compose,Clears top title strip and sets redraw flag [ad44]; host redraws every frame
 1000:ba63,310,FUN_1000_ba63,ported,OutDialogue.ReadyItem,"Lists owned items, invalid/unowned keeps current. Layout matches DOS: lowercase letters by item index, column 15, rows centred on row 10"
 1000:bb99,45,FUN_1000_bb99,ported,OutDialogue.ReadyItem,Ready weapon: name line (#72)
 1000:bbc6,45,FUN_1000_bbc6,ported,OutDialogue.ReadyItem,Ready armour: name line (#72)
 1000:bbf3,45,FUN_1000_bbf3,ported,OutDialogue.ReadyItem,Ready spell: name line (#72)
-1000:bc20,111,cmd_ready,ported,OutDialogue.Ready,Prompt DS:26a3 and nothing (DS:26be) lines ported verbatim (#72, #120)
+1000:bc20,111,cmd_ready,ported,OutDialogue.Ready,"Prompt DS:26a3 and nothing (DS:26be) lines ported verbatim (#72, #120)"
 1000:bc8f,107,FUN_1000_bc8f,ported,"OutRecord.SetVitals, FrameComposer.Compose","HP clamp 0..9999 and position (column 36, row 21); values below 100 drawn in the warning colour DS:3a74"
 1000:bcfa,107,FUN_1000_bcfa,ported,"OutRecord.SetVitals, FrameComposer.Compose","Food clamp 0..9999 and position (column 36, row 22); values below 100 drawn in the warning colour DS:3a74"
 1000:bd65,75,FUN_1000_bd65,ported,"OutRecord.Earn,FrameComposer.Compose",Exp clamp 9999 and display at col 36 row 23
