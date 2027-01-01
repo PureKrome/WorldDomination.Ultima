@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 // A view of the active PLAYER record, not a second inventory to synchronize.

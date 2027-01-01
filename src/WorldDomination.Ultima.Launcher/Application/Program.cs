@@ -1,5 +1,3 @@
-using Avalonia;
-
 namespace WorldDomination.Ultima.Launcher.Application;
 
 internal static class Program

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Talk;
-
 namespace WorldDomination.Ultima.Two.DomainTests.Dungeon;
 
 /// <summary>Gives the queued bytes, then 0xff.</summary>

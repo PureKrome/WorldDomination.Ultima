@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 internal sealed partial class SpaceFlightScene

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 // SPACE 603e–612f. The packed surface represents the displayed rows, without the physical VRAM bank interleave.

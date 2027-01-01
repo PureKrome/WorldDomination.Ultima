@@ -200,7 +200,7 @@ The first three write only on Earth: `22fd` returns at once while the planet `[6
 A death writes nothing. So quitting the program inside a tower or dungeon loses what happened there. On Earth the file still holds the save that `E` made outside; on another planet `E` saves nothing and `Q` refuses (`3dfa`),
 so the file still holds the last save made on Earth. The Earth case agrees with the owner's recordings (a game left inside a tower
 came back beside it with the hit points and food of the moment of entry). The test at `0873-087a` that sends `[4a]` of 4 or more to this loop is there for the turns, which all return to `086f`; from a start it could only be
-reached with an edited file. The port writes at the same points (`DungeonSavingTests`) and does not model such a start.
+reached with an edited file. The port writes at the same points (`OverworldStateTests/EnterTests`) and does not model such a start.
 
 ## Supporting observations
 

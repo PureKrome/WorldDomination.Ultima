@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace WorldDomination.Ultima.One.Application;
 
 internal static partial class SdlNative

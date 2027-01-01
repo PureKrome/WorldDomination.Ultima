@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 /// <summary>A four-column status number as SPACE prints it (5915 width 4, space padded).</summary>

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Launcher.Domain;
-
 namespace WorldDomination.Ultima.Launcher.DomainTests;
 
 internal sealed class TempDirectory : IDisposable

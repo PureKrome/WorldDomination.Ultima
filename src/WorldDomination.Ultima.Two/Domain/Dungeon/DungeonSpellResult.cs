@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Combat;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>The outcome of C)ast in a tower or dungeon. The turn that follows is <see cref="DungeonTurn"/> while still inside, and the world's after leaving.</summary>

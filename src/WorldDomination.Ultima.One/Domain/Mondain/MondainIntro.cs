@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>The four intro screens (1de6): each waits for Space or Enter (3ae2) before the next.</summary>

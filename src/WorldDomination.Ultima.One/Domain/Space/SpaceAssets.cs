@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 /// <summary>Read-only sprite banks for the supported DOS SPACE flight; the SPACE executable is never read.</summary>

@@ -56,6 +56,19 @@ game's source files into `Launcher.Domain` (`Compile Include` with `Link`); see 
 - Test project folder = `<Folder>Tests`; csproj/assembly = `<Assembly>Tests`.
 - Use the SDK defaults for `AssemblyName` and `RootNamespace`, derived from the csproj file name. Do not set either explicitly.
 - The project root namespace matches the full project name. Append any subfolders within the project as namespace segments (e.g. `WorldDomination.Ultima.One.Domain.Gen`).
+- Group the types of a Domain or Presentation project into area folders by subject (for example `Out/Dungeons`, `Session`, `Video`).
+  The namespace follows the folder. A small project, such as an Application host or Shared, may stay flat.
+- Tests mirror the code. The tests of `<Type>` in `<Project>/<folders>/` live in `<Project>Tests/<folders>/<Type>Tests/`, one file and
+  class per member under test: `<Member>Tests.cs`, class `<Member>Tests`, namespace `<Project>Tests.<folders>.<Type>Tests`. For example,
+  the tests of `OutSession.Move` are in `DomainTests/Out/OutSessionTests/MoveTests.cs`; constructor tests are `ConstructorTests`. Tests of a type
+  from another project start with that project's folder (`PresentationTests/Domain/Out/...`; the launcher uses `UltimaOne/Domain/...`).
+- Helpers shared by the tests of one type sit in the same folder: an `internal static <Name>Fixture` for stateless helpers, imported
+  with `using static`, or an `abstract <Type>TestsBase` that the test classes inherit when they share state (a scratch folder, a
+  session under test). Helpers used by the tests of several types sit at the test project root, in an area folder
+  (`Overworld/WorldFixture.cs`, an instance helper) or in a folder of their own (`SyntheticParity`).
+- A project whose files share common namespaces has a `GlobalUsings.cs` with `global using` directives for them. Leave out the
+  project's own root namespace (always in scope) and test-class namespaces. Files that another project compiles by link (see above)
+  keep their own `using` directives, because that project's global usings differ.
 
 ### File naming
 
@@ -133,7 +146,7 @@ if (problem is not null)
 
 - **xunit v3** (`xunit.v3` package, 4.x) on **Microsoft.Testing.Platform v2** (`OutputType=Exe`, MTP runner; no VSTest adapter).
 - Test project naming and placement per section 2.
-- Test names: `Method_Scenario_ExpectedResult`.
+- Test names: `Method_Given<Condition>_Should<Result>`, where `Method` is the member under test (for example `Move_GivenAnInvalidDirection_ShouldNotAdvanceTheTurn`).
 - Every test body has `// Arrange.`, `// Act.` and `// Assert.` comments marking the three sections.
 - Assert with **Shouldly** (`actual.ShouldBe(expected)`, `Should.Throw<T>(...)`), not `Xunit.Assert`. Use `Record.Exception` when the Act step must capture an exception.
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.

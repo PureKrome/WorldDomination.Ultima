@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Commands;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>The outcome of <c>D</c> or <c>K</c>. The turn that follows is <see cref="DungeonTurn"/> while still inside, and the world's after leaving.</summary>

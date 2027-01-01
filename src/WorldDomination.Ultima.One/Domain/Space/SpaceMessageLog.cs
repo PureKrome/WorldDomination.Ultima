@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 // SPACE 5b4c/5c82: a four-row text log at the bottom of the screen (text rows 21-24, columns 0-29). Text goes on

@@ -1,8 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Bugs;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using WorldDomination.Ultima.Two.Domain.Talk;
-using WorldDomination.Ultima.Two.DomainTests.Overworld;
-
 namespace WorldDomination.Ultima.Two.DomainTests.Talk;
 
 /// <summary>A sub-map with a counter and a shopkeeper in front of the player, or a person next to the player; the player record is edited in place.</summary>

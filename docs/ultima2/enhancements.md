@@ -16,7 +16,7 @@ Built (owner, 2026-12-24, [U2-G4](decisions.md)): the `scrollHelmMap` option, of
 
 ## 12. Ultima II time period indicator
 
-Built (owner, 2026-12-25, [U2-H2](decisions.md), #267). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte. The five flags are recorded while the switch is off too; the symbols are in `Presentation/TimePeriodSymbols.txt`.
+Built (owner, 2026-12-25, [U2-H2](decisions.md), #267). Switch `showTimePeriod`, off by default. Row 24, under GOLD, shows the period's symbol and name (LEGENDS, PANGEA, B.C., A.D., AFTERMATH for eras 0 to 4), or `?` until the player has read a sign; a period once learned stays known between sessions (`PLAYER.json`, [U2-H1](decisions.md)). Nothing shows on other planets or in space. The symbols are our own 8 x 8 stand-ins, embedded in the exe. Changes no rule: it only reads the era byte. The five flags are recorded while the switch is off too; the symbols are in `Presentation/Video/TimePeriodSymbols.txt`.
 
 ## 13. Ultima II world and dungeon maps
 

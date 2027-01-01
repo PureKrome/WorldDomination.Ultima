@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>The validated read-only assets needed to enter and finish MONDAIN.</summary>

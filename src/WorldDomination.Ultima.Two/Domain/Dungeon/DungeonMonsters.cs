@@ -1,7 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Combat;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using WorldDomination.Ultima.Two.Domain.Talk;
-
 namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>The arrays of the monster block in a tower or dungeon, and the kill that <c>A</c>ttack and the spells share (<c>2ed1-2f61</c>).</summary>

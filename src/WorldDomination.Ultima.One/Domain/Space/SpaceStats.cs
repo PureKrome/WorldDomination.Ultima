@@ -1,8 +1,3 @@
-using System.Buffers.Binary;
-using System.Globalization;
-using System.Text;
-using WorldDomination.Ultima.One.Domain.Out;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 // SPACE 662f: the Ztats screen. A header, then up to 26 entries per page in two 13-row columns; each entry is its

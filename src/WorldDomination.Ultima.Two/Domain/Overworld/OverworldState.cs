@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using WorldDomination.Ultima.Two.Domain.Saves;
 
 namespace WorldDomination.Ultima.Two.Domain.Overworld;
 

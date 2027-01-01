@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Boot;
-
 namespace WorldDomination.Ultima.Two.Domain.FinalFight;
 
 /// <summary>

@@ -1,0 +1,15 @@
+global using Avalonia;
+global using Avalonia.Controls;
+global using Avalonia.Layout;
+global using Avalonia.Media;
+global using Avalonia.Platform.Storage;
+global using WorldDomination.Ultima.Launcher.Application.Platform;
+global using WorldDomination.Ultima.Launcher.Application.Views;
+global using WorldDomination.Ultima.Launcher.Application.Windows;
+global using WorldDomination.Ultima.Launcher.Domain.Characters;
+global using WorldDomination.Ultima.Launcher.Domain.Detection;
+global using WorldDomination.Ultima.Launcher.Domain.Flow;
+global using WorldDomination.Ultima.Launcher.Domain.Games;
+global using WorldDomination.Ultima.Launcher.Domain.Options;
+global using WorldDomination.Ultima.Launcher.Domain.Settings;
+global using WorldDomination.Ultima.Shared.Presentation;

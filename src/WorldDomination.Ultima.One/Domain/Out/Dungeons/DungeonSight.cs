@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Saves;
-
 namespace WorldDomination.Ultima.One.Domain.Out.Dungeons;
 
 /// <summary>

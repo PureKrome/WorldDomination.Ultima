@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Sound;
-
 namespace WorldDomination.Ultima.Two.Presentation.Sound;
 
 /// <summary>

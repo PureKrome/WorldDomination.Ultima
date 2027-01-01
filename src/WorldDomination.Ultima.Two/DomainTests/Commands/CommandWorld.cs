@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using WorldDomination.Ultima.Two.DomainTests.Overworld;
-
 namespace WorldDomination.Ultima.Two.DomainTests.Commands;
 
 /// <summary>A started world with every cell 0x08, a player at (x, y) and helpers to place tiles; the player record is edited in place.</summary>

@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-using WorldDomination.Ultima.One.Domain.Saves;
-
 namespace WorldDomination.Ultima.One.Domain.Gen;
 
 public sealed class GenSession(GenHandoff entry, Func<int, SaveSlot> readSlot)

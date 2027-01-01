@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Out.Dungeons;
-using WorldDomination.Ultima.One.Domain.Out.Interiors;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>OUT 1000:622c, the pub (counter tile 0x3d), with 5ec9's seduction and tips and 32f8's name banner.</summary>

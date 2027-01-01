@@ -1,0 +1,21 @@
+namespace WorldDomination.Ultima.One.Presentation.Hosting;
+
+/// <summary>What <see cref="GameRunner"/> needs from its host while it advances the game clocks.</summary>
+public interface IGameHost
+{
+    /// <summary>Draws the scene and presents it.</summary>
+    void Redraw();
+
+    /// <summary>Draws the scene and presents it at once, not at the next paint (the fatal SPACE readout, before OUT is launched).</summary>
+    void Present();
+
+    /// <summary>Reads the castle picture file the launcher intro shows once its loading screen ends.</summary>
+    /// <param name="adapter">The video adapter in use.</param>
+    /// <returns>The file bytes.</returns>
+    byte[] ReadCastleFile(VideoAdapter adapter);
+
+    /// <summary>Starts GEN when the launcher intro hands off to it; the host creates the GEN session and its text.</summary>
+    /// <param name="handoff">The launcher handoff.</param>
+    void StartGen(GenHandoff handoff);
+
+}

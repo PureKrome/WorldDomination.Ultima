@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace WorldDomination.Ultima.One.Domain.Launcher;
 
 /// <summary>One game data file that is not ok, as reported by <c>--check</c>.</summary>

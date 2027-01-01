@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Boot;
-
 namespace WorldDomination.Ultima.Two.Domain.Sound;
 
 /// <summary>The two values the speaker routines read from the data segment: the sound-off flag <c>[54d]</c> and the delay word <c>[58c]</c>.</summary>

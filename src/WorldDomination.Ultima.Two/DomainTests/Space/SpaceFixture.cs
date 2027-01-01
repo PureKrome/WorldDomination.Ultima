@@ -1,8 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using WorldDomination.Ultima.Two.Domain.Talk;
-using WorldDomination.Ultima.Two.DomainTests.Overworld;
-using WorldDomination.Ultima.Two.DomainTests.Talk;
-
 namespace WorldDomination.Ultima.Two.DomainTests.Space;
 
 /// <summary>A started world with a rocket under the player: armour REFLECT, fuel, and the record bytes the flight reads, all editable.</summary>

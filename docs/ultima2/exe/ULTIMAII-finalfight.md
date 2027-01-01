@@ -1,6 +1,6 @@
 # ULTIMAII.EXE: the final fight and the ending (U2-F)
 
-Status: **ending ported and wired** (`Two.Domain/FinalFight`, run by `Two.Presentation/GameSession`, U2-G part 1); the fight itself is an ordinary kill handled by the combat milestone (U2-E), which reports it.
+Status: **ending ported and wired** (`Two.Domain/FinalFight`, run by `Two.Presentation/Session/GameSession`, U2-G part 1); the fight itself is an ordinary kill handled by the combat milestone (U2-E), which reports it.
 Addresses are `1000:xxxx`, variables `DS:xxxx`.
 
 ## How the fight ends

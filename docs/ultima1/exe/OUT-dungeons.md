@@ -369,7 +369,7 @@ another monster's HP was left behind. The port preserves this.
   (`8ceb` → `8ac9`, each message by `ac0a`) and then `draw_dungeon_view` (`414a`, called from the main loop at `907f`) with `3ba5`, `3bf5` and
   `3c13` naming what it draws (far to near, then the chest or coffin underfoot at `451a` in `414a`). The first print lands at column 1 over the
   prefix and every later one is a row of its own, so `Chest` over `Thou ` gives `Chestdost find: `. This is faithful, not a
-  bug; `OutSession.AfterCommand` overlays the first new line the same way (`DungeonChestLabelTests`).
+  bug; `OutSession.AfterCommand` overlays the first new line the same way (`OutSessionTests/NavigateDungeonTests`).
 - `b4ed` cannot finish an equal-bound damage roll when its masked draw is nonzero (weapon upper bound 2
   or missile Intelligence 1). The port returns `StalledRoll` without post-command actors or a completed turn,
   retaining the draw (and any spell charge already consumed); it does not invent damage.

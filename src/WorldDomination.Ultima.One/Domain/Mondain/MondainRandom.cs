@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 internal sealed class MondainRandom(ushort seed)

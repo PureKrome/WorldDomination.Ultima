@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using WorldDomination.Ultima.Two.Domain.Talk;
-
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
 /// <summary>What the direction read <c>2362</c> leaves behind: the step <c>[19]</c>, <c>[1a]</c> and the word it prints (<c>23b3-23dc</c>).</summary>

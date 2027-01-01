@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
 /// <summary>

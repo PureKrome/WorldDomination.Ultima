@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Idle;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Presentation.Idle;
 
 /// <summary>

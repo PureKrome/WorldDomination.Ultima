@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Gen;
-using WorldDomination.Ultima.One.Domain.Out;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>

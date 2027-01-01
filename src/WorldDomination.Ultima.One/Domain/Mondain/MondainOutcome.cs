@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Out;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>A completed finale. Victory never produces an OUT transfer.</summary>

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Out;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 /// <summary>Runs SPACE flight and front view over an in-memory OUT transfer.</summary>

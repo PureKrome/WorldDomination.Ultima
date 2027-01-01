@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Saves;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Domain.Talk;
 
 /// <summary>The shops of <see cref="TalkSession"/> (<c>15e4-2027</c>).</summary>

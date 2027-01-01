@@ -1,0 +1,17 @@
+namespace WorldDomination.Ultima.One.Presentation.Overlay;
+
+/// <summary>The pages of the in-game overlay.</summary>
+public enum OverlayPage
+{
+    /// <summary>The options (the page the overlay opens on).</summary>
+    Options,
+
+    /// <summary>The "Save slots" details page (auto-decision #163).</summary>
+    SaveSlots,
+
+    /// <summary>The "Edit character" page (U1-18, #165), only while OUT runs with a character loaded.</summary>
+    EditCharacter,
+
+    /// <summary>The "Creation info" page (enhancement 4, #175), only while GEN is creating a character and the <c>creationInfo</c> option is on.</summary>
+    CreationInfo
+}

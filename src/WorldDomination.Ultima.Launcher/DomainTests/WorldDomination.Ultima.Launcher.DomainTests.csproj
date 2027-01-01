@@ -11,22 +11,23 @@
     <ProjectReference Include="..\Domain\WorldDomination.Ultima.Launcher.Domain.csproj" />
     <!-- The launcher compiles the game's options code (U1-14), so it runs the game's tests for it, and the shipped descriptor they read. -->
     <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\ScratchFolder.cs" LinkBase="Shared" />
-    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\OptionsDescriptorTests.cs" LinkBase="Shared" />
-    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\EffectiveSettingsTests.cs" LinkBase="Shared" />
-    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\SettingsWriterTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Options\**\*.cs" LinkBase="Shared\One\Options" />
     <!-- The launcher also compiles the slot storage and the character editor (U1-18), so it runs their tests too. -->
-    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\PlayerSlotStorageTests.cs" LinkBase="Shared" />
-    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterFieldsTests.cs" LinkBase="Shared" />
-    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\CharacterEditorTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\SyntheticParity\PlayerRecordFixture.cs" LinkBase="Shared\One\SyntheticParity" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\PlayerSlotStorageTests\PlayerSlotStorageTestsBase.cs" LinkBase="Shared\One\Saves\PlayerSlotStorageTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\PlayerSlotStorageTests\ConstructorTests.cs" LinkBase="Shared\One\Saves\PlayerSlotStorageTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\PlayerSlotStorageTests\ReadSlotTests.cs" LinkBase="Shared\One\Saves\PlayerSlotStorageTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\PlayerSlotStorageTests\WriteSlotTests.cs" LinkBase="Shared\One\Saves\PlayerSlotStorageTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\CharacterFieldsTests\**\*.cs" LinkBase="Shared\One\Saves\CharacterFieldsTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\CharacterEditorTests\**\*.cs" LinkBase="Shared\One\Saves\CharacterEditorTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.One\DomainTests\Saves\CharacterEditTests\**\*.cs" LinkBase="Shared\One\Saves\CharacterEditTests" />
     <!-- The same for the Ultima II character editor. -->
-    <Compile Include="..\..\WorldDomination.Ultima.Two\DomainTests\PlayerEditorTests.cs" LinkBase="Shared" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\DomainTests\Saves\PlayerEditorTests\**\*.cs" LinkBase="Shared\Two\Saves\PlayerEditorTests" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\DomainTests\Saves\PlayerFieldsTests\**\*.cs" LinkBase="Shared\Two\Saves\PlayerFieldsTests" />
     <!-- The port's settings, so a test keeps the launcher's Ultima II options list in step with them (#285). -->
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\GameSettings.cs" Link="Shared\Two\GameSettings.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\GameSettingsJsonContext.cs" Link="Shared\Two\GameSettingsJsonContext.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\DisplaySettings.cs" Link="Shared\Two\DisplaySettings.cs" />
     <None Include="..\..\WorldDomination.Ultima.One\Application\ultima1.options.json" Link="ultima1.options.json" CopyToOutputDirectory="PreserveNewest" />
-    <Using Include="Xunit" />
-    <Using Include="WorldDomination.Ultima.TestSupport" />
-    <Using Include="Shouldly" />
   </ItemGroup>
 </Project>

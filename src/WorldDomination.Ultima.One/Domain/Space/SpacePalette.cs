@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 /// <summary>SPACE's per-adapter text colours (<c>5f5e</c> sets <c>DS:5ad4</c>-<c>5ada</c>).</summary>

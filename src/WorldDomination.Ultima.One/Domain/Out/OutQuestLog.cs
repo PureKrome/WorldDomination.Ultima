@@ -1,6 +1,3 @@
-using System.Globalization;
-using WorldDomination.Ultima.One.Domain.Saves;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>One quest in the quest log: the king's castle, whether it is done, and the lines that describe it.</summary>

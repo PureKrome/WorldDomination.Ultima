@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Application;
 
 internal sealed class OutAssetReader(string path, IGameFileResolver? resolver = null)

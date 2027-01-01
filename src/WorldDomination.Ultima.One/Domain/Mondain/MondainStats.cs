@@ -1,7 +1,3 @@
-using System.Buffers.Binary;
-using System.Globalization;
-using System.Text;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>One screen of Z)tats: everything drawn at once, and whether the " More " title is showing.</summary>

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 /// <summary>One of MONDAIN's two dialog frames: the large intro frame (0423, 047d) or the small box (04be, 0518).</summary>

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Gen;
-
 namespace WorldDomination.Ultima.One.Domain.Saves;
 
 public sealed partial class PlayerSlotStorage

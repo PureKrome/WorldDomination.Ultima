@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.DomainTests.Overworld;
 
 /// <summary>A game-file store over a dictionary, so the world tests need no real files. Names are case-insensitive, as DOS names are.</summary>

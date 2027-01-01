@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Domain.Combat;
 
 /// <summary>What a flash draws (docs/ultima2/exe/ULTIMAII-combat.md, "Flashes").</summary>

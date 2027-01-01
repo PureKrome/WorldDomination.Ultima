@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>

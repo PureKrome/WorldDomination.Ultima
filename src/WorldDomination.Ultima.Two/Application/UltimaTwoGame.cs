@@ -1,10 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using WorldDomination.Ultima.Shared.Presentation;
-using WorldDomination.Ultima.Two.Domain.Launcher;
-using WorldDomination.Ultima.Two.Presentation;
-using WorldDomination.Ultima.Two.Presentation.Sound;
 
 namespace WorldDomination.Ultima.Two.Application;
 

@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Space;
 
 // One surface for scenery, parked ships, exhaust and ship collision. EGA stores decoded plane bits per pixel.

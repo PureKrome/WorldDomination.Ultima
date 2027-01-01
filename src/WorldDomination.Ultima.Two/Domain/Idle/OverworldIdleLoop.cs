@@ -1,7 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Boot;
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using WorldDomination.Ultima.Two.Domain.Sound;
-
 namespace WorldDomination.Ultima.Two.Domain.Idle;
 
 /// <summary>

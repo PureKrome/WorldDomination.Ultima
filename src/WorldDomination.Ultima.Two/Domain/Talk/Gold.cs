@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Domain.Talk;
 
 /// <summary><c>pay_gold</c> (<c>2052-20a7</c>) over the gold bytes <c>[58]:[59]</c> (record offsets 0x22, 0x23).</summary>

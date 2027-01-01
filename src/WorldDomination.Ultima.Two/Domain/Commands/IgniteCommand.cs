@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-using Bcd = WorldDomination.Ultima.Two.Domain.Overworld.Bcd;
-
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
 /// <summary>

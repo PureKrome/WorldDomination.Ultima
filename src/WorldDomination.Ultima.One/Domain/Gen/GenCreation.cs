@@ -1,6 +1,3 @@
-using System.Text;
-using WorldDomination.Ultima.One.Domain.Saves;
-
 namespace WorldDomination.Ultima.One.Domain.Gen;
 
 /// <summary>Rules for creating a character, after the caller has selected a save slot.</summary>

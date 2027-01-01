@@ -1,0 +1,17 @@
+global using System.Buffers.Binary;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Globalization;
+global using System.Text;
+global using System.Text.Json;
+global using System.Text.Json.Nodes;
+global using System.Text.Json.Serialization;
+global using WorldDomination.Ultima.One.Domain.Gen;
+global using WorldDomination.Ultima.One.Domain.Launcher;
+global using WorldDomination.Ultima.One.Domain.Mondain;
+global using WorldDomination.Ultima.One.Domain.Options;
+global using WorldDomination.Ultima.One.Domain.Out;
+global using WorldDomination.Ultima.One.Domain.Out.Dungeons;
+global using WorldDomination.Ultima.One.Domain.Out.Interiors;
+global using WorldDomination.Ultima.One.Domain.Out.Sound;
+global using WorldDomination.Ultima.One.Domain.Saves;
+global using WorldDomination.Ultima.One.Domain.Space;

@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Launcher;
-using WorldDomination.Ultima.Two.Presentation;
-
 namespace WorldDomination.Ultima.Two.Application;
 
 /// <summary>What the window needs to start: the game session, or a screen of lines saying why it cannot.</summary>

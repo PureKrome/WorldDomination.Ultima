@@ -1,7 +1,5 @@
-using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
-using WorldDomination.Ultima.Launcher.Domain;
 
 namespace WorldDomination.Ultima.Launcher.Application;
 

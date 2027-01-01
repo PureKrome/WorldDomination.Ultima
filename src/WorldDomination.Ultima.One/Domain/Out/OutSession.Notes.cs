@@ -1,6 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Out.Dungeons;
-using WorldDomination.Ultima.One.Domain.Saves;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 // The notebook (enhancements 6 and 8): read-only observers that feed the slot sidecar (U1-15) and the overlay pages. Nothing here

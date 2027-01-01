@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Launcher;
-
 namespace WorldDomination.Ultima.One.Domain.Out.Interiors;
 
 internal sealed class TownTileSet(VideoAdapter adapter, byte[] bytes)

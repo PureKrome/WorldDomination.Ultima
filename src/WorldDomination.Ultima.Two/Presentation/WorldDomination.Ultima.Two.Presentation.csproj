@@ -5,6 +5,6 @@
     <InternalsVisibleTo Include="WorldDomination.Ultima.Two.PresentationTests" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="TimePeriodSymbols.txt" LogicalName="WorldDomination.Ultima.Two.Presentation.TimePeriodSymbols.txt" />
+    <EmbeddedResource Include="Video\TimePeriodSymbols.txt" LogicalName="WorldDomination.Ultima.Two.Presentation.TimePeriodSymbols.txt" />
   </ItemGroup>
 </Project>

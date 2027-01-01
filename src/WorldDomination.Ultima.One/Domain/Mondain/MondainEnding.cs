@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Out.Sound;
-
 namespace WorldDomination.Ultima.One.Domain.Mondain;
 
 public enum MondainEndingPhase

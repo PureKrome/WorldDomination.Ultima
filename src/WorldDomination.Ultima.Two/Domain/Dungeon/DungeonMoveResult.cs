@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Commands;
-
 namespace WorldDomination.Ultima.Two.Domain.Dungeon;
 
 /// <summary>What a movement command printed, how it ended and what it did. A monster turn (<see cref="DungeonTurn.Run"/>) follows unless the player died.</summary>

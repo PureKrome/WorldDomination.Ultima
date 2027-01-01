@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Talk;
-
 namespace WorldDomination.Ultima.Two.Domain.Commands;
 
 /// <summary>

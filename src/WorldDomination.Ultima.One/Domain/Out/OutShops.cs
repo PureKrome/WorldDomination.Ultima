@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Domain.Out.Interiors;
-
 namespace WorldDomination.Ultima.One.Domain.Out;
 
 /// <summary>What a purchase did; the texts come from the dialogue.</summary>

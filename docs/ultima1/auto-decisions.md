@@ -410,7 +410,7 @@ This revises #164 ("nothing about an undiscovered secret door is stored"). Readi
 - **Letters (host-only, D3).** One per type of the DS:3930 table, the first letter of the game name where it is free, otherwise another letter of the name or
   lower case (`S` is kept for the secret door, so Skeleton is `K`): R Ranger, K Skeleton, T Thief, r Giant rat, B Bat, s Spider, V Viper, O Orc, C Cyclops, G Gelatinous cube, E Ettin, M Mimic, l Lizard man,
   m Minatour, c Carrion creeper, t Tangler, g Gremlin, W Wandering eyes, w Wraith, L Lich, I Invisible seeker, P Mind whipper, Z Zorn, D Daemon, b Balron.
-  Colours are EGA colours that read on the dark floor ([MonsterMarks](../../src/WorldDomination.Ultima.One/Presentation/MonsterMarks.cs)).
+  Colours are EGA colours that read on the dark floor ([MonsterMarks](../../src/WorldDomination.Ultima.One/Presentation/Frames/MonsterMarks.cs)).
 - **Legend (owner request, 2026-11-27).** Under the grid, on the overlay page and in the side panel (at most four rows there), one entry per letter the map
   draws: `S secret door` first, then each monster type on an explored cell of the players level in table order, the letter in its colour and the games
   name (DS:3930, `Mimic` for type 11). Entries pack two spaces apart. No letters, no legend.

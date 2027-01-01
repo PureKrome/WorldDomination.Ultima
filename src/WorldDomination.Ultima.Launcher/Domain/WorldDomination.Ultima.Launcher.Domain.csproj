@@ -43,8 +43,8 @@
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Overworld\MapFileNames.cs" Link="Shared\Two\MapFileNames.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Overworld\MapFileSet.cs" Link="Shared\Two\MapFileSet.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Overworld\MapFileFamily.cs" Link="Shared\Two\MapFileFamily.cs" />
-    <Compile Include="..\..\WorldDomination.Ultima.Two\Presentation\SaveFile.cs" Link="Shared\Two\SaveFile.cs" />
-    <Compile Include="..\..\WorldDomination.Ultima.Two\Presentation\SaveFolderPlayerFile.cs" Link="Shared\Two\SaveFolderPlayerFile.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Presentation\Saves\SaveFile.cs" Link="Shared\Two\SaveFile.cs" />
+    <Compile Include="..\..\WorldDomination.Ultima.Two\Presentation\Saves\SaveFolderPlayerFile.cs" Link="Shared\Two\SaveFolderPlayerFile.cs" />
     <!-- Where the Ultima II settings.json lives (the same file the port reads), so the launcher saves the game folder in it (U2-L4). -->
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\SettingsLocation.cs" Link="Shared\Two\SettingsLocation.cs" />
     <Compile Include="..\..\WorldDomination.Ultima.Two\Domain\Launcher\SettingsEnvironment.cs" Link="Shared\Two\SettingsEnvironment.cs" />

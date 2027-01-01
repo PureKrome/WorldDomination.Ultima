@@ -1,6 +1,3 @@
-using System.Buffers.Binary;
-using WorldDomination.Ultima.One.Domain.Saves;
-
 namespace WorldDomination.Ultima.One.Domain.Gen;
 
 internal static class InitialPlayerRecord

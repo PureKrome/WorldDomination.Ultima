@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.Two.Domain.Overworld;
-
 namespace WorldDomination.Ultima.Two.Domain.Space;
 
 /// <summary>The result of <see cref="RocketLaunch.Launch"/>.</summary>

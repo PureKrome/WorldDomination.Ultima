@@ -1,5 +1,3 @@
-using WorldDomination.Ultima.One.Presentation;
-
 namespace WorldDomination.Ultima.One.Application;
 
 /// <summary>Shows the game's host dialogs as SDL message boxes, over the game window when there is one.</summary>
