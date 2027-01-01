@@ -37,8 +37,7 @@ Use GitHub's `Blocked by` relationships to route ready work. See the
 [agent workflow](../workflow.md)
 and [role docs](../agents/README.md) for ownership and review gates.
 
-Domain coverage can be collected with `dotnet test --coverage --coverage-output-format cobertura`
-from the repository root on Windows. The [local gate](../workflow.md#final-checks) checks
+The [local gate](../workflow.md#final-checks) collects and checks
 Domain line coverage, and PR CI also gates the launcher and both Presentation projects on Linux; Windows host coverage and the repository-wide analyzer rollout are not established.
 
 ## Game cards

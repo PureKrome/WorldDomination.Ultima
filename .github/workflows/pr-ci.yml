@@ -36,14 +36,21 @@ jobs:
       - name: Build solution without game assets
         shell: pwsh
         run: dotnet build
+      # Tests tagged Speed=Heavy are left out of the coverage runs below (under coverage, tests running at once slow
+      # each other down) and run here, in parallel, without coverage.
+      - name: Run the heavy tests
+        id: heavy-tests
+        shell: pwsh
+        run: dotnet test --no-build --filter-trait "Speed=Heavy"
       # Each gated assembly is tested alone so its Cobertura report holds that assembly only. Tests tagged
       # RequiresAssets skip themselves when the original files are absent.
       - name: Test Ultima I Domain and enforce line coverage
         id: coverage
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'ultima-domain-coverage'
-          dotnet test --no-build --project src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj --results-directory $results --coverage --coverage-output domain.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.One/DomainTests/WorldDomination.Ultima.One.DomainTests.csproj --results-directory $results --coverage --coverage-output domain.cobertura.xml --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'domain.cobertura.xml')
       - name: Test launcher Domain and enforce line coverage
@@ -52,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'launcher-domain-coverage'
-          dotnet test --no-build --project src/WorldDomination.Ultima.Launcher/DomainTests/WorldDomination.Ultima.Launcher.DomainTests.csproj --results-directory $results --coverage --coverage-output launcher-domain.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.Launcher/DomainTests/WorldDomination.Ultima.Launcher.DomainTests.csproj --results-directory $results --coverage --coverage-output launcher-domain.cobertura.xml --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'launcher-domain.cobertura.xml') -AssemblyName WorldDomination.Ultima.Launcher.Domain
       - name: Test Presentation and enforce line coverage
@@ -61,7 +68,7 @@ jobs:
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'presentation-coverage'
-          dotnet test --no-build --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --results-directory $results --coverage --coverage-output presentation.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --results-directory $results --coverage --coverage-output presentation.cobertura.xml --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.One.Presentation
       - name: Test Ultima II Domain and enforce line coverage
@@ -70,7 +77,7 @@ jobs:
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'u2-domain-coverage'
-          dotnet test --no-build --project src/WorldDomination.Ultima.Two/DomainTests/WorldDomination.Ultima.Two.DomainTests.csproj --results-directory $results --coverage --coverage-output u2-domain.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.Two/DomainTests/WorldDomination.Ultima.Two.DomainTests.csproj --results-directory $results --coverage --coverage-output u2-domain.cobertura.xml --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'u2-domain.cobertura.xml') -AssemblyName WorldDomination.Ultima.Two.Domain
       - name: Test Ultima II Presentation and enforce line coverage
@@ -79,7 +86,7 @@ jobs:
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'u2-presentation-coverage'
-          dotnet test --no-build --project src/WorldDomination.Ultima.Two/PresentationTests/WorldDomination.Ultima.Two.PresentationTests.csproj --results-directory $results --coverage --coverage-output u2-presentation.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.Two/PresentationTests/WorldDomination.Ultima.Two.PresentationTests.csproj --results-directory $results --coverage --coverage-output u2-presentation.cobertura.xml --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'u2-presentation.cobertura.xml') -AssemblyName WorldDomination.Ultima.Two.Presentation
       - name: Test Shared Presentation and enforce line coverage
@@ -87,7 +94,7 @@ jobs:
         shell: pwsh
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'shared-coverage'
-          dotnet test --no-build --project src/WorldDomination.Ultima.Shared/PresentationTests/WorldDomination.Ultima.Shared.PresentationTests.csproj --results-directory $results --coverage --coverage-output shared.cobertura.xml --coverage-output-format cobertura
+          dotnet test --no-build --project src/WorldDomination.Ultima.Shared/PresentationTests/WorldDomination.Ultima.Shared.PresentationTests.csproj --results-directory $results --coverage --coverage-output shared.cobertura.xml --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'shared.cobertura.xml') -AssemblyName WorldDomination.Ultima.Shared.Presentation
       - name: Upload Cobertura reports

@@ -159,6 +159,8 @@ if (problem is not null)
 - **xunit v3** (`xunit.v3` package, 4.x) on **Microsoft.Testing.Platform v2** (`OutputType=Exe`, MTP runner; no VSTest adapter).
 - Test project naming and placement per section 2.
 - Test names: `Method_Given<Condition>_Should<Result>`, where `Method` is the member under test (for example `Move_GivenAnInvalidDirection_ShouldNotAdvanceTheTurn`).
+- Every test runs in parallel with every other: the root `xunit.runner.json` sets `parallelMode` to `all` for all test projects. Tests share no state: no static mutable fields or shared mutable arrays (use `ImmutableArray<T>` or a `ReadOnlySpan<byte>` property), and each test writes only to its own scratch folder.
+- Tag a test that takes over 1 s (Debug, no coverage) with `[Trait("Speed", "Heavy")]`. Coverage runs leave heavy tests out and a separate run covers them ([local gate](workflow.md#final-checks)), so code that only a heavy test reaches also needs a light test. To reach a later point of the game quickly, advance in long steps (`GameSession.MaximumCatchUpMicroseconds`, 250 ms) rather than 16 ms frames: each `Advance` call costs more than the game time it runs.
 - Every test body has `// Arrange.`, `// Act.` and `// Assert.` comments marking the three sections.
 - Assert with **Shouldly** (`actual.ShouldBe(expected)`, `Should.Throw<T>(...)`), not `Xunit.Assert`. Use `Record.Exception` when the Act step must capture an exception.
 - No test may depend on OS, culture, time zone, file-system case sensitivity, path separators or real clock. Use `Path.Combine`, invariant culture, fake `TimeProvider`.

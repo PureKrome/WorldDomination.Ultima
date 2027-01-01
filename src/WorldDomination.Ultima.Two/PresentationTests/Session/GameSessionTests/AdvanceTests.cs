@@ -159,6 +159,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         heard.ShouldBe([["Beep"]]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenNoKeyInADungeon_ShouldPassAfterItsOwnWait()
     {
@@ -193,6 +194,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         Window(session).ShouldContain("CMD: PASS");
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldRedrawItsPassesAndThenItsScroll()
     {
@@ -220,6 +222,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         ViewArea(session).ShouldNotBe(closed);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldSoundAToneForEveryPassAndTheWarbleTwiceBeforeTheClosingText()
     {
@@ -316,6 +319,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         heard.ShouldBeEmpty();
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldHoldTheClosingTextWhileTheTwoWarblesSound()
     {
@@ -358,6 +362,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         heard.Count.ShouldBe(1);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldStampTheRubbleOnePassPerFrameAndEndOnTheMapOf30()
     {
@@ -384,6 +389,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         Status(session).ShouldAllBe(row => row.Length == 0); // The 40-column scroll took the status panel with it.
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheScroll_ShouldMoveTheViewAndReturnToTheTitleOnAKey()
     {
@@ -419,6 +425,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         session.World.ShouldBeNull();
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEndingWithoutTheMapOf30_ShouldShowWrongDiskAndReturnToTheTitleOnAnyKey()
     {

@@ -633,6 +633,32 @@ public abstract class GameSessionTestsBase : IDisposable
         Run(session, FlightFrames);
     }
 
+    // The rocket launched and flown only until it orbits the Earth and waits at CMD:.
+    protected GameSession ToOrbit()
+    {
+        var session = InTheRocket();
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        RunUntil(session, s => FlightWindow(s) is [_, _, "YOU ARE ORBITING EARTH.", "CMD:"]);
+        return session;
+    }
+
+    // Game time in the longest step Advance takes (250 ms) until the condition holds. Each Advance call costs more than the
+    // game time it runs, so a light test takes these few long steps instead of many 16 ms frames.
+    internal static void RunUntil(GameSession session, Func<GameSession, bool> done)
+    {
+        var step = TimeSpan.FromMicroseconds(GameSession.MaximumCatchUpMicroseconds);
+        for (int i = 0; i < FlightFrames; i++)
+        {
+            session.Advance(step);
+            if (done(session))
+            {
+                return;
+            }
+        }
+
+        throw new ShouldAssertException($"The condition did not hold within {FlightFrames} steps of {step.TotalMilliseconds} ms.");
+    }
+
     // The window is 31 wide in flight, so a row is read up to the panel's labels, which start with two spaces.
     internal static string[] FlightWindow(GameSession session) =>
         [.. Enumerable.Range(20, 4).Select(row => session.TextRow(row)[..30].TrimEnd())];

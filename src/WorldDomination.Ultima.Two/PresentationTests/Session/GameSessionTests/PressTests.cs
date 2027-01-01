@@ -32,6 +32,7 @@ public sealed class PressTests : GameSessionTestsBase
         ColoursIn(session, 35, 22, 4).ShouldNotContain(CgaColors.Palette1[2]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheSpeedSwitchIsOff_ShouldKeepTheFlightFrameByteIdenticalAndTheRowEmpty()
     {
@@ -296,6 +297,7 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session).ShouldBe(["", "", "CMD: LAUNCH WHAT?", "CMD:"]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTalkingWhileTheSwitchIsOff_ShouldRecordWhatWasSaidOnce()
     {
@@ -327,6 +329,7 @@ public sealed class PressTests : GameSessionTestsBase
         Status(session)[1].ShouldBe("FOOD=0399");
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheSpeedSwitchIsOnAndCtrlLeftAndCtrlRight_ShouldFollowThem()
     {
@@ -430,6 +433,7 @@ public sealed class PressTests : GameSessionTestsBase
         shown[2].ShouldBeEmpty();
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLInARocket_ShouldSoundEachPassForAsLongAsThePassLasts()
     {
@@ -587,6 +591,7 @@ public sealed class PressTests : GameSessionTestsBase
         session.World!.MapNumber.ShouldBe((byte)1);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTalkingToTheClueSeller_ShouldRecordTheClueOnceThePriceIsAnswered()
     {
@@ -630,6 +635,7 @@ public sealed class PressTests : GameSessionTestsBase
         heard[1].TotalInstructions.ShouldBe(SpeakerRoutines.Beep(SpeakerConditions.From(fast, false)).TotalInstructions);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLInARocket_ShouldFlyToTheEarthOrbitAndShowThePanel()
     {
@@ -727,6 +733,7 @@ public sealed class PressTests : GameSessionTestsBase
         ViewHasInk(session).ShouldBeFalse();
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheSpeedSwitchIsOnInFlight_ShouldNotChangeTheFlightPanelOrTheTextWindow()
     {
@@ -772,6 +779,7 @@ public sealed class PressTests : GameSessionTestsBase
         CellOnDisk(SidecarOnDisk(session), session).ShouldBeTrue();
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLInARocketWithTheSoundOff_ShouldBeSilent()
     {
@@ -902,6 +910,7 @@ public sealed class PressTests : GameSessionTestsBase
         session.World!.ToPlayerRecord().ToBytes()[Food..(Food + 3)].ShouldBe([0x03, 0x99, 0x90]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenAnArrowInFlight_ShouldSteer()
     {
@@ -930,6 +939,7 @@ public sealed class PressTests : GameSessionTestsBase
         heard[1].TotalInstructions.ShouldBeGreaterThan(SpeakerRoutines.Beep(SpeakerConditions.From(new GameSpeed(), false)).TotalInstructions * 5);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenSpaceWhenTheTorchBurnsOut_ShouldKeepTheViewUntilTheNextTurn()
     {
@@ -952,6 +962,7 @@ public sealed class PressTests : GameSessionTestsBase
         ViewHasInk(session).ShouldBeFalse();
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheSpeedSwitchIsOnAndTheFlightEnds_ShouldClearTheSpeed()
     {
@@ -1085,6 +1096,7 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session).ShouldBe(["IT'S DARK!", line, "IT'S DARK!", "CMD:"]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLInOrbit_ShouldWalkTheViewAndLandOnGoodGroundOnAKey()
     {
@@ -1338,6 +1350,7 @@ public sealed class PressTests : GameSessionTestsBase
         session.World!.ToPlayerRecord().ToBytes()[Food].ShouldBe((byte)0x04);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenAKeyOverBadGround_ShouldKill()
     {
@@ -1570,6 +1583,7 @@ public sealed class PressTests : GameSessionTestsBase
         _store.Files["PLAYER"].ShouldBe(saved);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLWithWeakArmour_ShouldExplodeAndReturnToTheTitleOnAKey()
     {
@@ -1729,6 +1743,7 @@ public sealed class PressTests : GameSessionTestsBase
         SpeedText(session).ShouldBe(SpeedRowStart + "  SPEED 24");
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenSteadySoundIsOnAndTheEnding_ShouldKeepTheOriginalWaitWhileTheToneIsTheSteadyOne()
     {
@@ -1793,6 +1808,7 @@ public sealed class PressTests : GameSessionTestsBase
         heard.ShouldBe([["Sweep5eac", "Sweep5ef2"]]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Theory]
     [InlineData("545", "YOU ARE ORBITING MERCURY.")]
     [InlineData("123", "YOU ARE IN DEEP SPACE.")]
@@ -2079,6 +2095,7 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session).ShouldBe(["", "", "CMD: ATTACK--WEST--MISS", "CMD:"]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenHToTheSun_ShouldEndTheFlightAndReturnToTheTitleOnAKey()
     {
@@ -2582,6 +2599,7 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session)[3].ShouldBe("CMD:");
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLInAVillage_ShouldFlyOutAndStopOnTheWorldMap()
     {
@@ -2752,6 +2770,7 @@ public sealed class PressTests : GameSessionTestsBase
         heard.ShouldBe([[.. expected.Split(',')]]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenLInOrbit_ShouldDrawTheViewOfTheTouchdownWalk()
     {
@@ -2801,6 +2820,7 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session).ShouldBe(["CMD: OFFER GOLD DIRECT-EAST", "OFFER TO WHOM?", "IT'S DARK!", "CMD:"]);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheRocket_ShouldKeepTheSpeedShownAllTheTimeWithoutCuttingItAtThreeSeconds()
     {
@@ -3119,6 +3139,7 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session)[1].ShouldBe("CMD: GET WHAT?");
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenSpaceWhenTheTorchBurnsOut_ShouldBeep()
     {
@@ -3376,6 +3397,7 @@ public sealed class PressTests : GameSessionTestsBase
         world.MapNumber.ShouldNotBe((byte)0);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheRocketAndCtrlS_ShouldShowTheSoundThenBringTheSpeedBack()
     {
@@ -3411,6 +3433,7 @@ public sealed class PressTests : GameSessionTestsBase
         Enumerable.Range(0, 4096).Count(i => sidecar.IsWorldCellSeen(2, i % 64, i / 64)).ShouldBe(seenBefore);
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenZInADungeonWhenTheTorchBurnsOutAfterTheStatusScreen_ShouldLeaveABlankView()
     {
@@ -3965,6 +3988,7 @@ public sealed class PressTests : GameSessionTestsBase
         }
     }
 
+    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenTheAKeyDuringTheStampingPasses_ShouldNotTakeItAsTheExitKey()
     {
@@ -4132,5 +4156,96 @@ public sealed class PressTests : GameSessionTestsBase
 
         // Assert.
         session.TextRow(0).ShouldStartWith("TOWER MAP   LEVEL 01");
+    }
+
+    // The light flight tests below run in 250 ms steps until the flight waits, so the coverage run keeps the space code
+    // without the Heavy ones, which run 600 frames of 16 ms per stage.
+    [Fact]
+    public void Press_GivenLInARocketUntilItOrbits_ShouldShowTheOrbitTextAndThePanel()
+    {
+        // Arrange.
+        var session = InTheRocket();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        RunUntil(session, s => FlightWindow(s)[3] == "CMD:" && FlightWindow(s)[2].Length > 0);
+
+        // Assert.
+        FlightWindow(session).ShouldBe(["", "HYPERWARP ENGAGED!", "YOU ARE ORBITING EARTH.", "CMD:"]);
+        Status(session).ShouldBe(["  FUEL=09", "  XENO=06", "  YAKO=06", "  ZABO=06"]);
+        session.Pixels.Take(320 * 160).ShouldContain(CgaColors.Palette1[3]);
+    }
+
+    [Fact]
+    public void Press_GivenAnArrowWhileOrbiting_ShouldSteer()
+    {
+        // Arrange.
+        var session = ToOrbit();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Left);
+
+        // Assert.
+        FlightWindow(session)[2..].ShouldBe(["CMD: LEFT", "CMD:"]);
+    }
+
+    [Fact]
+    public void Press_GivenHAndTheCoordinatesOfTheSunWhileOrbiting_ShouldEndTheFlightAndReturnToTheTitleOnAKey()
+    {
+        // Arrange.
+        var session = ToOrbit();
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('H'));
+        foreach (char digit in "444")
+        {
+            PressAndAdvance(session, BiosKeys.Character(digit));
+        }
+
+        RunUntil(session, s => FlightWindow(s).Contains("YOU HIT THE SUN!"));
+        var playfield = session.Pixels.Take(320 * 160).Distinct().ToArray();
+        PressAndAdvance(session, BiosKeys.Character('x'));
+
+        // Assert.
+        playfield.ShouldBe([CgaColors.Palette1[0]]);
+        session.Phase.ShouldBe(BootPhase.Title);
+    }
+
+    [Fact]
+    public void Press_GivenLWhileOrbitingAndAKeyOverGoodGround_ShouldWalkTheViewAndLand()
+    {
+        // Arrange.
+        var session = ToOrbit();
+        AddEarth(tile: 0x08);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        Run(session, 60);
+        var walking = FlightWindow(session);
+        PressAndAdvance(session, BiosKeys.Character('x'));
+        Run(session, 10);
+
+        // Assert.
+        walking[3].ShouldBe("(PRESS ANY KEY)");
+        session.World!.Era.ShouldBe((byte)4);
+        Status(session)[0].ShouldStartWith("H.P.=");
+        Window(session)[3].ShouldBe("CMD:");
+    }
+
+    [Fact]
+    public void Press_GivenLWhileOrbitingAndAKeyOverBadGround_ShouldKill()
+    {
+        // Arrange.
+        var session = ToOrbit();
+        AddEarth(tile: 0x04);
+
+        // Act.
+        PressAndAdvance(session, BiosKeys.Character('L'));
+        Run(session, 60);
+        PressAndAdvance(session, BiosKeys.Character('x'));
+        Run(session, 10);
+
+        // Assert.
+        Window(session).ShouldContain("A IS DEAD!");
     }
 }

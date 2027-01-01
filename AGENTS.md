@@ -16,8 +16,9 @@ doc only when the task needs it. Do not copy their content here or into other in
 ```powershell
 dotnet build
 dotnet test
-dotnet test --coverage --coverage-output-format cobertura
 ```
+
+The coverage gate that runs before landing is the [local gate](docs/workflow.md#final-checks).
 
 Prefer PowerShell on Windows; do not require Python.
 
