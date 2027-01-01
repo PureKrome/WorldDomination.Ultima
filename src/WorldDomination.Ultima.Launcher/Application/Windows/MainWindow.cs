@@ -37,7 +37,7 @@ internal sealed class MainWindow : Window
         foreach (var entry in GameCatalog.Games)
         {
             list.Children.Add(entry.Id == GameCatalog.UltimaTwoId && entry.IsPlayable ? _two.Create(entry.Title)
-                : entry.IsPlayable ? PlayableRow(entry) : ComingSoonRow(entry));
+                : entry.IsPlayable ? PlayableRow(entry) : entry.Website is { } website ? WebsiteRow(entry.Title, website) : ComingSoonRow(entry));
         }
 
         list.Children.Add(new TextBlock { Text = ProductVersion.Label(ProductVersion.Current), Foreground = Brushes.Gray, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right });
@@ -165,6 +165,16 @@ internal sealed class MainWindow : Window
         _settings.IsEnabled = !busy;
         _start.IsEnabled = !busy && _canStart;
     }
+
+    // A game played on a web page: one button that opens it in the default browser.
+    private Border WebsiteRow(string title, Uri website)
+    {
+        var open = new Button { Content = "Play online", MinWidth = 70 };
+        ToolTip.SetTip(open, website.ToString());
+        open.Click += async (_, _) => await Launcher.LaunchUriAsync(website);
+        return Row(title, open);
+    }
+
     private static Border ComingSoonRow(GameEntry entry) =>
         Row(
             entry.Title,

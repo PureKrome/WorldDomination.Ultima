@@ -159,8 +159,8 @@ Recorded as [U1-08](decisions/epics.md#rules-for-every-epic), which supersedes [
 ```
 
 1. **Launcher: game selection.** A **separate, shared app** shown before any game. It does not
-   replace a game's intro. Today it lists only Ultima I; later entries may include U1 Multiplayer,
-   U2, U3, U4 and U4 Multiplayer, each its own app. See [launcher](#launcher-finding-games).
+   replace a game's intro. It lists every game in `GameCatalog`, each its own app: Ultima I and II
+   are playable, Ultima I Multiplayer links to its website, and III and IV are Coming Soon. U4 Multiplayer may follow. See [launcher](#launcher-finding-games).
 2. **Launcher: game options menu.** A second menu shown after choosing a game, with the same options
    as the in-game overlay. Defaults are the faithful 1:1 DOS settings, so starting without changing
    anything gives the original game. The menu includes a launcher-only **"Skip this menu"** setting:
@@ -259,8 +259,9 @@ The launcher has its own settings file (see the first version below). Chiefly **
 
 **First version (#22, Avalonia; historical, Ultima II has since become playable).** `src/WorldDomination.Ultima.Launcher/` (owner answers on #22):
 
-- A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; Ultima I Multiplayer, II, III and IV show
-  "Coming Soon" with no settings and no start. A banner sits above the list (see below).
+- A list of games from `GameCatalog` (plain data, not a plugin framework). Ultima I is playable; II, III and IV show
+  "Coming Soon" with no settings and no start. Ultima I Multiplayer has no local game: its row shows a "Play online" button that opens
+  [its website](ultima1/enhancements.md#9-multiplayer) in the default browser (owner request, 2027-01-02). A banner sits above the list (see below).
 - Row buttons run in this order: settings cog, then Options (both games), then Start. Ultima I's Options window also has "Edit character..." and Ultima II's holds the fix switches, the optional extras, the window and display choices (window size, full screen, scaling, pixel shape; #292) and "Edit character..." (#285). Both windows scroll and stay inside the screen (#284). Each Options window is a short menu, not one long list: "Edit character...", "Main game settings..." (game folder, video, window, volume) and "In-game settings..." (fixes and extras), with a Back button on each page; `OptionGroups` says which page an option is on, and an option it does not list goes to In-game settings. Ultima II's pages are two columns wide (its in-game page has 17 options: 11 fix switches and 6 extras); Ultima I's are one.
 - Each game has two locations: the **original game install** (the folder below) and the **port program** (the exe the launcher checks and starts).
   The port program defaults to the game exe beside the launcher; the player can choose another full path in Settings (blank means the default).

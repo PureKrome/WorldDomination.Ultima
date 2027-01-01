@@ -19,4 +19,15 @@ public sealed class GamesTests
         ]);
         games.Where(game => game.IsPlayable).Select(game => game.Id).ShouldBe([GameCatalog.UltimaOneId, GameCatalog.UltimaTwoId]);
     }
+
+    [Fact]
+    public void Games_GivenTheCatalog_ShouldLinkOnlyUltimaOneMultiplayerToItsWebsite()
+    {
+        // Arrange and act.
+        var games = GameCatalog.Games;
+
+        // Assert.
+        games.Where(game => game.Website is not null).Select(game => (game.Id, game.Website)).ShouldBe(
+            [(GameCatalog.UltimaOneMultiplayerId, new Uri("https://ultima-1-mp.world-domination.com.au/"))]);
+    }
 }

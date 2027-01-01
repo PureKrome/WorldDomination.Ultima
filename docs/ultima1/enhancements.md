@@ -155,6 +155,7 @@ Other long-term goals (gems, the princess, space) could be added only where the 
 **Out of scope for this codebase.** Multiplayer will be a separate project built from what this port
 learns, and needs its own plan and decisions. [U1-06](decisions.md) already defers it. The plan and the
 decisions so far live in that project's repository, `WorldDomination.Ultima.Multiplayer`, in `docs/multiplayer.md`.
+It is played online at https://ultima-1-mp.world-domination.com.au/; the launcher's Ultima I Multiplayer row links there.
 
 What this port can do now to help later: keep Domain free of host and I/O concerns, and keep the
 documented formats and rules accurate so they can be reused.
