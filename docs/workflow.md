@@ -69,17 +69,16 @@ The local gate:
 
 ```powershell
 dotnet build
-dotnet test --coverage --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
-dotnet test --no-build --filter-trait "Speed=Heavy" --ignore-exit-code 8
+dotnet test --coverage --coverage-output-format cobertura --parallel collections
 ```
 
-All three must pass with no warnings. Coverage runs keep class-level parallelism and leave out the tests tagged
-`Speed=Heavy`: under coverage, tests running at once slow each other down, and the slowest tests suffer most. The third command still runs the heavy tests, without coverage; exit code 8 (no test ran) is ignored, because there may be none.
+Both must pass with no warnings. Coverage runs keep class-level parallelism (`--parallel collections`): under coverage,
+tests running at once slow each other down.
 
 Check line coverage of every gated assembly, not only the ones the change touches: CI gates them all on Linux, and its figure can sit a little below the Windows one (Launcher Domain once failed at 89.93% on Linux), so treat anything under 90.5% as at risk. Check Domain line coverage (minimum 90%) with
 `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
 launcher test project's report; PR CI gates all six Cobertura reports on Linux, including the two Ultima II ones and the Shared project's, `-AssemblyName WorldDomination.Ultima.Shared.Presentation`). Check Presentation the same way with `-AssemblyName WorldDomination.Ultima.One.Presentation`
-and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"`
+and the report from `dotnet test --project src/WorldDomination.Ultima.One/PresentationTests/WorldDomination.Ultima.One.PresentationTests.csproj --coverage --coverage-output-format cobertura --parallel collections`
 (its `coverage.settings.xml` leaves Domain and the Shared project out of that report, so each report holds one assembly). When the change
 touches packaging or the host project, also run
 `./scripts/publish_game.ps1 -Runtime win-x64 -OutputDirectory <directory>` (the launcher: `./scripts/publish_launcher.ps1 -Runtime win-x64 -OutputDirectory <directory>`; `publish_launcher.ps1` also cross-publishes `linux-x64`, `osx-arm64` and `osx-x64`, which the gate checks for file set and header only), then run the published game exe for a few seconds with `--game-dir` pointing at an empty folder (expect the SDL "startup error" box, then close it). Both replace a
