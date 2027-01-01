@@ -203,13 +203,8 @@ public abstract class GameSessionTestsBase : IDisposable
         _store.Files[names.Talk] = talk;
     }
 
-    internal static void Run(GameSession session, int frames)
-    {
-        for (int i = 0; i < frames; i++)
-        {
-            session.Advance(Frame);
-        }
-    }
+    // The game time of that many 16 ms frames.
+    internal static void Run(GameSession session, int frames) => Wait(session, frames * Frame.TotalMicroseconds);
 
     internal static string[] Status(GameSession session) =>
         [.. Enumerable.Range(20, 4).Select(row => session.TextRow(row)[30..].TrimEnd())];
@@ -461,11 +456,13 @@ public abstract class GameSessionTestsBase : IDisposable
         SetCell(session, x, y, kind);
     }
 
+    // Game time in the longest steps Advance takes (250 ms). Each Advance call costs more than the game time it runs, so few
+    // long steps are much faster than many 16 ms frames.
     internal static void Wait(GameSession session, double microseconds)
     {
-        for (double left = microseconds; left > 0; left -= Frame.TotalMicroseconds)
+        for (double left = microseconds; left > 0; left -= GameSession.MaximumCatchUpMicroseconds)
         {
-            session.Advance(Frame);
+            session.Advance(TimeSpan.FromMicroseconds(Math.Min(left, GameSession.MaximumCatchUpMicroseconds)));
         }
     }
 
@@ -633,17 +630,7 @@ public abstract class GameSessionTestsBase : IDisposable
         Run(session, FlightFrames);
     }
 
-    // The rocket launched and flown only until it orbits the Earth and waits at CMD:.
-    protected GameSession ToOrbit()
-    {
-        var session = InTheRocket();
-        PressAndAdvance(session, BiosKeys.Character('L'));
-        RunUntil(session, s => FlightWindow(s) is [_, _, "YOU ARE ORBITING EARTH.", "CMD:"]);
-        return session;
-    }
-
-    // Game time in the longest step Advance takes (250 ms) until the condition holds. Each Advance call costs more than the
-    // game time it runs, so a light test takes these few long steps instead of many 16 ms frames.
+    // Game time in the longest step Advance takes (250 ms) until the condition holds; see Wait.
     internal static void RunUntil(GameSession session, Func<GameSession, bool> done)
     {
         var step = TimeSpan.FromMicroseconds(GameSession.MaximumCatchUpMicroseconds);
@@ -847,8 +834,8 @@ public abstract class GameSessionTestsBase : IDisposable
         return speaker.Timelines;
     }
 
-    // The frames from the killing blow to the closing text, and the length of the longest sound the session played, at a slow speed.
-    protected (int Frames, long LongestToneInstructions) SlowEnding(bool steady)
+    // The 250 ms steps from the killing blow to the closing text, and the length of the longest sound the session played, at a slow speed.
+    protected (int Steps, long LongestToneInstructions) SlowEnding(bool steady)
     {
         _extras = new GameEnhancements { SteadySound = steady };
         var session = StartedMinaxFight(health: 0x08);
@@ -861,14 +848,14 @@ public abstract class GameSessionTestsBase : IDisposable
         session.Speaker = speaker;
         PressAndAdvance(session, BiosKeys.Character('A'));
         PressAndAdvance(session, BiosKeys.Right);
-        int frames = 0;
-        while (!Screen(session).Contains("SAVED THE UNIVERSE", StringComparison.Ordinal) && frames < 20_000)
+        int steps = 0;
+        while (!Screen(session).Contains("SAVED THE UNIVERSE", StringComparison.Ordinal) && steps < 20_000)
         {
-            session.Advance(TimeSpan.FromMilliseconds(100));
-            frames++;
+            session.Advance(TimeSpan.FromMicroseconds(GameSession.MaximumCatchUpMicroseconds));
+            steps++;
         }
 
-        return (frames, speaker.Timelines.Max(t => t.TotalInstructions));
+        return (steps, speaker.Timelines.Max(t => t.TotalInstructions));
     }
 
     internal sealed class FakePlayerFile : IPlayerFile

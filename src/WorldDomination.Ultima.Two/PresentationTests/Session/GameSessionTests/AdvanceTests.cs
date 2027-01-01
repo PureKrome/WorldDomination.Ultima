@@ -159,7 +159,6 @@ public sealed class AdvanceTests : GameSessionTestsBase
         heard.ShouldBe([["Beep"]]);
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenNoKeyInADungeon_ShouldPassAfterItsOwnWait()
     {
@@ -194,7 +193,6 @@ public sealed class AdvanceTests : GameSessionTestsBase
         Window(session).ShouldContain("CMD: PASS");
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldRedrawItsPassesAndThenItsScroll()
     {
@@ -215,7 +213,8 @@ public sealed class AdvanceTests : GameSessionTestsBase
         int[] stamped = ViewArea(session);
         FinishEnding(session);
         int[] closed = ViewArea(session);
-        Wait(session, 3_000_000);
+        // The stripes repeat every two rows, so a wait of a fixed length can end on a picture that looks like the closing one.
+        RunUntil(session, s => !ViewArea(s).AsSpan().SequenceEqual(closed));
 
         // Assert.
         stamped.ShouldNotBe(start);
@@ -323,14 +322,14 @@ public sealed class AdvanceTests : GameSessionTestsBase
     [Fact]
     public void Advance_GivenTheEnding_ShouldHoldTheClosingTextWhileTheTwoWarblesSound()
     {
-        // Arrange: run to the frame that asks for the warbles (the swing, 64 tones, then they).
+        // Arrange: run to the frame that asks for the warbles (the swing, 64 tones, then they), in 50 ms steps, which overshoot it by less than the 200 ms margin below.
         var session = StartedMinaxFight(health: 0x08);
         var heard = Listen(session);
         PressAndAdvance(session, BiosKeys.Character('A'));
         PressAndAdvance(session, BiosKeys.Right);
-        for (int frame = 0; heard.Count < 66 && frame < 2_000; frame++)
+        for (int step = 0; heard.Count < 66 && step < 2_000; step++)
         {
-            session.Advance(Frame);
+            session.Advance(TimeSpan.FromMilliseconds(50));
         }
 
         double warbles = 2 * SpeakerRoutines.Play(SpeakerSound.Sweep5fa6, SpeakerConditions.From(session.Speed, false)).TotalMicroseconds;
@@ -362,7 +361,6 @@ public sealed class AdvanceTests : GameSessionTestsBase
         heard.Count.ShouldBe(1);
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldStampTheRubbleOnePassPerFrameAndEndOnTheMapOf30()
     {
@@ -389,7 +387,6 @@ public sealed class AdvanceTests : GameSessionTestsBase
         Status(session).ShouldAllBe(row => row.Length == 0); // The 40-column scroll took the status panel with it.
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheScroll_ShouldMoveTheViewAndReturnToTheTitleOnAKey()
     {
@@ -425,7 +422,6 @@ public sealed class AdvanceTests : GameSessionTestsBase
         session.World.ShouldBeNull();
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEndingWithoutTheMapOf30_ShouldShowWrongDiskAndReturnToTheTitleOnAnyKey()
     {
