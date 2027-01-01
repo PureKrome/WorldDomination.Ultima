@@ -90,12 +90,8 @@ jobs:
           dotnet test --no-build --project src/WorldDomination.Ultima.Shared/PresentationTests/WorldDomination.Ultima.Shared.PresentationTests.csproj --results-directory $results --coverage --coverage-output shared.cobertura.xml --coverage-output-format cobertura
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/check_domain_coverage.ps1 -ReportPath (Join-Path $results 'shared.cobertura.xml') -AssemblyName WorldDomination.Ultima.Shared.Presentation
-      # Paused: Actions storage allowance used up; re-enable after the reset around 2027-01-01 (#210).
-      # To re-enable, delete `if: false` and restore the commented condition below it.
-      # The test and coverage steps above still run and fail normally; only this upload is skipped.
       - name: Upload Cobertura reports
-        # if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped' || steps.u2-domain-coverage.outcome != 'skipped' || steps.u2-presentation-coverage.outcome != 'skipped' || steps.shared-coverage.outcome != 'skipped') }}
-        if: false
+        if: ${{ !cancelled() && (steps.coverage.outcome != 'skipped' || steps.launcher-coverage.outcome != 'skipped' || steps.presentation-coverage.outcome != 'skipped' || steps.u2-domain-coverage.outcome != 'skipped' || steps.u2-presentation-coverage.outcome != 'skipped' || steps.shared-coverage.outcome != 'skipped') }}
         uses: actions/upload-artifact@v7
         with:
           name: domain-coverage-${{ runner.os }}
