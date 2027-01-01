@@ -58,7 +58,7 @@ if (Test-Path -LiteralPath $symbolsPath) {
         # Comments may contain commas and quotes, so split on the first two commas only.
         $parts = $line -split ',', 3
         if ($parts.Count -lt 2 -or $parts[1] -like 'label:*') { continue }
-        $symbolNames[$parts[0].Trim().ToLowerInvariant()] = $parts[1].Trim()
+        $symbolNames[$parts[0].Trim().ToLowerInvariant()] = $parts[1].Trim() -replace '^function:', ''
     }
 }
 

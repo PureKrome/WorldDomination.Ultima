@@ -11,9 +11,10 @@ for exe in "$@"; do
     -scriptPath /scripts \
     -preScript ApplySymbols.java /symbols \
     -postScript FindFunctions.java \
+    -postScript KeepFunctions.java /symbols \
     -postScript ExportAll.java /out \
     -deleteProject \
-    2>&1 | grep -E 'FindFunctions|Applied|ERROR|Exception' || true
+    2>&1 | grep -E 'FindFunctions|KeepFunctions|Applied|ERROR|Exception' || true
   test -f "/out/$exe/functions.csv" || { echo "Export failed for $exe"; exit 1; }
 done
 echo "Done. Output in /out"

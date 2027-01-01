@@ -210,7 +210,7 @@ address,size,name,status,port,note
 1000:949e,49,FUN_1000_949e,runtime,,execl-family varargs wrapper; no callers
 1000:94cf,62,FUN_1000_94cf,runtime,,exec core: path search then load
 1000:950d,78,FUN_1000_950d,runtime,,DOS error to errno mapping
-1000:955b,14,FUN_1000_955b,runtime,,DOS error return helper
+1000:955b,14,dos_error_return,runtime,,DOS error return helper
 1000:9569,15,FUN_1000_9569,runtime,,DOS error return helper
 1000:9578,17,FUN_1000_9578,runtime,,INT 21h wrapper
 1000:9589,14,FUN_1000_9589,runtime,,close()

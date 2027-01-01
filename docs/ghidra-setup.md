@@ -33,6 +33,9 @@ What happens:
   function openings (`PUSH BP; SUB SP,n; MOV BP,SP` / `PUSH BP; MOV BP,SP`) in bytes Ghidra never reached,
   usually functions only called through pointer tables. It creates functions there and re-analyses.
   OUT.EXE went from 235 to 354 functions.
+- Then [KeepFunctions.java](../docker/ghidra/scripts/KeepFunctions.java) splits every `function:` entry
+  in the names file back out of any function that analysis folded it into (see [symbols.md](symbols.md)).
+  Ghidra 12.2 folds routines that 12.1.4 kept apart, such as ULTIMAII.EXE's `player_dies`.
 - Output goes to `analysis/ghidra-out/<EXE>/`, except `ULTIMAII.EXE`, which goes to `analysis/ultima2/ghidra-out/ULTIMAII.EXE/`
   (both local only and git-ignored, since they can be regenerated):
 

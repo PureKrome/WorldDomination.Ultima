@@ -1,10 +1,10 @@
 # Headless Ghidra for exporting analysis of the Ultima I executables.
 # Java lives only inside this image; nothing is installed on the host.
-FROM eclipse-temurin:21-jdk-noble
+FROM eclipse-temurin:25-jdk-noble
 
-ARG GHIDRA_VERSION=12.1.4
-ARG GHIDRA_DATE=20260921
-ARG GHIDRA_SHA256=ddac49f903da9d5bac833e5cc79395098b9c33cfd3279be5f31bd00387d2d4db
+ARG GHIDRA_VERSION=12.2
+ARG GHIDRA_DATE=20261016
+ARG GHIDRA_SHA256=2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends unzip curl ca-certificates \

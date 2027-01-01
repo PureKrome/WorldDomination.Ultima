@@ -4,6 +4,7 @@
 // Args: <symbolsDir>
 // CSV format: address,name[,comment]   (# starts a comment line)
 //   name "label:foo" = disassemble + label only, no function (for jump targets such as dispatch stubs)
+//   name "function:foo" = a function like any other, which KeepFunctions.java keeps apart after analysis
 //@category Ultima1
 
 import ghidra.app.script.GhidraScript;
@@ -41,6 +42,9 @@ public class ApplySymbols extends GhidraScript {
                 applied++;
                 continue;
             }
+
+            // "function:name" = a function that must stay one after analysis (see KeepFunctions.java)
+            if (name.startsWith("function:")) name = name.substring(9);
 
             Function f = getFunctionAt(addr);
             if (f == null) {

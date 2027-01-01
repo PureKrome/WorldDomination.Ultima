@@ -88,7 +88,7 @@
 # alias of read_two_digits (same address): 1000:51b0,read_two_digits_bcd,Waits for two digit keys and returns them as one packed BCD byte in AL
 # alias of wait_key (same address): 1000:53d0,wait_key,Loops on get_key until a key is ready (AH != 0xff)
 # alias of check_stat_points (same address): 1000:5a66,take_creation_points,Character creation: AL is the typed stat; rejected if < 10 or more than the pool [29] (starts 0x90); else the pool is reduced with DAS
-1000:0c62,player_dies,Zeroes HP [51-52] FOOD [53-55] EXP [56-57] GOLD [58-59] and prints the name and IS DEAD!; ends in a self-jump at 0c9a
+1000:0c62,function:player_dies,Zeroes HP [51-52] FOOD [53-55] EXP [56-57] GOLD [58-59] and prints the name and IS DEAD!; ends in a self-jump at 0c9a
 1000:12db,consume_food,AL=amount; subtracts it from the 3-byte BCD food [53][54][55] and dies on borrow
 # alias of update_delay_table (same address): 1000:06ed,rebuild_speed_table,Fills the delay table at [580] (20 words) from the speed word [74] and the minimum [554]
 # ============ slice 2b: checked against a real save (docs/ultima2/exe/ULTIMAII-state.md); code addresses only ============
@@ -521,3 +521,9 @@
 1000:3b11,plane_east,Heading (1 0); prints EAST and the prompt (U2-F2)
 1000:3b2c,plane_west,Heading (-1 0); prints WEST and the prompt (U2-F2)
 1000:3b47,plane_land,Lands when the whole tile byte is 8; else LAND--NOT HERE!!!!! and flies on (U2-F2)
+# ===== Routines Ghidra 12.2 folds into a neighbour: marked function: so KeepFunctions.java keeps them apart (names and notes from the port ledger)
+1000:0aa7,function:monster_act,Monster action: special attack gate; flee below health 0x0f; step or strike (0aa7-0bac); MonsterTurn.Act (docs/ultima2/exe/ULTIMAII-combat.md)
+1000:1040,function:monster_minax_check,Minax check and next slot (1040-1076); MonsterTurn.MinaxCheck (docs/ultima2/exe/ULTIMAII-combat.md)
+1000:2201,function:monster_move_commit,Move commit (2201-2272); MonsterTurn.Commit
+1000:2520,function:step_check,The [26b] movement countdown refuses the step; StepRules.Check
+1000:2604,function:step_accept,Two-byte JMP to 2664 (accept the step); StepRules.Open

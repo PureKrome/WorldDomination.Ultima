@@ -12,3 +12,4 @@
 1000:3599,print_string,print_string(char* s byte color): INT 10h AH=0Eh teletype per char with BL=color
 1000:35ca,fill_rect,fill_rect(x1 y1 x2 y2 color) in pixels; main calls fill_rect(0 0 319 199 0) = clear screen
 1000:3862,to_upper,to_upper(c): 'a'..'z' -> 'A'..'Z'
+1000:27b7,function:dos_call_clear_errno,DOS call helper (clear errno); C runtime

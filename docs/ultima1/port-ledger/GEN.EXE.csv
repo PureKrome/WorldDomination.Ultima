@@ -53,7 +53,7 @@ address,size,name,status,port,note
 1000:22f7,410,FUN_1000_22f7,runtime,,read / _filbuf
 1000:2491,728,FUN_1000_2491,runtime,,write / _flsbuf
 1000:2769,78,FUN_1000_2769,runtime,,DOS error to errno helper
-1000:27b7,14,FUN_1000_27b7,runtime,,DOS call helper (clear errno)
+1000:27b7,14,dos_call_clear_errno,runtime,,DOS call helper (clear errno)
 1000:27c5,15,FUN_1000_27c5,runtime,,DOS call helper (check result)
 1000:27d4,20,FUN_1000_27d4,runtime,,DOS call helper
 1000:27e8,73,FUN_1000_27e8,runtime,,_fd_lookup

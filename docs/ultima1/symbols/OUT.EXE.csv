@@ -184,3 +184,4 @@
 1000:08ee,quest_kill_check,On a dungeon kill: types 9/14/19/24 complete quests 2/4/6/8
 1000:b0b5,read_number,Read up to 4 digits
 1000:ae48,play_sound_dispatch,play_sound_dispatch(id): calls routine id 0-9 through the word table at DS:24ca; ids above 9 do nothing
+1000:955b,function:dos_error_return,DOS error return helper; C runtime

@@ -14,7 +14,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$image = 'u1-ghidra:12.1.4'
+$image = 'u1-ghidra:12.2'
 $out = Join-Path $root 'analysis\ghidra-out'
 $symbols = Join-Path $root 'docs\ultima1\symbols'
 if ($Exe -contains 'ULTIMAII.EXE') {
