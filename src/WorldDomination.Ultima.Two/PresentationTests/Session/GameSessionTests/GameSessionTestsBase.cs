@@ -723,6 +723,16 @@ public abstract class GameSessionTestsBase : IDisposable
         _store.Files[names.Map] = cells;
     }
 
+    // In the dungeon with a torch lit by I and that many turns of light left. The 150 turns a torch burns and their count down
+    // have their own Domain tests (IgniteCommandTests, DungeonTurnTests), so a test of the burn-out starts near the end of them.
+    protected GameSession WithTorchTurnsLeft(byte turns)
+    {
+        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
+        PressAndAdvance(session, BiosKeys.Character('I'));
+        session.World!.StepToggle = turns;
+        return session;
+    }
+
     // Starts in the era 2 dungeon with the other eras' files added by the caller and the sidecar seeded before the map is first drawn.
     protected GameSession InTheDungeonSeeded(Action<PlayerSidecar> seed)
     {
@@ -914,11 +924,11 @@ public abstract class GameSessionTestsBase : IDisposable
 
     internal sealed class RecordingSpeaker : ISpeakerOutput
     {
-        private readonly Dictionary<string, string> _names = Enum.GetValues<SpeakerSound>()
+        private readonly Dictionary<SpeakerTimeline, string> _names = Enum.GetValues<SpeakerSound>()
             .Select(sound => (Name: sound.ToString(), Timeline: SpeakerRoutines.Play(sound, SpeakerConditions.From(new GameSpeed(), false))))
             .Append((Name: "Walk", Timeline: SpeakerRoutines.Footsteps(new GameSpeed(), false, horse: false)))
             .Append((Name: "HorseWalk", Timeline: SpeakerRoutines.Footsteps(new GameSpeed(), false, horse: true)))
-            .ToDictionary(entry => Key(entry.Timeline), entry => entry.Name);
+            .ToDictionary(entry => entry.Timeline, entry => entry.Name, new SameSound());
 
         public List<List<string>> Actions { get; } = [];
 
@@ -927,13 +937,20 @@ public abstract class GameSessionTestsBase : IDisposable
             var names = new List<string>();
             foreach (var timeline in action)
             {
-                names.Add(_names[Key(timeline)]);
+                names.Add(_names[timeline]);
             }
 
             Actions.Add(names);
         }
 
-        private static string Key(SpeakerTimeline timeline) => timeline.TotalInstructions + ":" + string.Join(",", timeline.Notes);
+        // The same length and the same notes. The hash leaves the notes out: a pass tone has thousands, and the ending plays 64.
+        private sealed class SameSound : IEqualityComparer<SpeakerTimeline>
+        {
+            public bool Equals(SpeakerTimeline? x, SpeakerTimeline? y) =>
+                ReferenceEquals(x, y) || (x is not null && y is not null && x.TotalInstructions == y.TotalInstructions && x.Notes.SequenceEqual(y.Notes));
+
+            public int GetHashCode(SpeakerTimeline obj) => HashCode.Combine(obj.TotalInstructions, obj.Notes.Count);
+        }
     }
 
     internal sealed class TimelineRecorder : ISpeakerOutput

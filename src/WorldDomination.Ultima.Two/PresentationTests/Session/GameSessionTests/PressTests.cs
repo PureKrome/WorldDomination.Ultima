@@ -930,17 +930,13 @@ public sealed class PressTests : GameSessionTestsBase
         heard[1].TotalInstructions.ShouldBeGreaterThan(SpeakerRoutines.Beep(SpeakerConditions.From(new GameSpeed(), false)).TotalInstructions * 5);
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenSpaceWhenTheTorchBurnsOut_ShouldKeepTheViewUntilTheNextTurn()
     {
-        // Arrange: a torch burns 150 turns; the one of I is the first.
-        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
-        PressAndAdvance(session, BiosKeys.Character('I'));
-        for (int turn = 1; turn < 149; turn++)
-        {
-            PressAndAdvance(session, BiosKeys.Character(' '));
-        }
+        // Arrange: two lit turns before the last one, so the window shows them above its text.
+        var session = WithTorchTurnsLeft(3);
+        PressAndAdvance(session, BiosKeys.Character(' '));
+        PressAndAdvance(session, BiosKeys.Character(' '));
 
         // Act and assert: the last turn prints the text over the view that was drawn before it.
         PressAndAdvance(session, BiosKeys.Character(' '));
@@ -3120,17 +3116,11 @@ public sealed class PressTests : GameSessionTestsBase
         Window(session)[1].ShouldBe("CMD: GET WHAT?");
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenSpaceWhenTheTorchBurnsOut_ShouldBeep()
     {
-        // Arrange: the turn of I is the first of 150.
-        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
-        PressAndAdvance(session, BiosKeys.Character('I'));
-        for (int turn = 1; turn < 149; turn++)
-        {
-            PressAndAdvance(session, BiosKeys.Character(' '));
-        }
+        // Arrange: one turn of light left.
+        var session = WithTorchTurnsLeft(1);
 
         var heard = Listen(session);
 
@@ -3413,17 +3403,11 @@ public sealed class PressTests : GameSessionTestsBase
         Enumerable.Range(0, 4096).Count(i => sidecar.IsWorldCellSeen(2, i % 64, i / 64)).ShouldBe(seenBefore);
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Press_GivenZInADungeonWhenTheTorchBurnsOutAfterTheStatusScreen_ShouldLeaveABlankView()
     {
-        // Arrange: a torch burns 150 turns; the turn of I is the first, so 148 more leave one turn of light.
-        var session = InTheDungeon(edit: bytes => bytes[Torches] = 1);
-        PressAndAdvance(session, BiosKeys.Character('I'));
-        for (int turn = 1; turn < 149; turn++)
-        {
-            PressAndAdvance(session, BiosKeys.Character(' '));
-        }
+        // Arrange: one turn of light left.
+        var session = WithTorchTurnsLeft(1);
 
         ViewHasInk(session).ShouldBeTrue();
 

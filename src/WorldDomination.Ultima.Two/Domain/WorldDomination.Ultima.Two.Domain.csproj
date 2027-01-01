@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="WorldDomination.Ultima.Two.DomainTests" />
+    <InternalsVisibleTo Include="WorldDomination.Ultima.Two.PresentationTests" />
   </ItemGroup>
 </Project>

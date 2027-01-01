@@ -37,11 +37,11 @@ jobs:
         shell: pwsh
         run: dotnet build
       # Tests tagged Speed=Heavy are left out of the coverage runs below (under coverage, tests running at once slow
-      # each other down) and run here, in parallel, without coverage.
+      # each other down) and run here, in parallel, without coverage. Exit code 8 (no test ran) is ignored: there may be none.
       - name: Run the heavy tests
         id: heavy-tests
         shell: pwsh
-        run: dotnet test --no-build --filter-trait "Speed=Heavy"
+        run: dotnet test --no-build --filter-trait "Speed=Heavy" --ignore-exit-code 8
       # Each gated assembly is tested alone so its Cobertura report holds that assembly only. Tests tagged
       # RequiresAssets skip themselves when the original files are absent.
       - name: Test Ultima I Domain and enforce line coverage

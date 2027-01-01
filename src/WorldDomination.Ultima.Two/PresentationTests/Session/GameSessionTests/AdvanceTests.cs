@@ -221,7 +221,6 @@ public sealed class AdvanceTests : GameSessionTestsBase
         ViewArea(session).ShouldNotBe(closed);
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldSoundAToneForEveryPassAndTheWarbleTwiceBeforeTheClosingText()
     {
@@ -234,7 +233,7 @@ public sealed class AdvanceTests : GameSessionTestsBase
         PressAndAdvance(session, BiosKeys.Right);
         Wait(session, 10_000_000);
         bool closingEarly = InkIn(session, 0, 23);
-        FinishEnding(session);
+        RunUntil(session, s => InkIn(s, 0, 23));
 
         // Assert: the 64 tones take 16 seconds, so after 10 the closing text is not up yet.
         closingEarly.ShouldBeFalse();
@@ -318,19 +317,23 @@ public sealed class AdvanceTests : GameSessionTestsBase
         heard.ShouldBeEmpty();
     }
 
-    [Trait("Speed", "Heavy")]
     [Fact]
     public void Advance_GivenTheEnding_ShouldHoldTheClosingTextWhileTheTwoWarblesSound()
     {
-        // Arrange: run to the frame that asks for the warbles (the swing, 64 tones, then they), in 50 ms steps, which overshoot it by less than the 200 ms margin below.
+        // Arrange: run to the frame that asks for the warbles (the swing, 64 tones, then they): in 250 ms steps to the last
+        // tone, then in 50 ms steps, which overshoot the warbles by less than the 200 ms margin below.
         var session = StartedMinaxFight(health: 0x08);
         var heard = Listen(session);
         PressAndAdvance(session, BiosKeys.Character('A'));
         PressAndAdvance(session, BiosKeys.Right);
-        for (int step = 0; heard.Count < 66 && step < 2_000; step++)
+        RunUntil(session, _ => heard.Count >= 65);
+        heard.Count.ShouldBe(65); // One 250 ms step past the last tone would also pass the warbles and lose the 50 ms precision.
+        for (int step = 0; heard.Count < 66 && step < 100; step++)
         {
             session.Advance(TimeSpan.FromMilliseconds(50));
         }
+
+        heard.Count.ShouldBe(66);
 
         double warbles = 2 * SpeakerRoutines.Play(SpeakerSound.Sweep5fa6, SpeakerConditions.From(session.Speed, false)).TotalMicroseconds;
 

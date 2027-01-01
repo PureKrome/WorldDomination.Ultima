@@ -70,11 +70,11 @@ The local gate:
 ```powershell
 dotnet build
 dotnet test --coverage --coverage-output-format cobertura --parallel collections --filter-not-trait "Speed=Heavy"
-dotnet test --no-build --filter-trait "Speed=Heavy"
+dotnet test --no-build --filter-trait "Speed=Heavy" --ignore-exit-code 8
 ```
 
 All three must pass with no warnings. Coverage runs keep class-level parallelism and leave out the tests tagged
-`Speed=Heavy`: under coverage, tests running at once slow each other down, and the slowest tests suffer most. The third command still runs the heavy tests, without coverage.
+`Speed=Heavy`: under coverage, tests running at once slow each other down, and the slowest tests suffer most. The third command still runs the heavy tests, without coverage; exit code 8 (no test ran) is ignored, because there may be none.
 
 Check line coverage of every gated assembly, not only the ones the change touches: CI gates them all on Linux, and its figure can sit a little below the Windows one (Launcher Domain once failed at 89.93% on Linux), so treat anything under 90.5% as at risk. Check Domain line coverage (minimum 90%) with
 `./scripts/check_domain_coverage.ps1 -ReportPath <domain cobertura report>` (add `-AssemblyName WorldDomination.Ultima.Launcher.Domain` with the
