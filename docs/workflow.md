@@ -17,7 +17,6 @@ the repository, dormant, for a possible return to pull requests.
 
 - Technical changes (an evidence-backed port, test or docs slice) need no human review. The author still verifies the work against the issue's acceptance checks, and the [final checks](#final-checks) must pass.
 - `review:human`: game design/balance, intentional DOS deviations, ambiguous behavior with player impact, UX design, save safety decisions, and changes to this workflow, agent roles or build configuration require explicit human approval **before** landing. Stop and ask; do not land and ask afterwards. Mixed changes use the stricter gate. Lack of evidence is a blocker, not permission to invent behavior.
-- Follow `.claude/skills/code-review/SKILL.md` when available; otherwise use the gates in this document.
 
 ## Landing on main
 
@@ -62,6 +61,7 @@ default is light.
 | Documentation | [Documentation](agents/documentation.md) | Docs reflect the change: the [roadmap](roadmap.md), the game's EXE notes and symbols (`docs/ultimaN/exe/`, `docs/ultimaN/symbols/`), and, where touched, [formats](formats.md), [state inventory](ultima1/state-inventory.md), [program flow](ultima1/program-flow.md) and [bugs and differences](bugs_and_differences.md). |
 | Port ledger | [Documentation](agents/documentation.md) | Every function the change ports or touches has the right `status`, `port` and `note` in the game's ledger (`docs/ultimaN/port-ledger/`, [status values](port-ledger.md)), and each `port` names a member that exists. |
 | Tests | [QA](agents/qa.md) | The local gate passes, run from the worktree root (below). |
+| Coding standards | [QA](agents/qa.md) | The changed code follows the [language style](coding-standards.md#4-language-style) and the changed tests follow the [testing rules](coding-standards.md#5-testing). |
 | Security | [Security Review](agents/security.md) | No finding that is a `blocker`; run only when the change touches a trust boundary (file or process I/O, parsing, saves, scripts, workflows, dependencies, packaging). |
 | Performance | [Performance Review](agents/performance.md) | No measured regression and no change to faithful timing; run only when the change touches the per-frame path, a Domain hot path, file loading, startup or audio. |
 
@@ -83,7 +83,7 @@ previous publish (a folder holding only that exe, or an empty one) and refuse an
 
 **Ultima II ([U2-P5](ultima2/decisions.md)):** Security runs whenever a change touches files or paths (`PLAYER`, `PLAYER.json` or any other file the port creates, parsing, finding or choosing game, save and settings folders, the launcher's pickers). Performance runs whenever a change touches graphics, UX or UI (drawing, screens, overlays, input, audio, startup). Anything else skips them, and the issue comment says so.
 
-A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks
+A change that has no EXE behavior (docs only, tooling) skips the faithful-port and ledger checks, and one with no code or tests also skips the coding-standards check,
 and says so in the issue comment. The security and performance checks are conditional (see their rows): a change that
 does not trigger one says so in the issue comment too, and a `blocker` from either needs `review:human` before landing.
 

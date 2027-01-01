@@ -138,6 +138,12 @@ if (problem is not null)
 - Use named constants for magic numbers and strings. Cite the original-game
   evidence for record layouts, tables, and other DOS constants in the relevant
   documentation (for example [formats.md](formats.md)).
+- Name variables, parameters and members in full, human-readable words, never abbreviations: `avatar`, not `a`;
+  `cancellationToken`, not `ct`. This holds in ported code too: a name says what the value means, not which DOS register or
+  variable held it (`dx` becomes `directionXAxis`). Renaming never changes the original logic.
+- Performance matters: keep the hot paths (per frame, per turn, file loading, startup) free of waste; the
+  [performance review](agents/performance.md) checks them. Do not trade readable code for a micro-optimization, or add a lot
+  of code for a tiny gain; measure first.
 
 ### Avoid
 
@@ -160,7 +166,15 @@ if (problem is not null)
 - Domain line coverage is measured with `Microsoft.Testing.Extensions.CodeCoverage` (Cobertura output)
   and gated locally before landing; see [final checks](workflow.md#final-checks) for the threshold
   and packaging check.
-- Follow `.claude/skills/testing/SKILL.md` when available; otherwise use this section.
+- One goal per test. The `Should<Result>` part of the name states the business or domain rule the test proves, and its
+  assertions check that rule (one or more), not incidental details.
+- Prefer `[Theory]` to `[Fact]` when several inputs exercise the same rule: it takes fewer lines of test code. A theory does
+  one logical Act, on one member, with differing inputs and expected results. A different domain rule is a different test,
+  never another row of the same theory.
+- No static values shared by tests. A field such as `internal static int playerCount = 0;` that two or more tests read or
+  change breaks when they run at the same time. Static methods, and static properties that return a new instance on every
+  call (such as a `TheoryData` fixture), are fine, as is shared fixture code that the tests call (section 2).
+- These rules apply to new and changed tests; existing tests are not rewritten only to meet them.
 
 ## 6. Packaging and publishing
 
