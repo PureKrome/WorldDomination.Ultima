@@ -24,7 +24,7 @@ it a great home for games that deserve to outlive the hardware they were written
 | Game | Status |
 |---|---|
 | Ultima I: The First Age of Darkness | Released in [v1.0.0](https://github.com/PureKrome/WorldDomination.Ultima/releases/tag/v1.0.0) |
-| Ultima I Multiplayer | Released (closed source repository) |
+| Ultima I Multiplayer | Released, play online at [ultima-1-mp.world-domination.com.au](https://ultima-1-mp.world-domination.com.au/) (closed source repository) |
 | Ultima II: The Revenge of the Enchantress | Released in [v1.0.0](https://github.com/PureKrome/WorldDomination.Ultima/releases/tag/v1.0.0) |
 | Ultima III: Exodus | Not yet started |
 | Ultima IV: Quest of the Avatar | Not yet started |
