@@ -29,6 +29,12 @@ src\
     DomainTests\       WorldDomination.Ultima.One.DomainTests.csproj
     Presentation\      WorldDomination.Ultima.One.Presentation.csproj       (portable: frame composition, input, game clocks, speaker queue)
     PresentationTests\ WorldDomination.Ultima.One.PresentationTests.csproj
+  WorldDomination.Ultima.Two\
+    Application\       WorldDomination.Ultima.Two.Application.csproj
+    Domain\            WorldDomination.Ultima.Two.Domain.csproj
+    DomainTests\       WorldDomination.Ultima.Two.DomainTests.csproj
+    Presentation\      WorldDomination.Ultima.Two.Presentation.csproj       (portable: frame composition, input, game clocks, speaker queue)
+    PresentationTests\ WorldDomination.Ultima.Two.PresentationTests.csproj
   WorldDomination.Ultima.Shared\
     Presentation\      WorldDomination.Ultima.Shared.Presentation.csproj    (neutral: the Consolas glyph masks, frame fit and dungeon map art both games draw)
     PresentationTests\ WorldDomination.Ultima.Shared.PresentationTests.csproj
