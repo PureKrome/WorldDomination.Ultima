@@ -40,21 +40,36 @@ public sealed class LoadTests
     }
 
     [Fact]
-    public void Load_GivenDifferentLetterCase_ShouldFindTheFileAndRefuseTwo()
+    public void Load_GivenDifferentLetterCase_ShouldFindTheFile()
     {
         // Arrange.
         using var temp = new TempDirectory();
         var (menu, saves) = Open(temp);
         File.WriteAllBytes(Path.Combine(saves, "player"), File384());
 
-        // Act and assert.
-        menu.Load(out _).ShouldNotBeNull();
-        if (!OperatingSystem.IsWindows())
-        {
-            File.WriteAllBytes(Path.Combine(saves, "PLAYER"), File384());
-            menu.Load(out string? problem).ShouldBeNull();
-            problem.ShouldNotBeNull().ShouldContain("letter case");
-        }
+        // Act.
+        var snapshot = menu.Load(out _);
+
+        // Assert.
+        snapshot.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Load_GivenTwoNamesDifferingOnlyInCase_ShouldRefuse()
+    {
+        // Arrange.
+        using var temp = new TempDirectory();
+        var (menu, saves) = Open(temp);
+        File.WriteAllBytes(Path.Combine(saves, "player"), File384());
+        File.WriteAllBytes(Path.Combine(saves, "PLAYER"), File384());
+        Assert.SkipUnless(Directory.GetFiles(saves).Length == 2, "The file system ignores letter case (Windows, and macOS by default), so there are not two files to refuse.");
+
+        // Act.
+        var snapshot = menu.Load(out string? problem);
+
+        // Assert.
+        snapshot.ShouldBeNull();
+        problem.ShouldNotBeNull().ShouldContain("letter case");
     }
 
     [Fact]
