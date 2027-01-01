@@ -167,12 +167,27 @@ internal sealed class MainWindow : Window
     }
 
     // A game played on a web page: one button that opens it in the default browser.
+    // If the browser does not open, the row says so (with the address in its tooltip) instead of crashing the launcher.
     private Border WebsiteRow(string title, Uri website)
     {
+        var failed = new TextBlock { Text = "Could not open the browser", Foreground = Brushes.OrangeRed, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+        ToolTip.SetTip(failed, website.ToString());
         var open = new Button { Content = "Play online", MinWidth = 70 };
         ToolTip.SetTip(open, website.ToString());
-        open.Click += async (_, _) => await Launcher.LaunchUriAsync(website);
-        return Row(title, open);
+        open.Click += async (_, _) => failed.IsVisible = !await TryOpenAsync(website);
+        return Row(title, failed, open);
+    }
+
+    private async Task<bool> TryOpenAsync(Uri website)
+    {
+        try
+        {
+            return await Launcher.LaunchUriAsync(website);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        {
+            return false;
+        }
     }
 
     private static Border ComingSoonRow(GameEntry entry) =>
