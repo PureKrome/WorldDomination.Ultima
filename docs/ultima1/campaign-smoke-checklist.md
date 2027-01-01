@@ -113,7 +113,7 @@ Sanitized summary. No game files, saves or captures were kept or uploaded.
 | Adapters and handoffs | Owner, December 2026 | CGA, EGA and Tandy | **Pass.** Startup, Launcher → GEN → OUT, OUT → SPACE → OUT, and OUT → MONDAIN (#19 criterion 5). |
 | Full campaign, again | Owner, reported 2026-12-29 | A December 2026 build | **Pass.** |
 | Published exe and inventories | Agent, 2026-12-29, `main` at e926865e | `publish_game.ps1 -Runtime win-x64` ("Verified win-x64 publish", unsigned). A scratch copy of the 25 data files and an empty save folder, EGA. | **Pass.** `--check` ready. Intro, GEN creation (`QATEST`), `B` `1`, two steps east, `Q` ("saving game...saved.", X 51, Y 40, turns 3). The asset copy, the Steam install and `settings.json` hashed the same before and after. The save folder holds only `PLAYER1.U1`, `PLAYER1.U1.json` and a `.bak` of each. |
-| Manual publishes | Owner, reported 2026-12-29 | Windows and Linux single files | **Pass.** Both run. The Release workflow has not run yet: the Actions artifact quota resets on 2027-01-01. |
+| Manual publishes | Owner, reported 2026-12-29 | Windows and Linux single files | **Pass.** Both run. The Release workflow has not run yet; the first run is the pre-release tag `v0.1.0-beta`. |
 
 Not run as written: GEN replacement, the seeded town, castle and dungeon recipes below, and the OUT first-step
 mountain retry. The full runs passed through those areas. A DOS runtime trace of SPACE and MONDAIN is still not done.

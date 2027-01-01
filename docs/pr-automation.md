@@ -67,7 +67,8 @@ Artifacts are zips that drop the execute bit, so Linux and macOS users restore i
 
 On a `v*` tag (not a manual run), the `GitHub Release` job runs after all three platforms pass. It downloads the
 artifacts, restores the execute bit on the Linux and macOS games, zips each one (`<artifact>.zip`) and creates the
-GitHub Release for the tag with generated notes. GitHub Releases are the primary download (owner decision,
+GitHub Release for the tag, with its notes from `docs/release-notes/<tag>.md` (generated notes when there is none). A tag with a
+`-prerelease` suffix (`v0.1.0-beta`) is marked as a pre-release. GitHub Releases are the primary download (owner decision,
 2026-11-28). The job has `contents: write` and uses only `GITHUB_TOKEN`; builds stay unsigned, as signing and
 notarization are undecided ([#19](https://github.com/PureKrome/WorldDomination.Ultima/issues/19)). Nothing here
 has run on GitHub yet; the first tag or manual run is the check.

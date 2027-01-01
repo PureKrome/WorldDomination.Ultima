@@ -72,9 +72,8 @@ Summary of every game: [roadmap.md](../roadmap.md). Decisions: [decisions.md](de
 
 - [x] **M1 acceptance** (#19): full runs to victory, save and Continue, CGA, EGA and Tandy handoffs, and folder
   inventories, see [M1 acceptance results](campaign-smoke-checklist.md#m1-acceptance-results-19).
-- [ ] **First release `v0.1.0`** (#19, #6): run the Release workflow, then push the tag; the workflow creates the
-  GitHub Release from [the notes](../release-notes/v0.1.0.md). It waits for the Actions artifact quota to reset on
-  2027-01-01.
+- [ ] **First release** (#19, #6): push the tag `v0.1.0-beta` (a pre-release, no notes), then `v1.0.0`; the workflow
+  creates the GitHub Release, from [the notes](../release-notes/v1.0.0.md) for `v1.0.0`.
 
 ## Tooling ideas
 

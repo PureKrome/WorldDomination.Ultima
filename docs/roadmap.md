@@ -20,8 +20,8 @@ Pieces that serve every game.
 ## Ultima I
 
 Completed. Every OUT.EXE piece, GEN.EXE, SPACE.EXE, MONDAIN.EXE and the MonoGame host are ported,
-and M1 acceptance (#19) passed with full runs to victory. The first release, `v0.1.0`, waits for the
-Actions artifact quota to reset on 2027-01-01. Follow-ups: the remaining town tile meanings, the manual host
+and M1 acceptance (#19) passed with full runs to victory. The first release is the pre-release
+`v0.1.0-beta`, then `v1.0.0`. Follow-ups: the remaining town tile meanings, the manual host
 checks, the DOS comparisons for SPACE and MONDAIN, and the tooling ideas. Multiplayer is planned as a separate
 codebase. Details: [ultima1/roadmap.md](ultima1/roadmap.md).
 
